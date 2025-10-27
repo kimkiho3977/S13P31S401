@@ -1,0 +1,40 @@
+spring:
+  # 데이터베이스 설정
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://K13S401.p.ssafy.io:3306/moas_db?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DEV_DB_USERNAME}
+    password: ${DEV_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  # JPA 설정
+  jpa:
+    hibernate:
+      ddl-auto: update  # 개발 중에는 update, 나중에 validate로 변경
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+        show_sql: true
+    show-sql: true
+
+  # 파일 업로드 설정 (필요시)
+#  servlet:
+#    multipart:
+#      max-file-size: 10MB
+#      max-request-size: 10MB
+
+# 로깅
+logging:
+  level:
+    root: info
+    com.s401.moas: debug
+    org.hibernate.SQL: debug
+    org.hibernate.type.descriptor.sql.BasicBinder: trace
+
+# 서버 포트
+server:
+  port: 8080
