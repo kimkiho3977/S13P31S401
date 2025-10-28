@@ -1,3 +1,10 @@
+app:
+  cors:
+    allowed-origins: http://localhost:3000        # 프론트 로컬(추후 수정)
+    allowed-headers: Content-Type, Authorization, X-CSRF-Token
+    allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+    allow-credentials: true
+
 spring:
   # 데이터베이스 설정
   datasource:
