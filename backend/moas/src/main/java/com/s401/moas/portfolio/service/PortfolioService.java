@@ -380,40 +380,82 @@ public class PortfolioService {
             seq = seq.trim();
             final byte currentOrder = order;  // final 변수로 복사
 
+//            if (seq.startsWith("prev:")) {
+//                // 기존 이미지 재사용
+//                Long imageId = Long.parseLong(seq.substring(5));
+//                PortfolioImage existingImage = portfolioImageRepository.findById(imageId)
+//                        .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이미지 ID: " + imageId));
+//
+//                // 원본 이미지인 경우
+//                if (existingImage.getOriginalImageId() == null) {
+//                    // 원본 이미지 복사
+//                    PortfolioImage newOriginalImage = PortfolioImage.builder()
+//                            .portfolioId(portfolioId)
+//                            .imageUrl(existingImage.getImageUrl())
+//                            .imageOrder(currentOrder)
+//                            .imageSize(existingImage.getImageSize())
+//                            .uploadedAt(LocalDateTime.now())
+//                            .build();
+//                    PortfolioImage savedOriginal = portfolioImageRepository.save(newOriginalImage);
+//
+//                    // 압축 이미지 찾아서 복사
+//                    portfolioImageRepository.findByOriginalImageId(existingImage.getId())
+//                            .ifPresent(compressedImage -> {
+//                                PortfolioImage newCompressedImage = PortfolioImage.builder()
+//                                        .portfolioId(portfolioId)
+//                                        .originalImageId(savedOriginal.getId())
+//                                        .imageUrl(compressedImage.getImageUrl())
+//                                        .imageOrder(currentOrder)
+//                                        .imageSize(compressedImage.getImageSize())
+//                                        .uploadedAt(LocalDateTime.now())
+//                                        .build();
+//                                portfolioImageRepository.save(newCompressedImage);
+//                            });
+//                }
+//
+//            }
             if (seq.startsWith("prev:")) {
                 // 기존 이미지 재사용
                 Long imageId = Long.parseLong(seq.substring(5));
                 PortfolioImage existingImage = portfolioImageRepository.findById(imageId)
                         .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이미지 ID: " + imageId));
 
-                // 원본 이미지인 경우
+                // 원본 이미지 찾기
+                PortfolioImage originalImage;
                 if (existingImage.getOriginalImageId() == null) {
-                    // 원본 이미지 복사
-                    PortfolioImage newOriginalImage = PortfolioImage.builder()
-                            .portfolioId(portfolioId)
-                            .imageUrl(existingImage.getImageUrl())
-                            .imageOrder(currentOrder)
-                            .imageSize(existingImage.getImageSize())
-                            .uploadedAt(LocalDateTime.now())
-                            .build();
-                    PortfolioImage savedOriginal = portfolioImageRepository.save(newOriginalImage);
-
-                    // 압축 이미지 찾아서 복사
-                    portfolioImageRepository.findByOriginalImageId(existingImage.getId())
-                            .ifPresent(compressedImage -> {
-                                PortfolioImage newCompressedImage = PortfolioImage.builder()
-                                        .portfolioId(portfolioId)
-                                        .originalImageId(savedOriginal.getId())
-                                        .imageUrl(compressedImage.getImageUrl())
-                                        .imageOrder(currentOrder)
-                                        .imageSize(compressedImage.getImageSize())
-                                        .uploadedAt(LocalDateTime.now())
-                                        .build();
-                                portfolioImageRepository.save(newCompressedImage);
-                            });
+                    // 이미 원본 이미지인 경우
+                    originalImage = existingImage;
+                } else {
+                    // 압축 이미지인 경우 -> 원본 찾기
+                    originalImage = portfolioImageRepository.findById(existingImage.getOriginalImageId())
+                            .orElseThrow(() -> new IllegalArgumentException("원본 이미지를 찾을 수 없습니다."));
                 }
 
-            } else if (seq.startsWith("new:")) {
+                // 원본 이미지 복사
+                PortfolioImage newOriginalImage = PortfolioImage.builder()
+                        .portfolioId(portfolioId)
+                        .imageUrl(originalImage.getImageUrl())
+                        .imageOrder(currentOrder)
+                        .imageSize(originalImage.getImageSize())
+                        .uploadedAt(LocalDateTime.now())
+                        .build();
+                PortfolioImage savedOriginal = portfolioImageRepository.save(newOriginalImage);
+
+                // 압축 이미지 찾아서 복사
+                portfolioImageRepository.findByOriginalImageId(originalImage.getId())
+                        .ifPresent(compressedImage -> {
+                            PortfolioImage newCompressedImage = PortfolioImage.builder()
+                                    .portfolioId(portfolioId)
+                                    .originalImageId(savedOriginal.getId())
+                                    .imageUrl(compressedImage.getImageUrl())
+                                    .imageOrder(currentOrder)
+                                    .imageSize(compressedImage.getImageSize())
+                                    .uploadedAt(LocalDateTime.now())
+                                    .build();
+                            portfolioImageRepository.save(newCompressedImage);
+                        });
+            }
+            else if (seq.startsWith("new:")) {
                 // 새 이미지 업로드
                 int index = Integer.parseInt(seq.substring(4));
                 if (request.getNewImages() == null || index >= request.getNewImages().size()) {
