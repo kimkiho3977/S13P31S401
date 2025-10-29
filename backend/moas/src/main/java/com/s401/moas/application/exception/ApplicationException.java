@@ -34,4 +34,8 @@ public class ApplicationException extends ServerException {
     public static ApplicationException applicationAccessDenied() {
         return new ApplicationException(ApplicationErrorCode.APPLICATION_ACCESS_DENIED);
     }
+
+    public static ApplicationException cannotCancelNotPending() {
+        return new ApplicationException(ApplicationErrorCode.CANNOT_CANCEL_NOT_PENDING);
+    }
 }
