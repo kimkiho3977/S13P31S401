@@ -70,4 +70,17 @@ public class ProjectApplication {
         }
         this.deletedAt = LocalDateTime.now();
     }
+
+    /**
+     * 프로젝트 리더가 지원을 거절합니다.
+     * 지원서의 상태가 PENDING일 때만 거절할 수 있습니다.
+     */
+    public void reject() {
+        // 409 Conflict 조건: PENDING 상태가 아니면 처리 불가
+        if (this.status != ApplicationStatus.PENDING) {
+            throw ApplicationException.cannotProcessNotPending();
+        }
+        this.status = ApplicationStatus.REJECTED;
+        this.updatedAt = LocalDateTime.now();
+    }
 }

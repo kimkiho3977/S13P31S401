@@ -38,4 +38,12 @@ public class ApplicationException extends ServerException {
     public static ApplicationException cannotCancelNotPending() {
         return new ApplicationException(ApplicationErrorCode.CANNOT_CANCEL_NOT_PENDING);
     }
+
+    public static ApplicationException notProjectLeader() {
+        return new ApplicationException(ApplicationErrorCode.NOT_PROJECT_LEADER);
+    }
+
+    public static ApplicationException cannotProcessNotPending() {
+        return new ApplicationException(ApplicationErrorCode.CANNOT_PROCESS_NOT_PENDING);
+    }
 }

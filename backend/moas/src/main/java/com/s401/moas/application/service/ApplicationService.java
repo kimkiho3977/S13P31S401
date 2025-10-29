@@ -4,6 +4,7 @@ import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.application.service.dto.ApplicationDto;
+import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -77,5 +78,31 @@ public class ApplicationService {
         if (projectApplicationRepository.existsByProjectPositionIdAndMemberIdAndDeletedAtIsNull(projectPositionId, memberId)) {
             throw ApplicationException.alreadyApplied();
         }
+    }
+
+    /**
+     * 프로젝트 리더가 지원서를 거절합니다.
+     *
+     * @param applicationId 거절할 지원서 ID
+     * @param leaderMemberId 요청한 회원 ID (프로젝트 리더)
+     * @return 상태가 변경된 지원 정보 DTO
+     */
+    @Transactional
+    public ApplicationStatusUpdateDto rejectApplication(Long applicationId, Integer leaderMemberId) {
+        // 1. 지원서 조회 (404 Not Found)
+        ProjectApplication application = projectApplicationRepository.findById(applicationId)
+                .orElseThrow(ApplicationException::applicationNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 프로젝트의 리더인지 확인 (403 Forbidden)
+        // TODO: 아래 로직은 Project, ProjectPosition 엔티티 및 리포지토리가 구현되어야 완성 가능합니다.
+        // Project project = findProjectByApplication(application);
+        // if (!project.getLeaderId().equals(leaderMemberId)) {
+        //     throw ApplicationException.notProjectLeader();
+        // }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        application.reject();
+
+        return ApplicationStatusUpdateDto.from(application);
     }
 }
