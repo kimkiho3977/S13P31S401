@@ -1,2 +1,35 @@
 @import "tailwindcss";
 
+:root {
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0.145 0 0);
+  
+  /* 파란색 Primary */
+  --primary: oklch(0.533 0.197 254);
+  --primary-foreground: oklch(1 0 0);
+  
+  /* 보라색 Secondary */
+  --secondary: oklch(0.716 0.112 302);
+  --secondary-foreground: oklch(1 0 0);
+  
+  --muted: oklch(0.961 0.008 256);
+  --muted-foreground: oklch(0.521 0 0);
+  
+  /* 연보라 Accent */
+  --accent: oklch(0.941 0.031 302);
+  --accent-foreground: oklch(0.205 0 0);
+  
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0.008 256);
+  --input: oklch(0.922 0.008 256);
+  --ring: oklch(0.533 0.197 254);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --primary: oklch(0.633 0.197 254);
+  --primary-foreground: oklch(1 0 0);
+}
