@@ -1,5 +1,6 @@
 package com.s401.moas.portfolio.service;
 
+import com.s401.moas.global.exception.ResourceNotFoundException;
 import com.s401.moas.portfolio.controller.request.CreatePortfolioRequest;
 import com.s401.moas.portfolio.controller.request.UpdatePortfolioRequest;
 import com.s401.moas.portfolio.service.dto.PortfolioDto;
@@ -360,7 +361,7 @@ public class PortfolioService {
             // 기존 썸네일 URL 재사용
             return request.getThumbnailUrl();
         } else {
-            throw new IllegalArgumentException("썸네일 이미지 또는 URL이 필요합니다.");
+            throw PortfolioServerException.thumbnailRequired();
         }
     }
 
@@ -379,46 +380,11 @@ public class PortfolioService {
         for (String seq : sequences) {
             seq = seq.trim();
             final byte currentOrder = order;  // final 변수로 복사
-
-//            if (seq.startsWith("prev:")) {
-//                // 기존 이미지 재사용
-//                Long imageId = Long.parseLong(seq.substring(5));
-//                PortfolioImage existingImage = portfolioImageRepository.findById(imageId)
-//                        .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이미지 ID: " + imageId));
-//
-//                // 원본 이미지인 경우
-//                if (existingImage.getOriginalImageId() == null) {
-//                    // 원본 이미지 복사
-//                    PortfolioImage newOriginalImage = PortfolioImage.builder()
-//                            .portfolioId(portfolioId)
-//                            .imageUrl(existingImage.getImageUrl())
-//                            .imageOrder(currentOrder)
-//                            .imageSize(existingImage.getImageSize())
-//                            .uploadedAt(LocalDateTime.now())
-//                            .build();
-//                    PortfolioImage savedOriginal = portfolioImageRepository.save(newOriginalImage);
-//
-//                    // 압축 이미지 찾아서 복사
-//                    portfolioImageRepository.findByOriginalImageId(existingImage.getId())
-//                            .ifPresent(compressedImage -> {
-//                                PortfolioImage newCompressedImage = PortfolioImage.builder()
-//                                        .portfolioId(portfolioId)
-//                                        .originalImageId(savedOriginal.getId())
-//                                        .imageUrl(compressedImage.getImageUrl())
-//                                        .imageOrder(currentOrder)
-//                                        .imageSize(compressedImage.getImageSize())
-//                                        .uploadedAt(LocalDateTime.now())
-//                                        .build();
-//                                portfolioImageRepository.save(newCompressedImage);
-//                            });
-//                }
-//
-//            }
             if (seq.startsWith("prev:")) {
                 // 기존 이미지 재사용
                 Long imageId = Long.parseLong(seq.substring(5));
                 PortfolioImage existingImage = portfolioImageRepository.findById(imageId)
-                        .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이미지 ID: " + imageId));
+                        .orElseThrow(() -> new ResourceNotFoundException("이미지", imageId));
 
                 // 원본 이미지 찾기
                 PortfolioImage originalImage;
@@ -428,7 +394,7 @@ public class PortfolioService {
                 } else {
                     // 압축 이미지인 경우 -> 원본 찾기
                     originalImage = portfolioImageRepository.findById(existingImage.getOriginalImageId())
-                            .orElseThrow(() -> new IllegalArgumentException("원본 이미지를 찾을 수 없습니다."));
+                            .orElseThrow(() -> new ResourceNotFoundException("원본 이미지"));;
                 }
 
                 // 원본 이미지 복사
@@ -459,7 +425,7 @@ public class PortfolioService {
                 // 새 이미지 업로드
                 int index = Integer.parseInt(seq.substring(4));
                 if (request.getNewImages() == null || index >= request.getNewImages().size()) {
-                    throw new IllegalArgumentException("잘못된 이미지 인덱스: " + index);
+                    throw PortfolioServerException.invalidImageIndex(index);
                 }
 
                 MultipartFile image = request.getNewImages().get(index);
@@ -489,7 +455,7 @@ public class PortfolioService {
 
                 newImageIndex++;
             } else {
-                throw new IllegalArgumentException("잘못된 이미지 시퀀스 형식: " + seq);
+                throw PortfolioServerException.invalidImageSequence(seq);
             }
 
             order++;
@@ -516,7 +482,7 @@ public class PortfolioService {
                 // 기존 파일 재사용
                 Long fileId = Long.parseLong(seq.substring(5));
                 PortfolioFile existingFile = portfolioFileRepository.findById(fileId)
-                        .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 파일 ID: " + fileId));
+                        .orElseThrow(() -> new ResourceNotFoundException("파일", fileId));
 
                 PortfolioFile newFile = PortfolioFile.builder()
                         .portfolioId(portfolioId)
@@ -532,7 +498,7 @@ public class PortfolioService {
                 // 새 파일 업로드
                 int index = Integer.parseInt(seq.substring(4));
                 if (request.getNewFiles() == null || index >= request.getNewFiles().size()) {
-                    throw new IllegalArgumentException("잘못된 파일 인덱스: " + index);
+                    throw PortfolioServerException.invalidFileIndex(index);
                 }
 
                 MultipartFile file = request.getNewFiles().get(index);
@@ -550,7 +516,7 @@ public class PortfolioService {
 
                 newFileIndex++;
             } else {
-                throw new IllegalArgumentException("잘못된 파일 시퀀스 형식: " + seq);
+                throw PortfolioServerException.invalidFileSequence(seq);
             }
         }
 
