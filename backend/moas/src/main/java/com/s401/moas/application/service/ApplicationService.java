@@ -50,6 +50,29 @@ public class ApplicationService {
         return ApplicationDto.from(savedApplication);
     }
 
+    /**
+     * 프로젝트 지원을 취소합니다. (Soft Delete)
+     *
+     * @param applicationId 취소할 지원서 ID
+     * @param memberId      요청한 회원 ID (권한 검증용)
+     */
+    @Transactional
+    public void cancelApplication(Long applicationId, Integer memberId) {
+        // 1. 지원서 조회 (404 Not Found: 없거나 이미 취소된 경우)
+        ProjectApplication application = projectApplicationRepository.findByIdAndDeletedAtIsNull(applicationId)
+                .orElseThrow(ApplicationException::applicationNotFound);
+
+        // 2. 지원서 소유권 확인 (403 Forbidden)
+        if (!application.getMemberId().equals(memberId)) {
+            throw ApplicationException.applicationAccessDenied();
+        }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        application.cancel();
+
+        // @Transactional에 의해 메서드 종료 시 Dirty Checking으로 UPDATE 쿼리 자동 실행
+    }
+
     private void validateDuplicateApplication(Integer projectPositionId, Integer memberId) {
         if (projectApplicationRepository.existsByProjectPositionIdAndMemberIdAndDeletedAtIsNull(projectPositionId, memberId)) {
             throw ApplicationException.alreadyApplied();

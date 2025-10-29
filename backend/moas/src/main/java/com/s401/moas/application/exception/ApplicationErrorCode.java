@@ -21,6 +21,9 @@ public enum ApplicationErrorCode implements ServerErrorCode {
     ),
     APPLICATION_ACCESS_DENIED(
             "APP_C004", "해당 지원서에 대한 권한이 없습니다.", HttpStatus.FORBIDDEN
+    ),
+    CANNOT_CANCEL_NOT_PENDING(
+            "APP_C005", "대기중인 지원서만 취소할 수 있습니다.", HttpStatus.CONFLICT
     );
 
     // 포트폴리오/프로젝트 Not Found는 각 도메인의 예외를 사용하는 것이 더 적합할 수 있습니다.

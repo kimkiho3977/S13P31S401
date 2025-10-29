@@ -1,5 +1,6 @@
 package com.s401.moas.application.domain;
 
+import com.s401.moas.application.exception.ApplicationException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -51,5 +52,22 @@ public class ProjectApplication {
         this.message = message;
         this.status = ApplicationStatus.PENDING;
         this.createdAt = LocalDateTime.now();
+    }
+
+    /**
+     * 지원을 취소합니다. (Soft Delete)
+     * 지원서의 상태가 PENDING일 때만 취소할 수 있습니다.
+     */
+    public void cancel() {
+        // 409 Conflict 조건: PENDING 상태가 아니면 취소 불가
+        if (this.status != ApplicationStatus.PENDING) {
+            throw ApplicationException.cannotCancelNotPending();
+        }
+
+        // 이미 취소된 지원서인지 확인하는 로직 (서비스 계층에서도 확인)
+        if (this.deletedAt != null) {
+            return;
+        }
+        this.deletedAt = LocalDateTime.now();
     }
 }
