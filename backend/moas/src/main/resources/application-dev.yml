@@ -27,6 +27,19 @@ spring:
 #      max-file-size: 10MB
 #      max-request-size: 10MB
 
+blockchain:
+  network:
+    # .env 파일의 BLOCKCHAIN_RPC_URL 변수를 참조
+    rpc-url: "${BLOCKCHAIN_RPC_URL}"
+  wallet:
+    # .env 파일의 SERVER_WALLET_PRIVATE_KEY 변수를 참조
+    private-key: "${SERVER_WALLET_PRIVATE_KEY}"
+  contract:
+    # .env 파일의 MOAS_CONTRACT_ADDRESS 변수를 참조
+    moas-address: "${MOAS_CONTRACT_ADDRESS}"
+    # .env 파일의 FORWARDER_CONTRACT_ADDRESS 변수를 참조
+    forwarder-address: "${FORWARDER_CONTRACT_ADDRESS}"
+
 # 로깅
 logging:
   level:

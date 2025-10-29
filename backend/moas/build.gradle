@@ -2,6 +2,7 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.5.7'
 	id 'io.spring.dependency-management' version '1.1.7'
+    id 'org.web3j' version '4.14.0'
 }
 
 group = 'com.s401'
@@ -38,7 +39,11 @@ dependencies {
 	// ===== Web3Auth OIDC id_token 서명/JWKS 검증 =====
 	implementation 'com.nimbusds:nimbus-jose-jwt:9.37'
 
-	compileOnly 'org.projectlombok:lombok'
+    // ==== Smart Contract 상호작용 Web3 ====
+    implementation 'org.web3j:core:4.14.0'
+    implementation 'io.reactivex.rxjava3:rxjava:3.1.10'
+
+    compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	runtimeOnly 'com.mysql:mysql-connector-j'
 	annotationProcessor 'org.projectlombok:lombok'
@@ -48,6 +53,30 @@ dependencies {
 
 }
 
+sourceSets {
+    main {
+        solidity {
+            srcDirs = [
+                    'src/main/solidity',
+                    'node_modules'
+            ]
+        }
+    }
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+web3j {
+    generatedPackageName = 'com.s401.moas.blockchain.wrapper'
+    solidity {
+        version = '0.8.26'
+    }
+}
+
+project.afterEvaluate {
+    tasks.named('generateContractWrappers') {
+        dependsOn tasks.named('processResources')
+    }
 }
