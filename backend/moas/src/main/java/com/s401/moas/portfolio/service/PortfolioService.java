@@ -112,6 +112,48 @@ public class PortfolioService {
     }
 
     /**
+     * 포트폴리오 삭제 (Soft Delete)
+     * @param portfolioId 삭제할 포트폴리오 ID
+     * @param memberId 요청한 회원 ID
+     * @return 삭제 시각
+     */
+    @Transactional
+    public LocalDateTime deletePortfolio(Long portfolioId, Integer memberId) {
+        // 1. 포트폴리오 조회
+        Portfolio portfolio = portfolioRepository.findById(portfolioId)
+                .orElseThrow(() -> PortfolioServerException.portfolioNotFound());
+
+        // 2. 소유자 확인
+        if (!portfolio.getMemberId().equals(memberId)) {
+            throw PortfolioServerException.portfolioAccessDenied();
+        }
+
+        // 3. 이미 삭제된 포트폴리오인지 확인
+        if (portfolio.getDeletedAt() != null) {
+            throw PortfolioServerException.portfolioAlreadyDeleted();
+        }
+
+        // 4. Soft Delete: deleted_at 업데이트
+        LocalDateTime deletedAt = LocalDateTime.now();
+        Portfolio deletedPortfolio = Portfolio.builder()
+                .id(portfolio.getId())
+                .memberId(portfolio.getMemberId())
+                .positionId(portfolio.getPositionId())
+                .title(portfolio.getTitle())
+                .description(portfolio.getDescription())
+                .thumbnailImageUrl(portfolio.getThumbnailImageUrl())
+                .createdAt(portfolio.getCreatedAt())
+                .deletedAt(deletedAt)
+                .build();
+
+        portfolioRepository.save(deletedPortfolio);
+
+        log.info("포트폴리오 삭제 완료 - ID: {}, deletedAt: {}", portfolioId, deletedAt);
+
+        return deletedAt;
+    }
+
+    /**
      * 요청 유효성 검증
      */
     private void validateRequest(CreatePortfolioRequest request) {

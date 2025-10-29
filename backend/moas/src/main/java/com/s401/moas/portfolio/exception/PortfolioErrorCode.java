@@ -23,7 +23,10 @@ public enum PortfolioErrorCode implements ServerErrorCode {
     PORTFOLIO_DELETE_FAILED("PF_S008", "포트폴리오 삭제에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
     
     // 데이터베이스 관련
-    DATABASE_ERROR("PF_S009", "데이터베이스 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+    DATABASE_ERROR("PF_S009", "데이터베이스 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
+    // PortfolioErrorCode.java에 추가
+    PORTFOLIO_ACCESS_DENIED("PF_S010", "해당 포트폴리오에 대한 권한이 없습니다.", HttpStatus.FORBIDDEN),
+    PORTFOLIO_ALREADY_DELETED("PF_S011", "이미 삭제된 포트폴리오입니다.", HttpStatus.BAD_REQUEST);
 
     private final String code;
     private final String message;

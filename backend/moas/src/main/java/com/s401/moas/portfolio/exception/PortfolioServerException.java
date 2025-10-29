@@ -70,4 +70,12 @@ public class PortfolioServerException extends ServerException {
     public static PortfolioServerException databaseError(Throwable cause) {
         return new PortfolioServerException(PortfolioErrorCode.DATABASE_ERROR, cause);
     }
+
+    public static PortfolioServerException portfolioAccessDenied() {
+        return new PortfolioServerException(PortfolioErrorCode.PORTFOLIO_ACCESS_DENIED);
+    }
+
+    public static PortfolioServerException portfolioAlreadyDeleted() {
+        return new PortfolioServerException(PortfolioErrorCode.PORTFOLIO_ALREADY_DELETED);
+    }
 }
