@@ -28,6 +28,13 @@ spring:
         show_sql: true
     show-sql: true
 
+  jwt:
+    secret: ${JWT_SECRET}
+    access:
+      expires-ms: 90000 # 15분
+    refresh:
+      expires-ms: 1209600000 # 14일
+
   # 파일 업로드 설정 (필요시)
 #  servlet:
 #    multipart:

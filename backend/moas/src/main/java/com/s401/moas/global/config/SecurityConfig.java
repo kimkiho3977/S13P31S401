@@ -31,8 +31,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth // 개발 초기용
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/health").permitAll()
-                        .anyRequest().permitAll());
-
+                        .anyRequest().permitAll()) // 개발 초기용 전부 허용
+                // 기본 인증 채널 비활성화
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+        ;
         return http.build();
     }
 
@@ -48,7 +52,7 @@ public class SecurityConfig {
         c.setAllowedHeaders(headers);
         c.setAllowedMethods(methods);
         c.setAllowCredentials(allowCreds);
-        c.setExposedHeaders(List.of("Set-Cookie")); // 쿠키 확인 필요 시
+        c.setExposedHeaders(List.of("Authorization", "Set-Cookie"));
         UrlBasedCorsConfigurationSource s = new UrlBasedCorsConfigurationSource();
         s.registerCorsConfiguration("/**", c);
         return s;
