@@ -66,4 +66,30 @@ public class ApplicationController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
+
+    @Operation(summary = "프로젝트 지원 취소", description = "아티스트가 제출했던 프로젝트 지원서를 취소합니다. (Soft Delete)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "지원 취소 성공"),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "지원서를 취소할 권한이 없는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "지원서가 존재하지 않거나 이미 취소된 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "대기중(PENDING) 상태가 아닌 지원서를 취소하려는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @DeleteMapping("/users/me/applications/{applicationId}")
+    public ResponseEntity<Void> cancelApplication(@PathVariable Long applicationId) {
+        // TODO: Spring Security 등 인증/인가 기능이 구현되면, 실제 로그인한 사용자의 ID를 가져와야 합니다.
+        Integer memberId = 1; // 임시로 회원 ID를 1로 하드코딩
+
+        log.info("지원 취소 요청: applicationId={}, memberId={}", applicationId, memberId);
+
+        applicationService.cancelApplication(applicationId, memberId);
+
+        log.info("지원 취소 성공: applicationId={}", applicationId);
+
+        return ResponseEntity.noContent().build();
+    }
 }
