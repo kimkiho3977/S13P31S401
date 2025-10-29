@@ -1,9 +1,11 @@
 package com.s401.moas.portfolio.controller;
 
 import com.s401.moas.portfolio.controller.request.CreatePortfolioRequest;
+import com.s401.moas.portfolio.controller.request.UpdatePortfolioRequest;
 import com.s401.moas.portfolio.controller.response.DeletePortfolioResponse;
+import com.s401.moas.portfolio.controller.response.UpdatePortfolioResponse;
 import com.s401.moas.portfolio.service.dto.PortfolioDto;
-import com.s401.moas.portfolio.controller.response.PortfolioResponse;
+import com.s401.moas.portfolio.controller.response.CreatePortfolioResponse;
 import com.s401.moas.portfolio.service.PortfolioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -47,7 +48,7 @@ public class PortfolioController {
             @ApiResponse(
                     responseCode = "201",
                     description = "포트폴리오 등록 성공",
-                    content = @Content(schema = @Schema(implementation = PortfolioResponse.class))
+                    content = @Content(schema = @Schema(implementation = CreatePortfolioResponse.class))
             ),
             @ApiResponse(
                     responseCode = "400",
@@ -58,7 +59,7 @@ public class PortfolioController {
                     description = "서버 에러"
             )
     })
-    public ResponseEntity<PortfolioResponse> createPortfolio(
+    public ResponseEntity<CreatePortfolioResponse> createPortfolio(
             @Valid @ModelAttribute CreatePortfolioRequest request) {
         log.info("포트폴리오 등록 요청 - 제목: {}, 포지션ID: {}", request.getTitle(), request.getPositionId());
 
@@ -66,7 +67,7 @@ public class PortfolioController {
         Integer memberId = 1; // 임시 값
 
         PortfolioDto dto = portfolioService.createPortfolio(request, memberId);
-        PortfolioResponse response = PortfolioResponse.from(dto);
+        CreatePortfolioResponse response = CreatePortfolioResponse.from(dto);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -108,6 +109,60 @@ public class PortfolioController {
         DeletePortfolioResponse response = DeletePortfolioResponse.builder()
                 .portfolioId(portfolioId)
                 .deletedAt(deletedAt)
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 포트폴리오 수정
+     * 기존 포트폴리오를 soft delete하고 새로운 버전을 생성
+     */
+    @Operation(
+            summary = "포트폴리오 수정",
+            description = "기존 포트폴리오를 소프트 삭제하고 수정된 내용으로 새로운 포트폴리오를 생성합니다. 기존 이미지/파일은 재사용하고 새로운 것만 업로드합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "포트폴리오 수정 성공",
+                    content = @Content(schema = @Schema(implementation = UpdatePortfolioResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (유효성 검증 실패, 잘못된 시퀀스 형식 등)"
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "수정 권한 없음"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "포트폴리오를 찾을 수 없음"
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 (파일 업로드 실패 등)"
+            )
+    })
+    @PutMapping("/{portfolioId}")
+    public ResponseEntity<UpdatePortfolioResponse> updatePortfolio(
+            @PathVariable Long portfolioId,
+            @Valid @ModelAttribute UpdatePortfolioRequest request) {
+        log.info("포트폴리오 수정 요청 - ID: {}, 제목: {}", portfolioId, request.getTitle());
+
+        // TODO: 실제로는 JWT 토큰에서 memberId를 추출해야 함
+        Integer memberId = 1; // 임시 값
+
+        PortfolioDto dto = portfolioService.updatePortfolio(portfolioId, request, memberId);
+
+        UpdatePortfolioResponse response = UpdatePortfolioResponse.builder()
+                .portfolioId(dto.getPortfolioId())
+                .title(dto.getTitle())
+                .thumbnailImageUrl(dto.getThumbnailImageUrl())
+                .imageCount(dto.getImageCount())
+                .fileCount(dto.getFileCount())
+                .createdAt(dto.getCreatedAt())
                 .build();
 
         return ResponseEntity.ok(response);

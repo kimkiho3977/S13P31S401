@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class PortfolioResponse {
+public class CreatePortfolioResponse {
     private Long portfolioId;
     private String title;
     private String thumbnailImageUrl;
@@ -29,8 +29,8 @@ public class PortfolioResponse {
     /**
      * PortfolioDto를 PortfolioResponse로 변환
      */
-    public static PortfolioResponse from(PortfolioDto dto) {
-        return PortfolioResponse.builder()
+    public static CreatePortfolioResponse from(PortfolioDto dto) {
+        return CreatePortfolioResponse.builder()
                 .portfolioId(dto.getPortfolioId())
                 .title(dto.getTitle())
                 .thumbnailImageUrl(dto.getThumbnailImageUrl())
