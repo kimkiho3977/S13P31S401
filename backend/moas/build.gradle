@@ -36,6 +36,7 @@ dependencies {
 	implementation 'net.coobird:thumbnailator:0.4.19'
 	implementation 'org.sejda.imageio:webp-imageio:0.1.6'
 	implementation 'org.springframework.boot:spring-boot-starter-validation:3.4.1'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.6'
 
 	// ===== 우리 서비스용 Access JWT 발급/검증 =====
 	implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
