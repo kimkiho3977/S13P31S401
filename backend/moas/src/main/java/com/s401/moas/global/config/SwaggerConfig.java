@@ -25,7 +25,7 @@ public class SwaggerConfig {
 
         // Security Requirement 정의
         SecurityRequirement securityRequirement = new SecurityRequirement().addList("Bearer Token");
-//추가해볼까
+
         return new OpenAPI()
                 .info(apiInfo())
                 //.addSecurityItem(securityRequirement)
