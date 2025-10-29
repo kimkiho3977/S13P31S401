@@ -1,0 +1,80 @@
+package com.s401.moas.global.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+
+import java.io.IOException;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class S3Service {
+
+    private final S3Client s3Client;
+
+    @Value("${spring.cloud.aws.s3.bucket}")
+    private String bucket;
+
+    @Value("${spring.cloud.aws.region.static}")
+    private String region;
+
+    /**
+     * 파일 업로드
+     * @param file 업로드할 파일
+     * @param dirName 저장할 디렉토리명 (예: "portfolio/thumbnails", "portfolio/images")
+     * @return 업로드된 파일의 URL
+     */
+    public String upload(MultipartFile file, String dirName) throws IOException {
+        String originalFileName = file.getOriginalFilename();
+        String fileName = dirName + "/" + UUID.randomUUID() + "_" + originalFileName;
+
+        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(fileName)
+                .contentType(file.getContentType())
+                .contentLength(file.getSize())
+                .build();
+
+        s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+
+        String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, fileName);
+        log.info("S3 파일 업로드 완료: {}", fileUrl);
+
+        return fileUrl;
+    }
+
+    /**
+     * 파일 삭제
+     * @param fileUrl 삭제할 파일의 URL
+     */
+    public void delete(String fileUrl) {
+        try {
+            String fileName = extractFileNameFromUrl(fileUrl);
+
+            DeleteObjectRequest deleteObjectRequest = DeleteObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(fileName)
+                    .build();
+
+            s3Client.deleteObject(deleteObjectRequest);
+            log.info("S3 파일 삭제 완료: {}", fileName);
+        } catch (Exception e) {
+            log.error("S3 파일 삭제 실패: {}", fileUrl, e);
+        }
+    }
+
+    /**
+     * URL에서 파일명 추출
+     */
+    private String extractFileNameFromUrl(String fileUrl) {
+        return fileUrl.substring(fileUrl.indexOf(bucket) + bucket.length() + 1);
+    }
+}
