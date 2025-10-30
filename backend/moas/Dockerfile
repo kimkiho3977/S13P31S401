@@ -14,6 +14,9 @@ RUN apt-get update && \
 
 COPY . .
 
+# gradlew 실행 권한 부여
+RUN chmod +x ./gradlew
+
 RUN pnpm install && ./gradlew bootJar --no-daemon
 
 EXPOSE 8080
