@@ -1,6 +1,7 @@
 package com.s401.moas.application.domain;
 
 import com.s401.moas.application.exception.ApplicationException;
+import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -13,7 +14,7 @@ import java.time.LocalDateTime;
 @Table(name = "project_application")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ProjectApplication {
+public class ProjectApplication extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,12 +36,6 @@ public class ProjectApplication {
     @Column(length = 100)
     private String message;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
@@ -51,7 +46,6 @@ public class ProjectApplication {
         this.portfolioId = portfolioId;
         this.message = message;
         this.status = ApplicationStatus.PENDING;
-        this.createdAt = LocalDateTime.now();
     }
 
     /**
@@ -81,7 +75,6 @@ public class ProjectApplication {
             throw ApplicationException.cannotProcessNotPending();
         }
         this.status = ApplicationStatus.REJECTED;
-        this.updatedAt = LocalDateTime.now();
     }
 
     /**
@@ -94,6 +87,5 @@ public class ProjectApplication {
             throw ApplicationException.cannotProcessNotPending();
         }
         this.status = ApplicationStatus.OFFERED;
-        this.updatedAt = LocalDateTime.now();
     }
 }
