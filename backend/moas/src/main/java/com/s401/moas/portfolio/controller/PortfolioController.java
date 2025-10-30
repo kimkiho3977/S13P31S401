@@ -3,10 +3,12 @@ package com.s401.moas.portfolio.controller;
 import com.s401.moas.portfolio.controller.request.CreatePortfolioRequest;
 import com.s401.moas.portfolio.controller.request.UpdatePortfolioRequest;
 import com.s401.moas.portfolio.controller.response.DeletePortfolioResponse;
+import com.s401.moas.portfolio.controller.response.GetMyPortfoliosResponse;
 import com.s401.moas.portfolio.controller.response.UpdatePortfolioResponse;
 import com.s401.moas.portfolio.service.dto.PortfolioDto;
 import com.s401.moas.portfolio.controller.response.CreatePortfolioResponse;
 import com.s401.moas.portfolio.service.PortfolioService;
+import com.s401.moas.portfolio.service.dto.PortfolioListDto;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +24,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 포트폴리오 API 컨트롤러
@@ -164,6 +167,41 @@ public class PortfolioController {
                 .fileCount(dto.getFileCount())
                 .createdAt(dto.getCreatedAt())
                 .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 내 포트폴리오 목록 조회
+     */
+    @GetMapping("/me")
+    @Operation(
+            summary = "내 포트폴리오 목록 조회",
+            description = "현재 로그인한 사용자의 포트폴리오 목록을 조회합니다. 삭제되지 않은 포트폴리오만 반환됩니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "포트폴리오 목록 조회 성공",
+                    content = @Content(schema = @Schema(implementation = GetMyPortfoliosResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패"
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류"
+            )
+    })
+    public ResponseEntity<GetMyPortfoliosResponse> getMyPortfolios() {
+        log.info("내 포트폴리오 목록 조회 요청");
+
+        // TODO: 실제로는 JWT 토큰에서 memberId를 추출해야 함
+        Integer memberId = 1; // 임시 값
+
+        List<PortfolioListDto> portfolioList = portfolioService.getMyPortfolios(memberId);
+        GetMyPortfoliosResponse response = GetMyPortfoliosResponse.from(portfolioList);
 
         return ResponseEntity.ok(response);
     }
