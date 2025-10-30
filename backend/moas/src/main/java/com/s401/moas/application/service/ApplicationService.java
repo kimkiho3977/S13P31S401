@@ -1,5 +1,7 @@
 package com.s401.moas.application.service;
 
+import com.s401.moas.application.controller.response.ApplicantDetailResponse;
+import com.s401.moas.application.controller.response.ApplicantListResponse;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
@@ -8,6 +10,9 @@ import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -105,4 +110,51 @@ public class ApplicationService {
 
         return ApplicationStatusUpdateDto.from(application);
     }
+
+    /**
+     * 지원자 목록 조회 (다른 도메인 데이터는 더미로 제공)
+     */
+    public ApplicantListResponse getApplicantList(Integer projectId, Integer leaderMemberId) {
+        // 1. 리더 권한 검증 (실제로는 Project 도메인이 필요)
+        // TODO: Project 도메인 구현 후, 실제 프로젝트 존재 여부 및 리더 권한 검증 로직 추가
+        if (projectId != 42 || !leaderMemberId.equals(2)) { // 임시 하드코딩 검증
+            // throw ApplicationException.notProjectLeader();
+        }
+
+        // 2. 실제 DB에서 지원서 목록 조회 (이것만 진짜 데이터)
+        // projectId로 조회하는 메서드가 없으므로, 임시로 findAll() 사용. 실제로는 findByProjectId...로 변경해야 함.
+        List<ProjectApplication> applications = projectApplicationRepository.findAll();
+
+        // 3. TODO: [수정 필요] DTO로 변환하면서, 없는 데이터는 더미 데이터로 채워 넣기
+        List<ApplicantListResponse.ApplicationSummary> summaries = applications.stream()
+                .map(app -> {
+                    // ApplicantInfo DTO 생성 (더미 데이터)
+                    ApplicantListResponse.ApplicantInfo applicantInfo = ApplicantListResponse.ApplicantInfo.builder()
+                            .userId(app.getMemberId())
+                            .nickname("더미 지원자 " + app.getMemberId())
+                            .profileImageUrl("https://s3.bucket/profiles/dummy_user.jpg")
+                            .averageRating(4.5)
+                            .reviewCount(10)
+                            .build();
+
+                    // PositionInfo DTO 생성 (더미 데이터)
+                    ApplicantListResponse.PositionInfo positionInfo = ApplicantListResponse.PositionInfo.builder()
+                            .projectPositionId(app.getProjectPositionId())
+                            .positionName("더미 포지션")
+                            .positionStatus("RECRUITING")
+                            .headcount(3)
+                            .build();
+
+                    return ApplicantListResponse.ApplicationSummary.builder()
+                            .applicationId(app.getId())
+                            .applicationStatus(app.getStatus().name())
+                            .createdAt(app.getCreatedAt()) // BaseTimeEntity에서 상속받은 필드
+                            .applicant(applicantInfo)
+                            .position(positionInfo)
+                            .build();
+                }).collect(Collectors.toList());
+
+        return ApplicantListResponse.builder().applications(summaries).build();
+    }
+
 }
