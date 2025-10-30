@@ -1,7 +1,7 @@
 package com.s401.moas.portfolio.controller.response;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.s401.moas.portfolio.service.dto.PortfolioDto;
+import com.s401.moas.portfolio.service.dto.PortfolioListDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -10,32 +10,32 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 포트폴리오 응답 DTO
+ * 특정 포지션의 내 포트폴리오 조회 응답 DTO
  */
 @Getter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class PortfolioResponse {
+public class GetMyPortfolioByPositionResponse {
     private Long portfolioId;
+    private Integer positionId;
+    private String positionName;
     private String title;
     private String thumbnailImageUrl;
-    private Integer imageCount;
-    private Integer fileCount;
-    
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDateTime createdAt;
 
     /**
-     * PortfolioDto를 PortfolioResponse로 변환
+     * DTO를 Response로 변환
      */
-    public static PortfolioResponse from(PortfolioDto dto) {
-        return PortfolioResponse.builder()
+    public static GetMyPortfolioByPositionResponse from(PortfolioListDto dto) {
+        return GetMyPortfolioByPositionResponse.builder()
                 .portfolioId(dto.getPortfolioId())
+                .positionId(dto.getPositionId())
+                .positionName(dto.getPositionName())
                 .title(dto.getTitle())
                 .thumbnailImageUrl(dto.getThumbnailImageUrl())
-                .imageCount(dto.getImageCount())
-                .fileCount(dto.getFileCount())
                 .createdAt(dto.getCreatedAt())
                 .build();
     }

@@ -1,0 +1,17 @@
+package com.s401.moas.contract.exception;
+
+import com.s401.moas.global.exception.server.ServerException;
+
+public class ContractException extends ServerException {
+    public ContractException(ContractErrorCode errorCode) {
+        super(errorCode);
+    }
+
+    public static ContractException contractNotFound() {
+        return new ContractException(ContractErrorCode.CONTRACT_NOT_FOUND);
+    }
+
+    public static ContractException contractAccessDenied() {
+        return new ContractException(ContractErrorCode.CONTRACT_ACCESS_DENIED);
+    }
+}
