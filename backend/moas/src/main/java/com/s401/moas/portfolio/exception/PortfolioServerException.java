@@ -78,4 +78,25 @@ public class PortfolioServerException extends ServerException {
     public static PortfolioServerException portfolioAlreadyDeleted() {
         return new PortfolioServerException(PortfolioErrorCode.PORTFOLIO_ALREADY_DELETED);
     }
+
+    // 포트폴리오 수정 관련
+    public static PortfolioServerException invalidImageSequence(String sequence) {
+        return new PortfolioServerException(PortfolioErrorCode.INVALID_IMAGE_SEQUENCE, sequence);
+    }
+
+    public static PortfolioServerException invalidFileSequence(String sequence) {
+        return new PortfolioServerException(PortfolioErrorCode.INVALID_FILE_SEQUENCE, sequence);
+    }
+
+    public static PortfolioServerException invalidImageIndex(int index) {
+        return new PortfolioServerException(PortfolioErrorCode.INVALID_IMAGE_INDEX, index);
+    }
+
+    public static PortfolioServerException invalidFileIndex(int index) {
+        return new PortfolioServerException(PortfolioErrorCode.INVALID_FILE_INDEX, index);
+    }
+
+    public static PortfolioServerException thumbnailRequired() {
+        return new PortfolioServerException(PortfolioErrorCode.THUMBNAIL_REQUIRED);
+    }
 }
