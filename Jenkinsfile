@@ -18,17 +18,17 @@ pipeline {
                 script {
                     echo '🔐 환경변수 로드 중...'
                     withCredentials([
-                        string(credentialsId: 'dev-db-username', variable: 'DB_USER'),
-                        string(credentialsId: 'dev-db-password', variable: 'DB_PASS'),
-                        string(credentialsId: 'jwt-secret', variable: 'JWT'),
-                        string(credentialsId: 'aws-s3-access-key', variable: 'S3_ACCESS'),
-                        string(credentialsId: 'aws-s3-secret-key', variable: 'S3_SECRET'),
-                        string(credentialsId: 'aws-s3-bucket-name', variable: 'S3_BUCKET'),
-                        string(credentialsId: 'blockchain-rpc-url', variable: 'RPC_URL'),
-                        string(credentialsId: 'server-wallet-private-key', variable: 'WALLET_KEY'),
-                        string(credentialsId: 'moas-contract-address', variable: 'MOAS_ADDR'),
-                        string(credentialsId: 'forwarder-contract-address', variable: 'FORWARDER_ADDR'),
-                        string(credentialsId: 'grafana-admin-password', variable: 'GRAFANA_PASS')
+                        string(credentialsId: 'DEV_DB_USERNAME', variable: 'DEV_DB_USERNAME'),
+                        string(credentialsId: 'DEV_DB_PASSWORD', variable: 'DEV_DB_PASSWORD'),
+                        string(credentialsId: 'JWT_SECRET', variable: 'JWT_SECRET'),
+                        string(credentialsId: 'AWS_S3_ACCESS_KEY', variable: 'AWS_S3_ACCESS_KEY'),
+                        string(credentialsId: 'AWS_S3_SECRET_KEY', variable: 'AWS_S3_SECRET_KEY'),
+                        string(credentialsId: 'AWS_S3_BUCKET_NAME', variable: 'AWS_S3_BUCKET_NAME'),
+                        string(credentialsId: 'BLOCKCHAIN_RPC_URL', variable: 'BLOCKCHAIN_RPC_URL'),
+                        string(credentialsId: 'SERVER_WALLET_PRIVATE_KEY', variable: 'SERVER_WALLET_PRIVATE_KEY'),
+                        string(credentialsId: 'MOAS_CONTRACT_ADDRESS', variable: 'MOAS_CONTRACT_ADDRESS'),
+                        string(credentialsId: 'FORWARDER_CONTRACT_ADDRESS', variable: 'FORWARDER_CONTRACT_ADDRESS'),
+                        string(credentialsId: 'GRAFANA_ADMIN_PASSWORD', variable: 'GRAFANA_ADMIN_PASSWORD')
                     ]) {
                         env.DEV_DB_USERNAME = DB_USER
                         env.DEV_DB_PASSWORD = DB_PASS
