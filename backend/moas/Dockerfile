@@ -2,8 +2,11 @@ FROM gradle:8.5-jdk21
 
 WORKDIR /app
 
+# Node.js 20.x 설치 (공식 저장소)
 RUN apt-get update && \
-    apt-get install -y tzdata curl nodejs npm && \
+    apt-get install -y tzdata curl && \
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    apt-get install -y nodejs && \
     npm install -g pnpm && \
     ln -snf /usr/share/zoneinfo/Asia/Seoul /etc/localtime && \
     echo "Asia/Seoul" > /etc/timezone && \
