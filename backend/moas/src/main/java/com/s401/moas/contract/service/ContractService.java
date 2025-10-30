@@ -4,7 +4,10 @@ import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.contract.domain.Contract;
+import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.contract.service.dto.ContractDetailDto;
 import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -12,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +27,8 @@ public class ContractService {
     private final ProjectApplicationRepository applicationRepository;
     // TODO: Project, ProjectPosition 도메인의 Repository 주입이 필요합니다.
     // private final ProjectRepository projectRepository;
+    // private final MemberRepository memberRepository;
+    // private final ContractNftRepository contractNftRepository;
 
     @Transactional
     public ContractOfferResponseDto offerContract(Long applicationId, Integer leaderMemberId, String title,
@@ -65,5 +72,50 @@ public class ContractService {
 
         // 6. 결과 DTO 생성 및 반환
         return ContractOfferResponseDto.of(savedContract, application.getId(), application.getStatus());
+    }
+
+    public ContractDetailDto getContractDetails(Long contractId, Integer memberId) {
+        // 1. 계약서 조회 (404 Not Found)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증 (403 Forbidden)
+        if (!contract.getLeaderMemberId().equals(memberId) && !contract.getArtistMemberId().equals(memberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 3. 관련 데이터 조회 및 DTO 빌드 (미구현 부분은 더미 데이터 사용)
+        ContractDetailDto.ContractDetailDtoBuilder builder = ContractDetailDto.builder()
+                .contractId(contract.getId())
+                .title(contract.getTitle())
+                .description(contract.getDescription())
+                .startAt(contract.getStartAt())
+                .endAt(contract.getEndAt())
+                .totalAmount(contract.getTotalAmount())
+                .status(contract.getStatus())
+                .createdAt(contract.getCreatedAt())
+                // TODO: Project 정보 조회 로직 (현재는 더미)
+                .projectId(contract.getProjectId())
+                .projectTitle("알파 프로젝트 모집 (더미)")
+                // TODO: Leader 정보 조회 로직 (현재는 더미)
+                .leaderId(contract.getLeaderMemberId())
+                .leaderNickname("리더최 (더미)")
+                // TODO: Artist 정보 조회 로직 (현재는 더미)
+                .artistId(contract.getArtistMemberId())
+                .artistNickname("작가박 (더미)");
+
+        // 4. 조건부 NFT 정보 추가
+        List<ContractStatus> nftVisibleStatus = Arrays.asList(
+                ContractStatus.PAID, ContractStatus.COMPLETED, ContractStatus.CANCELLATION_REQUESTED
+        );
+
+        if (nftVisibleStatus.contains(contract.getStatus())) {
+            // TODO: 실제 contract_nft 테이블 조회 로직 (현재는 더미)
+            builder.nftTokenId("101")
+                    .nftMintTxHash("0x123abc...")
+                    .nftExplorerUrl("https://sepolia.etherscan.io/nft/0xabc.../101");
+        }
+
+        return builder.build();
     }
 }
