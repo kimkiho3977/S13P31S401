@@ -1,3 +1,20 @@
+import RootLayout from '@/components/layout/RootLayout';
+import { createBrowserRouter } from 'react-router-dom';
+import Home from '@/pages/Home';
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <RootLayout />,
+    children: [
+      { index: true, element: <Home /> },
+      // { path: "artist/:id", element: <ArtistPage /> },
+      // { path: "project/:id", element: <ProjectDetailPage /> },
+      // { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+]);
+
 // // 라우팅 설정을 중앙에서 관리
 
 // import { Routes, Route, Navigate } from 'react-router-dom'
