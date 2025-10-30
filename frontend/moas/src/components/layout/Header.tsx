@@ -3,13 +3,13 @@ import { Search } from 'lucide-react';
 
 export function Header() {
   return (
-    <header className="border-b border-b-gray-300">
+    <header className="sticky top-0 z-50 bg-white border-b border-b-gray-300">
       <div className="mx-auto w-[80%]">
-        <div className="flex h-24 items-center justify-between">
+        <div className="flex h-20 items-center justify-between">
           {/* 왼쪽: 로고 + 검색바 그룹 */}
           <div className="flex items-center gap-6">
             <a href="/" className="flex items-center">
-              <img src="/src/assets/header/logo.png" alt="Moas Logo" className="h-8 w-auto" />
+              <img src="/src/assets/header/logo.png" alt="Moas Logo" className="h-7 w-auto" />
             </a>
 
             {/* 검색바 */}
@@ -27,22 +27,22 @@ export function Header() {
           <div className="flex items-center gap-8">
             {/* 네비게이션 */}
             <nav className="flex gap-6">
-              <a href="/my-project" className="hover:text-primary font-semibold">
-                내 프로젝트
+              <a href="/my-project" className="hover:text-primary font-semibold text-sm">
+                프로젝트 찾기
               </a>
-              <a href="/help" className="hover:text-primary font-semibold">
+              <a href="/help" className="hover:text-primary font-semibold text-sm">
                 이용방법
               </a>
             </nav>
 
             {/* 회원가입 + 로그인 */}
-            <nav className="flex gap-4 items-center">
+            <nav className="flex gap-6 items-center text-sm">
               <a href="/login" className="hover:text-primary">
                 로그인
               </a>
               <a
                 href="/sign-up"
-                className="bg-moas-main text-white px-3 py-1 rounded-md hover:opacity-90 transition-opacity"
+                className="bg-moas-main text-white px-3 py-2 rounded-md hover:opacity-90 transition-opacity"
               >
                 회원가입
               </a>
