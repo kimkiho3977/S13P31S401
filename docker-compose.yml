@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: moas-backend-dev
+    ports:
+      - "8081:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - DEV_DB_USERNAME=${DEV_DB_USERNAME}
+      - DEV_DB_PASSWORD=${DEV_DB_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - AWS_S3_ACCESS_KEY=${AWS_S3_ACCESS_KEY}
+      - AWS_S3_SECRET_KEY=${AWS_S3_SECRET_KEY}
+      - AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME}
+      - BLOCKCHAIN_RPC_URL=${BLOCKCHAIN_RPC_URL}
+      - SERVER_WALLET_PRIVATE_KEY=${SERVER_WALLET_PRIVATE_KEY}
+      - MOAS_CONTRACT_ADDRESS=${MOAS_CONTRACT_ADDRESS}
+      - FORWARDER_CONTRACT_ADDRESS=${FORWARDER_CONTRACT_ADDRESS}
+      - SPRING_DATA_REDIS_HOST=moas-redis
+      - SPRING_DATA_REDIS_PORT=6379
+    volumes:
+      - ./backend-logs:/logs  #
+    depends_on:
+      - redis
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        - VITE_API_URL=http://K13S401.p.ssafy.io:8081
+    container_name: moas-frontend-dev
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: moas-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: redis-server
+    volumes:
+      - redis-data:/data
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:latest
+    container_name: moas-loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: moas-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - loki
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:latest
+    container_name: moas-promtail
+    volumes:
+      - ./promtail-config.yml:/etc/promtail/config.yml:ro
+      - ./backend-logs:/logs:ro  # 👈 수정!
+    command: ["-config.file=/etc/promtail/config.yml"]
+    depends_on:
+      - loki
+      - backend
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+networks:
+  moas-network:
+
+volumes:
+  redis-data:
+  grafana-data:

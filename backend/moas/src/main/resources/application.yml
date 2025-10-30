@@ -1,3 +1,6 @@
+log:
+  path: /logs
+
 app:
   cors:
     allowed-origins:
@@ -35,3 +38,6 @@ portfolio:
     max-image-size: 10485760    # 10MB in bytes
     max-total-file-size: 104857600  # 100MB in bytes
     allowed-image-types: image/jpeg,image/png,image/gif,image/webp
+logging:
+  file:
+    path:
