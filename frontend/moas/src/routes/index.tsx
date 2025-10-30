@@ -1,6 +1,7 @@
 import RootLayout from '@/components/layout/RootLayout';
 import { createBrowserRouter } from 'react-router-dom';
 import Home from '@/pages/Home';
+import { MyAccountPage } from '@/pages/MyAccount';
 
 export const router = createBrowserRouter([
   {
@@ -8,7 +9,7 @@ export const router = createBrowserRouter([
     element: <RootLayout />,
     children: [
       { index: true, element: <Home /> },
-      // { path: "artist/:id", element: <ArtistPage /> },
+      { path: 'my-account', element: <MyAccountPage /> },
       // { path: "project/:id", element: <ProjectDetailPage /> },
       // { path: "*", element: <NotFoundPage /> },
     ],
