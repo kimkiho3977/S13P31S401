@@ -83,4 +83,17 @@ public class ProjectApplication {
         this.status = ApplicationStatus.REJECTED;
         this.updatedAt = LocalDateTime.now();
     }
+
+    /**
+     * 프로젝트 리더가 채용을 제안합니다.
+     * 지원서의 상태가 PENDING일 때만 제안할 수 있습니다.
+     */
+    public void offer() {
+        // 409 Conflict 조건: PENDING 상태가 아니면 처리 불가
+        if (this.status != ApplicationStatus.PENDING) {
+            throw ApplicationException.cannotProcessNotPending();
+        }
+        this.status = ApplicationStatus.OFFERED;
+        this.updatedAt = LocalDateTime.now();
+    }
 }
