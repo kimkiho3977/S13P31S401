@@ -50,13 +50,9 @@ pipeline {
                         docker-compose up -d --build backend redis
                     """
                 }
-                
                 echo '✅ 백엔드 배포 완료'
             }
-        }
-}
-
-        
+        }  // 👈 이 중괄호 추가!
         
         stage('Deploy Frontend') {
             steps {
