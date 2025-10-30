@@ -111,4 +111,12 @@ public class PortfolioServerException extends ServerException {
     public static PortfolioServerException originalImageNotFound() {
         return new PortfolioServerException(PortfolioErrorCode.ORIGINAL_IMAGE_NOT_FOUND);
     }
+
+    public static PortfolioServerException portfolioAlreadyExistsForPosition(Integer positionId) {
+        return new PortfolioServerException(PortfolioErrorCode.PORTFOLIO_ALREADY_EXISTS_FOR_POSITION, positionId);
+    }
+
+    public static PortfolioServerException portfolioNotFoundForPosition(Integer positionId) {
+        return new PortfolioServerException(PortfolioErrorCode.PORTFOLIO_NOT_FOUND_FOR_POSITION, positionId);
+    }
 }

@@ -70,8 +70,13 @@ public class PortfolioService {
         // 1. 유효성 검증
         validateRequest(request);
 
+        // 2. 동일 포지션 포트폴리오 중복 체크
+        if (portfolioRepository.existsByMemberIdAndPositionIdAndDeletedAtIsNull(memberId, request.getPositionId())) {
+            throw PortfolioServerException.portfolioAlreadyExistsForPosition(request.getPositionId());
+        }
+
         try {
-            // 2. 포트폴리오 엔티티 생성 및 저장
+            // 3. 포트폴리오 엔티티 생성 및 저장
             Portfolio portfolio = Portfolio.builder()
                     .memberId(memberId)
                     .positionId(request.getPositionId())
@@ -82,7 +87,7 @@ public class PortfolioService {
 
             Portfolio savedPortfolio = portfolioRepository.save(portfolio);
 
-            // 3. 썸네일 업로드
+            // 4. 썸네일 업로드
             String thumbnailUrl = uploadThumbnail(request.getThumbnailImage());
             savedPortfolio = Portfolio.builder()
                     .id(savedPortfolio.getId())
@@ -95,19 +100,19 @@ public class PortfolioService {
                     .build();
             portfolioRepository.save(savedPortfolio);
 
-            // 4. 이미지들 업로드 (있는 경우)
+            // 5. 이미지들 업로드 (있는 경우)
             int imageCount = 0;
             if (request.getImages() != null && !request.getImages().isEmpty()) {
                 imageCount = uploadImages(savedPortfolio.getId(), request.getImages());
             }
 
-            // 5. 첨부파일들 업로드 (있는 경우)
+            // 6. 첨부파일들 업로드 (있는 경우)
             int fileCount = 0;
             if (request.getFiles() != null && !request.getFiles().isEmpty()) {
                 fileCount = uploadFiles(savedPortfolio.getId(), request.getFiles());
             }
 
-            // 6. DTO 변환 및 반환
+            // 7. DTO 변환 및 반환
             return PortfolioDto.builder()
                     .portfolioId(savedPortfolio.getId())
                     .title(savedPortfolio.getTitle())
@@ -628,6 +633,32 @@ public class PortfolioService {
                 .thumbnailImageUrl(portfolio.getThumbnailImageUrl())
                 .images(imageDtos)
                 .files(fileDtos)
+                .createdAt(portfolio.getCreatedAt())
+                .build();
+    }
+
+    /**
+     * 특정 포지션의 내 포트폴리오 조회
+     * @param memberId 회원 ID
+     * @param positionId 포지션 ID
+     * @return 포트폴리오 DTO
+     */
+    public PortfolioListDto getMyPortfolioByPosition(Integer memberId, Integer positionId) {
+        // 1. 해당 포지션의 포트폴리오 조회
+        Portfolio portfolio = portfolioRepository.findByMemberIdAndPositionIdAndDeletedAtIsNull(memberId, positionId)
+                .orElseThrow(() -> PortfolioServerException.portfolioNotFoundForPosition(positionId));
+
+        // 2. Position 정보 조회
+        Position position = positionRepository.findById(portfolio.getPositionId())
+                .orElseThrow(() -> PortfolioServerException.positionNotFound());
+
+        // 3. DTO 변환 및 반환
+        return PortfolioListDto.builder()
+                .portfolioId(portfolio.getId())
+                .positionId(portfolio.getPositionId())
+                .positionName(position.getPositionName())
+                .title(portfolio.getTitle())
+                .thumbnailImageUrl(portfolio.getThumbnailImageUrl())
                 .createdAt(portfolio.getCreatedAt())
                 .build();
     }
