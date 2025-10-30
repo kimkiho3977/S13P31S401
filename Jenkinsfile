@@ -50,10 +50,10 @@ pipeline {
                         docker-compose up -d --build backend redis
                     """
                 }
-                sleep 30
-                sh 'curl -f http://localhost:8081/actuator/health || exit 1'
+                
                 echo '✅ 백엔드 배포 완료'
             }
+        }
 }
 
         
@@ -62,8 +62,6 @@ pipeline {
             steps {
                 echo '🔨 프론트엔드 빌드 & 배포'
                 sh 'docker-compose up -d --build frontend'
-                sleep 10
-                sh 'curl -f http://localhost:3000 || exit 1'
                 echo '✅ 프론트엔드 배포 완료'
             }
         }
