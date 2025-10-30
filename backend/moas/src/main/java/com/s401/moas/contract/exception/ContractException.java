@@ -14,4 +14,8 @@ public class ContractException extends ServerException {
     public static ContractException contractAccessDenied() {
         return new ContractException(ContractErrorCode.CONTRACT_ACCESS_DENIED);
     }
+
+    public static ContractException cannotProcessNotPending() {
+        return new ContractException(ContractErrorCode.CANNOT_PROCESS_NOT_PENDING);
+    }
 }

@@ -9,6 +9,7 @@ import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
 import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
+import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,5 +118,29 @@ public class ContractService {
         }
 
         return builder.build();
+    }
+
+    /**
+     * 아티스트가 제시된 계약을 거절합니다.
+     *
+     * @param contractId     거절할 계약서 ID
+     * @param artistMemberId 요청한 회원 ID (계약 대상 아티스트)
+     * @return 상태가 변경된 계약 정보 DTO
+     */
+    @Transactional
+    public ContractStatusUpdateDto declineContract(Long contractId, Integer artistMemberId) {
+        // 1. 계약서 조회 (404 Not Found)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 계약의 아티스트인지 확인 (403 Forbidden)
+        if (!contract.getArtistMemberId().equals(artistMemberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        contract.decline();
+
+        return ContractStatusUpdateDto.from(contract);
     }
 }
