@@ -86,7 +86,7 @@ public class ApplicationController {
             @ApiResponse(responseCode = "409", description = "대기중(PENDING) 상태가 아닌 지원서를 취소하려는 경우",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
-    @DeleteMapping("/users/me/applications/{applicationId}")
+    @DeleteMapping("/applications/{applicationId}")
     public ResponseEntity<Void> cancelApplication(@PathVariable Long applicationId) {
         // TODO: Spring Security 등 인증/인가 기능이 구현되면, 실제 로그인한 사용자의 ID를 가져와야 합니다.
         Integer memberId = 1; // 임시로 회원 ID를 1로 하드코딩
