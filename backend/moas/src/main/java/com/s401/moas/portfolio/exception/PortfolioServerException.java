@@ -103,4 +103,12 @@ public class PortfolioServerException extends ServerException {
     public static PortfolioServerException positionNotFound() {
         return new PortfolioServerException(PortfolioErrorCode.POSITION_NOT_FOUND);
     }
+
+    public static PortfolioServerException categoryNotFound() {
+        return new PortfolioServerException(PortfolioErrorCode.CATEGORY_NOT_FOUND);
+    }
+
+    public static PortfolioServerException originalImageNotFound() {
+        return new PortfolioServerException(PortfolioErrorCode.ORIGINAL_IMAGE_NOT_FOUND);
+    }
 }

@@ -3,6 +3,7 @@ package com.s401.moas.portfolio.service;
 import com.s401.moas.global.exception.ResourceNotFoundException;
 import com.s401.moas.portfolio.controller.request.CreatePortfolioRequest;
 import com.s401.moas.portfolio.controller.request.UpdatePortfolioRequest;
+import com.s401.moas.portfolio.service.dto.PortfolioDetailDto;
 import com.s401.moas.portfolio.service.dto.PortfolioDto;
 import com.s401.moas.portfolio.domain.Portfolio;
 import com.s401.moas.portfolio.domain.PortfolioFile;
@@ -26,6 +27,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.s401.moas.project.domain.Category;
+import com.s401.moas.project.repository.CategoryRepository;
+import com.s401.moas.portfolio.service.dto.PortfolioDetailDto;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -44,6 +48,7 @@ public class PortfolioService {
     private final ImageService imageService;
     private final S3Service s3Service;
     private final PositionRepository positionRepository;
+    private final CategoryRepository categoryRepository;
 
     @Value("${portfolio.file.max-images}")
     private int maxImages;
@@ -554,5 +559,76 @@ public class PortfolioService {
                             .build();
                 })
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 포트폴리오 상세 조회
+     * @param portfolioId 포트폴리오 ID
+     * @return 포트폴리오 상세 DTO
+     */
+    public PortfolioDetailDto getPortfolioDetail(Long portfolioId) {
+        // 1. 포트폴리오 조회
+        Portfolio portfolio = portfolioRepository.findById(portfolioId)
+                .orElseThrow(() -> PortfolioServerException.portfolioNotFound());
+
+        // 2. 삭제된 포트폴리오 확인
+        if (portfolio.getDeletedAt() != null) {
+            throw PortfolioServerException.portfolioNotFound();
+        }
+
+        // 3. Position 정보 조회
+        Position position = positionRepository.findById(portfolio.getPositionId())
+                .orElseThrow(() -> PortfolioServerException.positionNotFound());
+
+        // 4. Category 정보 조회
+        Category category = categoryRepository.findById(position.getCategoryId())
+                .orElseThrow(() -> PortfolioServerException.categoryNotFound());
+
+        // 5. 이미지 목록 조회 (압축 이미지만, imageOrder 순으로)
+        List<PortfolioImage> compressedImages =
+                portfolioImageRepository.findByPortfolioIdAndOriginalImageIdIsNotNullOrderByImageOrderAsc(portfolioId);
+
+        List<PortfolioDetailDto.ImageDto> imageDtos = compressedImages.stream()
+                .map(compressedImage -> {
+                    // 원본 이미지 찾기
+                    PortfolioImage originalImage = portfolioImageRepository.findById(compressedImage.getOriginalImageId())
+                            .orElseThrow(() -> PortfolioServerException.originalImageNotFound());
+
+                    return PortfolioDetailDto.ImageDto.builder()
+                            .imageId(compressedImage.getId())
+                            .imageUrl(compressedImage.getImageUrl())
+                            .originalImageUrl(originalImage.getImageUrl())
+                            .imageOrder(compressedImage.getImageOrder())
+                            .build();
+                })
+                .collect(Collectors.toList());
+
+        // 6. 파일 목록 조회
+        List<PortfolioFile> files = portfolioFileRepository.findByPortfolioId(portfolioId);
+
+        List<PortfolioDetailDto.FileDto> fileDtos = files.stream()
+                .map(file -> PortfolioDetailDto.FileDto.builder()
+                        .fileId(file.getId())
+                        .originalFileName(file.getOriginalFileName())
+                        .storedFileUrl(file.getStoredFileUrl())
+                        .fileType(file.getFileType())
+                        .fileSize(file.getFileSize())
+                        .build())
+                .collect(Collectors.toList());
+
+        // 7. DTO 조합 및 반환
+        return PortfolioDetailDto.builder()
+                .portfolioId(portfolio.getId())
+                .positionId(position.getId())
+                .positionName(position.getPositionName())
+                .categoryId(category.getId())
+                .categoryName(category.getCategoryName())
+                .title(portfolio.getTitle())
+                .description(portfolio.getDescription())
+                .thumbnailImageUrl(portfolio.getThumbnailImageUrl())
+                .images(imageDtos)
+                .files(fileDtos)
+                .createdAt(portfolio.getCreatedAt())
+                .build();
     }
 }

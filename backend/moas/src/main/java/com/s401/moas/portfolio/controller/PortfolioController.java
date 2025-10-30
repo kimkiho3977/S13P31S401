@@ -2,11 +2,9 @@ package com.s401.moas.portfolio.controller;
 
 import com.s401.moas.portfolio.controller.request.CreatePortfolioRequest;
 import com.s401.moas.portfolio.controller.request.UpdatePortfolioRequest;
-import com.s401.moas.portfolio.controller.response.DeletePortfolioResponse;
-import com.s401.moas.portfolio.controller.response.GetMyPortfoliosResponse;
-import com.s401.moas.portfolio.controller.response.UpdatePortfolioResponse;
+import com.s401.moas.portfolio.controller.response.*;
+import com.s401.moas.portfolio.service.dto.PortfolioDetailDto;
 import com.s401.moas.portfolio.service.dto.PortfolioDto;
-import com.s401.moas.portfolio.controller.response.CreatePortfolioResponse;
 import com.s401.moas.portfolio.service.PortfolioService;
 import com.s401.moas.portfolio.service.dto.PortfolioListDto;
 import jakarta.validation.Valid;
@@ -202,6 +200,39 @@ public class PortfolioController {
 
         List<PortfolioListDto> portfolioList = portfolioService.getMyPortfolios(memberId);
         GetMyPortfoliosResponse response = GetMyPortfoliosResponse.from(portfolioList);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 포트폴리오 상세 조회
+     */
+    @GetMapping("/{portfolioId}")
+    @Operation(
+            summary = "포트폴리오 상세 조회",
+            description = "포트폴리오의 상세 정보를 조회합니다. 이미지 목록, 첨부파일 목록을 포함합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "포트폴리오 상세 조회 성공",
+                    content = @Content(schema = @Schema(implementation = GetPortfolioDetailResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "포트폴리오를 찾을 수 없음"
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류"
+            )
+    })
+    public ResponseEntity<GetPortfolioDetailResponse> getPortfolioDetail(
+            @PathVariable Long portfolioId) {
+        log.info("포트폴리오 상세 조회 요청 - ID: {}", portfolioId);
+
+        PortfolioDetailDto dto = portfolioService.getPortfolioDetail(portfolioId);
+        GetPortfolioDetailResponse response = GetPortfolioDetailResponse.from(dto);
 
         return ResponseEntity.ok(response);
     }

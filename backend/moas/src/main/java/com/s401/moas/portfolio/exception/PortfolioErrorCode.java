@@ -35,7 +35,9 @@ public enum PortfolioErrorCode implements ServerErrorCode {
     INVALID_FILE_INDEX("PF_C004", "잘못된 파일 인덱스입니다.", HttpStatus.BAD_REQUEST),
     THUMBNAIL_REQUIRED("PF_C005", "썸네일 이미지 또는 URL이 필요합니다.", HttpStatus.BAD_REQUEST),
 
-    POSITION_NOT_FOUND("PF_S012", "포지션 정보를 찾을 수 없습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+    POSITION_NOT_FOUND("PF_S012", "포지션 정보를 찾을 수 없습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
+    CATEGORY_NOT_FOUND("PF_S013", "카테고리 정보를 찾을 수 없습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
+    ORIGINAL_IMAGE_NOT_FOUND("PF_S014", "원본 이미지를 찾을 수 없습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;
     private final String message;
