@@ -16,6 +16,10 @@ import com.s401.moas.portfolio.repository.PortfolioRepository;
 import com.s401.moas.global.service.ImageService;
 import com.s401.moas.global.service.ImageService.ImageUploadResult;
 import com.s401.moas.global.service.S3Service;
+import com.s401.moas.portfolio.service.dto.PortfolioListDto;
+import com.s401.moas.project.domain.Position;
+import com.s401.moas.project.repository.PositionRepository;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,6 +43,7 @@ public class PortfolioService {
     private final PortfolioFileRepository portfolioFileRepository;
     private final ImageService imageService;
     private final S3Service s3Service;
+    private final PositionRepository positionRepository;
 
     @Value("${portfolio.file.max-images}")
     private int maxImages;
@@ -521,5 +526,33 @@ public class PortfolioService {
         }
 
         return sequences.length;
+    }
+
+    /**
+     * 내 포트폴리오 목록 조회
+     * @param memberId 회원 ID
+     * @return 포트폴리오 목록 DTO
+     */
+    public List<PortfolioListDto> getMyPortfolios(Integer memberId) {
+        // 1. 삭제되지 않은 포트폴리오 목록 조회
+        List<Portfolio> portfolios = portfolioRepository.findByMemberIdAndDeletedAtIsNull(memberId);
+
+        // 2. DTO 변환
+        return portfolios.stream()
+                .map(portfolio -> {
+                    // Position 정보 조회
+                    Position position = positionRepository.findById(portfolio.getPositionId())
+                            .orElseThrow(() -> PortfolioServerException.positionNotFound());
+
+                    return PortfolioListDto.builder()
+                            .portfolioId(portfolio.getId())
+                            .positionId(portfolio.getPositionId())
+                            .positionName(position.getPositionName())
+                            .title(portfolio.getTitle())
+                            .thumbnailImageUrl(portfolio.getThumbnailImageUrl())
+                            .createdAt(portfolio.getCreatedAt())
+                            .build();
+                })
+                .collect(Collectors.toList());
     }
 }

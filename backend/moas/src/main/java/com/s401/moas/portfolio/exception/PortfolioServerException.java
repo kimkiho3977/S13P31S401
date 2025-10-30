@@ -99,4 +99,8 @@ public class PortfolioServerException extends ServerException {
     public static PortfolioServerException thumbnailRequired() {
         return new PortfolioServerException(PortfolioErrorCode.THUMBNAIL_REQUIRED);
     }
+
+    public static PortfolioServerException positionNotFound() {
+        return new PortfolioServerException(PortfolioErrorCode.POSITION_NOT_FOUND);
+    }
 }
