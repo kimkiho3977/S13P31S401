@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   backend:
-    build: ./backend
+    build: ./backend/moas
     container_name: moas-backend-dev
     ports:
       - "8081:8080"
@@ -30,7 +30,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ./frontend/moas
       args:
         - VITE_API_URL=http://K13S401.p.ssafy.io:8081
     container_name: moas-frontend-dev

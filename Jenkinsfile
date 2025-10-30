@@ -35,15 +35,28 @@ pipeline {
                     string(credentialsId: 'MOAS_CONTRACT_ADDRESS', variable: 'MOAS_CONTRACT_ADDRESS'),
                     string(credentialsId: 'FORWARDER_CONTRACT_ADDRESS', variable: 'FORWARDER_CONTRACT_ADDRESS')
                 ]) {
-                    sh '''
+                    sh """
+                        export DEV_DB_USERNAME='${DEV_DB_USERNAME}'
+                        export DEV_DB_PASSWORD='${DEV_DB_PASSWORD}'
+                        export JWT_SECRET='${JWT_SECRET}'
+                        export AWS_S3_ACCESS_KEY='${AWS_S3_ACCESS_KEY}'
+                        export AWS_S3_SECRET_KEY='${AWS_S3_SECRET_KEY}'
+                        export AWS_S3_BUCKET_NAME='${AWS_S3_BUCKET_NAME}'
+                        export BLOCKCHAIN_RPC_URL='${BLOCKCHAIN_RPC_URL}'
+                        export SERVER_WALLET_PRIVATE_KEY='${SERVER_WALLET_PRIVATE_KEY}'
+                        export MOAS_CONTRACT_ADDRESS='${MOAS_CONTRACT_ADDRESS}'
+                        export FORWARDER_CONTRACT_ADDRESS='${FORWARDER_CONTRACT_ADDRESS}'
+                        
                         docker-compose up -d --build backend redis
-                    '''
+                    """
                 }
                 sleep 30
                 sh 'curl -f http://localhost:8081/actuator/health || exit 1'
                 echo '✅ 백엔드 배포 완료'
             }
-        }
+}
+
+        
         
         stage('Deploy Frontend') {
             steps {
