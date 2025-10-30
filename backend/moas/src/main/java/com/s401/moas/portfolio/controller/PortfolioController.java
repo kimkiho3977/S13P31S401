@@ -236,4 +236,44 @@ public class PortfolioController {
 
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * 특정 포지션의 내 포트폴리오 조회
+     */
+    @GetMapping("/me/position")
+    @Operation(
+            summary = "특정 포지션의 내 포트폴리오 조회",
+            description = "현재 로그인한 사용자의 포트폴리오 중 특정 포지션에 해당하는 포트폴리오를 조회합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "포트폴리오 조회 성공",
+                    content = @Content(schema = @Schema(implementation = GetMyPortfolioByPositionResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (positionId 누락)"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "해당 포지션에 대한 포트폴리오가 없습니다."
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류"
+            )
+    })
+    public ResponseEntity<GetMyPortfolioByPositionResponse> getMyPortfolioByPosition(
+            @RequestParam(required = true) Integer positionId) {
+        log.info("특정 포지션의 내 포트폴리오 조회 요청 - positionId: {}", positionId);
+
+        // TODO: 실제로는 JWT 토큰에서 memberId를 추출해야 함
+        Integer memberId = 1; // 임시 값
+
+        PortfolioListDto dto = portfolioService.getMyPortfolioByPosition(memberId, positionId);
+        GetMyPortfolioByPositionResponse response = GetMyPortfolioByPositionResponse.from(dto);
+
+        return ResponseEntity.ok(response);
+    }
 }
