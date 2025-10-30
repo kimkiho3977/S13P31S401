@@ -1,0 +1,32 @@
+package com.s401.moas.contract.exception;
+
+import com.s401.moas.global.exception.server.ServerErrorCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum ContractErrorCode implements ServerErrorCode {
+    CONTRACT_NOT_FOUND("CON_C001", "계약서를 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
+    CONTRACT_ACCESS_DENIED("CON_C002", "계약서를 조회할 권한이 없습니다.", HttpStatus.FORBIDDEN);
+
+    private final String code;
+    private final String message;
+    private final HttpStatus httpStatus;
+
+    @Override
+    public String getCode() {
+        return this.code;
+    }
+
+    @Override
+    public String getMessage() {
+        return this.message;
+    }
+
+    @Override
+    public HttpStatus getHttpStatus() {
+        return this.httpStatus;
+    }
+}
