@@ -1,10 +1,15 @@
 package com.s401.moas.contract.domain;
 
+import com.s401.moas.contract.exception.ContractException;
+import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -13,7 +18,7 @@ import java.time.LocalDateTime;
 @Table(name = "contract")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Contract {
+public class Contract extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -56,9 +61,6 @@ public class Contract {
     @Column(name = "artist_signature", length = 132)
     private String artistSignature;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     @Builder
     public Contract(Integer projectId, Integer leaderMemberId, Integer artistMemberId, String title, String description, LocalDateTime startAt, LocalDateTime endAt, Long totalAmount, BigDecimal appliedFeeRate) {
         this.projectId = projectId;
@@ -71,6 +73,17 @@ public class Contract {
         this.totalAmount = totalAmount;
         this.appliedFeeRate = appliedFeeRate;
         this.status = ContractStatus.PENDING; // 초기 상태는 PENDING
-        this.createdAt = LocalDateTime.now();
+    }
+
+    /**
+     * 아티스트가 계약을 거절합니다.
+     * 계약의 상태가 PENDING일 때만 거절할 수 있습니다.
+     */
+    public void decline() {
+        // 409 Conflict 조건: PENDING 상태가 아니면 처리 불가
+        if (this.status != ContractStatus.PENDING) {
+            throw ContractException.cannotProcessNotPending();
+        }
+        this.status = ContractStatus.DECLINED;
     }
 }
