@@ -2,8 +2,10 @@ package com.s401.moas.application.controller;
 
 import com.s401.moas.application.controller.request.ApplicationCreateRequest;
 import com.s401.moas.application.controller.response.ApplicationCreateResponse;
+import com.s401.moas.application.controller.response.ApplicationRejectResponse;
 import com.s401.moas.application.service.ApplicationService;
 import com.s401.moas.application.service.dto.ApplicationDto;
+import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
 import com.s401.moas.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -91,5 +93,32 @@ public class ApplicationController {
         log.info("지원 취소 성공: applicationId={}", applicationId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "지원자 거절", description = "프로젝트 리더가 지원서를 검토 후 반려(거절)합니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "지원서 반려 성공"),
+            @ApiResponse(responseCode = "403", description = "프로젝트 리더가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "지원서가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "대기중(PENDING) 상태가 아닌 지원서를 처리하려는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/applications/{applicationId}/reject")
+    public ResponseEntity<ApplicationRejectResponse> rejectApplication(
+            @PathVariable Long applicationId) {
+
+        // TODO: Spring Security에서 인증된 사용자의 ID(리더 ID)를 가져와야 합니다.
+        Integer leaderMemberId = 2; // 임시로 리더 ID를 2로 하드코딩
+
+        log.info("지원서 거절 요청: applicationId={}, leaderId={}", applicationId, leaderMemberId);
+
+        ApplicationStatusUpdateDto updatedDto = applicationService.rejectApplication(applicationId, leaderMemberId);
+        ApplicationRejectResponse response = ApplicationRejectResponse.from(updatedDto);
+
+        log.info("지원서 거절 성공: applicationId={}, newStatus={}", response.getApplicationId(), response.getStatus());
+
+        return ResponseEntity.ok(response);
     }
 }
