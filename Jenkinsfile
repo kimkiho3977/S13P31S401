@@ -35,36 +35,27 @@ pipeline {
                     string(credentialsId: 'MOAS_CONTRACT_ADDRESS', variable: 'MOAS_CONTRACT_ADDRESS'),
                     string(credentialsId: 'FORWARDER_CONTRACT_ADDRESS', variable: 'FORWARDER_CONTRACT_ADDRESS')
                 ]) {
-                    sh '''
+                    sh """
                         # .env 파일 생성
-                        cat > .env << 'EOF'
-        DEV_DB_USERNAME=${DEV_DB_USERNAME}
-        DEV_DB_PASSWORD=${DEV_DB_PASSWORD}
-        JWT_SECRET=${JWT_SECRET}
-        AWS_S3_ACCESS_KEY=${AWS_S3_ACCESS_KEY}
-        AWS_S3_SECRET_KEY=${AWS_S3_SECRET_KEY}
-        AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME}
-        BLOCKCHAIN_RPC_URL=${BLOCKCHAIN_RPC_URL}
-        SERVER_WALLET_PRIVATE_KEY=${SERVER_WALLET_PRIVATE_KEY}
-        MOAS_CONTRACT_ADDRESS=${MOAS_CONTRACT_ADDRESS}
-        FORWARDER_CONTRACT_ADDRESS=${FORWARDER_CONTRACT_ADDRESS}
-        SPRING_PROFILES_ACTIVE=dev
-        EOF
+                        echo "SPRING_PROFILES_ACTIVE=dev" > .env
+                        echo "DEV_DB_USERNAME=\${DEV_DB_USERNAME}" >> .env
+                        echo "DEV_DB_PASSWORD=\${DEV_DB_PASSWORD}" >> .env
+                        echo "JWT_SECRET=\${JWT_SECRET}" >> .env
+                        echo "AWS_S3_ACCESS_KEY=\${AWS_S3_ACCESS_KEY}" >> .env
+                        echo "AWS_S3_SECRET_KEY=\${AWS_S3_SECRET_KEY}" >> .env
+                        echo "AWS_S3_BUCKET_NAME=\${AWS_S3_BUCKET_NAME}" >> .env
+                        echo "BLOCKCHAIN_RPC_URL=\${BLOCKCHAIN_RPC_URL}" >> .env
+                        echo "SERVER_WALLET_PRIVATE_KEY=\${SERVER_WALLET_PRIVATE_KEY}" >> .env
+                        echo "MOAS_CONTRACT_ADDRESS=\${MOAS_CONTRACT_ADDRESS}" >> .env
+                        echo "FORWARDER_CONTRACT_ADDRESS=\${FORWARDER_CONTRACT_ADDRESS}" >> .env
                         
-                        # 환경변수 주입 확인 (디버깅용)
-                        echo "📋 생성된 .env 파일:"
-                        cat .env | sed 's/=.*/=***/' # 비밀번호 마스킹하여 출력
+                        # 확인 (선택)
+                        echo "📋 .env 파일 생성 완료"
+                        wc -l .env
                         
                         # Docker Compose 실행
                         docker-compose up -d --build backend redis
-                        
-                        # 컨테이너 환경변수 확인 (디버깅용)
-                        echo "🔍 백엔드 컨테이너 환경변수 확인:"
-                        docker exec moas-backend-dev env | grep -E "DB_USERNAME|JWT_SECRET|BLOCKCHAIN" || echo "환경변수를 찾을 수 없습니다"
-                        
-                        # 보안을 위해 .env 파일 삭제
-                        rm -f .env
-                    '''
+                    """
                 }
                 echo '✅ 백엔드 배포 완료'
             }
