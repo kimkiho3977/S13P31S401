@@ -1,7 +1,9 @@
 package com.s401.moas.contract.controller;
 
+import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.controller.response.ContractDeclineResponse;
 import com.s401.moas.contract.controller.response.ContractDetailResponse;
+import com.s401.moas.contract.controller.response.ContractUpdateResponse;
 import com.s401.moas.contract.service.ContractService;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
 import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
@@ -11,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -75,6 +78,62 @@ public class ContractController {
         ContractDeclineResponse response = ContractDeclineResponse.from(updatedDto);
 
         log.info("<== 계약 거절 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "수정 계약서 재제시 (리더)", description = "리더가 거절(DECLINED)된 계약을 수정하여 다시 제안합니다. 계약 상태가 PENDING으로 변경됩니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "계약 재제시 성공"),
+            @ApiResponse(responseCode = "403", description = "프로젝트 리더가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "계약서가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "거절(DECLINED) 상태가 아닌 계약서를 수정하려는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PutMapping("/{contractId}")
+    public ResponseEntity<ContractUpdateResponse> reofferContract(
+            @PathVariable Long contractId,
+            @Valid @RequestBody ContractUpdateRequest request) {
+
+        // TODO: Spring Security에서 인증된 사용자(리더)의 ID를 가져와야 합니다.
+        Integer leaderMemberId = 2; // 임시 리더 ID
+
+        log.info("수정 계약 재제시 요청: contractId={}, leaderId={}", contractId, leaderMemberId);
+
+        ContractStatusUpdateDto updatedDto = contractService.reofferContract(contractId, leaderMemberId, request);
+        ContractUpdateResponse response = ContractUpdateResponse.from(updatedDto);
+
+        log.info("수정 계약 재제시 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "계약 제안 철회 (리더)", description = "리더가 PENDING 또는 DECLINED 상태의 계약 제안을 철회합니다. 계약 상태가 WITHDRAWN으로 변경됩니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "계약 제안 철회 성공"),
+            @ApiResponse(responseCode = "403", description = "프로젝트 리더가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "계약서가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "철회 불가능한 상태의 계약서인 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/{contractId}/withdraw")
+    public ResponseEntity<ContractUpdateResponse> withdrawContract(
+            @PathVariable Long contractId) {
+
+        // TODO: Spring Security에서 인증된 사용자(리더)의 ID를 가져와야 합니다.
+        Integer leaderMemberId = 2; // 임시 리더 ID
+
+        log.info("계약 제안 철회 요청: contractId={}, leaderId={}", contractId, leaderMemberId);
+
+        ContractStatusUpdateDto updatedDto = contractService.withdrawContract(contractId, leaderMemberId);
+        // ContractUpdateResponse를 재사용하여 응답 DTO 생성
+        ContractUpdateResponse response = ContractUpdateResponse.from(updatedDto);
+
+        log.info("계약 제안 철회 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
 
         return ResponseEntity.ok(response);
     }

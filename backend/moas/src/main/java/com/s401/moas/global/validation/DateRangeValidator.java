@@ -6,7 +6,7 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.time.LocalDateTime;
 
 // ConstraintValidator<어노테이션, 검증할 객체의 타입>
-public class DateRangeValidator implements ConstraintValidator<ValidDateRange, ContractOfferRequest> {
+public class DateRangeValidator implements ConstraintValidator<ValidDateRange, DateRange> {
 
     @Override
     public void initialize(ValidDateRange constraintAnnotation) {
@@ -14,9 +14,9 @@ public class DateRangeValidator implements ConstraintValidator<ValidDateRange, C
     }
 
     @Override
-    public boolean isValid(ContractOfferRequest request, ConstraintValidatorContext context) {
-        LocalDateTime startAt = request.getStartAt();
-        LocalDateTime endAt = request.getEndAt();
+    public boolean isValid(DateRange dateRangeObject, ConstraintValidatorContext context) {
+        LocalDateTime startAt = dateRangeObject.getStartAt();
+        LocalDateTime endAt = dateRangeObject.getEndAt();
 
         // 필드 자체의 null 여부는 @NotNull이 처리하므로, 여기서는 둘 다 null이 아닌 경우만 비교
         if (startAt == null || endAt == null) {
