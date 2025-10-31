@@ -49,7 +49,7 @@ pipeline {
                         echo "MOAS_CONTRACT_ADDRESS=\${MOAS_CONTRACT_ADDRESS}" >> .env
                         echo "FORWARDER_CONTRACT_ADDRESS=\${FORWARDER_CONTRACT_ADDRESS}" >> .env
                         
-                        # 확인 (선택)
+                        # 확인
                         echo "📋 .env 파일 생성 완료"
                         wc -l .env
                         
@@ -72,11 +72,67 @@ pipeline {
         stage('Deploy Monitoring') {
             steps {
                 echo '🔨 모니터링 스택 배포'
+                
+                sh '''
+                    rm -rf promtail-config.yml
+                    
+                    cat > promtail-config.yml << 'PROMTAILEOF'
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://moas-loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: moas-backend-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: moas-backend
+          environment: dev
+          __path__: /logs/spring*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            level: level
+            thread: thread
+            logger: logger
+            message: message
+            stack_trace: stack_trace
+      - timestamp:
+          source: '@timestamp'
+          format: RFC3339
+PROMTAILEOF
+                    
+                    echo "📋 생성된 파일:"
+                    ls -lh promtail-config.yml
+                    mkdir -p backend-logs
+                '''
+                
                 withCredentials([
                     string(credentialsId: 'GRAFANA_ADMIN_PASSWORD', variable: 'GRAFANA_ADMIN_PASSWORD')
                 ]) {
-                    sh 'docker-compose up -d loki grafana promtail'
+                    sh '''
+                        docker stop moas-promtail 2>/dev/null || true
+                        docker rm moas-promtail 2>/dev/null || true
+                        docker-compose up -d loki grafana promtail
+                    '''
                 }
+                
+                sh '''
+                    sleep 5
+                    echo "🔍 Promtail 상태:"
+                    docker ps | grep promtail
+                    echo ""
+                    echo "📋 Promtail 로그:"
+                    docker logs moas-promtail --tail 30
+                '''
+                
                 echo '✅ 모니터링 스택 배포 완료'
             }
         }
