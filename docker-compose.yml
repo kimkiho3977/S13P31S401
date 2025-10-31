@@ -6,6 +6,8 @@ services:
     container_name: moas-backend-dev
     ports:
       - "8081:8080"
+    env_file:
+      - .env
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - DEV_DB_USERNAME=${DEV_DB_USERNAME}
@@ -79,18 +81,18 @@ services:
     restart: unless-stopped
 
   promtail:
-  image: grafana/promtail:latest
-  container_name: moas-promtail
-  volumes:
-    - /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro
-    - /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro
-  command: ["-config.file=/tmp/promtail-config.yml"]
-  depends_on:
-    - loki
-    - backend
-  networks:
-    - moas-network
-  restart: unless-stopped
+    image: grafana/promtail:latest
+    container_name: moas-promtail
+    volumes:
+      - /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro
+      - /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro
+    command: ["-config.file=/tmp/promtail-config.yml"]
+    depends_on:
+      - loki
+      - backend
+    networks:
+      - moas-network
+    restart: unless-stopped
 
 networks:
   moas-network:
