@@ -1,5 +1,6 @@
 package com.s401.moas.contract.domain;
 
+import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
@@ -85,5 +86,27 @@ public class Contract extends BaseTimeEntity {
             throw ContractException.cannotProcessNotPending();
         }
         this.status = ContractStatus.DECLINED;
+    }
+
+    /**
+     * 리더가 거절된 계약을 수정하여 재제시합니다.
+     * 계약 상태가 DECLINED일 때만 가능하며, 상태를 PENDING으로 변경합니다.
+     *
+     * @param request 변경할 내용을 담은 요청 DTO
+     */
+    public void updateAndReoffer(ContractUpdateRequest request) {
+        // 409 Conflict 조건: DECLINED 상태가 아니면 처리 불가
+        if (this.status != ContractStatus.DECLINED) {
+            throw ContractException.cannotReofferNotDeclined();
+        }
+
+        // DTO의 필드 업데이트
+        this.description = request.getDescription();
+        this.startAt = request.getStartAt();
+        this.endAt = request.getEndAt();
+        this.totalAmount = request.getTotalAmount();
+
+        // 상태를 다시 PENDING으로 변경하여 아티스트의 결정을 기다립니다.
+        this.status = ContractStatus.PENDING;
     }
 }
