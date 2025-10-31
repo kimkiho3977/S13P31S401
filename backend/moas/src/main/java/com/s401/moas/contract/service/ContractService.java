@@ -3,7 +3,9 @@ package com.s401.moas.contract.service;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
+import com.s401.moas.contract.blockchain.config.Eip712Properties;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
+import com.s401.moas.contract.controller.response.TypedDataResponse;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.exception.ContractException;
@@ -19,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +29,7 @@ import java.util.List;
 public class ContractService {
 
     private final ContractRepository contractRepository;
+    private final Eip712Properties eip712Properties;
     private final ProjectApplicationRepository applicationRepository;
     // TODO: Project, ProjectPosition 도메인의 Repository 주입이 필요합니다.
     // private final ProjectRepository projectRepository;
@@ -192,5 +196,78 @@ public class ContractService {
         contract.withdraw();
 
         return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * EIP-712 서명을 위한 구조화된 데이터를 생성합니다.
+     *
+     * @param contractId 대상 계약 ID
+     * @param memberId   요청자 ID (권한 검증용)
+     * @return EIP-712 TypedData 형식의 DTO
+     */
+    public TypedDataResponse getSignatureData(Long contractId, Integer memberId) {
+        // 1. 계약서 및 권한 검증
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+        if (!contract.getLeaderMemberId().equals(memberId) && !contract.getArtistMemberId().equals(memberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // TODO: [2. 지갑 주소 조회] MemberRepository를 사용하여 실제 지갑 주소를 조회해야 합니다.
+        String leaderAddress = "0xLeaderWalletAddress_DUMMY";
+        String artistAddress = "0xArtistWalletAddress_DUMMY";
+
+        // 3. EIP-712 데이터 구조 생성
+
+        // Domain
+        TypedDataResponse.Domain domain = TypedDataResponse.Domain.builder()
+                .name(eip712Properties.getDomain().getName())
+                .version(eip712Properties.getDomain().getVersion())
+                .chainId(eip712Properties.getChainId())
+                .verifyingContract(eip712Properties.getVerifyingContract())
+                .build();
+
+        // Types (Solidity 코드와 정확히 일치하도록 수정)
+        List<TypedDataResponse.Type> eip712DomainType = List.of(
+                TypedDataResponse.Type.builder().name("name").type("string").build(),
+                TypedDataResponse.Type.builder().name("version").type("string").build(),
+                TypedDataResponse.Type.builder().name("chainId").type("uint256").build(),
+                TypedDataResponse.Type.builder().name("verifyingContract").type("address").build()
+        );
+
+        // Solidity의 "ContractSignature(...)" 정의와 필드명, 순서, 타입을 완벽하게 일치시킴
+        List<TypedDataResponse.Type> contractSignatureType = List.of(
+                TypedDataResponse.Type.builder().name("tokenId").type("uint256").build(),
+                TypedDataResponse.Type.builder().name("title").type("string").build(),
+                TypedDataResponse.Type.builder().name("leader").type("address").build(),
+                TypedDataResponse.Type.builder().name("artist").type("address").build(),
+                TypedDataResponse.Type.builder().name("totalAmount").type("uint256").build(),
+                TypedDataResponse.Type.builder().name("startsAt").type("string").build(),
+                TypedDataResponse.Type.builder().name("endsAt").type("string").build()
+        );
+
+        Map<String, List<TypedDataResponse.Type>> types = Map.of(
+                "EIP712Domain", eip712DomainType,
+                "ContractSignature", contractSignatureType // 구조체 이름 일치
+        );
+
+        // Message (Solidity의 structHash 생성 로직과 일치하도록 수정)
+        TypedDataResponse.Message message = TypedDataResponse.Message.builder()
+                .tokenId(String.valueOf(contract.getId())) // DB의 contract.id를 tokenId로 사용
+                .title(contract.getTitle())
+                .leader(leaderAddress)
+                .artist(artistAddress)
+                .totalAmount(String.valueOf(contract.getTotalAmount()))
+                .startsAt(contract.getStartAt().toString())
+                .endsAt(contract.getEndAt().toString())
+                .build();
+
+        // 최종 TypedData 객체 반환
+        return TypedDataResponse.builder()
+                .domain(domain)
+                .types(types)
+                .primaryType("ContractSignature")
+                .message(message)
+                .build();
     }
 }
