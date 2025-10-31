@@ -79,18 +79,18 @@ services:
     restart: unless-stopped
 
   promtail:
-    image: grafana/promtail:latest
-    container_name: moas-promtail
-    volumes:
-      - ./promtail-config.yml:/etc/promtail/config.yml:ro
-      - ./backend-logs:/logs:ro  # 👈 수정!
-    command: ["-config.file=/etc/promtail/config.yml"]
-    depends_on:
-      - loki
-      - backend
-    networks:
-      - moas-network
-    restart: unless-stopped
+  image: grafana/promtail:latest
+  container_name: moas-promtail
+  volumes:
+    - /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro
+    - /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro
+  command: ["-config.file=/tmp/promtail-config.yml"]
+  depends_on:
+    - loki
+    - backend
+  networks:
+    - moas-network
+  restart: unless-stopped
 
 networks:
   moas-network:
