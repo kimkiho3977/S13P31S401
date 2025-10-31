@@ -109,4 +109,32 @@ public class ContractController {
 
         return ResponseEntity.ok(response);
     }
+
+    @Operation(summary = "계약 제안 철회 (리더)", description = "리더가 PENDING 또는 DECLINED 상태의 계약 제안을 철회합니다. 계약 상태가 WITHDRAWN으로 변경됩니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "계약 제안 철회 성공"),
+            @ApiResponse(responseCode = "403", description = "프로젝트 리더가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "계약서가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "철회 불가능한 상태의 계약서인 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/{contractId}/withdraw")
+    public ResponseEntity<ContractUpdateResponse> withdrawContract(
+            @PathVariable Long contractId) {
+
+        // TODO: Spring Security에서 인증된 사용자(리더)의 ID를 가져와야 합니다.
+        Integer leaderMemberId = 2; // 임시 리더 ID
+
+        log.info("계약 제안 철회 요청: contractId={}, leaderId={}", contractId, leaderMemberId);
+
+        ContractStatusUpdateDto updatedDto = contractService.withdrawContract(contractId, leaderMemberId);
+        // ContractUpdateResponse를 재사용하여 응답 DTO 생성
+        ContractUpdateResponse response = ContractUpdateResponse.from(updatedDto);
+
+        log.info("계약 제안 철회 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
+
+        return ResponseEntity.ok(response);
+    }
 }

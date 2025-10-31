@@ -109,4 +109,16 @@ public class Contract extends BaseTimeEntity {
         // 상태를 다시 PENDING으로 변경하여 아티스트의 결정을 기다립니다.
         this.status = ContractStatus.PENDING;
     }
+
+    /**
+     * 리더가 계약 제안을 철회합니다.
+     * 계약 상태가 PENDING 또는 DECLINED일 때만 철회할 수 있습니다.
+     */
+    public void withdraw() {
+        // 409 Conflict 조건: PENDING 또는 DECLINED 상태가 아니면 처리 불가
+        if (this.status != ContractStatus.PENDING && this.status != ContractStatus.DECLINED) {
+            throw ContractException.cannotWithdrawInvalidStatus();
+        }
+        this.status = ContractStatus.WITHDRAWN;
+    }
 }

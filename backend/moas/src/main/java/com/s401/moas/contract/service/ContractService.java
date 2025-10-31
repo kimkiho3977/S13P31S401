@@ -169,4 +169,28 @@ public class ContractService {
 
         return ContractStatusUpdateDto.from(contract);
     }
+
+    /**
+     * 리더가 계약 제안을 철회합니다.
+     *
+     * @param contractId     철회할 계약서 ID
+     * @param leaderMemberId 요청한 회원 ID (프로젝트 리더)
+     * @return 상태가 변경된 계약 정보 DTO
+     */
+    @Transactional
+    public ContractStatusUpdateDto withdrawContract(Long contractId, Integer leaderMemberId) {
+        // 1. 계약서 조회 (404 Not Found)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 계약의 리더인지 확인 (403 Forbidden)
+        if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        contract.withdraw();
+
+        return ContractStatusUpdateDto.from(contract);
+    }
 }
