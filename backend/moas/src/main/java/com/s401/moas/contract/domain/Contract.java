@@ -121,4 +121,21 @@ public class Contract extends BaseTimeEntity {
         }
         this.status = ContractStatus.WITHDRAWN;
     }
+
+    /**
+     * 아티스트가 계약을 수락하고 서명을 저장합니다.
+     * 계약의 상태가 PENDING일 때만 수락할 수 있습니다.
+     *
+     * @param artistSignature 아티스트의 EIP-712 서명값
+     */
+    public void accept(String artistSignature) {
+        // 409 Conflict 조건: PENDING 상태가 아니면 처리 불가
+        if (this.status != ContractStatus.PENDING) {
+            // 이전에 만든 예외 재사용
+            throw ContractException.cannotProcessNotPending();
+        }
+
+        this.status = ContractStatus.ARTIST_SIGNED;
+        this.artistSignature = artistSignature;
+    }
 }

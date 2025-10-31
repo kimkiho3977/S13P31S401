@@ -13,6 +13,7 @@ import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
 import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
 import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
+import com.s401.moas.global.util.SignatureVerifier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ public class ContractService {
     private final ContractRepository contractRepository;
     private final Eip712Properties eip712Properties;
     private final ProjectApplicationRepository applicationRepository;
+    private final SignatureVerifier signatureVerifier;
     // TODO: Project, ProjectPosition 도메인의 Repository 주입이 필요합니다.
     // private final ProjectRepository projectRepository;
     // private final MemberRepository memberRepository;
@@ -112,7 +114,7 @@ public class ContractService {
 
         // 4. 조건부 NFT 정보 추가
         List<ContractStatus> nftVisibleStatus = Arrays.asList(
-                ContractStatus.PAID, ContractStatus.COMPLETED, ContractStatus.CANCELLATION_REQUESTED
+                ContractStatus.PAYMENT_COMPLETED, ContractStatus.COMPLETED, ContractStatus.CANCELLATION_REQUESTED
         );
 
         if (nftVisibleStatus.contains(contract.getStatus())) {
@@ -269,5 +271,50 @@ public class ContractService {
                 .primaryType("ContractSignature")
                 .message(message)
                 .build();
+    }
+
+    /**
+     * 아티스트가 제시된 계약을 수락하고 서명을 제출합니다.
+     *
+     * @param contractId     수락할 계약서 ID
+     * @param artistMemberId 요청한 회원 ID (계약 대상 아티스트)
+     * @param artistSignature 아티스트의 EIP-712 서명값
+     * @return 상태가 변경된 계약 정보 DTO
+     */
+    @Transactional
+    public ContractStatusUpdateDto acceptContract(Long contractId, Integer artistMemberId, String artistSignature) {
+        // 1. 계약서 조회
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 계약의 아티스트인지 확인
+        if (!contract.getArtistMemberId().equals(artistMemberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 3. 서명 유효성 검증
+        // a. 서명에 사용되었을 원본 TypedData를 다시 생성합니다.
+        // getSignatureData는 권한 검증을 포함하므로 memberId를 그대로 전달합니다.
+        TypedDataResponse originalTypedData = this.getSignatureData(contractId, artistMemberId);
+
+        // b. MemberRepository를 통해 artistMemberId의 지갑 주소를 조회합니다.
+        // TODO: 아래는 더미 코드입니다. 실제 MemberRepository 조회로 변경해야 합니다.
+        String artistWalletAddress = "0xArtistWalletAddress_DUMMY"; // memberRepository.findWalletAddressById(artistMemberId);
+
+        // c. SignatureVerifier를 사용하여 서명을 검증합니다.
+        boolean isSignatureValid = signatureVerifier.verify(artistWalletAddress, originalTypedData, artistSignature);
+
+        // d. 검증 실패 시 예외를 발생시킵니다.
+        if (!isSignatureValid) {
+            // GlobalExceptionHandler에서 400 Bad Request로 처리될 수 있는 예외를 사용합니다.
+            throw new IllegalArgumentException("유효하지 않은 서명입니다.");
+        }
+
+        // 4. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        contract.accept(artistSignature);
+
+        // 5. TODO: 프로젝트 리더에게 알림을 보내는 로직 추가 (예: NotificationService 호출)
+
+        return ContractStatusUpdateDto.from(contract);
     }
 }
