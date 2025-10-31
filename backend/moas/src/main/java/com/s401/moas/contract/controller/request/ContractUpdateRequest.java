@@ -1,5 +1,6 @@
 package com.s401.moas.contract.controller.request;
 
+import com.s401.moas.global.validation.DateRange;
 import com.s401.moas.global.validation.ValidDateRange;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
@@ -12,7 +13,7 @@ import java.time.LocalDateTime;
 @Getter
 @NoArgsConstructor
 @ValidDateRange // 계약 시작-종료일 유효성 검증하는 커스텀 Annotation
-public class ContractUpdateRequest {
+public class ContractUpdateRequest implements DateRange {
     private String description; // 계약 설명은 선택사항
 
     @NotNull(message = "계약 시작일은 필수입니다.")
