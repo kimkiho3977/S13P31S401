@@ -23,7 +23,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-b-gray-300">
+    <header className="sticky top-0 z-50 bg-white border-b border-b-gray-300 font-pretendard">
       <div className="mx-auto w-[80%]">
         <div className="flex h-20 items-center justify-between">
           {/* 왼쪽: 로고 + 검색바 그룹 */}
@@ -34,11 +34,11 @@ export function Header() {
 
             {/* 검색바 */}
             <div className="relative w-72">
-              <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+              <Search className="absolute left-3 top-[8px] h-5 w-5 text-gray-400" />
               <Input
                 type="text"
                 placeholder="찾고있는 프로젝트가 있으신가요?"
-                className="pl-10 placeholder:text-gray-400"
+                className="pl-10 placeholder:text-gray-400 font-medium"
               />
             </div>
           </div>
@@ -46,17 +46,16 @@ export function Header() {
           {/* 오른쪽: 네비게이션 + 로그인/회원가입 or 프로필 */}
           <div className="flex items-center gap-8">
             {/* 네비게이션 */}
-            <nav className="flex gap-6">
-              <a href="/my-project" className="hover:text-primary font-semibold text-sm">
+            <nav className="flex gap-6 text-sm font-medium">
+              <a href="/my-project" className="hover:text-primary">
                 프로젝트 찾기
               </a>
-              {/* 로그인된 경우에만 '내 프로젝트' 표시 */}
               {isLoggedIn && (
-                <a href="/my-project" className="hover:text-primary font-semibold text-sm">
+                <a href="/my-project" className="hover:text-primary">
                   내 프로젝트
                 </a>
               )}
-              <a href="/help" className="hover:text-primary font-semibold text-sm">
+              <a href="/help" className="hover:text-primary">
                 이용방법
               </a>
             </nav>
@@ -64,19 +63,19 @@ export function Header() {
             {/* 로그인 여부에 따라 다른 UI 표시 */}
             {isLoggedIn ? (
               // 로그인된 경우: 아이콘 + 프로필
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-6">
                 <HeaderIcon />
                 <HeaderProfile />
               </div>
             ) : (
               // 로그인 안된 경우: 로그인/회원가입 버튼
-              <nav className="flex gap-6 items-center text-sm">
+              <nav className="flex gap-6 items-center text-sm font-medium">
                 <button onClick={handleLogin} className="hover:text-primary">
                   로그인
                 </button>
                 <a
                   href="/sign-up"
-                  className="bg-moas-main text-white px-3 py-2 rounded-md hover:opacity-90 transition-opacity"
+                  className="bg-moas-main px-3 py-2 rounded-md hover:opacity-90 transition-opacity"
                 >
                   회원가입
                 </a>
