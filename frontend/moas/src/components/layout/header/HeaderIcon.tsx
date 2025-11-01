@@ -16,20 +16,20 @@ export function HeaderIcon() {
 
   return (
     <nav className="flex items-center gap-3 text-sm">
-      {/* 채팅 이모티콘 */}
-      <button onClick={handleChatToggle} className="flex items-center focus:outline-none">
-        <img
-          src={isChatOn ? ChatOn : ChatOff}
-          alt="chat icon"
-          className="h-6 w-auto transition-opacity duration-200"
-        />
-      </button>
-
       {/* 알림 이모티콘 */}
       <button onClick={handleNotiToggle} className="flex items-center focus:outline-none">
         <img
           src={isNotiOn ? NotiOn : NotiOff}
           alt="notification icon"
+          className="h-6 w-auto transition-opacity duration-200"
+        />
+      </button>
+
+      {/* 채팅 이모티콘 */}
+      <button onClick={handleChatToggle} className="flex items-center focus:outline-none">
+        <img
+          src={isChatOn ? ChatOn : ChatOff}
+          alt="chat icon"
           className="h-6 w-auto transition-opacity duration-200"
         />
       </button>
