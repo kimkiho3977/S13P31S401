@@ -69,7 +69,7 @@ const DUMMY_PROJECTS = [
     thumbnail: '',
   },
   {
-    id: 1,
+    id: 5,
     title: '함께 만드는 여행 계획 앱',
     mainCategoryId: 1,
     subCategoryIds: [1, 2, 3],
@@ -84,7 +84,7 @@ const DUMMY_PROJECTS = [
     thumbnail: '',
   },
   {
-    id: 2,
+    id: 6,
     title: 'AI 기반 학습 도우미 서비스',
     mainCategoryId: 2,
     subCategoryIds: [4, 5, 6],
@@ -99,7 +99,7 @@ const DUMMY_PROJECTS = [
     thumbnail: '',
   },
   {
-    id: 3,
+    id: 7,
     title: '친환경 캠페인 브랜딩',
     mainCategoryId: 3,
     subCategoryIds: [7, 8, 9],
@@ -114,7 +114,7 @@ const DUMMY_PROJECTS = [
     thumbnail: '',
   },
   {
-    id: 4,
+    id: 8,
     title: '스타트업 피칭 데크 제작',
     mainCategoryId: 4,
     subCategoryIds: [10, 11, 12],
