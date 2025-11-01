@@ -72,26 +72,28 @@ export function SearchSection({
   return (
     <div className="w-full font-pretendard space-y-5">
       {/* 카테고리 탭 */}
-      <div className="relative space-y-4">
-        <div className="flex items-center gap-8" ref={containerRef}>
-          {CATEGORIES.map((category) => (
-            <button
-              key={category}
-              onClick={() => setSelectedCategory(category)}
-              className="relative pb-2 text-xl font-semibold text-moas-gray-5 hover:text-moas-gray-7 transition-colors"
-            >
-              <span className={selectedCategory === category ? 'text-moas-text' : ''}>
-                {category}
-              </span>
-            </button>
-          ))}
-        </div>
+      <div className="space-y-4">
+        <div className="relative">
+          <div className="flex items-center gap-8" ref={containerRef}>
+            {CATEGORIES.map((category) => (
+              <button
+                key={category}
+                onClick={() => setSelectedCategory(category)}
+                className="relative pb-2 text-xl font-semibold text-moas-gray-5 hover:text-moas-gray-7 transition-colors"
+              >
+                <span className={selectedCategory === category ? 'text-moas-text' : ''}>
+                  {category}
+                </span>
+              </button>
+            ))}
+          </div>
 
-        {/* 밑줄: 하나만 만들어서 슬라이드 효과 */}
-        <div
-          className="absolute bottom-0 h-1 bg-moas-main transition-all duration-300 ease-in-out"
-          style={{ left: underlineStyle.left, width: underlineStyle.width }}
-        />
+          {/* 밑줄 */}
+          <div
+            className="absolute bottom-0 h-1 bg-moas-main transition-all duration-300 ease-in-out"
+            style={{ left: underlineStyle.left, width: underlineStyle.width }}
+          />
+        </div>
       </div>
 
       {/* 필터 버튼들 */}
@@ -122,7 +124,7 @@ export function SearchSection({
           placeholder="프로젝트 제목, 키워드로 검색하세요"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-12 h-12 text-xl placeholder:text-base placeholder:text-moas-gray-5"
+          className="pl-12 h-12 text-xl placeholder:text-base placeholder:text-moas-gray-5 rounded-xl"
         />
       </div>
 

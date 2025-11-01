@@ -7,14 +7,6 @@ export function ResultHeader({ totalCount, sortBy, onSortChange }: ResultHeaderP
 
       <div className="flex gap-4">
         <button
-          onClick={() => onSortChange('latest')}
-          className={`text-sm font-medium transition-colors ${
-            sortBy === 'latest' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
-          }`}
-        >
-          최신순
-        </button>
-        <button
           onClick={() => onSortChange('popular')}
           className={`text-sm font-medium transition-colors ${
             sortBy === 'popular' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
@@ -23,12 +15,28 @@ export function ResultHeader({ totalCount, sortBy, onSortChange }: ResultHeaderP
           인기순
         </button>
         <button
-          onClick={() => onSortChange('deadline')}
+          onClick={() => onSortChange('postDate')}
           className={`text-sm font-medium transition-colors ${
-            sortBy === 'deadline' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
+            sortBy === 'postDate' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
           }`}
         >
-          마감임박순
+          등록순
+        </button>
+        <button
+          onClick={() => onSortChange('startDate')}
+          className={`text-sm font-medium transition-colors ${
+            sortBy === 'startDate' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
+          }`}
+        >
+          시작일순
+        </button>
+        <button
+          onClick={() => onSortChange('reward')}
+          className={`text-sm font-medium transition-colors ${
+            sortBy === 'reward' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
+          }`}
+        >
+          금액순
         </button>
       </div>
     </div>

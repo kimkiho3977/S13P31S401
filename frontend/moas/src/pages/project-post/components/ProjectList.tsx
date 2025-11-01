@@ -4,23 +4,25 @@ import { ProjectCard } from './ProjectCard';
 interface Project {
   id: number;
   title: string;
-  description: string;
-  category: string;
-  tags: string[];
-  deadline: string;
-  currentMembers: number;
-  maxMembers: number;
-  likes: number;
-  isLiked: boolean;
+  mainCategoryId: number;
+  subCategoryIds: number[];
+  price: number;
+  startDate: string;
+  endDate: string;
+  isOnline: boolean;
+  region: string;
+  authorProfileImg: string;
+  authorName: string;
+  isBookmarked: boolean;
   thumbnail?: string;
 }
 
 interface ProjectListProps {
   projects: Project[];
-  onLike?: (id: number) => void;
+  onBookmark?: (id: number) => void;
 }
 
-export function ProjectList({ projects, onLike }: ProjectListProps) {
+export function ProjectList({ projects, onBookmark }: ProjectListProps) {
   if (projects.length === 0) {
     return (
       <div className="py-20 text-center">
@@ -34,7 +36,7 @@ export function ProjectList({ projects, onLike }: ProjectListProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-0">
       {projects.map((project) => (
-        <ProjectCard key={project.id} project={project} onLike={onLike} />
+        <ProjectCard key={project.id} project={project} onBookmark={onBookmark} />
       ))}
     </div>
   );
