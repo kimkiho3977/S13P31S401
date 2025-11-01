@@ -1,8 +1,9 @@
 // src/routes/index.tsx
 import { createBrowserRouter } from 'react-router-dom';
 import Home from '@/pages/Home';
+import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
 import { MainLayout } from '@/components/layout/MainLayout';
-import NotFound from '@/pages/NotFound.tsx'; // 404 페이지
+import NotFound from '@/pages/NotFound.tsx';
 
 export const router = createBrowserRouter([
   {
@@ -11,8 +12,7 @@ export const router = createBrowserRouter([
     errorElement: <NotFound />,
     children: [
       { index: true, element: <Home /> },
-      // 다른 페이지들도 여기에 추가 가능
-      // { path: 'about', element: <About /> },
+      { path: 'project-post', element: <ProjectPostMain /> },
     ],
   },
 ]);

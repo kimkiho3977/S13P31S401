@@ -18,6 +18,9 @@ export function Header() {
     setIsLoggedIn(true);
   };
 
+  // 현재 경로와 일치하는지 확인하는 함수
+  const isActive = (path: string) => location.pathname === path;
+
   return (
     <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b border-b-gray-300 font-pretendard">
       <div className="mx-auto w-[80%]">
@@ -45,15 +48,30 @@ export function Header() {
           <div className="flex items-center gap-8">
             {/* 네비게이션 */}
             <nav className="flex gap-6 text-base font-medium">
-              <Link to="/project-post" className="hover:text-primary">
+              <Link
+                to="/project-post"
+                className={`hover:text-main transition-colors ${
+                  isActive('/project-post') ? 'text-moas-main' : ''
+                }`}
+              >
                 프로젝트 찾기
               </Link>
               {isLoggedIn && (
-                <Link to="/my-project" className="hover:text-primary">
+                <Link
+                  to="/my-project"
+                  className={`hover:text-main transition-colors ${
+                    isActive('/my-project') ? 'text-moas-main' : ''
+                  }`}
+                >
                   내 프로젝트
                 </Link>
               )}
-              <Link to="/help" className="hover:text-primary">
+              <Link
+                to="/help"
+                className={`hover:text-primary transition-colors ${
+                  isActive('/help') ? 'text-moas-primary' : ''
+                }`}
+              >
                 이용방법
               </Link>
             </nav>
