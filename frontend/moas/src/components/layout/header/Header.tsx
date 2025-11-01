@@ -22,7 +22,7 @@ export function Header() {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b border-b-gray-300 font-pretendard">
+    <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b-0 font-pretendard">
       <div className="mx-auto w-[80%]">
         <div className="flex h-20 items-center justify-between">
           {/* 왼쪽: 로고 + 검색바 그룹 */}
