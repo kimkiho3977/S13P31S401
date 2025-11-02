@@ -1,5 +1,9 @@
 package com.s401.moas.global.config;
 
+import com.s401.moas.auth.service.RefreshTokenService;
+import com.s401.moas.global.security.JWTFilter;
+import com.s401.moas.global.security.JWTUtil;
+import com.s401.moas.global.security.SecurityWhitelist;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -22,20 +27,26 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    private final JWTUtil jwtUtil;
+    private final RefreshTokenService refreshTokenService;
+
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // JWTFilter를 UsernamePasswordAuthenticationFilter 전에 추가
+        JWTFilter jwtFilter = new JWTFilter(jwtUtil, refreshTokenService);
+        
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy((SessionCreationPolicy.STATELESS)))
-                .authorizeHttpRequests(auth -> auth // 개발 초기용
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/health").permitAll()
-                        .anyRequest().permitAll()) // 개발 초기용 전부 허용
+                .authorizeHttpRequests(auth -> SecurityWhitelist.configureWhitelist(auth)
+                        .anyRequest().authenticated())
                 // 기본 인증 채널 비활성화
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
+                // JWTFilter 추가 (UsernamePasswordAuthenticationFilter 전에 실행)
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
         ;
         return http.build();
     }

@@ -36,21 +36,21 @@ public class JWTFilter extends OncePerRequestFilter {
         // 요청 시작 로그
         log.info("🔐 JWT Filter - 요청 시작: {} {}", method, requestURI);
 
+        // 화이트리스트 경로 체크 (JWT 토큰 검증 불필요)
+        if (SecurityWhitelist.isWhitelisted(method, requestURI)) {
+            log.debug("🔓 화이트리스트 경로 - JWT 검증 생략: {} {}", method, requestURI);
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         // Authorization 헤더 가져오기
         String authorization = request.getHeader("Authorization");
 
         // Authorization 헤더 검증
         if (authorization == null || !authorization.startsWith("Bearer ")) {
-            // 인증이 필요한 경로에서만 경고 로그 출력
-            if (isProtectedPath(requestURI)) {
-                log.warn("⚠️ 인증 필요 경로 접근 - Authorization 헤더 없음: {} {}", method, requestURI);
-            } else {
-                log.debug("🔓 공개 경로 접근 - Authorization 헤더 없음: {} {}", method, requestURI);
-            }
-
-            log.debug("🔄 JWT Filter - 다음 필터로 요청 전달: {} {}", method, requestURI);
+            // 화이트리스트가 아닌 경로는 인증 필요
+            log.warn("⚠️ 인증 필요 경로 접근 - Authorization 헤더 없음: {} {}", method, requestURI);
             filterChain.doFilter(request, response);
-            log.debug("🏁 JWT Filter - 다음 필터 처리 완료: {} {}", method, requestURI);
             return;
         }
 
@@ -74,6 +74,16 @@ public class JWTFilter extends OncePerRequestFilter {
 
             memberId = jwtUtil.getMemberId(token);
             role = jwtUtil.getRole(token);
+            
+            // memberId나 role이 null이면 토큰이 유효하지 않음
+            if (memberId == null || role == null) {
+                log.warn("❌ 토큰에서 memberId 또는 role을 추출할 수 없음: {} {} | memberId: {}, role: {}", 
+                        method, requestURI, memberId, role);
+                log.debug("🔄 JWT Filter - 토큰 클레임 누락으로 다음 필터로 요청 전달: {} {}", method, requestURI);
+                filterChain.doFilter(request, response);
+                log.debug("🏁 JWT Filter - 토큰 클레임 누락 후 다음 필터 처리 완료: {} {}", method, requestURI);
+                return;
+            }
 
             // Family Version 검증 (즉시 무효화 지원)
             String familyId = jwtUtil.getFamilyId(token);
@@ -105,7 +115,6 @@ public class JWTFilter extends OncePerRequestFilter {
             return;
         }
 
-        // TODO: principal 추후 DTO 작성하기
         // SecurityContext에 인증 주입
         UsernamePasswordAuthenticationToken auth;
         auth = new UsernamePasswordAuthenticationToken(
@@ -127,11 +136,4 @@ public class JWTFilter extends OncePerRequestFilter {
         log.debug("🏁 JWT Filter - 요청 완료: {} {} | 상태: {}", method, requestURI, response.getStatus());
     }
 
-    /**
-     * 인증이 필요한 보호된 경로인지 확인
-     */
-    private boolean isProtectedPath(String requestURI) {
-        return requestURI.startsWith("/api/members") ||
-                requestURI.startsWith("/api/groups");
-    }
 }
