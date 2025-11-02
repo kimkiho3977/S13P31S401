@@ -1,6 +1,7 @@
 package com.s401.moas.member.controller;
 
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
+import com.s401.moas.member.controller.response.NicknameExistsResponse;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.service.MemberService;
@@ -50,6 +51,43 @@ public class MemberController {
                 .build();
 
         log.info("공개 프로필 조회 성공: memberId={}, role={}", memberId, member.getRole());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 닉네임 중복 조회
+     * 인증 없이도 접근 가능
+     * 닉네임 형식 오류 시 400 반환
+     *
+     * @param nickname 조회할 닉네임 (필수, 1-50자)
+     * @return 닉네임 중복 여부
+     */
+    @GetMapping("/nickname/exists")
+    public ResponseEntity<NicknameExistsResponse> checkNicknameExists(
+            @RequestParam String nickname) {
+        log.info("닉네임 중복 조회 요청: nickname={}", nickname);
+
+        // 닉네임 형식 검증 (DB 조회 전 검증)
+        if (nickname == null || nickname.isBlank()) {
+            log.warn("빈 닉네임으로 중복 체크 시도");
+            throw MemberException.invalidMemberIdFormat(); // 형식 오류는 동일한 에러 코드 재사용
+        }
+
+        String trimmedNickname = nickname.trim();
+        if (trimmedNickname.length() > 50) {
+            log.warn("닉네임 길이 초과: nickname={}, length={}", trimmedNickname, trimmedNickname.length());
+            throw MemberException.invalidMemberIdFormat();
+        }
+
+        boolean exists = memberService.checkNicknameExists(trimmedNickname);
+
+        NicknameExistsResponse response = NicknameExistsResponse.builder()
+                .exists(exists)
+                .nickname(trimmedNickname)
+                .build();
+
+        log.info("닉네임 중복 조회 완료: nickname={}, exists={}", trimmedNickname, exists);
 
         return ResponseEntity.ok(response);
     }
