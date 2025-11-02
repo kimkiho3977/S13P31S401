@@ -35,6 +35,14 @@ spring:
     refresh:
       expires-ms: 1209600000 # 14일
 
+  # Redis 설정
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3000
+
   # 파일 업로드 설정 (필요시)
 #  servlet:
 #    multipart:
