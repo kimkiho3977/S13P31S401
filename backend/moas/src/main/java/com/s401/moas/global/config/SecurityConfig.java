@@ -1,5 +1,6 @@
 package com.s401.moas.global.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.auth.service.RefreshTokenService;
 import com.s401.moas.global.security.JWTFilter;
 import com.s401.moas.global.security.JWTUtil;
@@ -29,11 +30,12 @@ public class SecurityConfig {
 
     private final JWTUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
+    private final ObjectMapper objectMapper;
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         // JWTFilter를 UsernamePasswordAuthenticationFilter 전에 추가
-        JWTFilter jwtFilter = new JWTFilter(jwtUtil, refreshTokenService);
+        JWTFilter jwtFilter = new JWTFilter(jwtUtil, refreshTokenService, objectMapper);
         
         http
                 .cors(Customizer.withDefaults())
