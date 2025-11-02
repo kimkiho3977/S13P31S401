@@ -1,5 +1,6 @@
 // src/pages/project-post/components/ProjectCard.tsx
 import { MapPin } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 
 // 이미지 import
@@ -63,6 +64,8 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
+  const navigate = useNavigate();
+
   // API에서 받아올 thumbnail이 없으면 더미 이미지 사용
   const thumbnailSrc = project.thumbnail || DUMMY_THUMBNAILS[project.id % 2];
 
@@ -72,8 +75,15 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
   const mainCategory = MAIN_CATEGORIES[project.mainCategoryId] || '미분류';
   const subCategories = project.subCategoryIds.map((id) => SUB_CATEGORIES[id] || '기타');
 
+  const handleCardClick = () => {
+    navigate(`/project-post/${project.id}`);
+  };
+
   return (
-    <Card className="overflow-hidden cursor-pointer group p-0 font-pretendard transition-all duration-300 ease-out hover:-translate-y-1">
+    <Card
+      className="overflow-hidden cursor-pointer group p-0 font-pretendard transition-all duration-300 ease-out hover:-translate-y-1"
+      onClick={handleCardClick}
+    >
       {/* 썸네일 헤더 */}
       <div className="relative">
         {/* 메인 이미지 */}
