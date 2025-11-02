@@ -9,11 +9,13 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.nimbusds.jwt.proc.ConfigurableJWTProcessor;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
+import com.s401.moas.auth.exception.AuthException;
 import lombok.extern.slf4j.Slf4j;
 
 import com.nimbusds.jose.util.DefaultResourceRetriever;
 import com.nimbusds.jose.util.ResourceRetriever;
 import java.net.URI;
+import java.text.ParseException;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +50,7 @@ public class Web3AuthIdTokenVerifier {
     }
 
     /**
-     * @return 검증된 JWT의 Claims(검증 실패 시 IllegalArgumentException)
+     * @return 검증된 JWT의 Claims(검증 실패 시 AuthException)
      * <p>
      * 토큰에 기대되는 대표 클레임들(문서 샘플 기준):
      * - iat, exp, iss(= https://api-auth.web3auth.io), aud(=프로젝트 Client ID), nonce
@@ -61,17 +63,37 @@ public class Web3AuthIdTokenVerifier {
     public JWTClaimsSet verify(String idToken) {
         try {
             // JWS 서명 검증 + 파싱
-            JWTClaimsSet claims = processor.process(SignedJWT.parse(idToken), null);
+            SignedJWT signedJWT;
+            try {
+                signedJWT = SignedJWT.parse(idToken);
+            } catch (ParseException | IllegalArgumentException e) {
+                throw AuthException.invalidIdToken(e);
+            }
+
+            // 서명 검증 및 클레임 파싱
+            JWTClaimsSet claims;
+            try {
+                claims = processor.process(signedJWT, null);
+            } catch (Exception e) {
+                // 서명 검증 실패, 파싱 실패 등
+                throw AuthException.invalidIdToken(e);
+            }
 
             // 표준 검증
             if (!expectedIssuer.equals(claims.getIssuer())) {
-                throw new IllegalArgumentException("bad iss");
+                throw AuthException.invalidIdToken();
             }
             if (claims.getExpirationTime() == null || new Date().after(claims.getExpirationTime())) {
-                throw new IllegalArgumentException("expired");
+                throw AuthException.invalidIdToken();
             }
             if (!claims.getAudience().contains(expectedAud)) {
-                throw new IllegalArgumentException("bad aud");
+                throw AuthException.invalidIdToken();
+            }
+
+            // 필수 클레임 검증
+            String userId = claims.getStringClaim("userId");
+            if (userId == null || userId.isBlank()) {
+                throw AuthException.invalidIdToken();
             }
 
             // (선택) nonce 검증: 클라이언트가 전달한 nonce와 대조하려면 여기서 수행
@@ -97,15 +119,18 @@ public class Web3AuthIdTokenVerifier {
                 log.debug("[Web3Auth] wallets claim not present or not an array");
             }
 
-            String userId = claims.getStringClaim("userId"); // 필수 식별자
             String grouped = claims.getStringClaim("groupedAuthConnectionId"); // 프로바이더 유추용
             String provider = resolveProvider(grouped); // 아래 함수 참고
             log.debug("[Web3Auth] auth: userId={}, provider={}", userId, provider);
             // ────────────────────────────────────────────────────
 
             return claims;
+        } catch (AuthException e) {
+            // AuthException은 그대로 다시 throw
+            throw e;
         } catch (Exception e) {
-            throw new IllegalArgumentException("idToken verify failed: " + e.getMessage(), e);
+            // 예상치 못한 모든 예외는 invalidIdToken으로 래핑
+            throw AuthException.invalidIdToken(e);
         }
     }
 
