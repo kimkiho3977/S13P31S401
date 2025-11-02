@@ -161,11 +161,83 @@ public class AuthController {
                 .build());
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(value = "rt", required = false) String refreshToken,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        
+        // 1) Authorization 헤더에서 Access Token 추출
+        String authorization = request.getHeader("Authorization");
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            throw AuthException.refreshTokenInvalid();
+        }
+        
+        String accessToken = authorization.split(" ")[1];
+        
+        // 2) Access Token 검증 및 만료 확인
+        if (jwtUtil.isExpired(accessToken)) {
+            throw AuthException.refreshTokenExpired();
+        }
+        
+        // 3) Access Token에서 정보 추출
+        Long memberId = jwtUtil.getMemberId(accessToken);
+        String familyId = jwtUtil.getFamilyId(accessToken);
+        String sessionId = jwtUtil.getSessionId(accessToken);
+        
+        if (familyId == null || sessionId == null) {
+            log.warn("Access Token에 필수 클레임 없음: memberId={}", memberId);
+            throw AuthException.refreshTokenInvalid();
+        }
+        
+        // 4) Refresh Token 쿠키에서 jti 추출
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            try {
+                // Refresh Token 만료 확인은 하지 않음 (로그아웃이므로)
+                String jti = jwtUtil.getJti(refreshToken);
+                
+                // Refresh Token의 familyId, sessionId가 Access Token과 일치하는지 확인
+                String rtFamilyId = jwtUtil.getFamilyId(refreshToken);
+                String rtSessionId = jwtUtil.getSessionId(refreshToken);
+                
+                if (rtFamilyId != null && rtSessionId != null && 
+                    rtFamilyId.equals(familyId) && rtSessionId.equals(sessionId)) {
+                    // 5) Refresh Token을 Redis에서 삭제
+                    refreshTokenService.deleteRefreshToken(jti);
+                    log.info("✅ Refresh Token 삭제 완료: memberId={}, jti={}, fid={}, sid={}", 
+                            memberId, jti, familyId, sessionId);
+                } else {
+                    log.warn("Refresh Token의 familyId/sessionId 불일치: memberId={}, fid={}, sid={}", 
+                            memberId, familyId, sessionId);
+                }
+            } catch (Exception e) {
+                log.warn("Refresh Token 파싱 실패 (무시하고 계속 진행): {}", e.getMessage());
+            }
+        }
+        
+        // 6) Family Version 증가시켜 Access Token 무효화
+        refreshTokenService.incrementFamilyVersion(familyId);
+        
+        // 7) Refresh Token 쿠키 삭제
+        deleteRefreshTokenCookie(response);
+        
+        log.info("✅ 로그아웃 완료: memberId={}, fid={}, sid={}", memberId, familyId, sessionId);
+        
+        return ResponseEntity.ok().build();
+    }
+
     private void addRefreshTokenCookie(HttpServletResponse response, String refreshToken) {
         // Set-Cookie: rt=<JWT>; Path=/api/auth/refresh; HttpOnly; Secure; SameSite=Lax; Max-Age={refreshTtlSeconds}
         long maxAgeSeconds = refreshTtlMs / 1000;
         response.addHeader("Set-Cookie",
                 "rt=%s; Path=/api/auth/refresh; HttpOnly; Secure; SameSite=Lax; Max-Age=%d".formatted(refreshToken, maxAgeSeconds)
+        );
+    }
+
+    private void deleteRefreshTokenCookie(HttpServletResponse response) {
+        // Set-Cookie: rt=; Path=/api/auth/refresh; HttpOnly; Secure; SameSite=Lax; Max-Age=0
+        response.addHeader("Set-Cookie",
+                "rt=; Path=/api/auth/refresh; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
         );
     }
 }
