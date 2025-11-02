@@ -7,6 +7,7 @@ import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import MyPortfolio from '@/pages/portfolio/my-portfolio/MyPortfolio';
 import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
 import MyBookmark from '@/pages/project-post/MyBookmark';
+import LeaderProjectPost from '@/pages/leader-project-post/LeaderProjectPost'
 import NotFound from '@/pages/NotFound.tsx';
 import { MainLayout } from '@/components/layout/MainLayout';
 
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
+      { path: 'leader-project-post', element: <LeaderProjectPost />}
     ],
   },
 ]);
