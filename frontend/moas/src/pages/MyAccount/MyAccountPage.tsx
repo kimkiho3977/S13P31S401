@@ -1,11 +1,20 @@
+import { useState } from 'react';
+
 import { Badge, Button } from '@/components/ui';
+import ProfileEditModal from './ProfileEditModal';
 
 const MyAccountPage = () => {
-  // TODO: 구현
-  const onClickProfileEdit = () => {
-    console.log('onClickProfileEdit');
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+
+  const toggleModalVisibility = () => setIsModalOpen(!isModalOpen);
+
+  const onClickProfileEdit = () => setIsModalOpen(true);
+
+  const handleSaveProfile = (data: { profileImageUrl: string; nickname: string; bio: string }) => {
+    console.log('Saved profile data:', data);
   };
 
+  // TODO: 구현
   const onClickMyAccount = () => {
     console.log('onClickMyAccount');
   };
@@ -43,10 +52,23 @@ const MyAccountPage = () => {
             cupiditate accusantium quas dolorum placeat velit in. Mollitia rem sapiente inventore
             quos omnis vitae provident fugit, iste sit.
           </p>
-          <Button variant="outline" size="sm" onClick={onClickProfileEdit}>
+          <Button variant="outline" size="sm" onClick={toggleModalVisibility}>
             프로필 수정
           </Button>
         </div>
+
+        {isModalOpen && (
+          <ProfileEditModal
+            isOpen={isModalOpen}
+            onClose={toggleModalVisibility}
+            onSave={handleSaveProfile}
+            initialData={{
+              profileImageUrl: 'https://picsum.photos/200',
+              nickname: '홍길동',
+              bio: '안녕하세요!',
+            }}
+          />
+        )}
 
         {/* 사이드바 */}
         <div className="flex flex-col w-full text-gray-600  text-sm">
@@ -99,7 +121,7 @@ const MyAccountPage = () => {
         <div>
           <h3 className="text-lg font-semibold mb-4">프로젝트</h3>
           <div className="flex gap-4">
-            {['지원', '진행 중', '완료'].map(title => (
+            {['지원', '진행 중', '완료'].map((title) => (
               <div
                 key={title}
                 className="flex flex-col items-start w-40 p-6 bg-[var(--color-moas-white)] rounded-2xl space-y-6 shadow-sm"
