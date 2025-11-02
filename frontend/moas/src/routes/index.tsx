@@ -5,6 +5,7 @@ import { MyAccountPage } from '@/pages/MyAccount';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
 import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import MyPortfolio from '@/pages/portfolio/my-portfolio/MyPortfolio';
+import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
 import NotFound from '@/pages/NotFound.tsx';
 import { MainLayout } from '@/components/layout/MainLayout';
 
@@ -19,6 +20,7 @@ export const router = createBrowserRouter([
       { path: 'project-post/:id', element: <ProjectPostDetail /> },
       { path: 'my-account', element: <MyAccountPage /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
+      { path: 'write-portfolio', element: <PortfolioEditor /> },
     ],
   },
 ]);
