@@ -5,6 +5,7 @@ import com.s401.moas.member.controller.response.NicknameExistsResponse;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.service.MemberService;
+import com.s401.moas.member.service.dto.NicknameCheckResultDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -68,26 +69,14 @@ public class MemberController {
             @RequestParam String nickname) {
         log.info("닉네임 중복 조회 요청: nickname={}", nickname);
 
-        // 닉네임 형식 검증 (DB 조회 전 검증)
-        if (nickname == null || nickname.isBlank()) {
-            log.warn("빈 닉네임으로 중복 체크 시도");
-            throw MemberException.invalidMemberIdFormat(); // 형식 오류는 동일한 에러 코드 재사용
-        }
-
-        String trimmedNickname = nickname.trim();
-        if (trimmedNickname.length() > 50) {
-            log.warn("닉네임 길이 초과: nickname={}, length={}", trimmedNickname, trimmedNickname.length());
-            throw MemberException.invalidMemberIdFormat();
-        }
-
-        boolean exists = memberService.checkNicknameExists(trimmedNickname);
+        NicknameCheckResultDto result = memberService.checkNicknameExists(nickname);
 
         NicknameExistsResponse response = NicknameExistsResponse.builder()
-                .exists(exists)
-                .nickname(trimmedNickname)
+                .exists(result.exists())
+                .nickname(result.nickname())
                 .build();
 
-        log.info("닉네임 중복 조회 완료: nickname={}, exists={}", trimmedNickname, exists);
+        log.info("닉네임 중복 조회 완료: nickname={}, exists={}", result.nickname(), result.exists());
 
         return ResponseEntity.ok(response);
     }
