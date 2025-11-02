@@ -79,7 +79,6 @@ public class AuthController {
 
         // 11) 응답 바디
         LoginResponse loginResponse = LoginResponse.builder()
-                .memberId(memberId)
                 .accessToken(accessToken)
                 .isNewUser(isNewUser)
                 .build();

@@ -7,13 +7,13 @@ import lombok.NoArgsConstructor;
 
 /**
  * 로그인 응답 DTO
+ * memberId는 accessToken에 포함되어 있어서 별도로 전송하지 않음
  */
 @Getter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class LoginResponse {
-    private Integer userId;
     private String accessToken;
     private boolean isNewUser;
 }
