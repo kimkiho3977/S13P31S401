@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class NicknameExistsResponse {
-    private Boolean exists; // 닉네임 사용 가능 여부 (true: 중복됨, false: 사용 가능)
+    private Boolean available; // 닉네임 사용 가능 여부 (true: 사용 가능, false: 중복됨)
     private String nickname; // 조회한 닉네임
 }
 

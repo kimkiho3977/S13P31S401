@@ -72,11 +72,11 @@ public class MemberController {
         NicknameCheckResultDto result = memberService.checkNicknameExists(nickname);
 
         NicknameExistsResponse response = NicknameExistsResponse.builder()
-                .exists(result.exists())
-                .nickname(result.nickname())
+                .available(result.isAvailable())  
+                .nickname(result.getNickname())
                 .build();
 
-        log.info("닉네임 중복 조회 완료: nickname={}, exists={}", result.nickname(), result.exists());
+        log.info("닉네임 중복 조회 완료: nickname={}, available={}", result.getNickname(), result.isAvailable());
 
         return ResponseEntity.ok(response);
     }

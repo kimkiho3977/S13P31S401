@@ -14,6 +14,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class NicknameCheckResultDto {
     private String nickname;
-    private boolean exists;
+    private boolean available; // true: 사용 가능, false: 중복됨 (사용 불가)
 }
 

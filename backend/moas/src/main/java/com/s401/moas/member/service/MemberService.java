@@ -93,7 +93,7 @@ public class MemberService {
      * 닉네임 형식 검증 및 중복 여부 확인
      *
      * @param nickname 조회할 닉네임
-     * @return 닉네임 중복 여부 (true: 중복됨, false: 사용 가능) 및 검증된 닉네임
+     * @return 닉네임 사용 가능 여부 (true: 사용 가능, false: 중복됨) 및 검증된 닉네임
      * @throws MemberException 닉네임 형식 오류 시 (400)
      */
     @Transactional(readOnly = true)
@@ -112,12 +112,13 @@ public class MemberService {
 
         // 닉네임 중복 체크
         boolean exists = memberRepository.existsByNickname(trimmedNickname);
+        boolean available = !exists; // exists의 반대값: true면 사용 가능
         
-        log.debug("닉네임 중복 체크: nickname={}, exists={}", trimmedNickname, exists);
+        log.debug("닉네임 중복 체크: nickname={}, available={}", trimmedNickname, available);
         
         return NicknameCheckResultDto.builder()
                 .nickname(trimmedNickname)
-                .exists(exists)
+                .available(available)
                 .build();
     }
 }
