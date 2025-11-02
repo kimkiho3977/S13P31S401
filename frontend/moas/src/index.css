@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme {
+  /* 폰트 패밀리 */
+  --font-pretendard: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+
   /* 브랜드 컬러 */
   --color-primary-50: #eff6ff;
   --color-primary-100: #dbeafe;
@@ -49,6 +52,80 @@
   --color-moas-gray-8: #595B5F;
   --color-moas-gray-9: #3C3C3F;
 }
+
+/* Pretendard 폰트 - font-family를 모두 "Pretendard"로 통일 */
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 100;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Thin.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 200;
+  font-style: normal;
+  src: url("/fonts/Pretendard-ExtraLight.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 300;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Light.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 400;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Regular.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 500;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Medium.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 600;
+  font-style: normal;
+  src: url("/fonts/Pretendard-SemiBold.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 700;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Bold.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 800;
+  font-style: normal;
+  src: url("/fonts/Pretendard-ExtraBold.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 900;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Black.otf") format("opentype");
+  font-display: swap;
+}
+
 
 :root {
   --background: oklch(0.99 0 0);

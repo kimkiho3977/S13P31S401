@@ -2,14 +2,18 @@
 import { createBrowserRouter } from 'react-router-dom';
 import Home from '@/pages/Home';
 import { MyAccountPage } from '@/pages/MyAccount';
-import { MainLayout } from '@/components/layout/MainLayout'; // 중괄호로 import
+import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
+import NotFound from '@/pages/NotFound.tsx';
+import { MainLayout } from '@/components/layout/MainLayout';
 
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <MainLayout />, // ✅ 이제 정상 인식됨
+    element: <MainLayout />,
+    errorElement: <NotFound />,
     children: [
       { index: true, element: <Home /> },
+      { path: 'project-post', element: <ProjectPostMain /> },
       { path: 'my-account', element: <MyAccountPage /> },
     ],
   },

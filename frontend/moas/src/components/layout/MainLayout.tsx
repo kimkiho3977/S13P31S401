@@ -1,6 +1,6 @@
-// src/components/layout/MainLayout.tsx
+// MainLayout.tsx
 import { Outlet } from 'react-router-dom';
-import { Header } from './Header';
+import { Header } from './header/Header';
 import { Footer } from './Footer';
 
 export function MainLayout() {
