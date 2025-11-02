@@ -8,4 +8,10 @@ import java.util.Optional;
 
 public interface MemberRepository extends JpaRepository<Member, Integer> {
     Optional<Member> findByProviderAndProviderId(OAuthProvider provider, String providerId);
+    
+    /**
+     * 닉네임으로 회원 조회 (중복 체크용)
+     * 탈퇴 회원도 포함하여 조회 (닉네임은 중복될 수 없으므로)
+     */
+    boolean existsByNickname(String nickname);
 }
