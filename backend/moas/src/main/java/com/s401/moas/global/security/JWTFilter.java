@@ -58,7 +58,7 @@ public class JWTFilter extends OncePerRequestFilter {
         String token = authorization.split(" ")[1];
         log.debug("🔑 JWT 토큰 검증 시작: {} {}", method, requestURI);
 
-        Long memberId;
+        Integer memberId;
         String role;
 
         try {

@@ -44,7 +44,7 @@ public class RefreshTokenService {
      * @param jti       JWT ID (Refresh Token의 고유 식별자)
      * @param memberId  회원 ID
      */
-    public void saveRefreshToken(String jti, Long memberId) {
+    public void saveRefreshToken(String jti, Integer memberId) {
         String refreshTokenKey = REFRESH_TOKEN_PREFIX + jti;
         String memberTokenKey = MEMBER_TOKEN_PREFIX + memberId;
 
@@ -71,7 +71,7 @@ public class RefreshTokenService {
      * @param memberId 회원 ID
      * @return 유효하면 true, 없거나 불일치하면 false
      */
-    public boolean isValidRefreshToken(String jti, Long memberId) {
+    public boolean isValidRefreshToken(String jti, Integer memberId) {
         String refreshTokenKey = REFRESH_TOKEN_PREFIX + jti;
         String storedMemberId = stringRedisTemplate.opsForValue().get(refreshTokenKey);
 
@@ -113,7 +113,7 @@ public class RefreshTokenService {
      *
      * @param memberId 회원 ID
      */
-    public void deleteAllRefreshTokensByMemberId(Long memberId) {
+    public void deleteAllRefreshTokensByMemberId(Integer memberId) {
         String memberTokenKey = MEMBER_TOKEN_PREFIX + memberId;
         String jti = stringRedisTemplate.opsForValue().get(memberTokenKey);
 

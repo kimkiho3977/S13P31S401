@@ -53,7 +53,6 @@ public class AuthController {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("회원", memberId));
         String role = member.getRole().name();
-        Long memberIdLong = Long.valueOf(memberId);
 
         // 4) Family ID 및 Session ID 생성
         String familyId = UUID.randomUUID().toString();
@@ -66,13 +65,13 @@ public class AuthController {
         String jti = UUID.randomUUID().toString();
 
         // 7) Access Token 생성 (familyId, sessionId, familyVersion 포함)
-        String accessToken = jwtUtil.createAccessToken(memberIdLong, role, familyId, sessionId, familyVersion);
+        String accessToken = jwtUtil.createAccessToken(memberId, role, familyId, sessionId, familyVersion);
 
         // 8) Refresh Token 생성 (familyId, sessionId 포함)
-        String refreshToken = jwtUtil.createRefreshToken(memberIdLong, familyId, sessionId, jti);
+        String refreshToken = jwtUtil.createRefreshToken(memberId, familyId, sessionId, jti);
 
         // 9) Refresh Token을 Redis에 저장 (회전/재사용 탐지용)
-        refreshTokenService.saveRefreshToken(jti, memberIdLong);
+        refreshTokenService.saveRefreshToken(jti, memberId);
 
         // 10) Refresh Token을 HttpOnly 쿠키로 저장
         addRefreshTokenCookie(response, refreshToken);
@@ -99,7 +98,7 @@ public class AuthController {
             throw AuthException.refreshTokenExpired();
         }
 
-        Long memberId = jwtUtil.getMemberId(refreshToken);
+        Integer memberId = jwtUtil.getMemberId(refreshToken);
         String familyId = jwtUtil.getFamilyId(refreshToken);
         String sessionId = jwtUtil.getSessionId(refreshToken);
         String jti = jwtUtil.getJti(refreshToken);
@@ -136,8 +135,8 @@ public class AuthController {
 
         // 4) 정상 처리 → 회전 발급
         // Member 정보 조회하여 role 추출
-        Member member = memberRepository.findById(memberId.intValue())
-                .orElseThrow(() -> new ResourceNotFoundException("회원", memberId.intValue()));
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("회원", memberId));
         String role = member.getRole().name();
 
         // 현재 Family Version 가져오기
@@ -181,7 +180,7 @@ public class AuthController {
         }
         
         // 3) Access Token에서 정보 추출
-        Long memberId = jwtUtil.getMemberId(accessToken);
+        Integer memberId = jwtUtil.getMemberId(accessToken);
         String familyId = jwtUtil.getFamilyId(accessToken);
         String sessionId = jwtUtil.getSessionId(accessToken);
         
