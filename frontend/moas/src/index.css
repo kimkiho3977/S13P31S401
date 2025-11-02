@@ -1,21 +1,145 @@
 @import "tailwindcss";
 
+@theme {
+  /* 폰트 패밀리 */
+  --font-pretendard: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+
+  /* 브랜드 컬러 */
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-yellow: #FFC952;
+  
+  --color-secondary-500: #a855f7;
+  --color-secondary-600: #9333ea;
+  
+  --color-brand-blue: #3b82f6;
+  --color-brand-purple: #9333ea;
+  --color-brand-pink: #ec4899;
+  
+  /* MOAS 컬러 - color- 접두사 추가! */
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #3b82f6;
+
+  --color-moas-main: #FFC952;
+  --color-moas-leader: #47B8E0;
+  --color-moas-artist: #FF7473;
+  --color-moas-navy: #34314C;
+  --color-moas-white: #F8F8F8;
+  --color-moas-black: #2B2B2B;
+  --color-moas-text: #111111;
+
+  --color-moas-error: #291A27;
+  --color-moas-error-bg: #FFEFEF;
+  --color-moas-state-1: #258E93;
+  --color-moas-state-1-bg: #E4FFFA;
+  --color-moas-state-2: #F16B1B;
+  --color-moas-state-2-bg: #FFF3DD;
+  --color-moas-state-3: #7444E3;
+  --color-moas-state-3-bg: #F8F8FF;
+
+  --color-moas-gray-1: #F2F3F5;
+  --color-moas-gray-2: #EAEAEC;
+  --color-moas-gray-3: #D9D9D9;
+  --color-moas-gray-4: #BFC1C5;
+  --color-moas-gray-5: #AAACB1;
+  --color-moas-gray-6: #95989E;
+  --color-moas-gray-7: #77797E;
+  --color-moas-gray-8: #595B5F;
+  --color-moas-gray-9: #3C3C3F;
+}
+
+/* Pretendard 폰트 - font-family를 모두 "Pretendard"로 통일 */
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 100;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Thin.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 200;
+  font-style: normal;
+  src: url("/fonts/Pretendard-ExtraLight.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 300;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Light.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 400;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Regular.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 500;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Medium.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 600;
+  font-style: normal;
+  src: url("/fonts/Pretendard-SemiBold.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 700;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Bold.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 800;
+  font-style: normal;
+  src: url("/fonts/Pretendard-ExtraBold.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 900;
+  font-style: normal;
+  src: url("/fonts/Pretendard-Black.otf") format("opentype");
+  font-display: swap;
+}
+
+
 :root {
   --background: oklch(0.99 0 0);
   --foreground: oklch(0.145 0 0);
   
-  /* 파란색 Primary */
   --primary: oklch(0.533 0.197 254);
   --primary-foreground: oklch(1 0 0);
   
-  /* 보라색 Secondary */
   --secondary: oklch(0.716 0.112 302);
   --secondary-foreground: oklch(1 0 0);
   
   --muted: oklch(0.961 0.008 256);
   --muted-foreground: oklch(0.521 0 0);
   
-  /* 연보라 Accent */
   --accent: oklch(0.941 0.031 302);
   --accent-foreground: oklch(0.205 0 0);
   
