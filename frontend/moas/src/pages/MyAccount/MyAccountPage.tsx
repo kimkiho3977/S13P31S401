@@ -1,21 +1,27 @@
 import { Badge, Button } from '@/components/ui';
+import { useNavigate } from 'react-router-dom';
 
 const MyAccountPage = () => {
-  // TODO: 구현
+  const navigate = useNavigate();
+
   const onClickProfileEdit = () => {
     console.log('onClickProfileEdit');
+    // TODO: 프로필 수정 페이지로 이동 또는 모달 오픈
   };
 
   const onClickMyAccount = () => {
     console.log('onClickMyAccount');
+    // TODO: 내 계좌 페이지로 이동
   };
 
   const onClickMyPortfolios = () => {
     console.log('onClickMyPortfolios');
+    navigate('/my-portfolio');
   };
 
   const onClickMyReviews = () => {
     console.log('onClickMyReviews');
+    // TODO: 내 리뷰 페이지로 이동
   };
 
   return (
@@ -49,7 +55,7 @@ const MyAccountPage = () => {
         </div>
 
         {/* 사이드바 */}
-        <div className="flex flex-col w-full text-gray-600  text-sm">
+        <div className="flex flex-col w-full text-gray-600 text-sm">
           <p className="text-gray-400 mb-2">마이 페이지</p>
           <Button
             variant="ghost"
@@ -75,21 +81,6 @@ const MyAccountPage = () => {
           >
             내 리뷰
           </Button>
-          {/* <Button variant="default" size="default" className="justify-start">
-            내 계좌
-          </Button>
-          <Button variant="destructive" size="default" className="justify-start">
-            내 포트폴리오
-          </Button>
-          <Button variant="ghost" size="default" className="justify-start">
-            내 리뷰
-          </Button>
-          <Button variant="link" size="default" className="justify-start">
-            내 리뷰
-          </Button>
-          <Button variant="secondary" size="default" className="justify-start">
-            내 리뷰
-          </Button> */}
         </div>
       </div>
 
@@ -99,7 +90,7 @@ const MyAccountPage = () => {
         <div>
           <h3 className="text-lg font-semibold mb-4">프로젝트</h3>
           <div className="flex gap-4">
-            {['지원', '진행 중', '완료'].map(title => (
+            {['지원', '진행 중', '완료'].map((title) => (
               <div
                 key={title}
                 className="flex flex-col items-start w-40 p-6 bg-[var(--color-moas-white)] rounded-2xl space-y-6 shadow-sm"
