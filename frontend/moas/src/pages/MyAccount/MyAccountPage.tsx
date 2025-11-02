@@ -1,14 +1,24 @@
-import { Badge, Button } from '@/components/ui';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { Badge, Button } from '@/components/ui';
+import ProfileEditModal from './ProfileEditModal';
+
 const MyAccountPage = () => {
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+
   const navigate = useNavigate();
 
-  const onClickProfileEdit = () => {
-    console.log('onClickProfileEdit');
-    // TODO: 프로필 수정 페이지로 이동 또는 모달 오픈
+  const toggleModalVisibility = () => setIsModalOpen(!isModalOpen);
+
+  // TODO: 프로필 수정 모달 오픈
+  const onClickProfileEdit = () => setIsModalOpen(true);
+
+  const handleSaveProfile = (data: { profileImageUrl: string; nickname: string; bio: string }) => {
+    console.log('Saved profile data:', data);
   };
 
+  // TODO: 구현
   const onClickMyAccount = () => {
     console.log('onClickMyAccount');
     // TODO: 내 계좌 페이지로 이동
@@ -49,10 +59,23 @@ const MyAccountPage = () => {
             cupiditate accusantium quas dolorum placeat velit in. Mollitia rem sapiente inventore
             quos omnis vitae provident fugit, iste sit.
           </p>
-          <Button variant="outline" size="sm" onClick={onClickProfileEdit}>
+          <Button variant="outline" size="sm" onClick={toggleModalVisibility}>
             프로필 수정
           </Button>
         </div>
+
+        {isModalOpen && (
+          <ProfileEditModal
+            isOpen={isModalOpen}
+            onClose={toggleModalVisibility}
+            onSave={handleSaveProfile}
+            initialData={{
+              profileImageUrl: 'https://picsum.photos/200',
+              nickname: '홍길동',
+              bio: '안녕하세요!',
+            }}
+          />
+        )}
 
         {/* 사이드바 */}
         <div className="flex flex-col w-full text-gray-600 text-sm">
