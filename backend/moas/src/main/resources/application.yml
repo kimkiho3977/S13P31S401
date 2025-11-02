@@ -35,3 +35,7 @@ portfolio:
     max-image-size: 10485760    # 10MB in bytes
     max-total-file-size: 104857600  # 100MB in bytes
     allowed-image-types: image/jpeg,image/png,image/gif,image/webp
+
+web3auth:
+  issuer: https://api-auth.web3auth.io
+  audience: ${WEB3AUTH_AUDIENCE}

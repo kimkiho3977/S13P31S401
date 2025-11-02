@@ -321,17 +321,17 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`member` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '회원 ID',
   `nickname` VARCHAR(50) NOT NULL COMMENT '닉네임',
   `biography` TEXT NULL DEFAULT NULL COMMENT '자기소개',
-  `email` VARCHAR(254) NOT NULL COMMENT '이메일',
+  `email` VARCHAR(254) NULL DEFAULT NULL COMMENT '이메일',
   `provider` ENUM('GOOGLE', 'KAKAO') NOT NULL COMMENT 'OAuth 제공자',
   `provider_id` VARCHAR(128) NOT NULL COMMENT 'OAuth 제공자 ID',
   `phone_number` VARCHAR(20) NULL DEFAULT NULL COMMENT '전화번호',
   `profile_image_url` VARCHAR(512) NULL DEFAULT NULL COMMENT '프로필 이미지 URL',
   `wallet_address` VARCHAR(128) NULL DEFAULT NULL COMMENT '지갑 주소',
+  `role` ENUM('LEADER', 'ARTIST', 'PENDING') NOT NULL DEFAULT 'PENDING' COMMENT '역할',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
   `updated_at` DATETIME NULL DEFAULT NULL COMMENT '수정일시',
   `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '삭제일시',
   PRIMARY KEY (`id`),
-  UNIQUE INDEX `uk_member_email` (`email` ASC) VISIBLE,
   UNIQUE INDEX `uk_member_provider` (`provider` ASC, `provider_id` ASC) VISIBLE,
   INDEX `idx_member_deleted_at` (`deleted_at` ASC) VISIBLE,
   INDEX `idx_member_wallet_address` (`wallet_address` ASC) VISIBLE)
@@ -339,7 +339,6 @@ ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
 COMMENT = '회원';
-
 
 -- -----------------------------------------------------
 -- Table `moas_db`.`member_bank`
@@ -363,20 +362,6 @@ ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
 COMMENT = '회원 계좌 정보';
-
-
--- -----------------------------------------------------
--- Table `moas_db`.`member_role`
--- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `moas_db`.`member_role` (
-  `role_id` TINYINT UNSIGNED NOT NULL COMMENT '권한 ID',
-  `member_id` INT UNSIGNED NOT NULL COMMENT '회원 ID',
-  PRIMARY KEY (`role_id`, `member_id`),
-  INDEX `idx_member_role_member_id` (`member_id` ASC) VISIBLE)
-ENGINE = InnoDB
-DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci
-COMMENT = '회원-권한 매핑';
 
 
 -- -----------------------------------------------------
@@ -679,20 +664,6 @@ ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
 COMMENT = '프로젝트 리뷰';
-
-
--- -----------------------------------------------------
--- Table `moas_db`.`role`
--- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `moas_db`.`role` (
-  `id` TINYINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '권한 ID',
-  `name` VARCHAR(20) NOT NULL COMMENT '권한명',
-  PRIMARY KEY (`id`),
-  UNIQUE INDEX `uk_role_name` (`name` ASC) VISIBLE)
-ENGINE = InnoDB
-DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci
-COMMENT = '사용자 권한';
 
 
 -- -----------------------------------------------------
