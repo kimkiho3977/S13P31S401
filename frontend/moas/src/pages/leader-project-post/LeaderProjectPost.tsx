@@ -1,9 +1,23 @@
-// src/pages/leader/LeaderProjectPost.tsx
-import { useState } from 'react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+/**
+ * LeaderProjectPost Page
+ *
+ * Description:
+ * 리더가 새로운 프로젝트 공고를 등록하는 페이지
+ * - 포지션, 제목, 요약, 설명, 기간, 장소, 이미지 등록
+ * - 유효성 검사 및 시각적 피드백
+ */
+
+import { useState, useMemo } from 'react';
 import { CheckCircle, XCircle, Trash2 } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
 import imageIcon from '@/assets/icons/image-icon.svg';
+
+import { CATEGORIES } from './constants/categories';
+import { REGIONS } from './constants/regions';
+import { SelectModal } from './components/SelectModal';
 
 interface Position {
   id: number;
@@ -13,7 +27,14 @@ interface Position {
   headcount: string;
 }
 
+interface ValidationErrors {
+  [key: string]: boolean;
+}
+
+type ModalType = 'category' | 'position' | 'province' | 'district' | null;
+
 function LeaderProjectPost() {
+  // 상태 관리
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [description, setDescription] = useState('');
@@ -27,7 +48,26 @@ function LeaderProjectPost() {
   const [positions, setPositions] = useState<Position[]>([
     { id: 1, category: '', position: '', budget: '', headcount: '' },
   ]);
+  const [submitted, setSubmitted] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
+  // 모달 상태
+  const [openModal, setOpenModal] = useState<ModalType>(null);
+  const [activePositionId, setActivePositionId] = useState<number | null>(null);
+
+  // 선택된 시/도에 따른 구/군 목록
+  const availableDistricts = useMemo(() => {
+    const selectedRegion = REGIONS.find((r) => r.province === province);
+    return selectedRegion?.districts || [];
+  }, [province]);
+
+  // 선택된 카테고리에 따른 포지션 목록
+  const getAvailablePositions = (category: string) => {
+    const selectedCategory = CATEGORIES.find((c) => c.category === category);
+    return selectedCategory?.positions || [];
+  };
+
+  // 포지션 추가
   const handleAddPosition = () => {
     setPositions([
       ...positions,
@@ -35,23 +75,145 @@ function LeaderProjectPost() {
     ]);
   };
 
+  // 포지션 삭제
   const handleRemovePosition = (id: number) => {
     if (positions.length > 1) {
       setPositions(positions.filter((p) => p.id !== id));
     }
   };
 
+  // 포지션 변경
   const handlePositionChange = (id: number, field: keyof Position, value: string) => {
-    setPositions(positions.map((p) => (p.id === id ? { ...p, [field]: value } : p)));
+    setPositions(
+      positions.map((p) => {
+        if (p.id === id) {
+          // 카테고리 변경 시 포지션 초기화
+          if (field === 'category') {
+            return { ...p, category: value, position: '' };
+          }
+          return { ...p, [field]: value };
+        }
+        return p;
+      }),
+    );
   };
 
+  // 예산 포맷팅 (콤마 추가)
+  const formatBudget = (value: string) => {
+    const numbers = value.replace(/[^\d]/g, '');
+    return numbers.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  };
+
+  // 예산 변경 핸들러
+  const handleBudgetChange = (id: number, value: string) => {
+    const formatted = formatBudget(value);
+    handlePositionChange(id, 'budget', formatted);
+  };
+
+  // 모집 인원 변경 핸들러 (숫자만)
+  const handleHeadcountChange = (id: number, value: string) => {
+    const numbers = value.replace(/[^\d]/g, '');
+    handlePositionChange(id, 'headcount', numbers);
+  };
+
+  // 썸네일 변경
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setThumbnail(e.target.files[0]);
     }
   };
 
+  // 시/도 변경 시 구/군 초기화
+  const handleProvinceChange = (value: string) => {
+    setProvince(value);
+    setDistrict('');
+  };
+
+  // 모달 열기
+  const openCategoryModal = (positionId: number) => {
+    setActivePositionId(positionId);
+    setOpenModal('category');
+  };
+
+  const openPositionModal = (positionId: number) => {
+    setActivePositionId(positionId);
+    setOpenModal('position');
+  };
+
+  const openProvinceModal = () => {
+    setOpenModal('province');
+  };
+
+  const openDistrictModal = () => {
+    setOpenModal('district');
+  };
+
+  // 모달에서 선택
+  const handleModalSelect = (value: string) => {
+    if (openModal === 'category' && activePositionId) {
+      handlePositionChange(activePositionId, 'category', value);
+    } else if (openModal === 'position' && activePositionId) {
+      handlePositionChange(activePositionId, 'position', value);
+    } else if (openModal === 'province') {
+      handleProvinceChange(value);
+    } else if (openModal === 'district') {
+      setDistrict(value);
+    }
+  };
+
+  // 유효성 검사
+  const validateForm = () => {
+    const errors: ValidationErrors = {};
+
+    // 포지션 검사
+    positions.forEach((position, index) => {
+      if (!position.category) errors[`position-${index}-category`] = true;
+      if (!position.position) errors[`position-${index}-position`] = true;
+      if (!position.budget) errors[`position-${index}-budget`] = true;
+      if (!position.headcount) errors[`position-${index}-headcount`] = true;
+    });
+
+    // 제목 검사
+    if (!title || title.length > 30) errors.title = true;
+
+    // 요약 검사
+    if (!summary || summary.length > 100) errors.summary = true;
+
+    // 설명 검사
+    if (!description || description.length > 10000) errors.description = true;
+
+    // 프로젝트 기간 검사
+    if (!startDate) errors.startDate = true;
+    if (!endDate) errors.endDate = true;
+
+    // 모집 마감일 검사
+    if (!deadline) errors.deadline = true;
+
+    // 오프라인일 경우 지역 검사
+    if (locationType === 'offline') {
+      if (!province) errors.province = true;
+      if (!district) errors.district = true;
+    }
+
+    // 대표 이미지 검사
+    if (!thumbnail) errors.thumbnail = true;
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  // 제출
   const handleSubmit = () => {
+    setSubmitted(true);
+
+    if (!validateForm()) {
+      // 유효성 검사 실패 시 첫 번째 에러로 스크롤
+      const firstError = Object.keys(validationErrors)[0];
+      const element = document.getElementById(firstError);
+      element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     // TODO: API 호출
     console.log('제출:', {
       title,
@@ -68,12 +230,15 @@ function LeaderProjectPost() {
     });
   };
 
-  // 유효성 검사
+  // 유효성 검사 헬퍼
+  const isTitleValid = title.length > 0 && title.length <= 30;
   const isSummaryValid = summary.length > 0 && summary.length <= 100;
   const isDescriptionValid = description.length > 0 && description.length <= 10000;
-  const titleError = title.length > 30;
-  const summaryError = summary.length > 100;
-  const descriptionError = description.length > 10000;
+
+  // 에러 상태 헬퍼
+  const getTitleError = () => submitted && !isTitleValid;
+  const getSummaryError = () => submitted && !isSummaryValid;
+  const getDescriptionError = () => submitted && !isDescriptionValid;
 
   return (
     <div className="mx-auto min-h-screen max-w-[800px] px-8 py-16 font-pretendard">
@@ -96,67 +261,103 @@ function LeaderProjectPost() {
           <div key={position.id} className="mb-6">
             <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-4">
               {/* 분야 */}
-              <div>
+              <div id={`position-${index}-category`}>
                 <label className="mb-2 block text-[16px] font-semibold text-moas-text">분야</label>
-                <select
-                  value={position.category}
-                  onChange={(e) => handlePositionChange(position.id, 'category', e.target.value)}
-                  className="h-[48px] w-full rounded-xl border border-moas-gray-3 bg-white px-4 text-[15px] outline-none transition-all focus:border-2 focus:border-moas-main"
+                <button
+                  type="button"
+                  onClick={() => openCategoryModal(position.id)}
+                  className={`h-[48px] w-full rounded-xl border bg-white px-4 text-left text-[15px] transition-all ${
+                    submitted && !position.category
+                      ? 'animate-shake border-2 border-moas-error'
+                      : submitted && position.category
+                        ? 'border-2 border-moas-state-1'
+                        : 'border border-moas-gray-3 hover:border-moas-gray-4'
+                  } ${!position.category ? 'text-moas-gray-5' : 'text-moas-text'}`}
                 >
-                  <option value="">분야 선택</option>
-                  <option value="개발">개발</option>
-                  <option value="디자인">디자인</option>
-                  <option value="기획">기획</option>
-                </select>
+                  {position.category || '분야 선택'}
+                </button>
               </div>
 
               {/* 포지션 */}
-              <div>
+              <div id={`position-${index}-position`}>
                 <label className="mb-2 block text-[16px] font-semibold text-moas-text">
                   포지션
                 </label>
-                <select
-                  value={position.position}
-                  onChange={(e) => handlePositionChange(position.id, 'position', e.target.value)}
-                  className="h-[48px] w-full rounded-xl border border-moas-gray-3 bg-white px-4 text-[15px] outline-none transition-all focus:border-2 focus:border-moas-main"
+                <button
+                  type="button"
+                  onClick={() => openPositionModal(position.id)}
+                  disabled={!position.category}
+                  className={`h-[48px] w-full rounded-xl border bg-white px-4 text-left text-[15px] transition-all disabled:bg-moas-gray-1 disabled:text-moas-gray-5 ${
+                    submitted && !position.position
+                      ? 'animate-shake border-2 border-moas-error'
+                      : submitted && position.position
+                        ? 'border-2 border-moas-state-1'
+                        : 'border border-moas-gray-3 hover:border-moas-gray-4'
+                  } ${!position.position ? 'text-moas-gray-5' : 'text-moas-text'}`}
                 >
-                  <option value="">포지션 선택</option>
-                  <option value="프론트엔드">프론트엔드</option>
-                  <option value="백엔드">백엔드</option>
-                  <option value="UI/UX">UI/UX</option>
-                </select>
+                  {position.position || '포지션 선택'}
+                </button>
               </div>
 
               {/* 예산 */}
-              <div>
+              <div id={`position-${index}-budget`}>
                 <label className="mb-2 block text-[16px] font-semibold text-moas-text">예산</label>
-                <Input
-                  type="text"
-                  placeholder="예산 (원)"
-                  value={position.budget}
-                  onChange={(e) => handlePositionChange(position.id, 'budget', e.target.value)}
-                  className="h-[48px]"
-                />
+                <div className="relative">
+                  <Input
+                    type="text"
+                    placeholder="예산 (원)"
+                    value={position.budget}
+                    onChange={(e) => handleBudgetChange(position.id, e.target.value)}
+                    className={`h-[48px] ${
+                      submitted && !position.budget
+                        ? 'animate-shake border-2 border-moas-error'
+                        : submitted && position.budget
+                          ? 'border-2 border-moas-state-1'
+                          : ''
+                    }`}
+                  />
+                  {submitted && position.budget && (
+                    <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
+                  )}
+                  {submitted && !position.budget && (
+                    <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
+                  )}
+                </div>
               </div>
 
               {/* 모집 인원 */}
-              <div>
+              <div id={`position-${index}-headcount`}>
                 <label className="mb-2 block text-[16px] font-semibold text-moas-text">
                   모집 인원
                 </label>
-                <Input
-                  type="text"
-                  placeholder="모집 인원 (명)"
-                  value={position.headcount}
-                  onChange={(e) => handlePositionChange(position.id, 'headcount', e.target.value)}
-                  className="h-[48px]"
-                />
+                <div className="relative">
+                  <Input
+                    type="text"
+                    placeholder="모집 인원 (명)"
+                    value={position.headcount}
+                    onChange={(e) => handleHeadcountChange(position.id, e.target.value)}
+                    className={`h-[48px] ${
+                      submitted && !position.headcount
+                        ? 'animate-shake border-2 border-moas-error'
+                        : submitted && position.headcount
+                          ? 'border-2 border-moas-state-1'
+                          : ''
+                    }`}
+                  />
+                  {submitted && position.headcount && (
+                    <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
+                  )}
+                  {submitted && !position.headcount && (
+                    <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
+                  )}
+                </div>
               </div>
 
               {/* 삭제 버튼 */}
               {positions.length > 1 && (
                 <div className="flex items-end pb-[2px]">
                   <button
+                    type="button"
                     onClick={() => handleRemovePosition(position.id)}
                     className="flex h-[48px] w-[48px] items-center justify-center rounded-xl transition-colors hover:bg-moas-gray-1"
                   >
@@ -170,16 +371,16 @@ function LeaderProjectPost() {
 
         {/* 포지션 추가 버튼 */}
         <button
+          type="button"
           onClick={handleAddPosition}
           className="flex h-[64px] w-full items-center justify-center rounded-xl border-2 border-dashed border-moas-gray-3 text-[16px] font-normal text-moas-gray-4 transition-colors hover:border-moas-gray-4 hover:text-moas-gray-5"
-          style={{ strokeDasharray: '5 5' }}
         >
           + 포지션 추가
         </button>
       </section>
 
       {/* 제목 */}
-      <section className="mb-8">
+      <section className="mb-8" id="title">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">제목</label>
         <div className="relative">
           <Input
@@ -187,17 +388,37 @@ function LeaderProjectPost() {
             placeholder="프로젝트 제목을 입력하세요 (최대 30자)"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className={`h-[56px] border-2 ${titleError ? 'border-moas-error' : 'border-moas-black'}`}
+            className={`h-[56px] border-2 ${
+              getTitleError()
+                ? 'animate-shake border-moas-error'
+                : submitted && isTitleValid
+                  ? 'border-moas-state-1'
+                  : 'border-moas-gray-3'
+            }`}
             maxLength={30}
           />
-          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[14px] text-moas-gray-5">
+          {submitted && isTitleValid && (
+            <CheckCircle className="absolute right-13 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
+          )}
+          {getTitleError() && (
+            <XCircle className="absolute right-13 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
+          )}
+          <span
+            className={`absolute right-4 top-1/2 -translate-y-1/2 text-[14px] ${
+              getTitleError()
+                ? 'text-moas-error'
+                : submitted && isTitleValid
+                  ? 'text-moas-state-1'
+                  : 'text-moas-gray-5'
+            }`}
+          >
             {title.length}/30
           </span>
         </div>
       </section>
 
       {/* 요약 */}
-      <section className="mb-8">
+      <section className="mb-8" id="summary">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">요약</label>
         <div className="relative">
           <Input
@@ -206,20 +427,27 @@ function LeaderProjectPost() {
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             className={`h-[56px] border-2 ${
-              isSummaryValid && summary.length > 0
-                ? 'border-moas-state-1'
-                : summaryError
-                  ? 'border-moas-error'
+              getSummaryError()
+                ? 'animate-shake border-moas-error'
+                : submitted && isSummaryValid
+                  ? 'border-moas-state-1'
                   : 'border-moas-gray-3'
             }`}
             maxLength={100}
           />
-          {isSummaryValid && summary.length > 0 && (
-            <CheckCircle className="absolute right-12 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
+          {submitted && isSummaryValid && (
+            <CheckCircle className="absolute right-14 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
+          )}
+          {getSummaryError() && (
+            <XCircle className="absolute right-14 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
           )}
           <span
             className={`absolute right-4 top-1/2 -translate-y-1/2 text-[14px] ${
-              isSummaryValid && summary.length > 0 ? 'text-moas-state-1' : 'text-moas-gray-5'
+              getSummaryError()
+                ? 'text-moas-error'
+                : submitted && isSummaryValid
+                  ? 'text-moas-state-1'
+                  : 'text-moas-gray-5'
             }`}
           >
             {summary.length}/100
@@ -228,7 +456,7 @@ function LeaderProjectPost() {
       </section>
 
       {/* 설명 */}
-      <section className="mb-8">
+      <section className="mb-8" id="description">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">설명</label>
         <div className="relative">
           <textarea
@@ -236,16 +464,27 @@ function LeaderProjectPost() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className={`h-[200px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
-              descriptionError ? 'border-moas-error' : 'border-moas-gray-3'
+              getDescriptionError()
+                ? 'animate-shake border-moas-error'
+                : submitted && isDescriptionValid
+                  ? 'border-moas-state-1'
+                  : 'border-moas-gray-3'
             }`}
             maxLength={10000}
           />
-          {descriptionError && (
-            <XCircle className="absolute right-12 top-4 h-5 w-5 text-moas-error" />
-          )}
+          {submitted && isDescriptionValid && (
+            <CheckCircle className="absolute right-18 bottom-4 h-5 w-5 text-moas-state-1" />
+            )}
+            {getDescriptionError() && (
+            <XCircle className="absolute right-18 bottom-4 h-5 w-5 text-moas-error" />
+            )}
           <span
             className={`absolute bottom-4 right-4 text-[14px] ${
-              descriptionError ? 'text-moas-error' : 'text-moas-gray-5'
+              getDescriptionError()
+                ? 'text-moas-error'
+                : submitted && isDescriptionValid
+                  ? 'text-moas-state-1'
+                  : 'text-moas-gray-5'
             }`}
           >
             {description.length}/10000
@@ -257,34 +496,55 @@ function LeaderProjectPost() {
       <section className="mb-8">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">프로젝트 기간</label>
         <div className="flex items-center gap-4">
-          <Input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="h-[48px] flex-1"
-            placeholder="연도 - 월 - 일"
-          />
+          <div className="relative flex-1" id="startDate">
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className={`h-[48px] ${
+                submitted && !startDate
+                  ? 'animate-shake border-2 border-moas-error'
+                  : submitted && startDate
+                    ? 'border-2 border-moas-state-1'
+                    : ''
+              }`}
+            />
+          </div>
           <span className="text-[18px] text-moas-gray-6">-</span>
-          <Input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="h-[48px] flex-1"
-            placeholder="연도 - 월 - 일"
-          />
+          <div className="relative flex-1" id="endDate">
+            <Input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className={`h-[48px] ${
+                submitted && !endDate
+                  ? 'animate-shake border-2 border-moas-error'
+                  : submitted && endDate
+                    ? 'border-2 border-moas-state-1'
+                    : ''
+              }`}
+            />
+          </div>
         </div>
       </section>
 
       {/* 모집 마감일 */}
-      <section className="mb-8">
+      <section className="mb-8" id="deadline">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">모집 마감일</label>
-        <Input
-          type="date"
-          value={deadline}
-          onChange={(e) => setDeadline(e.target.value)}
-          className="h-[48px]"
-          placeholder="연도 - 월 - 일"
-        />
+        <div className="relative">
+          <Input
+            type="date"
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+            className={`h-[48px] ${
+              submitted && !deadline
+                ? 'animate-shake border-2 border-moas-error'
+                : submitted && deadline
+                  ? 'border-2 border-moas-state-1'
+                  : ''
+            }`}
+          />
+        </div>
       </section>
 
       {/* 장소 */}
@@ -292,6 +552,7 @@ function LeaderProjectPost() {
         <label className="mb-2 block text-[24px] font-bold text-moas-text">장소</label>
         <div className="mb-4 flex gap-3">
           <button
+            type="button"
             onClick={() => setLocationType('online')}
             className={`h-[48px] flex-1 rounded-xl border-2 text-[16px] font-medium transition-all ${
               locationType === 'online'
@@ -302,6 +563,7 @@ function LeaderProjectPost() {
             온라인
           </button>
           <button
+            type="button"
             onClick={() => setLocationType('offline')}
             className={`h-[48px] flex-1 rounded-xl border-2 text-[16px] font-medium transition-all ${
               locationType === 'offline'
@@ -319,36 +581,52 @@ function LeaderProjectPost() {
         <section className="mb-8">
           <label className="mb-2 block text-[24px] font-bold text-moas-text">시/도</label>
           <div className="grid grid-cols-2 gap-4">
-            <select
-              value={province}
-              onChange={(e) => setProvince(e.target.value)}
-              className="h-[48px] w-full rounded-xl border border-moas-gray-3 bg-white px-4 text-[15px] outline-none transition-all focus:border-2 focus:border-moas-main"
-            >
-              <option value="">시/도를 선택하세요</option>
-              <option value="서울">서울특별시</option>
-              <option value="경기">경기도</option>
-              <option value="부산">부산광역시</option>
-            </select>
-            <select
-              value={district}
-              onChange={(e) => setDistrict(e.target.value)}
-              className="h-[48px] w-full rounded-xl border border-moas-gray-3 bg-white px-4 text-[15px] outline-none transition-all focus:border-2 focus:border-moas-main"
-            >
-              <option value="">구/군을 선택하세요</option>
-              <option value="강남구">강남구</option>
-              <option value="서초구">서초구</option>
-              <option value="송파구">송파구</option>
-            </select>
+            <div id="province">
+              <button
+                type="button"
+                onClick={openProvinceModal}
+                className={`h-[48px] w-full rounded-xl border bg-white px-4 text-left text-[15px] transition-all ${
+                  submitted && !province
+                    ? 'animate-shake border-2 border-moas-error'
+                    : submitted && province
+                      ? 'border-2 border-moas-state-1'
+                      : 'border border-moas-gray-3 hover:border-moas-gray-4'
+                } ${!province ? 'text-moas-gray-5' : 'text-moas-text'}`}
+              >
+                {province || '시/도를 선택하세요'}
+              </button>
+            </div>
+            <div id="district">
+              <button
+                type="button"
+                onClick={openDistrictModal}
+                disabled={!province}
+                className={`h-[48px] w-full rounded-xl border bg-white px-4 text-left text-[15px] transition-all disabled:bg-moas-gray-1 disabled:text-moas-gray-5 ${
+                  submitted && !district
+                    ? 'animate-shake border-2 border-moas-error'
+                    : submitted && district
+                      ? 'border-2 border-moas-state-1'
+                      : 'border border-moas-gray-3 hover:border-moas-gray-4'
+                } ${!district ? 'text-moas-gray-5' : 'text-moas-text'}`}
+              >
+                {district || '구/군을 선택하세요'}
+              </button>
+            </div>
           </div>
         </section>
       )}
 
       {/* 대표 이미지 */}
-      <section className="mb-12">
+      <section className="mb-12" id="thumbnail">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">대표 이미지</label>
         <div
-          className="flex h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-moas-gray-3 transition-colors hover:border-moas-gray-4"
-          style={{ strokeDasharray: '5 5' }}
+          className={`flex h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-colors hover:border-moas-gray-4 ${
+            submitted && !thumbnail
+              ? 'animate-shake border-moas-error'
+              : submitted && thumbnail
+                ? 'border-moas-state-1'
+                : 'border-moas-gray-3'
+          }`}
           onClick={() => document.getElementById('thumbnail-upload')?.click()}
         >
           <img src={imageIcon} alt="이미지 업로드" className="mb-4 h-16 w-16 opacity-40" />
@@ -378,6 +656,53 @@ function LeaderProjectPost() {
           등록하기
         </Button>
       </div>
+
+      {/* Select Modal */}
+      {openModal === 'category' && activePositionId && (
+        <SelectModal
+          title="분야 선택"
+          options={CATEGORIES.map((c) => c.category)}
+          selectedValue={
+            positions.find((p) => p.id === activePositionId)?.category || ''
+          }
+          onSelect={handleModalSelect}
+          onClose={() => setOpenModal(null)}
+        />
+      )}
+
+      {openModal === 'position' && activePositionId && (
+        <SelectModal
+          title="포지션 선택"
+          options={getAvailablePositions(
+            positions.find((p) => p.id === activePositionId)?.category || '',
+          )}
+          selectedValue={
+            positions.find((p) => p.id === activePositionId)?.position || ''
+          }
+          onSelect={handleModalSelect}
+          onClose={() => setOpenModal(null)}
+        />
+      )}
+
+      {openModal === 'province' && (
+        <SelectModal
+          title="시/도 선택"
+          options={REGIONS.map((r) => r.province)}
+          selectedValue={province}
+          onSelect={handleModalSelect}
+          onClose={() => setOpenModal(null)}
+        />
+      )}
+
+      {openModal === 'district' && (
+        <SelectModal
+          title="구/군 선택"
+          options={availableDistricts}
+          selectedValue={district}
+          onSelect={handleModalSelect}
+          onClose={() => setOpenModal(null)}
+        />
+      )}
     </div>
   );
 }
