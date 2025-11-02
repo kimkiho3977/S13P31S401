@@ -59,6 +59,10 @@ public class JWTUtil {
         return parse(token).getSubject();
     }
 
+    public String getJti(String token) {
+        return parse(token).getId();
+    }
+
     public boolean isExpired(String token) {
         return parse(token).getExpiration().before(new Date());
     }
