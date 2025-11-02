@@ -1,5 +1,6 @@
 // src/pages/portfolio/my-portfolio/MyPortfolio.tsx
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PortfolioGuide } from './components/PortfolioGuide';
 import { PortfolioListHeader } from './components/PortfolioListHeader';
@@ -14,7 +15,6 @@ export interface Portfolio {
 }
 
 // 더미 데이터
-// src/pages/portfolio/my-portfolio/MyPortfolio.tsx
 const DUMMY_PORTFOLIOS: Portfolio[] = [
   {
     id: 1,
@@ -40,16 +40,17 @@ const DUMMY_PORTFOLIOS: Portfolio[] = [
 ];
 
 function MyPortfolio() {
+  const navigate = useNavigate();
   const [portfolios, setPortfolios] = useState<Portfolio[]>(DUMMY_PORTFOLIOS);
 
   const handleWrite = () => {
-    console.log('작성하기 클릭');
-    // TODO: 포트폴리오 작성 페이지로 이동
+    navigate('/write-portfolio');
   };
 
   const handleEdit = (id: number) => {
     console.log('수정:', id);
     // TODO: 포트폴리오 수정 로직
+    // navigate(`/write-portfolio/${id}`); // 수정 시에도 같은 페이지 사용 가능
   };
 
   const handleDelete = (id: number) => {
