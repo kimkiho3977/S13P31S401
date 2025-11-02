@@ -6,6 +6,7 @@ import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
 import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import NotFound from '@/pages/NotFound.tsx';
 import { MainLayout } from '@/components/layout/MainLayout';
+import LeaderProjectList from '@/pages/leader-project-list/LeaderProjectList';
 
 export const router = createBrowserRouter([
   {
@@ -17,6 +18,7 @@ export const router = createBrowserRouter([
       { path: 'project-post', element: <ProjectPostMain /> },
       { path: 'project-post/:id', element: <ProjectPostDetail /> },
       { path: 'my-account', element: <MyAccountPage /> },
+      { path: 'leader-project-list', element: <LeaderProjectList /> },
     ],
   },
 ]);
