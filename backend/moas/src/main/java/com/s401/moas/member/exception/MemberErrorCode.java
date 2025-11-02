@@ -1,0 +1,43 @@
+package com.s401.moas.member.exception;
+
+import com.s401.moas.global.exception.server.ServerErrorCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum MemberErrorCode implements ServerErrorCode {
+
+    // === 클라이언트 오류 (4xx) ===
+    
+    // 400 BAD_REQUEST: 경로 파라미터 형식 오류/범위 초과
+    INVALID_MEMBER_ID_FORMAT(
+            "BAD_REQUEST", "요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.", HttpStatus.BAD_REQUEST
+    ),
+    
+    // 404 NOT_FOUND: 미존재/비공개/탈퇴/형식 은닉 처리
+    MEMBER_NOT_FOUND(
+            "NOT_FOUND", "요청한 리소스를 찾을 수 없습니다.", HttpStatus.NOT_FOUND
+    );
+
+    private final String code;
+    private final String message;
+    private final HttpStatus httpStatus;
+
+    @Override
+    public String getCode() {
+        return this.code;
+    }
+
+    @Override
+    public String getMessage() {
+        return this.message;
+    }
+
+    @Override
+    public HttpStatus getHttpStatus() {
+        return this.httpStatus;
+    }
+}
+
