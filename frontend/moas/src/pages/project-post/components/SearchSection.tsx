@@ -8,7 +8,7 @@ const CATEGORIES = ['전체', '음악 / 공연', '사진 / 영상 / 미디어', 
 
 const FILTER_OPTIONS = {
   position: ['프론트엔드', '백엔드', '디자이너', '기획자', '마케터'],
-  skills: ['React', 'Vue', 'Node.js', 'Python', 'Figma', 'Photoshop'],
+  skills: ['1', '2', '3', '4', '5', '6'],
   additonal1: ['1', '2', '3', '4'],
 } as const;
 

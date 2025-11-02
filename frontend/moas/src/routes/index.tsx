@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import Home from '@/pages/Home';
 import { MyAccountPage } from '@/pages/MyAccount';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
+import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import NotFound from '@/pages/NotFound.tsx';
 import { MainLayout } from '@/components/layout/MainLayout';
 
@@ -14,6 +15,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Home /> },
       { path: 'project-post', element: <ProjectPostMain /> },
+      { path: 'project-post/:id', element: <ProjectPostDetail /> },
       { path: 'my-account', element: <MyAccountPage /> },
     ],
   },
