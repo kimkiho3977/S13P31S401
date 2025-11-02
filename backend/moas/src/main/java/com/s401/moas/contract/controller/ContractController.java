@@ -1,9 +1,8 @@
 package com.s401.moas.contract.controller;
 
+import com.s401.moas.contract.controller.request.ContractAcceptRequest;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
-import com.s401.moas.contract.controller.response.ContractDeclineResponse;
-import com.s401.moas.contract.controller.response.ContractDetailResponse;
-import com.s401.moas.contract.controller.response.ContractUpdateResponse;
+import com.s401.moas.contract.controller.response.*;
 import com.s401.moas.contract.service.ContractService;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
 import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
@@ -134,6 +133,62 @@ public class ContractController {
         ContractUpdateResponse response = ContractUpdateResponse.from(updatedDto);
 
         log.info("계약 제안 철회 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "EIP-712 서명 데이터 조회", description = "계약서 서명을 위한 EIP-712 구조화된 데이터를 조회합니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "서명 데이터 조회 성공"),
+            @ApiResponse(responseCode = "403", description = "계약 참여자가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "계약서가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/{contractId}/signature-data")
+    public ResponseEntity<TypedDataResponse> getSignatureData(@PathVariable Long contractId) {
+        // TODO: Spring Security에서 인증된 사용자 ID 가져오기
+        Integer memberId = 1; // 임시 사용자 ID
+
+        log.info("EIP-712 서명 데이터 요청: contractId={}, memberId={}", contractId, memberId);
+
+        TypedDataResponse response = contractService.getSignatureData(contractId, memberId);
+
+        log.info("EIP-712 서명 데이터 제공 성공: contractId={}", contractId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "계약 수락 (아티스트)", description = "아티스트가 제시된 계약에 동의하고 전자 서명을 제출합니다. 계약 상태가 ARTIST_SIGNED로 변경됩니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "계약 수락 성공"),
+            @ApiResponse(responseCode = "400", description = "서명값이 누락된 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "계약 당사자(아티스트)가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "계약서가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "대기중(PENDING) 상태가 아닌 계약서를 수락하려는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/{contractId}/accept")
+    public ResponseEntity<ContractAcceptResponse> acceptContract(
+            @PathVariable Long contractId,
+            @Valid @RequestBody ContractAcceptRequest request) {
+
+        // TODO: Spring Security에서 인증된 사용자(아티스트)의 ID를 가져와야 합니다.
+        Integer artistMemberId = 22; // 임시 아티스트 ID
+
+        log.info("계약 수락 요청: contractId={}, artistId={}", contractId, artistMemberId);
+
+        ContractStatusUpdateDto updatedDto = contractService.acceptContract(
+                contractId,
+                artistMemberId,
+                request.getArtistSignature()
+        );
+        ContractAcceptResponse response = ContractAcceptResponse.from(updatedDto);
+
+        log.info("계약 수락 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
 
         return ResponseEntity.ok(response);
     }

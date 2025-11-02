@@ -157,7 +157,17 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`contract` (
   `description` TEXT NULL DEFAULT NULL COMMENT '계약 설명',
   `start_at` DATETIME NOT NULL COMMENT '계약 시작일',
   `end_at` DATETIME NOT NULL COMMENT '계약 종료일',
-  `status` ENUM('PENDING', 'DECLINED', 'WITHDRAWN', 'WAITING_FOR_PAYMENT', 'PAID', 'COMPLETED', 'CANCELED', 'CANCELLATION_REQUESTED') NOT NULL DEFAULT 'PENDING' COMMENT '계약 상태',
+  `status` ENUM(
+      'PENDING',              -- 아티스트 응답 대기
+      'DECLINED',               -- 리더 응답 대기 (재제시/철회)
+      'WITHDRAWN',              -- 협상 종료 (리더가 철회)
+      'ARTIST_SIGNED',          -- 아티스트 서명 완료, 리더 서명/결제 대기
+      'PAYMENT_PENDING',        -- 리더 결제 진행중
+      'PAYMENT_COMPLETED',      -- 결제 완료, NFT 발행 대기
+      'COMPLETED',              -- 모든 절차 완료 (최종 성공)
+      'CANCELLATION_REQUESTED', -- 파기 요청됨
+      'CANCELED'                -- 계약 파기됨 (최종 실패)
+  ) NOT NULL DEFAULT 'PENDING' COMMENT '계약 상태',
   `total_amount` BIGINT UNSIGNED NOT NULL COMMENT '총 계약금액',
   `applied_fee_rate` DECIMAL(5,2) UNSIGNED NOT NULL COMMENT '적용된 수수료율 (%)',
   `leader_signature` VARCHAR(132) NULL DEFAULT NULL COMMENT '리더 EIP-712 오프체인 서명',
@@ -181,19 +191,17 @@ COMMENT = '프로젝트 계약 (EIP-712 서명 포함)';
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `moas_db`.`contract_nft` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'NFT ID',
-  `contract_id` BIGINT UNSIGNED NOT NULL COMMENT '계약 ID',
-  `token_id` VARCHAR(78) NOT NULL COMMENT '토큰 ID',
+  `contract_id` BIGINT UNSIGNED NOT NULL COMMENT '계약 ID (온체인의 Token ID)',
   `mint_tx_hash` VARCHAR(66) NOT NULL COMMENT '민팅 트랜잭션 해시',
   `owner_member_id` INT UNSIGNED NOT NULL COMMENT '소유자 회원 ID',
   `quantity` TINYINT UNSIGNED NOT NULL DEFAULT '1' COMMENT '수량',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
   `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '삭제일시',
   PRIMARY KEY (`id`),
-  INDEX `uk_nft_token_id` (`token_id` ASC) VISIBLE,
   INDEX `idx_nft_contract_id` (`contract_id` ASC) VISIBLE,
   INDEX `idx_nft_owner_id` (`owner_member_id` ASC) VISIBLE,
   INDEX `idx_nft_deleted_at` (`deleted_at` ASC) VISIBLE,
-  UNIQUE INDEX `uk_nft_token_owner` (`token_id` ASC, `owner_member_id` ASC) VISIBLE)
+  UNIQUE INDEX `uk_nft_contract_owner` (`contract_id` ASC, `owner_member_id` ASC) VISIBLE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
