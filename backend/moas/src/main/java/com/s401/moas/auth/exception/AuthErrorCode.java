@@ -10,8 +10,27 @@ import org.springframework.http.HttpStatus;
 public enum AuthErrorCode implements ServerErrorCode {
 
     // === 클라이언트 오류 (4xx) ===
+    // 401 UNAUTHORIZED: 만료·무효·위조된 RT
+    // 내부 로직 노출 방지를 위해 HTTP 상태 코드 기반으로 에러 코드 통일
     INVALID_ID_TOKEN(
-            "AUTH_C001", "유효하지 않은 ID 토큰입니다.", HttpStatus.UNAUTHORIZED
+            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
+    ),
+    REFRESH_TOKEN_COOKIE_NOT_FOUND(
+            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
+    ),
+    REFRESH_TOKEN_EXPIRED(
+            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
+    ),
+    REFRESH_TOKEN_INVALID(
+            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
+    ),
+    SESSION_BLOCKED(
+            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
+    ),
+    
+    // 409 CONFLICT: RT 패밀리 불일치(도난 의심)
+    REFRESH_TOKEN_REUSE_DETECTED(
+            "CONFLICT", "세션이 만료되었습니다. 다시 로그인해 주세요.", HttpStatus.CONFLICT
     );
 
     private final String code;
