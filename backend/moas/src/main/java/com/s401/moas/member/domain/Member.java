@@ -1,13 +1,15 @@
 package com.s401.moas.member.domain;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "member")
 public class Member {
@@ -24,7 +26,7 @@ public class Member {
     @Column(name = "biography", columnDefinition = "TEXT")
     private String biography;
 
-    @Column(name = "email", length = 254)
+    @Column(name = "email", nullable = true, length = 254)
     private String email;
 
     @Enumerated(EnumType.STRING)
@@ -55,6 +57,21 @@ public class Member {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    @Builder
+    public Member(String nickname, String biography, String email, OAuthProvider provider,
+                  String providerId, String phoneNumber, String profileImageUrl,
+                  String walletAddress, MemberRole role) {
+        this.nickname = nickname;
+        this.biography = biography;
+        this.email = email;
+        this.provider = provider;
+        this.providerId = providerId;
+        this.phoneNumber = phoneNumber;
+        this.profileImageUrl = profileImageUrl;
+        this.walletAddress = walletAddress;
+        this.role = role != null ? role : MemberRole.PENDING;
+    }
 
     @PrePersist
     void onCreate() {
