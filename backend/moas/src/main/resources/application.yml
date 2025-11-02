@@ -38,4 +38,4 @@ portfolio:
 
 web3auth:
   issuer: https://api-auth.web3auth.io
-  audience: BNjjVIAZ7y0BMQ4R78yUFEgylYK8zDDasRRSXOlzVvIz7HUZ6fLR2Tv4hMqSSVu51OCxJaxSLxhN1i0MRH-DXbU
+  audience: ${WEB3AUTH_AUDIENCE}
