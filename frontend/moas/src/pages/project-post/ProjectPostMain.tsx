@@ -173,7 +173,10 @@ function ProjectPostMain() {
 
   return (
     <div className="min-h-screen">
-      <PageHeader />
+      <PageHeader
+        title="프로젝트 찾기"
+        description="관심 있는 프로젝트를 살펴보고 지원까지 이어가 보세요"
+      />
       <div className="mt-6"></div>
       <SearchSection
         selectedKeywords={selectedKeywords}

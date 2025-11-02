@@ -6,6 +6,8 @@ import { Card } from '@/components/ui/card';
 // 이미지 import
 import thumbnail1 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail1.png';
 import thumbnail2 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail2.png';
+import thumbnail3 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail3.png';
+import thumbnail4 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail4.png';
 import defaultProfile from '../../../assets/header/default_profile/default_profile_1.png';
 import effectImg from '../../../assets/project-post/effect.png';
 import bookmarkOn from '../../../assets/project-post/bookmarkOn.png';
@@ -40,7 +42,7 @@ const SUB_CATEGORIES: Record<number, string> = {
 };
 
 // 더미 썸네일 배열
-const DUMMY_THUMBNAILS = [thumbnail1, thumbnail2];
+const DUMMY_THUMBNAILS = [thumbnail1, thumbnail2, thumbnail3, thumbnail4];
 
 interface Project {
   id: number;
@@ -66,10 +68,7 @@ interface ProjectCardProps {
 export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
   const navigate = useNavigate();
 
-  // API에서 받아올 thumbnail이 없으면 더미 이미지 사용
-  const thumbnailSrc = project.thumbnail || DUMMY_THUMBNAILS[project.id % 2];
-
-  // API에서 받아올 authorProfileImg이 없으면 기본 이미지 사용
+  const thumbnailSrc = project.thumbnail || DUMMY_THUMBNAILS[project.id % 4];
   const profileImgSrc = project.authorProfileImg || defaultProfile;
 
   const mainCategory = MAIN_CATEGORIES[project.mainCategoryId] || '미분류';
@@ -85,53 +84,45 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
       onClick={handleCardClick}
     >
       {/* 썸네일 헤더 */}
-      <div className="relative">
-        {/* 메인 이미지 */}
-        <div className="relative h-48 overflow-hidden" style={{ borderRadius: '8px 8px 0 0' }}>
-          <img src={thumbnailSrc} alt={project.title} className="w-full h-full object-cover" />
-          {/* Effect 이미지 오버레이 */}
-          <img
-            src={effectImg}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-          />
+      <div className="relative rounded-t-lg overflow-hidden h-48">
+        <img
+          src={thumbnailSrc}
+          alt={project.title}
+          className="w-full h-full object-cover rounded-t-lg"
+        />
+        {/* Effect 이미지 오버레이 */}
+        <img
+          src={effectImg}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none rounded-t-lg"
+        />
 
-          {/* 대분류 키워드 - 왼쪽 위 */}
-          <div className="absolute top-3 left-3">
-            <span
-              className="bg-black/50 backdrop-blur-sm text-white text-sm font-semibold px-3 py-1"
-              style={{ borderRadius: '4px' }}
-            >
-              {mainCategory}
-            </span>
-          </div>
-
-          {/* 금액 - 오른쪽 아래 */}
-          <div className="absolute bottom-3 right-3">
-            <span className="text-white text-xl font-bold">{project.price.toLocaleString()}원</span>
-          </div>
-
-          {/* 북마크 버튼 - 오른쪽 위 */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onBookmark?.(project.id);
-            }}
-            className="absolute top-0 right-3"
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              cursor: 'pointer',
-            }}
-          >
-            <img
-              src={project.isBookmarked ? bookmarkOn : bookmarkOff}
-              alt="bookmark"
-              className="w-6 h-8"
-            />
-          </button>
+        {/* 대분류 키워드 - 왼쪽 위 */}
+        <div className="absolute top-3 left-3">
+          <span className="bg-black/50 backdrop-blur-sm text-white text-sm font-semibold px-3 py-1 rounded">
+            {mainCategory}
+          </span>
         </div>
+
+        {/* 금액 - 오른쪽 아래 */}
+        <div className="absolute bottom-3 right-3">
+          <span className="text-white text-xl font-bold">{project.price.toLocaleString()}원</span>
+        </div>
+
+        {/* 북마크 버튼 - 오른쪽 위 */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onBookmark?.(project.id);
+          }}
+          className="absolute top-0 right-3 bg-transparent p-0 border-none cursor-pointer"
+        >
+          <img
+            src={project.isBookmarked ? bookmarkOn : bookmarkOff}
+            alt="bookmark"
+            className="w-6 h-8"
+          />
+        </button>
       </div>
 
       {/* 콘텐츠 */}
@@ -139,11 +130,7 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
         {/* 소분류 키워드 */}
         <div className="flex flex-wrap gap-2">
           {subCategories.map((tag, idx) => (
-            <span
-              key={idx}
-              className="text-xs bg-moas-gray-2 text-moas-gray-7 px-2 py-1"
-              style={{ borderRadius: '4px' }}
-            >
+            <span key={idx} className="text-xs bg-moas-gray-2 text-moas-gray-7 px-2 py-1 rounded">
               {tag}
             </span>
           ))}
@@ -161,9 +148,8 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
 
         {/* 하단 정보 */}
         <div className="flex items-center justify-between">
-          {/* 왼쪽: 온라인 여부, 지역 */}
           <div className="flex items-center gap-2 text-sm text-moas-gray-6">
-            <span className="text-xs bg-moas-gray-1 px-2 py-1" style={{ borderRadius: '4px' }}>
+            <span className="text-xs bg-moas-gray-1 px-2 py-1 rounded">
               {project.isOnline ? '온라인' : '오프라인'}
             </span>
             {!project.isOnline && (
@@ -174,13 +160,11 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
             )}
           </div>
 
-          {/* 오른쪽: 작성자 정보 */}
           <div className="flex items-center gap-2">
             <img
               src={profileImgSrc}
               alt={project.authorName}
-              className="w-6 h-6 object-cover"
-              style={{ borderRadius: '9999px' }}
+              className="w-6 h-6 object-cover rounded-full"
             />
             <span className="text-xs text-moas-gray-7 font-medium">{project.authorName}</span>
           </div>

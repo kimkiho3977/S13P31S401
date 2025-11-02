@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { Badge, Button } from '@/components/ui';
 import ProfileEditModal from './ProfileEditModal';
@@ -6,8 +7,11 @@ import ProfileEditModal from './ProfileEditModal';
 const MyAccountPage = () => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
+  const navigate = useNavigate();
+
   const toggleModalVisibility = () => setIsModalOpen(!isModalOpen);
 
+  // TODO: 프로필 수정 모달 오픈
   const onClickProfileEdit = () => setIsModalOpen(true);
 
   const handleSaveProfile = (data: { profileImageUrl: string; nickname: string; bio: string }) => {
@@ -17,14 +21,17 @@ const MyAccountPage = () => {
   // TODO: 구현
   const onClickMyAccount = () => {
     console.log('onClickMyAccount');
+    // TODO: 내 계좌 페이지로 이동
   };
 
   const onClickMyPortfolios = () => {
     console.log('onClickMyPortfolios');
+    navigate('/my-portfolio');
   };
 
   const onClickMyReviews = () => {
     console.log('onClickMyReviews');
+    // TODO: 내 리뷰 페이지로 이동
   };
 
   return (
@@ -71,7 +78,7 @@ const MyAccountPage = () => {
         )}
 
         {/* 사이드바 */}
-        <div className="flex flex-col w-full text-gray-600  text-sm">
+        <div className="flex flex-col w-full text-gray-600 text-sm">
           <p className="text-gray-400 mb-2">마이 페이지</p>
           <Button
             variant="ghost"
@@ -97,21 +104,6 @@ const MyAccountPage = () => {
           >
             내 리뷰
           </Button>
-          {/* <Button variant="default" size="default" className="justify-start">
-            내 계좌
-          </Button>
-          <Button variant="destructive" size="default" className="justify-start">
-            내 포트폴리오
-          </Button>
-          <Button variant="ghost" size="default" className="justify-start">
-            내 리뷰
-          </Button>
-          <Button variant="link" size="default" className="justify-start">
-            내 리뷰
-          </Button>
-          <Button variant="secondary" size="default" className="justify-start">
-            내 리뷰
-          </Button> */}
         </div>
       </div>
 

@@ -21,6 +21,7 @@ interface SearchSectionProps {
   onSearchChange: (query: string) => void;
 }
 
+//오류일단 무시 - api 구현 후 해결
 export function SearchSection({
   selectedKeywords,
   onKeywordToggle,
