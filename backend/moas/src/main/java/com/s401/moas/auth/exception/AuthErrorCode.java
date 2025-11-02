@@ -28,6 +28,17 @@ public enum AuthErrorCode implements ServerErrorCode {
             "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
     ),
     
+    // Access Token 관련
+    ACCESS_TOKEN_NOT_FOUND(
+            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
+    ),
+    ACCESS_TOKEN_EXPIRED(
+            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
+    ),
+    ACCESS_TOKEN_INVALID(
+            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
+    ),
+    
     // 409 CONFLICT: RT 패밀리 불일치(도난 의심)
     REFRESH_TOKEN_REUSE_DETECTED(
             "CONFLICT", "세션이 만료되었습니다. 다시 로그인해 주세요.", HttpStatus.CONFLICT

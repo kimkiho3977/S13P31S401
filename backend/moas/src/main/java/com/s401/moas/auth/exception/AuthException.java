@@ -54,5 +54,17 @@ public class AuthException extends ServerException {
     public static AuthException sessionBlocked() {
         return new AuthException(AuthErrorCode.SESSION_BLOCKED);
     }
+
+    public static AuthException accessTokenNotFound() {
+        return new AuthException(AuthErrorCode.ACCESS_TOKEN_NOT_FOUND);
+    }
+
+    public static AuthException accessTokenExpired() {
+        return new AuthException(AuthErrorCode.ACCESS_TOKEN_EXPIRED);
+    }
+
+    public static AuthException accessTokenInvalid() {
+        return new AuthException(AuthErrorCode.ACCESS_TOKEN_INVALID);
+    }
 }
 
