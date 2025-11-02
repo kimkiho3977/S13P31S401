@@ -4,11 +4,13 @@ import { Search } from 'lucide-react';
 import logoImage from '@/assets/header/logo.png';
 import { HeaderProfile } from './HeaderProfile';
 import { HeaderIcon } from './HeaderIcon';
+import { ProfileModal } from './ProfileModal';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const location = useLocation();
 
   // 프로젝트 찾기 페이지에서는 검색바 숨김
@@ -16,6 +18,10 @@ export function Header() {
 
   const handleLogin = () => {
     setIsLoggedIn(true);
+  };
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
   };
 
   // 현재 경로와 일치하는지 확인하는 함수
@@ -80,7 +86,16 @@ export function Header() {
             {isLoggedIn ? (
               <div className="flex items-center gap-6">
                 <HeaderIcon />
-                <HeaderProfile />
+                <div className="relative">
+                  <div onClick={() => setIsProfileModalOpen(!isProfileModalOpen)}>
+                    <HeaderProfile />
+                  </div>
+                  <ProfileModal
+                    isOpen={isProfileModalOpen}
+                    onClose={() => setIsProfileModalOpen(false)}
+                    onLogout={handleLogout}
+                  />
+                </div>
               </div>
             ) : (
               <nav className="flex gap-6 items-center text-base font-medium">
