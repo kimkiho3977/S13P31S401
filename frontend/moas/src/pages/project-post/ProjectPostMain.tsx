@@ -130,7 +130,7 @@ const DUMMY_PROJECTS = [
   },
 ];
 
-type SortOption = 'latest' | 'popular' | 'deadline';
+export type SortOption = 'latest' | 'popular' | 'deadline' | 'postDate' | 'startDate' | 'reward';
 
 function ProjectPostMain() {
   const [selectedKeywords, setSelectedKeywords] = useState<string[]>([]);
@@ -155,15 +155,15 @@ function ProjectPostMain() {
     setProjects(DUMMY_PROJECTS);
   };
 
-  const handleSortChange = (sort: SortOption) => {
-    setSortBy(sort);
-    const sorted = [...projects].sort((a, b) => {
-      if (sort === 'popular') return b.price - a.price;
-      if (sort === 'deadline') return a.endDate.localeCompare(b.endDate);
-      return b.id - a.id;
-    });
-    setProjects(sorted);
-  };
+  // const handleSortChange = (sort: SortOption) => {
+  //   setSortBy(sort);
+  //   const sorted = [...projects].sort((a, b) => {
+  //     if (sort === 'popular') return b.price - a.price;
+  //     if (sort === 'deadline') return a.endDate.localeCompare(b.endDate);
+  //     return b.id - a.id;
+  //   });
+  //   setProjects(sorted);
+  // };
 
   const handleBookmark = (id: number) => {
     setProjects((prev) =>
@@ -187,7 +187,7 @@ function ProjectPostMain() {
       <div className="mt-4">
         <FilterButtons onSearch={handleSearch} onReset={handleReset} />
       </div>
-      <ResultHeader totalCount={projects.length} sortBy={sortBy} onSortChange={handleSortChange} />
+      <ResultHeader totalCount={projects.length} sortBy={sortBy} />
       <ProjectList projects={projects} onBookmark={handleBookmark} />
     </div>
   );
