@@ -22,8 +22,7 @@ public class Member {
     @Column(name = "nickname", nullable = false, length = 50)
     private String nickname;
 
-    @Lob
-    @Column(name = "biography", columnDefinition = "TEXT")
+    @Column(name = "biography", length = 200)
     private String biography;
 
     @Column(name = "email", nullable = true, length = 254)
