@@ -1,6 +1,7 @@
 package com.s401.moas.global.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,9 @@ public class JWTUtil {
         this.parser = Jwts.parser().verifyWith(key).build();
         this.accessTtlMs = accessTtlMs;
         this.refreshTtlMs = refreshTtlMs;
+        
+        log.debug("JWTUtil initialized. AccessToken TTL: {}분, RefreshToken TTL: {}일", 
+                accessTtlMs / 60000.0, refreshTtlMs / 86400000.0);
     }
 
     // 기존 메서드 (하위 호환성 유지)
@@ -40,6 +44,7 @@ public class JWTUtil {
     // 확장된 토큰 생성 메서드 (familyId, sessionId, familyVersion 지원)
     public String createAccessToken(Integer memberId, String role, String familyId, String sessionId, int familyVersion) {
         long now = System.currentTimeMillis();
+        
         var builder = Jwts.builder()
                 .claim("memberId", memberId)
                 .claim("role", role)
@@ -55,8 +60,7 @@ public class JWTUtil {
         builder.claim("fver", familyVersion);
 
         String jwt = builder.signWith(key).compact();
-        log.info("Created Access Token. memberId: {}, role: {}, fid: {}, sid: {}, fver: {}", 
-                memberId, role, familyId, sessionId, familyVersion);
+        log.debug("Access Token 생성: memberId={}, role={}", memberId, role);
         return jwt;
     }
 
@@ -76,8 +80,7 @@ public class JWTUtil {
         }
 
         String jwt = builder.signWith(key).compact();
-        log.info("Created Refresh Token. memberId: {}, fid: {}, sid: {}, jti: {}", 
-                memberId, familyId, sessionId, jti);
+        log.debug("Refresh Token 생성: memberId={}, jti={}", memberId, jti);
         return jwt;
     }
 
@@ -101,8 +104,22 @@ public class JWTUtil {
         return parse(token).getId();
     }
 
+    /**
+     * 토큰이 만료되었는지 확인
+     * 만료된 토큰은 parse 시 예외가 발생하므로 예외 처리 필요
+     */
     public boolean isExpired(String token) {
-        return parse(token).getExpiration().before(new Date());
+        try {
+            Claims claims = parse(token);
+            Date expiration = claims.getExpiration();
+            Date now = new Date();
+            return expiration.before(now);
+        } catch (ExpiredJwtException e) {
+            return true;
+        } catch (Exception e) {
+            log.warn("토큰 파싱 실패 (만료 여부 확인 중): {}", e.getClass().getSimpleName());
+            throw e;
+        }
     }
 
     // 새 클레임 추출 메서드
