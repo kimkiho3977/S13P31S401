@@ -74,7 +74,7 @@ function ProjectPostDetail() {
     <div className="min-h-screen font-pretendard">
       <PageBanner />
 
-      <div className="max-w-7xl mx-auto py-8">
+      <div className="mx-auto py-8">
         {/* 상단 컴포넌트 */}
         <ProjectPostDetailTop
           project={{ ...DUMMY_PROJECT_DETAIL, isBookmarked }}

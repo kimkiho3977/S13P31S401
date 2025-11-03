@@ -1,6 +1,9 @@
 package com.s401.moas.member.service;
 
+import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.auth.service.dto.Web3AuthMemberDto;
+import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.domain.OAuthProvider;
@@ -13,12 +16,24 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.*;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class MemberService {
 
     private final MemberRepository memberRepository;
+    private final ContractRepository contractRepository;
+    private final ProjectApplicationRepository projectApplicationRepository;
+    
+    // 진행중인 계약 상태 목록 (탈퇴 제한 조건)
+    private static final List<ContractStatus> ONGOING_CONTRACT_STATUSES = Arrays.asList(
+            ContractStatus.PENDING,
+            ContractStatus.PAYMENT_PENDING,
+            ContractStatus.PAYMENT_COMPLETED,
+            ContractStatus.CANCELLATION_REQUESTED
+    );
 
     @Transactional
     public MemberUpsertResultDto upsertWeb3AuthMember(Web3AuthMemberDto info) {
