@@ -52,31 +52,39 @@ public class AuthController {
         // 3) Member 정보 조회하여 role 추출
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("회원", memberId));
+        
+        // 4) 탈퇴 회원 체크
+        if (member.getDeletedAt() != null) {
+            log.warn("탈퇴한 회원 로그인 시도: memberId={}, provider={}, providerId={}", 
+                    memberId, member.getProvider(), member.getProviderId());
+            throw new ResourceNotFoundException("회원", memberId);
+        }
+        
         String role = member.getRole().name();
 
-        // 4) Family ID 및 Session ID 생성
+        // 5) Family ID 및 Session ID 생성
         String familyId = UUID.randomUUID().toString();
         String sessionId = UUID.randomUUID().toString();
 
-        // 5) Family Version 가져오기 (없으면 기본값 1)
+        // 6) Family Version 가져오기 (없으면 기본값 1)
         int familyVersion = refreshTokenService.getFamilyVersion(familyId);
 
-        // 6) JWT ID (JTI) 생성 (Refresh Token 회전/재사용 탐지용)
+        // 7) JWT ID (JTI) 생성 (Refresh Token 회전/재사용 탐지용)
         String jti = UUID.randomUUID().toString();
 
-        // 7) Access Token 생성 (familyId, sessionId, familyVersion 포함)
+        // 8) Access Token 생성 (familyId, sessionId, familyVersion 포함)
         String accessToken = jwtUtil.createAccessToken(memberId, role, familyId, sessionId, familyVersion);
 
-        // 8) Refresh Token 생성 (familyId, sessionId 포함)
+        // 9) Refresh Token 생성 (familyId, sessionId 포함)
         String refreshToken = jwtUtil.createRefreshToken(memberId, familyId, sessionId, jti);
 
-        // 9) Refresh Token을 Redis에 저장 (회전/재사용 탐지용)
+        // 10) Refresh Token을 Redis에 저장 (회전/재사용 탐지용)
         refreshTokenService.saveRefreshToken(jti, memberId);
 
-        // 10) Refresh Token을 HttpOnly 쿠키로 저장
+        // 11) Refresh Token을 HttpOnly 쿠키로 저장
         addRefreshTokenCookie(response, refreshToken);
 
-        // 11) 응답 바디
+        // 12) 응답 바디
         LoginResponse loginResponse = LoginResponse.builder()
                 .accessToken(accessToken)
                 .isNewUser(isNewUser)
