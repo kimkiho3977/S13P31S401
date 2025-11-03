@@ -1,0 +1,320 @@
+package com.s401.moas.contract.service;
+
+import com.s401.moas.application.domain.ProjectApplication;
+import com.s401.moas.application.exception.ApplicationException;
+import com.s401.moas.application.repository.ProjectApplicationRepository;
+import com.s401.moas.contract.blockchain.config.Eip712Properties;
+import com.s401.moas.contract.controller.request.ContractUpdateRequest;
+import com.s401.moas.contract.controller.response.TypedDataResponse;
+import com.s401.moas.contract.domain.Contract;
+import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.contract.exception.ContractException;
+import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.contract.service.dto.ContractDetailDto;
+import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
+import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
+import com.s401.moas.global.util.SignatureVerifier;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ContractService {
+
+    private final ContractRepository contractRepository;
+    private final Eip712Properties eip712Properties;
+    private final ProjectApplicationRepository applicationRepository;
+    private final SignatureVerifier signatureVerifier;
+    // TODO: Project, ProjectPosition 도메인의 Repository 주입이 필요합니다.
+    // private final ProjectRepository projectRepository;
+    // private final MemberRepository memberRepository;
+    // private final ContractNftRepository contractNftRepository;
+
+    @Transactional
+    public ContractOfferResponseDto offerContract(Long applicationId, Integer leaderMemberId, String title,
+                                                  String description, LocalDateTime startAt, LocalDateTime endAt,
+                                                  Long totalAmount) {
+        // 1. 지원서 조회 (404 Not Found: 없거나 지원자가 취소한 경우)
+        ProjectApplication application = applicationRepository.findByIdAndDeletedAtIsNull(applicationId)
+                .orElseThrow(ApplicationException::applicationNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 프로젝트의 리더인지 확인 (403 Forbidden)
+        // TODO: 아래 로직은 Project, ProjectPosition 엔티티 및 리포지토리가 구현되어야 완성 가능합니다.
+        // Project project = findProjectByApplication(application);
+        // if (!project.getLeaderId().equals(leaderMemberId)) {
+        //     throw ApplicationException.notProjectLeader();
+        // }
+
+        // 3. 지원서 상태를 OFFERED로 변경 (내부적으로 409 Conflict 검증 포함)
+        application.offer();
+
+        // 4. 계약서 엔티티 생성
+        // TODO: 수수료율은 DB나 설정 파일에서 가져오는 로직으로 변경 필요
+        BigDecimal feeRate = new BigDecimal("3.5");
+
+        // TODO: projectId는 application -> projectPosition -> project 를 통해 조회해야 함.
+        Integer tempProjectId = 1; // 임시 projectId
+
+        Contract newContract = Contract.builder()
+                .projectId(tempProjectId)
+                .leaderMemberId(leaderMemberId)
+                .artistMemberId(application.getMemberId()) // 지원서에서 아티스트 ID 가져오기
+                .title(title)
+                .description(description)
+                .startAt(startAt)
+                .endAt(endAt)
+                .totalAmount(totalAmount)
+                .appliedFeeRate(feeRate)
+                .build();
+
+        // 5. 계약서 저장
+        Contract savedContract = contractRepository.save(newContract);
+
+        // 6. 결과 DTO 생성 및 반환
+        return ContractOfferResponseDto.of(savedContract, application.getId(), application.getStatus());
+    }
+
+    public ContractDetailDto getContractDetails(Long contractId, Integer memberId) {
+        // 1. 계약서 조회 (404 Not Found)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증 (403 Forbidden)
+        if (!contract.getLeaderMemberId().equals(memberId) && !contract.getArtistMemberId().equals(memberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 3. 관련 데이터 조회 및 DTO 빌드 (미구현 부분은 더미 데이터 사용)
+        ContractDetailDto.ContractDetailDtoBuilder builder = ContractDetailDto.builder()
+                .contractId(contract.getId())
+                .title(contract.getTitle())
+                .description(contract.getDescription())
+                .startAt(contract.getStartAt())
+                .endAt(contract.getEndAt())
+                .totalAmount(contract.getTotalAmount())
+                .status(contract.getStatus())
+                .createdAt(contract.getCreatedAt())
+                // TODO: Project 정보 조회 로직 (현재는 더미)
+                .projectId(contract.getProjectId())
+                .projectTitle("알파 프로젝트 모집 (더미)")
+                // TODO: Leader 정보 조회 로직 (현재는 더미)
+                .leaderId(contract.getLeaderMemberId())
+                .leaderNickname("리더최 (더미)")
+                // TODO: Artist 정보 조회 로직 (현재는 더미)
+                .artistId(contract.getArtistMemberId())
+                .artistNickname("작가박 (더미)");
+
+        // 4. 조건부 NFT 정보 추가
+        List<ContractStatus> nftVisibleStatus = Arrays.asList(
+                ContractStatus.PAYMENT_COMPLETED, ContractStatus.COMPLETED, ContractStatus.CANCELLATION_REQUESTED
+        );
+
+        if (nftVisibleStatus.contains(contract.getStatus())) {
+            // TODO: 실제 contract_nft 테이블 조회 로직 (현재는 더미)
+            builder.nftTokenId("101")
+                    .nftMintTxHash("0x123abc...")
+                    .nftExplorerUrl("https://sepolia.etherscan.io/nft/0xabc.../101");
+        }
+
+        return builder.build();
+    }
+
+    /**
+     * 아티스트가 제시된 계약을 거절합니다.
+     *
+     * @param contractId     거절할 계약서 ID
+     * @param artistMemberId 요청한 회원 ID (계약 대상 아티스트)
+     * @return 상태가 변경된 계약 정보 DTO
+     */
+    @Transactional
+    public ContractStatusUpdateDto declineContract(Long contractId, Integer artistMemberId) {
+        // 1. 계약서 조회 (404 Not Found)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 계약의 아티스트인지 확인 (403 Forbidden)
+        if (!contract.getArtistMemberId().equals(artistMemberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        contract.decline();
+
+        return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * 리더가 거절된 계약을 수정하여 재제시합니다.
+     *
+     * @param contractId     수정할 계약서 ID
+     * @param leaderMemberId 요청한 회원 ID (프로젝트 리더)
+     * @param request        변경할 계약 내용을 담은 DTO
+     * @return 상태가 변경된 계약 정보 DTO
+     */
+    @Transactional
+    public ContractStatusUpdateDto reofferContract(Long contractId, Integer leaderMemberId, ContractUpdateRequest request) {
+        // 1. 계약서 조회 (404 Not Found)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 계약의 리더인지 확인 (403 Forbidden)
+        if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
+            throw ContractException.contractAccessDenied(); // 기존 예외 재사용
+        }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (부분 업데이트, 상태 변경, 409 Conflict 검증)
+        contract.updateAndReoffer(request);
+
+        return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * 리더가 계약 제안을 철회합니다.
+     *
+     * @param contractId     철회할 계약서 ID
+     * @param leaderMemberId 요청한 회원 ID (프로젝트 리더)
+     * @return 상태가 변경된 계약 정보 DTO
+     */
+    @Transactional
+    public ContractStatusUpdateDto withdrawContract(Long contractId, Integer leaderMemberId) {
+        // 1. 계약서 조회 (404 Not Found)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 계약의 리더인지 확인 (403 Forbidden)
+        if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        contract.withdraw();
+
+        return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * EIP-712 서명을 위한 구조화된 데이터를 생성합니다.
+     *
+     * @param contractId 대상 계약 ID
+     * @param memberId   요청자 ID (권한 검증용)
+     * @return EIP-712 TypedData 형식의 DTO
+     */
+    public TypedDataResponse getSignatureData(Long contractId, Integer memberId) {
+        // 1. 계약서 및 권한 검증
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+        if (!contract.getLeaderMemberId().equals(memberId) && !contract.getArtistMemberId().equals(memberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // TODO: [2. 지갑 주소 조회] MemberRepository를 사용하여 실제 지갑 주소를 조회해야 합니다.
+        String leaderAddress = "0xLeaderWalletAddress_DUMMY";
+        String artistAddress = "0xArtistWalletAddress_DUMMY";
+
+        // 3. EIP-712 데이터 구조 생성
+
+        // Domain
+        TypedDataResponse.Domain domain = TypedDataResponse.Domain.builder()
+                .name(eip712Properties.getDomain().getName())
+                .version(eip712Properties.getDomain().getVersion())
+                .chainId(eip712Properties.getChainId())
+                .verifyingContract(eip712Properties.getVerifyingContract())
+                .build();
+
+        // Types (Solidity 코드와 정확히 일치하도록 수정)
+        List<TypedDataResponse.Type> eip712DomainType = List.of(
+                TypedDataResponse.Type.builder().name("name").type("string").build(),
+                TypedDataResponse.Type.builder().name("version").type("string").build(),
+                TypedDataResponse.Type.builder().name("chainId").type("uint256").build(),
+                TypedDataResponse.Type.builder().name("verifyingContract").type("address").build()
+        );
+
+        // Solidity의 "ContractSignature(...)" 정의와 필드명, 순서, 타입을 완벽하게 일치시킴
+        List<TypedDataResponse.Type> contractSignatureType = List.of(
+                TypedDataResponse.Type.builder().name("tokenId").type("uint256").build(),
+                TypedDataResponse.Type.builder().name("title").type("string").build(),
+                TypedDataResponse.Type.builder().name("leader").type("address").build(),
+                TypedDataResponse.Type.builder().name("artist").type("address").build(),
+                TypedDataResponse.Type.builder().name("totalAmount").type("uint256").build(),
+                TypedDataResponse.Type.builder().name("startsAt").type("string").build(),
+                TypedDataResponse.Type.builder().name("endsAt").type("string").build()
+        );
+
+        Map<String, List<TypedDataResponse.Type>> types = Map.of(
+                "EIP712Domain", eip712DomainType,
+                "ContractSignature", contractSignatureType // 구조체 이름 일치
+        );
+
+        // Message (Solidity의 structHash 생성 로직과 일치하도록 수정)
+        TypedDataResponse.Message message = TypedDataResponse.Message.builder()
+                .tokenId(String.valueOf(contract.getId())) // DB의 contract.id를 tokenId로 사용
+                .title(contract.getTitle())
+                .leader(leaderAddress)
+                .artist(artistAddress)
+                .totalAmount(String.valueOf(contract.getTotalAmount()))
+                .startsAt(contract.getStartAt().toString())
+                .endsAt(contract.getEndAt().toString())
+                .build();
+
+        // 최종 TypedData 객체 반환
+        return TypedDataResponse.builder()
+                .domain(domain)
+                .types(types)
+                .primaryType("ContractSignature")
+                .message(message)
+                .build();
+    }
+
+    /**
+     * 아티스트가 제시된 계약을 수락하고 서명을 제출합니다.
+     *
+     * @param contractId     수락할 계약서 ID
+     * @param artistMemberId 요청한 회원 ID (계약 대상 아티스트)
+     * @param artistSignature 아티스트의 EIP-712 서명값
+     * @return 상태가 변경된 계약 정보 DTO
+     */
+    @Transactional
+    public ContractStatusUpdateDto acceptContract(Long contractId, Integer artistMemberId, String artistSignature) {
+        // 1. 계약서 조회
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 2. 권한 검증: 요청자가 해당 계약의 아티스트인지 확인
+        if (!contract.getArtistMemberId().equals(artistMemberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 3. 서명 유효성 검증
+        // a. 서명에 사용되었을 원본 TypedData를 다시 생성합니다.
+        // getSignatureData는 권한 검증을 포함하므로 memberId를 그대로 전달합니다.
+        TypedDataResponse originalTypedData = this.getSignatureData(contractId, artistMemberId);
+
+        // b. MemberRepository를 통해 artistMemberId의 지갑 주소를 조회합니다.
+        // TODO: 아래는 더미 코드입니다. 실제 MemberRepository 조회로 변경해야 합니다.
+        String artistWalletAddress = "0xArtistWalletAddress_DUMMY"; // memberRepository.findWalletAddressById(artistMemberId);
+
+        // c. SignatureVerifier를 사용하여 서명을 검증합니다.
+        boolean isSignatureValid = signatureVerifier.verify(artistWalletAddress, originalTypedData, artistSignature);
+
+        // d. 검증 실패 시 예외를 발생시킵니다.
+        if (!isSignatureValid) {
+            // GlobalExceptionHandler에서 400 Bad Request로 처리될 수 있는 예외를 사용합니다.
+            throw new IllegalArgumentException("유효하지 않은 서명입니다.");
+        }
+
+        // 4. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        contract.accept(artistSignature);
+
+        // 5. TODO: 프로젝트 리더에게 알림을 보내는 로직 추가 (예: NotificationService 호출)
+
+        return ContractStatusUpdateDto.from(contract);
+    }
+}

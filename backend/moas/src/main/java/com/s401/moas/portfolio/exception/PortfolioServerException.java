@@ -78,4 +78,45 @@ public class PortfolioServerException extends ServerException {
     public static PortfolioServerException portfolioAlreadyDeleted() {
         return new PortfolioServerException(PortfolioErrorCode.PORTFOLIO_ALREADY_DELETED);
     }
+
+    // 포트폴리오 수정 관련
+    public static PortfolioServerException invalidImageSequence(String sequence) {
+        return new PortfolioServerException(PortfolioErrorCode.INVALID_IMAGE_SEQUENCE, sequence);
+    }
+
+    public static PortfolioServerException invalidFileSequence(String sequence) {
+        return new PortfolioServerException(PortfolioErrorCode.INVALID_FILE_SEQUENCE, sequence);
+    }
+
+    public static PortfolioServerException invalidImageIndex(int index) {
+        return new PortfolioServerException(PortfolioErrorCode.INVALID_IMAGE_INDEX, index);
+    }
+
+    public static PortfolioServerException invalidFileIndex(int index) {
+        return new PortfolioServerException(PortfolioErrorCode.INVALID_FILE_INDEX, index);
+    }
+
+    public static PortfolioServerException thumbnailRequired() {
+        return new PortfolioServerException(PortfolioErrorCode.THUMBNAIL_REQUIRED);
+    }
+
+    public static PortfolioServerException positionNotFound() {
+        return new PortfolioServerException(PortfolioErrorCode.POSITION_NOT_FOUND);
+    }
+
+    public static PortfolioServerException categoryNotFound() {
+        return new PortfolioServerException(PortfolioErrorCode.CATEGORY_NOT_FOUND);
+    }
+
+    public static PortfolioServerException originalImageNotFound() {
+        return new PortfolioServerException(PortfolioErrorCode.ORIGINAL_IMAGE_NOT_FOUND);
+    }
+
+    public static PortfolioServerException portfolioAlreadyExistsForPosition(Integer positionId) {
+        return new PortfolioServerException(PortfolioErrorCode.PORTFOLIO_ALREADY_EXISTS_FOR_POSITION, positionId);
+    }
+
+    public static PortfolioServerException portfolioNotFoundForPosition(Integer positionId) {
+        return new PortfolioServerException(PortfolioErrorCode.PORTFOLIO_NOT_FOUND_FOR_POSITION, positionId);
+    }
 }

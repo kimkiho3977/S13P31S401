@@ -11,7 +11,8 @@ import "@openzeppelin/contracts/token/ERC1155/extensions/ERC1155URIStorage.sol";
  * @title MOASContract
  * @dev ERC-1155 기반 계약 증서 컨트랙트 (OZ 5.0 호환)
  * - 1:1 계약 시 리더와 아티스트에게 동일한 ID의 증서(토큰)를 1개씩 발행합니다.
- * - EIP-712를 통해 양 당사자의 오프체인 서명을 검증 후 발행합니다.
+ * - 백엔드 DB의 ID를 Token ID로 사용하여 온체인-오프체인 데이터 일관성 유지
+ * - EIP-712 서명에 계약의 핵심 내용을 포함하여 검증 후 발행합니다.
  * - ERC-2771을 통해 서버가 트랜잭션 가스비를 대납합니다.
  * - AccessControl을 통해 발행 및 상태 변경은 서버만 가능하도록 제한합니다.
  * - 증서(토큰)는 양도가 불가능(Non-Transferrable)합니다.
@@ -37,12 +38,9 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
 
     /// @dev EIP-712 서명에 사용될 타입 해시
     bytes32 public constant CONTRACT_SIGNATURE_TYPEHASH =
-        keccak256("ContractSignature(uint256 tokenId,address leader,address artist)");
+        keccak256("ContractSignature(uint256 tokenId,string title,address leader,address artist,uint256 totalAmount,string startsAt,string endsAt)");
 
     // --- 스토리지 변수 ---
-
-    /// @dev ERC-1155 토큰 ID(계약 ID)를 위한 카운터
-    uint256 private _idCounter;
 
     /// @dev (토큰 ID => 계약 상태)
     mapping(uint256 => Status) public contractStatus;
@@ -84,41 +82,53 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
 
     /**
      * @dev 양 당사자의 서명을 검증한 후 새 계약을 생성하고 증서를 발행합니다. (서버 전용)
+     * @param _tokenId 백엔드 DB의 계약 ID (contract.id)
+     * @param _title 계약 제목
      * @param _leader 프로젝트 리더의 지갑 주소
      * @param _artist 아티스트의 지갑 주소
+     * @param _totalAmount 총 계약 금액
+     * @param _startsAt 계약 시작일 (ISO 8601 문자열)
+     * @param _endsAt 계약 종료일 (ISO 8601 문자열)
      * @param _tokenURI 계약 증서 메타데이터 URI
      * @param sigLeader 리더의 EIP-712 서명 (오프체인)
      * @param sigArtist 아티스트의 EIP-712 서명 (오프체인)
      */
     function createContract(
+        uint256 _tokenId,
+        string memory _title,
         address _leader,
         address _artist,
+        uint256 _totalAmount,
+        string memory _startsAt,
+        string memory _endsAt,
         string memory _tokenURI,
         bytes memory sigLeader,
         bytes memory sigArtist
-    ) public onlyRole(SERVER_ROLE) returns (uint256) {
+    ) public onlyRole(SERVER_ROLE) {
         
-        uint256 newItemId = ++_idCounter;
+        // 중복 발행 방지
+        require(projectLeader[_tokenId] == address(0), "Token ID already exists");
 
         // 1. 서명 검증
-        _verifySignatures(newItemId, _leader, _artist, sigLeader, sigArtist);
+        _verifySignatures(
+            _tokenId, _title, _leader, _artist, _totalAmount, _startsAt, _endsAt, 
+            sigLeader, sigArtist
+        );
 
-        // 2. ERC-1155 토큰 발행 (리더 1개, 아티스트 1개)
-        _mint(_leader, newItemId, 1, ""); // (to, id, amount, data)
-        _mint(_artist, newItemId, 1, "");
+        // 2. ERC-1155 토큰 발행
+        _mint(_leader, _tokenId, 1, "");
+        _mint(_artist, _tokenId, 1, "");
         
         // 3. 메타데이터 URI 설정
-        _setURI(newItemId, _tokenURI);
+        _setURI(_tokenId, _tokenURI);
 
         // 4. 계약 상태 및 정보 저장
-        contractStatus[newItemId] = Status.Active;
-        projectLeader[newItemId] = _leader;
-        artist[newItemId] = _artist;
+        contractStatus[_tokenId] = Status.Active;
+        projectLeader[_tokenId] = _leader;
+        artist[_tokenId] = _artist;
         
         // 5. 이벤트 발생
-        emit ContractCreated(newItemId, _leader, _artist);
-
-        return newItemId;
+        emit ContractCreated(_tokenId, _leader, _artist);
     }
 
     /**
@@ -170,14 +180,27 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
      */
     function _verifySignatures(
         uint256 _tokenId,
+        string memory _title,
         address _leader,
         address _artist,
+        uint256 _totalAmount,
+        string memory _startsAt,
+        string memory _endsAt,
         bytes memory sigLeader,
         bytes memory sigArtist
     ) internal view {
         
         bytes32 structHash = keccak256(
-            abi.encode(CONTRACT_SIGNATURE_TYPEHASH, _tokenId, _leader, _artist)
+            abi.encode(
+                CONTRACT_SIGNATURE_TYPEHASH, 
+                _tokenId, 
+                keccak256(bytes(_title)),
+                _leader, 
+                _artist, 
+                _totalAmount, 
+                keccak256(bytes(_startsAt)),
+                keccak256(bytes(_endsAt))
+            )
         );
         bytes32 digest = _hashTypedDataV4(structHash);
 

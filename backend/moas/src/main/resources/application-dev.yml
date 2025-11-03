@@ -1,3 +1,10 @@
+app:
+  cors:
+    allowed-origins: http://localhost:3000        # 프론트 로컬(추후 수정)
+    allowed-headers: Content-Type, Authorization, X-CSRF-Token
+    allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+    allow-credentials: true
+
 spring:
   # 데이터베이스 설정
   datasource:
@@ -21,6 +28,21 @@ spring:
         show_sql: true
     show-sql: true
 
+  jwt:
+    secret: ${JWT_SECRET}
+    access:
+      expires-ms: 90000 # 15분
+    refresh:
+      expires-ms: 1209600000 # 14일
+
+  # Redis 설정
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3000
+
   # 파일 업로드 설정 (필요시)
 #  servlet:
 #    multipart:
@@ -39,6 +61,13 @@ blockchain:
     moas-address: "${MOAS_CONTRACT_ADDRESS}"
     # .env 파일의 FORWARDER_CONTRACT_ADDRESS 변수를 참조
     forwarder-address: "${FORWARDER_CONTRACT_ADDRESS}"
+
+eip712:
+  domain:
+    name: "MOASContract"
+    version: "1"
+  chain-id: "${BLOCKCHAIN_CHAIN_ID}"
+  verifying-contract: "${MOAS_CONTRACT_ADDRESS}" # 배포된 스마트 컨트랙트 주소
 
 # 로깅
 logging:
