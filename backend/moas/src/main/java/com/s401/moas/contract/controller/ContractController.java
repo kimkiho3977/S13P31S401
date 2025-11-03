@@ -1,10 +1,12 @@
 package com.s401.moas.contract.controller;
 
 import com.s401.moas.contract.controller.request.ContractAcceptRequest;
+import com.s401.moas.contract.controller.request.ContractFinalizeRequest;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.controller.response.*;
 import com.s401.moas.contract.service.ContractService;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
+import com.s401.moas.contract.service.dto.ContractFinalizeResponseDto;
 import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -189,6 +191,38 @@ public class ContractController {
         ContractAcceptResponse response = ContractAcceptResponse.from(updatedDto);
 
         log.info("계약 수락 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "계약 체결 및 결제 요청 (리더)", description = "리더가 아티스트가 수락한 계약에 최종 서명하고 결제를 시작합니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "서명 완료 및 결제 준비 성공"),
+            @ApiResponse(responseCode = "403", description = "프로젝트 리더가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "계약서가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "아티스트가 수락한(ARTIST_SIGNED) 상태가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/{contractId}/finalize")
+    public ResponseEntity<ContractFinalizeResponse> finalizeContract(
+            @PathVariable Long contractId,
+            @Valid @RequestBody ContractFinalizeRequest request) {
+
+        // TODO: Spring Security에서 인증된 사용자(리더)의 ID를 가져와야 합니다.
+        Integer leaderMemberId = 2; // 임시 리더 ID
+
+        log.info("계약 체결 요청: contractId={}, leaderId={}", contractId, leaderMemberId);
+
+        ContractFinalizeResponseDto responseDto = contractService.finalizeContract(
+                contractId,
+                leaderMemberId,
+                request.getLeaderSignature()
+        );
+        ContractFinalizeResponse response = ContractFinalizeResponse.from(responseDto);
+
+        log.info("계약 체결 및 결제 준비 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
 
         return ResponseEntity.ok(response);
     }

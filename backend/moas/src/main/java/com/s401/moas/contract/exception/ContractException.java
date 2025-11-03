@@ -26,4 +26,8 @@ public class ContractException extends ServerException {
     public static ContractException cannotWithdrawInvalidStatus() {
         return new ContractException(ContractErrorCode.CANNOT_WITHDRAW_INVALID_STATUS);
     }
+
+    public static ContractException cannotFinalizeInvalidStatus() {
+        return new ContractException(ContractErrorCode.CANNOT_FINALIZE_INVALID_STATUS);
+    }
 }

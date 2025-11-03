@@ -11,6 +11,7 @@ import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
+import com.s401.moas.contract.service.dto.ContractFinalizeResponseDto;
 import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
 import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
 import com.s401.moas.global.util.SignatureVerifier;
@@ -316,5 +317,49 @@ public class ContractService {
         // 5. TODO: 프로젝트 리더에게 알림을 보내는 로직 추가 (예: NotificationService 호출)
 
         return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * 리더가 계약을 최종 체결하고 결제를 준비합니다.
+     *
+     * @param contractId     체결할 계약서 ID
+     * @param leaderMemberId 요청한 회원 ID (프로젝트 리더)
+     * @param leaderSignature 리더의 EIP-712 서명값
+     * @return 상태 변경 및 결제 정보가 포함된 DTO
+     */
+    @Transactional
+    public ContractFinalizeResponseDto finalizeContract(Long contractId, Integer leaderMemberId, String leaderSignature) {
+        // 1. 계약서 조회 및 리더 권한 검증
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+        if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        // 2. 리더 서명 유효성 검증
+        // TODO: [핵심] 리더의 지갑 주소를 조회하여 서명을 검증하는 로직을 구현해야 합니다.
+        // TypedDataResponse originalTypedData = this.getSignatureData(contractId, leaderMemberId);
+        // String leaderWalletAddress = "0xLeaderWalletAddress_DUMMY"; // memberRepository.findWalletAddressById(leaderMemberId);
+        // boolean isSignatureValid = signatureVerifier.verify(leaderWalletAddress, originalTypedData, leaderSignature);
+        // if (!isSignatureValid) {
+        //     throw new IllegalArgumentException("유효하지 않은 서명입니다.");
+        // }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        contract.finalizeContract(leaderSignature);
+
+        // 4. (임시) PG사 연동을 위한 더미 데이터 생성
+        // TODO: [다음 단계] 이 부분을 실제 PaymentService를 호출하는 로직으로 교체해야 합니다.
+        String dummyOrderId = "ORD_" + contract.getId() + "_" + System.currentTimeMillis();
+        ContractFinalizeResponseDto.PaymentInfo dummyPaymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
+                .pgRedirectUrl("https://example-pg.com/payment?orderId=" + dummyOrderId)
+                .orderId(dummyOrderId)
+                .build();
+
+        return ContractFinalizeResponseDto.builder()
+                .contractId(contract.getId())
+                .status(contract.getStatus())
+                .paymentInfo(dummyPaymentInfo)
+                .build();
     }
 }

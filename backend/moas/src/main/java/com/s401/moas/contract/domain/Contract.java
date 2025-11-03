@@ -138,4 +138,20 @@ public class Contract extends BaseTimeEntity {
         this.status = ContractStatus.ARTIST_SIGNED;
         this.artistSignature = artistSignature;
     }
+
+    /**
+     * 리더가 계약을 최종 체결하고 서명을 저장합니다.
+     * 계약 상태가 ARTIST_SIGNED일 때만 체결할 수 있습니다.
+     *
+     * @param leaderSignature 리더의 EIP-712 서명값
+     */
+    public void finalizeContract(String leaderSignature) {
+        // 409 Conflict 조건: ARTIST_SIGNED 상태가 아니면 처리 불가
+        if (this.status != ContractStatus.ARTIST_SIGNED) {
+            throw ContractException.cannotFinalizeInvalidStatus();
+        }
+
+        this.status = ContractStatus.PAYMENT_PENDING; // 결제 대기 상태로 변경
+        this.leaderSignature = leaderSignature;
+    }
 }
