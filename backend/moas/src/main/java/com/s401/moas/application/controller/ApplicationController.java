@@ -2,9 +2,7 @@ package com.s401.moas.application.controller;
 
 import com.s401.moas.application.controller.request.ApplicationCreateRequest;
 import com.s401.moas.application.controller.request.ContractOfferRequest;
-import com.s401.moas.application.controller.response.ApplicationCreateResponse;
-import com.s401.moas.application.controller.response.ApplicationRejectResponse;
-import com.s401.moas.application.controller.response.ContractOfferResponse;
+import com.s401.moas.application.controller.response.*;
 import com.s401.moas.application.service.ApplicationService;
 import com.s401.moas.application.service.dto.ApplicationDto;
 import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
@@ -167,5 +165,55 @@ public class ApplicationController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @Operation(summary = "프로젝트 지원자 목록 조회", description = "프로젝트 리더가 자신의 프로젝트에 지원한 아티스트 목록을 조회합니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "지원자 목록 조회 성공",
+                    content = @Content(schema = @Schema(implementation = ApplicantListResponse.class))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "프로젝트 리더가 아닌 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "프로젝트가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/projects/{projectId}/applications")
+    public ResponseEntity<ApplicantListResponse> getApplicantList(@PathVariable Integer projectId) {
+        // TODO: Spring Security에서 인증된 리더 ID 가져오기
+        Integer leaderMemberId = 2; // 임시 리더 ID
+
+        log.info("지원자 목록 조회 요청: projectId={}, leaderId={}", projectId, leaderMemberId);
+
+        ApplicantListResponse response = applicationService.getApplicantList(projectId, leaderMemberId);
+
+        log.info("지원자 목록 조회 성공: projectId={}, 조회된 지원자 수={}", projectId, response.getApplications().size());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "프로젝트 지원자 상세 조회", description = "프로젝트 리더가 특정 지원서의 상세 내용을 조회합니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "지원자 상세 조회 성공",
+                    content = @Content(schema = @Schema(implementation = ApplicantDetailResponse.class))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "해당 지원서를 조회할 권한이 없는 경우 (프로젝트 리더가 아님)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "지원서가 존재하지 않는 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/applications/{applicationId}")
+    public ResponseEntity<ApplicantDetailResponse> getApplicantDetail(@PathVariable Long applicationId) {
+        // TODO: Spring Security에서 인증된 리더 ID 가져오기
+        Integer leaderMemberId = 2; // 임시 리더 ID
+
+        log.info("지원자 상세 조회 요청: applicationId={}, leaderId={}", applicationId, leaderMemberId);
+
+        ApplicantDetailResponse response = applicationService.getApplicantDetail(applicationId, leaderMemberId);
+
+        log.info("지원자 상세 조회 성공: applicationId={}", applicationId);
+
+        return ResponseEntity.ok(response);
     }
 }

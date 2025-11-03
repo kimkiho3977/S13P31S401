@@ -1,5 +1,6 @@
 package com.s401.moas.global.security;
 
+import com.s401.moas.auth.service.RefreshTokenService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,6 +21,7 @@ import java.util.List;
 @Slf4j
 public class JWTFilter extends OncePerRequestFilter {
     private final JWTUtil jwtUtil;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     protected void doFilterInternal(
@@ -72,6 +74,26 @@ public class JWTFilter extends OncePerRequestFilter {
 
             memberId = jwtUtil.getMemberId(token);
             role = jwtUtil.getRole(token);
+
+            // Family Version 검증 (즉시 무효화 지원)
+            String familyId = jwtUtil.getFamilyId(token);
+            Integer tokenFver = jwtUtil.getFamilyVersion(token);
+            
+            if (familyId != null && tokenFver != null) {
+                // Redis에서 현재 Family Version 조회
+                int currentVersion = refreshTokenService.getFamilyVersion(familyId);
+                
+                if (tokenFver != currentVersion) {
+                    log.warn("❌ 토큰 버전 불일치 (재사용 감지 등으로 무효화됨): {} {} | memberId: {}, fid: {}, 토큰버전: {}, 현재버전: {}", 
+                            method, requestURI, memberId, familyId, tokenFver, currentVersion);
+                    log.debug("🔄 JWT Filter - 버전 불일치로 다음 필터로 요청 전달: {} {}", method, requestURI);
+                    filterChain.doFilter(request, response);
+                    log.debug("🏁 JWT Filter - 버전 불일치 후 다음 필터 처리 완료: {} {}", method, requestURI);
+                    return;
+                }
+                
+                log.debug("✅ Family Version 검증 통과: {} {} | fid: {}, fver: {}", method, requestURI, familyId, tokenFver);
+            }
 
             log.debug("✅ 토큰 검증 성공: {} {} | (memberId: {})", method, requestURI, memberId);
 

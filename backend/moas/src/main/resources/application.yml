@@ -30,8 +30,16 @@ spring:
         auto: false
       s3:
         bucket: ${AWS_S3_BUCKET_NAME}
-  # 포트폴리오 파일 제한 설정
+  
+  # Redis 설정
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD}
+      timeout: 3000
 
+# 포트폴리오 파일 제한 설정
 portfolio:
   file:
     max-images: 10              # 최대 이미지 개수
@@ -41,3 +49,7 @@ portfolio:
 logging:
   file:
     path:
+
+web3auth:
+  issuer: https://api-auth.web3auth.io
+  audience: ${WEB3AUTH_AUDIENCE}

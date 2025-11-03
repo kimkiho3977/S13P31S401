@@ -18,4 +18,12 @@ public class ContractException extends ServerException {
     public static ContractException cannotProcessNotPending() {
         return new ContractException(ContractErrorCode.CANNOT_PROCESS_NOT_PENDING);
     }
+
+    public static ContractException cannotReofferNotDeclined(){
+        return new ContractException(ContractErrorCode.CANNOT_REOFFER_NOT_DECLINED);
+    }
+
+    public static ContractException cannotWithdrawInvalidStatus() {
+        return new ContractException(ContractErrorCode.CANNOT_WITHDRAW_INVALID_STATUS);
+    }
 }

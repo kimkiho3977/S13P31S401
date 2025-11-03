@@ -1,5 +1,6 @@
 package com.s401.moas.contract.domain;
 
+import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
@@ -85,5 +86,56 @@ public class Contract extends BaseTimeEntity {
             throw ContractException.cannotProcessNotPending();
         }
         this.status = ContractStatus.DECLINED;
+    }
+
+    /**
+     * 리더가 거절된 계약을 수정하여 재제시합니다.
+     * 계약 상태가 DECLINED일 때만 가능하며, 상태를 PENDING으로 변경합니다.
+     *
+     * @param request 변경할 내용을 담은 요청 DTO
+     */
+    public void updateAndReoffer(ContractUpdateRequest request) {
+        // 409 Conflict 조건: DECLINED 상태가 아니면 처리 불가
+        if (this.status != ContractStatus.DECLINED) {
+            throw ContractException.cannotReofferNotDeclined();
+        }
+
+        // DTO의 필드 업데이트
+        this.description = request.getDescription();
+        this.startAt = request.getStartAt();
+        this.endAt = request.getEndAt();
+        this.totalAmount = request.getTotalAmount();
+
+        // 상태를 다시 PENDING으로 변경하여 아티스트의 결정을 기다립니다.
+        this.status = ContractStatus.PENDING;
+    }
+
+    /**
+     * 리더가 계약 제안을 철회합니다.
+     * 계약 상태가 PENDING 또는 DECLINED일 때만 철회할 수 있습니다.
+     */
+    public void withdraw() {
+        // 409 Conflict 조건: PENDING 또는 DECLINED 상태가 아니면 처리 불가
+        if (this.status != ContractStatus.PENDING && this.status != ContractStatus.DECLINED) {
+            throw ContractException.cannotWithdrawInvalidStatus();
+        }
+        this.status = ContractStatus.WITHDRAWN;
+    }
+
+    /**
+     * 아티스트가 계약을 수락하고 서명을 저장합니다.
+     * 계약의 상태가 PENDING일 때만 수락할 수 있습니다.
+     *
+     * @param artistSignature 아티스트의 EIP-712 서명값
+     */
+    public void accept(String artistSignature) {
+        // 409 Conflict 조건: PENDING 상태가 아니면 처리 불가
+        if (this.status != ContractStatus.PENDING) {
+            // 이전에 만든 예외 재사용
+            throw ContractException.cannotProcessNotPending();
+        }
+
+        this.status = ContractStatus.ARTIST_SIGNED;
+        this.artistSignature = artistSignature;
     }
 }

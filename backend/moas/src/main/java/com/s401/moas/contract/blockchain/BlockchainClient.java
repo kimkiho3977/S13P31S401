@@ -42,31 +42,43 @@ public class BlockchainClient {
      */
     public OnChainContractDto createContractOnChain(CreateContractOnChainCommand command) {
         try {
-            log.info("블록체인 계약 생성을 요청합니다. 리더: {}, 아티스트: {}", command.leaderAddress(), command.artistAddress());
+            log.info("블록체인 계약 생성을 요청합니다. TokenId: {}, 리더: {}", command.tokenId(), command.leaderAddress());
 
+            // 1. [데이터 인코딩] 새로운 파라미터로 createContract 함수 호출 데이터를 인코딩합니다.
             String encodedFunction = moasContract.createContract(
+                    command.tokenId(),
+                    command.title(),
                     command.leaderAddress(),
                     command.artistAddress(),
+                    command.totalAmount(),
+                    command.startsAt(),
+                    command.endsAt(),
                     command.tokenUri(),
                     command.sigLeader(),
                     command.sigArtist()
             ).encodeFunctionCall();
 
-            MOASForwarder.ForwardRequestData requestData = createForwardRequestData(encodedFunction, 500_000L);
+            // 2. [ForwardRequestData 생성] 이 부분은 이전과 동일하게 유지됩니다.
+            MOASForwarder.ForwardRequestData requestData = createForwardRequestData(encodedFunction, 700_000L); // 가스비는 조금 더 넉넉하게
+
+            // 3. [트랜잭션 전송] execute 함수를 호출합니다.
             TransactionReceipt receipt = moasForwarder.execute(requestData, BigInteger.ZERO).send();
 
             if (!receipt.isStatusOK()) {
                 throw new BlockchainTransactionException("블록체인 트랜잭션이 실패했습니다. (Status: " + receipt.getStatus() + ")");
             }
 
+            // 4. [이벤트 검증] 트랜잭션이 성공했는지, 그리고 우리가 보낸 tokenId로 이벤트가 발생했는지 확인합니다.
             List<MOASContract.ContractCreatedEventResponse> events = MOASContract.getContractCreatedEvents(receipt);
-            if (events.isEmpty()) {
-                throw new BlockchainTransactionException("계약 생성 이벤트를 찾을 수 없습니다.");
+            if (events.isEmpty() || !events.getFirst().tokenId.equals(command.tokenId())) {
+                throw new BlockchainTransactionException("계약 생성 이벤트를 찾을 수 없거나 TokenId가 일치하지 않습니다.");
             }
-            BigInteger tokenId = events.getFirst().tokenId;
 
-            log.info("블록체인 계약 생성 성공! TxHash: {}, TokenId: {}", receipt.getTransactionHash(), tokenId);
-            return new OnChainContractDto(receipt.getTransactionHash(), tokenId);
+            log.info("블록체인 계약 생성 성공 TxHash: {}, TokenId: {}", receipt.getTransactionHash(), command.tokenId());
+
+            // 5. [Dto 반환] 이제 이벤트에서 tokenId를 파싱할 필요 없이, 우리가 전달한 tokenId를 그대로 반환합니다.
+            return new OnChainContractDto(receipt.getTransactionHash(), command.tokenId());
+
         } catch (Exception e) {
             log.error("블록체인 계약 생성 중 심각한 오류 발생", e);
             throw new BlockchainTransactionException("블록체인 계약 생성 중 오류가 발생했습니다.", e);

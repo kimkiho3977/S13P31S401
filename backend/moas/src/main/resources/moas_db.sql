@@ -157,7 +157,17 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`contract` (
   `description` TEXT NULL DEFAULT NULL COMMENT '계약 설명',
   `start_at` DATETIME NOT NULL COMMENT '계약 시작일',
   `end_at` DATETIME NOT NULL COMMENT '계약 종료일',
-  `status` ENUM('PENDING', 'DECLINED', 'WITHDRAWN', 'WAITING_FOR_PAYMENT', 'PAID', 'COMPLETED', 'CANCELED', 'CANCELLATION_REQUESTED') NOT NULL DEFAULT 'PENDING' COMMENT '계약 상태',
+  `status` ENUM(
+      'PENDING',              -- 아티스트 응답 대기
+      'DECLINED',               -- 리더 응답 대기 (재제시/철회)
+      'WITHDRAWN',              -- 협상 종료 (리더가 철회)
+      'ARTIST_SIGNED',          -- 아티스트 서명 완료, 리더 서명/결제 대기
+      'PAYMENT_PENDING',        -- 리더 결제 진행중
+      'PAYMENT_COMPLETED',      -- 결제 완료, NFT 발행 대기
+      'COMPLETED',              -- 모든 절차 완료 (최종 성공)
+      'CANCELLATION_REQUESTED', -- 파기 요청됨
+      'CANCELED'                -- 계약 파기됨 (최종 실패)
+  ) NOT NULL DEFAULT 'PENDING' COMMENT '계약 상태',
   `total_amount` BIGINT UNSIGNED NOT NULL COMMENT '총 계약금액',
   `applied_fee_rate` DECIMAL(5,2) UNSIGNED NOT NULL COMMENT '적용된 수수료율 (%)',
   `leader_signature` VARCHAR(132) NULL DEFAULT NULL COMMENT '리더 EIP-712 오프체인 서명',
@@ -181,19 +191,17 @@ COMMENT = '프로젝트 계약 (EIP-712 서명 포함)';
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `moas_db`.`contract_nft` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'NFT ID',
-  `contract_id` BIGINT UNSIGNED NOT NULL COMMENT '계약 ID',
-  `token_id` VARCHAR(78) NOT NULL COMMENT '토큰 ID',
+  `contract_id` BIGINT UNSIGNED NOT NULL COMMENT '계약 ID (온체인의 Token ID)',
   `mint_tx_hash` VARCHAR(66) NOT NULL COMMENT '민팅 트랜잭션 해시',
   `owner_member_id` INT UNSIGNED NOT NULL COMMENT '소유자 회원 ID',
   `quantity` TINYINT UNSIGNED NOT NULL DEFAULT '1' COMMENT '수량',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
   `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '삭제일시',
   PRIMARY KEY (`id`),
-  INDEX `uk_nft_token_id` (`token_id` ASC) VISIBLE,
   INDEX `idx_nft_contract_id` (`contract_id` ASC) VISIBLE,
   INDEX `idx_nft_owner_id` (`owner_member_id` ASC) VISIBLE,
   INDEX `idx_nft_deleted_at` (`deleted_at` ASC) VISIBLE,
-  UNIQUE INDEX `uk_nft_token_owner` (`token_id` ASC, `owner_member_id` ASC) VISIBLE)
+  UNIQUE INDEX `uk_nft_contract_owner` (`contract_id` ASC, `owner_member_id` ASC) VISIBLE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
@@ -321,17 +329,17 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`member` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '회원 ID',
   `nickname` VARCHAR(50) NOT NULL COMMENT '닉네임',
   `biography` TEXT NULL DEFAULT NULL COMMENT '자기소개',
-  `email` VARCHAR(254) NOT NULL COMMENT '이메일',
+  `email` VARCHAR(254) NULL DEFAULT NULL COMMENT '이메일',
   `provider` ENUM('GOOGLE', 'KAKAO') NOT NULL COMMENT 'OAuth 제공자',
   `provider_id` VARCHAR(128) NOT NULL COMMENT 'OAuth 제공자 ID',
   `phone_number` VARCHAR(20) NULL DEFAULT NULL COMMENT '전화번호',
   `profile_image_url` VARCHAR(512) NULL DEFAULT NULL COMMENT '프로필 이미지 URL',
   `wallet_address` VARCHAR(128) NULL DEFAULT NULL COMMENT '지갑 주소',
+  `role` ENUM('PENDING', 'LEADER', 'ARTIST') NOT NULL DEFAULT 'PENDING' COMMENT '역할',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
   `updated_at` DATETIME NULL DEFAULT NULL COMMENT '수정일시',
   `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '삭제일시',
   PRIMARY KEY (`id`),
-  UNIQUE INDEX `uk_member_email` (`email` ASC) VISIBLE,
   UNIQUE INDEX `uk_member_provider` (`provider` ASC, `provider_id` ASC) VISIBLE,
   INDEX `idx_member_deleted_at` (`deleted_at` ASC) VISIBLE,
   INDEX `idx_member_wallet_address` (`wallet_address` ASC) VISIBLE)
@@ -339,7 +347,6 @@ ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
 COMMENT = '회원';
-
 
 -- -----------------------------------------------------
 -- Table `moas_db`.`member_bank`
@@ -363,20 +370,6 @@ ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
 COMMENT = '회원 계좌 정보';
-
-
--- -----------------------------------------------------
--- Table `moas_db`.`member_role`
--- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `moas_db`.`member_role` (
-  `role_id` TINYINT UNSIGNED NOT NULL COMMENT '권한 ID',
-  `member_id` INT UNSIGNED NOT NULL COMMENT '회원 ID',
-  PRIMARY KEY (`role_id`, `member_id`),
-  INDEX `idx_member_role_member_id` (`member_id` ASC) VISIBLE)
-ENGINE = InnoDB
-DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci
-COMMENT = '회원-권한 매핑';
 
 
 -- -----------------------------------------------------
@@ -679,20 +672,6 @@ ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
 COMMENT = '프로젝트 리뷰';
-
-
--- -----------------------------------------------------
--- Table `moas_db`.`role`
--- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `moas_db`.`role` (
-  `id` TINYINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '권한 ID',
-  `name` VARCHAR(20) NOT NULL COMMENT '권한명',
-  PRIMARY KEY (`id`),
-  UNIQUE INDEX `uk_role_name` (`name` ASC) VISIBLE)
-ENGINE = InnoDB
-DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci
-COMMENT = '사용자 권한';
 
 
 -- -----------------------------------------------------
