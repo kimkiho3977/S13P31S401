@@ -5,9 +5,9 @@ import logoImage from '@/assets/header/logo.png';
 import { HeaderProfile } from './HeaderProfile';
 import { HeaderIcon } from './HeaderIcon';
 import { ProfileModal } from './ProfileModal';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useWeb3AuthConnect, useWeb3AuthDisconnect } from '@web3auth/modal/react';
+import { useWeb3AuthConnect, useWeb3AuthDisconnect, useWeb3AuthUser } from '@web3auth/modal/react';
 import { useAccount } from 'wagmi';
 
 export function Header() {
@@ -18,30 +18,48 @@ export function Header() {
   // Web3Auth hooks
   const { connect, isConnected } = useWeb3AuthConnect();
   const { disconnect } = useWeb3AuthDisconnect();
+  const { userInfo, getUserInfo } = useWeb3AuthUser(); // userInfo 가져오기
+  const { address } = useAccount();
 
   // 프로젝트 찾기 페이지에서는 검색바 숨김
   const hideSearchBar = location.pathname === '/project-post';
 
+  // 로그인 버튼 클릭 (임시 로그인)
   const handleLogin = () => {
     setIsLoggedIn(true);
   };
 
-  const handleSignUp = () => {
-    connect();
+  // Web3Auth 로그인 버튼 클릭
+  const handleSignUp = async () => {
+    await connect(); // Web3Auth 연결
   };
 
-  const handleLogout = () => {
+  // 로그아웃
+  const handleLogout = async () => {
     setIsLoggedIn(false);
     if (isConnected) {
-      disconnect();
+      await disconnect();
     }
   };
 
-  // 현재 경로와 일치하는지 확인하는 함수
+  // 현재 경로와 일치하는지 확인
   const isActive = (path: string) => location.pathname === path;
 
-  // 로그인 상태 통합 (기존 로그인 또는 Web3Auth 연결)
+  // 로그인 상태 통합
   const userLoggedIn = isLoggedIn || isConnected;
+
+  // 로그인 후 userInfo 자동 가져오기
+  useEffect(() => {
+    if (isConnected) {
+      getUserInfo()
+        .then((info) => {
+          console.log('Web3Auth User Info:', info);
+        })
+        .catch((err) => {
+          console.error('Failed to get user info:', err);
+        });
+    }
+  }, [isConnected, getUserInfo]);
 
   return (
     <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b-0 font-pretendard">
