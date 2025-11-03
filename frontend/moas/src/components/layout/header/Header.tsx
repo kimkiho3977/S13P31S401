@@ -7,11 +7,17 @@ import { HeaderIcon } from './HeaderIcon';
 import { ProfileModal } from './ProfileModal';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useWeb3AuthConnect, useWeb3AuthDisconnect } from '@web3auth/modal/react';
+import { useAccount } from 'wagmi';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const location = useLocation();
+
+  // Web3Auth hooks
+  const { connect, isConnected } = useWeb3AuthConnect();
+  const { disconnect } = useWeb3AuthDisconnect();
 
   // 프로젝트 찾기 페이지에서는 검색바 숨김
   const hideSearchBar = location.pathname === '/project-post';
@@ -20,12 +26,22 @@ export function Header() {
     setIsLoggedIn(true);
   };
 
+  const handleSignUp = () => {
+    connect();
+  };
+
   const handleLogout = () => {
     setIsLoggedIn(false);
+    if (isConnected) {
+      disconnect();
+    }
   };
 
   // 현재 경로와 일치하는지 확인하는 함수
   const isActive = (path: string) => location.pathname === path;
+
+  // 로그인 상태 통합 (기존 로그인 또는 Web3Auth 연결)
+  const userLoggedIn = isLoggedIn || isConnected;
 
   return (
     <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b-0 font-pretendard">
@@ -62,7 +78,7 @@ export function Header() {
               >
                 프로젝트 찾기
               </Link>
-              {isLoggedIn && (
+              {userLoggedIn && (
                 <Link
                   to="/my-project"
                   className={`hover:text-main transition-colors ${
@@ -83,7 +99,7 @@ export function Header() {
             </nav>
 
             {/* 로그인 여부에 따라 다른 UI 표시 */}
-            {isLoggedIn ? (
+            {userLoggedIn ? (
               <div className="flex items-center gap-6">
                 <HeaderIcon />
                 <div className="relative">
@@ -100,14 +116,14 @@ export function Header() {
             ) : (
               <nav className="flex gap-6 items-center text-base font-medium">
                 <button onClick={handleLogin} className="hover:text-primary">
-                  로그인
+                  임시로그인
                 </button>
-                <Link
-                  to="/sign-up"
+                <button
+                  onClick={handleSignUp}
                   className="bg-moas-main px-3 py-2 rounded-md hover:opacity-90 transition-opacity"
                 >
-                  회원가입
-                </Link>
+                  Web3Auth 인증
+                </button>
               </nav>
             )}
           </div>
