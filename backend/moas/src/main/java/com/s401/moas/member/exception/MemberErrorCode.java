@@ -1,13 +1,13 @@
 package com.s401.moas.member.exception;
 
-import com.s401.moas.global.exception.base.BaseErrorCode;
+import com.s401.moas.global.exception.server.ServerErrorCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
-public enum MemberErrorCode implements BaseErrorCode {
+public enum MemberErrorCode implements ServerErrorCode {
 
     // === 클라이언트 오류 (4xx) ===
     
@@ -19,11 +19,6 @@ public enum MemberErrorCode implements BaseErrorCode {
     // 404 NOT_FOUND: 미존재/비공개/탈퇴/형식 은닉 처리
     MEMBER_NOT_FOUND(
             "NOT_FOUND", "요청한 리소스를 찾을 수 없습니다.", HttpStatus.NOT_FOUND
-    ),
-    
-    // 409 CONFLICT: 탈퇴 제한 상태 (계약 진행중, 정산 미종료 등)
-    MEMBER_DELETE_CONFLICT(
-            "CONFLICT", "현재 상태에서는 요청을 처리할 수 없습니다.", HttpStatus.CONFLICT
     );
 
     private final String code;

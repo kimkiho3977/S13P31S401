@@ -1,11 +1,11 @@
 package com.s401.moas.member.exception;
 
-import com.s401.moas.global.exception.base.BaseException;
+import com.s401.moas.global.exception.server.ServerException;
 
 /**
  * Member 도메인 예외
  */
-public class MemberException extends BaseException {
+public class MemberException extends ServerException {
 
     public MemberException(MemberErrorCode errorCode) {
         super(errorCode);
@@ -41,14 +41,6 @@ public class MemberException extends BaseException {
      */
     public static MemberException memberNotFound() {
         return new MemberException(MemberErrorCode.MEMBER_NOT_FOUND);
-    }
-
-    /**
-     * 탈퇴 제한 상태 (계약 진행중, 정산 미종료, 채용 제안 받은 상태 등)
-     * 409 CONFLICT
-     */
-    public static MemberException memberDeleteConflict() {
-        return new MemberException(MemberErrorCode.MEMBER_DELETE_CONFLICT);
     }
 }
 

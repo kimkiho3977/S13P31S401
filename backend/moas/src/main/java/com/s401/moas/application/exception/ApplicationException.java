@@ -1,11 +1,11 @@
 package com.s401.moas.application.exception;
 
-import com.s401.moas.global.exception.base.BaseException;
+import com.s401.moas.global.exception.server.ServerException; // 공통 부모 예외 상속
 
 /**
  * Application 도메인 예외
  */
-public class ApplicationException extends BaseException {
+public class ApplicationException extends ServerException {
 
     public ApplicationException(ApplicationErrorCode errorCode) {
         super(errorCode);

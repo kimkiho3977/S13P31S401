@@ -31,7 +31,7 @@ spring:
   jwt:
     secret: ${JWT_SECRET}
     access:
-      expires-ms: 900000 # 15분 (900000ms = 15 * 60 * 1000)
+      expires-ms: 90000 # 15분
     refresh:
       expires-ms: 1209600000 # 14일
 

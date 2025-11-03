@@ -1,0 +1,43 @@
+// pages/project-post-detail/components/ProjectPostInfo.tsx
+import { Users } from 'lucide-react';
+
+interface RecruitArtist {
+  role: string;
+  count: number;
+}
+
+interface ProjectPostInfoProps {
+  description: string;
+  recruitArtists: RecruitArtist[];
+}
+
+export function ProjectPostInfo({ description, recruitArtists }: ProjectPostInfoProps) {
+  return (
+    <div className="bg-white rounded-lg shadow-sm p-6 space-y-8">
+      {/* 프로젝트 소개 */}
+      <div>
+        <h2 className="text-2xl font-bold text-moas-text mb-4">프로젝트 소개</h2>
+        <div className="text-moas-gray-7 leading-relaxed whitespace-pre-wrap">{description}</div>
+      </div>
+
+      {/* 모집 아티스트 */}
+      <div>
+        <h2 className="text-2xl font-bold text-moas-text mb-4 flex items-center gap-2">
+          <Users className="h-6 w-6" />
+          모집 분야
+        </h2>
+        <div className="space-y-3">
+          {recruitArtists.map((artist, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between p-4 bg-moas-gray-1 rounded-lg"
+            >
+              <span className="font-semibold text-moas-text">{artist.role}</span>
+              <span className="text-moas-main font-bold">{artist.count}명</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
