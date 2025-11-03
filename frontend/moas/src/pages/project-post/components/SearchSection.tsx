@@ -23,8 +23,8 @@ interface SearchSectionProps {
 
 //오류일단 무시 - api 구현 후 해결
 export function SearchSection({
-  selectedKeywords,
-  onKeywordToggle,
+  // selectedKeywords,
+  // onKeywordToggle,
   searchQuery,
   onSearchChange,
 }: SearchSectionProps) {

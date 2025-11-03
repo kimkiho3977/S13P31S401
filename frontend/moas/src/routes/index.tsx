@@ -1,7 +1,7 @@
 // src/routes/index.tsx
 import { createBrowserRouter } from 'react-router-dom';
 import Home from '@/pages/Home';
-import { MyAccountPage } from '@/pages/MyAccount';
+import { MyAccountPage } from '@/pages/my-account';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
 import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import MyPortfolio from '@/pages/portfolio/my-portfolio/MyPortfolio';

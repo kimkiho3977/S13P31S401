@@ -11,9 +11,6 @@ const MyAccountPage = () => {
 
   const toggleModalVisibility = () => setIsModalOpen(!isModalOpen);
 
-  // TODO: 프로필 수정 모달 오픈
-  const onClickProfileEdit = () => setIsModalOpen(true);
-
   const handleSaveProfile = (data: { profileImageUrl: string; nickname: string; bio: string }) => {
     console.log('Saved profile data:', data);
   };

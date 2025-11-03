@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 
 interface FilterModalProps {
   title: string;
-  options: string[];
+  options: readonly string[];
   selectedOptions: string[];
   onToggle: (value: string) => void;
   onClose: () => void;
