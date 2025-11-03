@@ -27,6 +27,11 @@ public class SecurityWhitelist {
             // 헬스체크
             new WhitelistEntry(HttpMethod.GET, "/health", false),
             
+            // Swagger UI 및 API 문서
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/swagger-ui(/.*)?$"), true),
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/v3/api-docs(/.*)?$"), true),
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/swagger-ui\\.html$"), true),
+            
             // 회원 공개 API
             new WhitelistEntry(HttpMethod.GET, "/api/members/nickname/exists", false),
             new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/api/members/\\d+$"), true) // 정규식 패턴
