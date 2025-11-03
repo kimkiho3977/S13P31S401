@@ -1,8 +1,10 @@
 package com.s401.moas.member.service;
 
 import com.s401.moas.application.domain.ApplicationStatus;
+import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.auth.service.dto.Web3AuthMemberDto;
+import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.member.domain.Member;
@@ -31,10 +33,11 @@ public class MemberService {
     private final ProjectApplicationRepository projectApplicationRepository;
     
     // 진행중인 계약 상태 목록 (탈퇴 제한 조건)
+    // PENDING, DECLINED, WITHDRAWN, COMPLETED, CANCELED를 제외한 상태에서 탈퇴 불가
     private static final List<ContractStatus> ONGOING_CONTRACT_STATUSES = Arrays.asList(
-            ContractStatus.PENDING,
-            ContractStatus.WAITING_FOR_PAYMENT,
-            ContractStatus.PAID,
+            ContractStatus.ARTIST_SIGNED,
+            ContractStatus.PAYMENT_PENDING,
+            ContractStatus.PAYMENT_COMPLETED,
             ContractStatus.CANCELLATION_REQUESTED
     );
 
@@ -193,7 +196,42 @@ public class MemberService {
             throw MemberException.memberDeleteConflict();
         }
 
-        // 6. Soft Delete: deletedAt 업데이트
+        // 6. 진행 중인 계약 중 PENDING, DECLINED 상태를 WITHDRAWN으로 변경
+        // PENDING, DECLINED 상태의 계약만 WITHDRAWN으로 변경 가능
+        List<ContractStatus> withdrawableStatuses = Arrays.asList(
+                ContractStatus.PENDING,
+                ContractStatus.DECLINED
+        );
+        
+        // 리더로 참여한 계약 조회
+        List<Contract> leaderContracts = contractRepository.findByLeaderMemberIdAndStatusIn(memberId, withdrawableStatuses);
+        for (Contract contract : leaderContracts) {
+            ContractStatus previousStatus = contract.getStatus();
+            contract.withdraw();
+            log.debug("탈퇴 시 계약 상태를 WITHDRAWN으로 변경 (리더): contractId={}, memberId={}, fromStatus={}", 
+                    contract.getId(), memberId, previousStatus);
+        }
+        
+        // 아티스트로 참여한 계약 조회
+        List<Contract> artistContracts = contractRepository.findByArtistMemberIdAndStatusIn(memberId, withdrawableStatuses);
+        for (Contract contract : artistContracts) {
+            ContractStatus previousStatus = contract.getStatus();
+            contract.withdraw();
+            log.debug("탈퇴 시 계약 상태를 WITHDRAWN으로 변경 (아티스트): contractId={}, memberId={}, fromStatus={}", 
+                    contract.getId(), memberId, previousStatus);
+        }
+
+        // 7. 지원서 삭제 (Soft Delete)
+        // PENDING 상태인 지원서만 취소 가능
+        List<ProjectApplication> applications = projectApplicationRepository.findByMemberIdAndDeletedAtIsNull(memberId);
+        for (ProjectApplication application : applications) {
+            if (application.getStatus() == ApplicationStatus.PENDING) {
+                application.cancel();
+                log.debug("탈퇴 시 지원서 취소: applicationId={}, memberId={}", application.getId(), memberId);
+            }
+        }
+
+        // 8. Soft Delete: deletedAt 업데이트
         member.delete();
         memberRepository.save(member);
 
