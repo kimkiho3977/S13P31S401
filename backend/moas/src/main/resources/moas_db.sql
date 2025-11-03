@@ -328,7 +328,7 @@ COMMENT = '문의 첨부파일';
 CREATE TABLE IF NOT EXISTS `moas_db`.`member` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '회원 ID',
   `nickname` VARCHAR(50) NOT NULL COMMENT '닉네임',
-  `biography` TEXT NULL DEFAULT NULL COMMENT '자기소개',
+  `biography` VARCHAR(200) NULL DEFAULT NULL COMMENT '자기소개',
   `email` VARCHAR(254) NULL DEFAULT NULL COMMENT '이메일',
   `provider` ENUM('GOOGLE', 'KAKAO') NOT NULL COMMENT 'OAuth 제공자',
   `provider_id` VARCHAR(128) NOT NULL COMMENT 'OAuth 제공자 ID',
