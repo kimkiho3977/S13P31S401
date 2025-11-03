@@ -1,13 +1,13 @@
 package com.s401.moas.member.exception;
 
-import com.s401.moas.global.exception.server.ServerErrorCode;
+import com.s401.moas.global.exception.base.BaseErrorCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
-public enum MemberErrorCode implements ServerErrorCode {
+public enum MemberErrorCode implements BaseErrorCode {
 
     // === 클라이언트 오류 (4xx) ===
     

@@ -1,13 +1,13 @@
 package com.s401.moas.auth.exception;
 
-import com.s401.moas.global.exception.server.ServerErrorCode;
+import com.s401.moas.global.exception.base.BaseErrorCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
-public enum AuthErrorCode implements ServerErrorCode {
+public enum AuthErrorCode implements BaseErrorCode {
 
     // === 클라이언트 오류 (4xx) ===
     // 401 UNAUTHORIZED: 만료·무효·위조된 RT

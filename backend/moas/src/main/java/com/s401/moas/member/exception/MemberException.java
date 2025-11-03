@@ -1,11 +1,11 @@
 package com.s401.moas.member.exception;
 
-import com.s401.moas.global.exception.server.ServerException;
+import com.s401.moas.global.exception.base.BaseException;
 
 /**
  * Member 도메인 예외
  */
-public class MemberException extends ServerException {
+public class MemberException extends BaseException {
 
     public MemberException(MemberErrorCode errorCode) {
         super(errorCode);

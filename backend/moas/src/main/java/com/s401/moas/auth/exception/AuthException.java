@@ -1,11 +1,11 @@
 package com.s401.moas.auth.exception;
 
-import com.s401.moas.global.exception.server.ServerException;
+import com.s401.moas.global.exception.base.BaseException;
 
 /**
  * Auth 도메인 예외
  */
-public class AuthException extends ServerException {
+public class AuthException extends BaseException {
 
     public AuthException(AuthErrorCode errorCode) {
         super(errorCode);
