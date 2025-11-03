@@ -29,16 +29,16 @@ public class JWTUtil {
     }
 
     // 기존 메서드 (하위 호환성 유지)
-    public String createAccessToken(Long memberId, String role) {
+    public String createAccessToken(Integer memberId, String role) {
         return createAccessToken(memberId, role, null, null, 1);
     }
 
-    public String createRefreshToken(Long memberId, String jti) {
+    public String createRefreshToken(Integer memberId, String jti) {
         return createRefreshToken(memberId, null, null, jti);
     }
 
     // 확장된 토큰 생성 메서드 (familyId, sessionId, familyVersion 지원)
-    public String createAccessToken(Long memberId, String role, String familyId, String sessionId, int familyVersion) {
+    public String createAccessToken(Integer memberId, String role, String familyId, String sessionId, int familyVersion) {
         long now = System.currentTimeMillis();
         var builder = Jwts.builder()
                 .claim("memberId", memberId)
@@ -60,7 +60,7 @@ public class JWTUtil {
         return jwt;
     }
 
-    public String createRefreshToken(Long memberId, String familyId, String sessionId, String jti) {
+    public String createRefreshToken(Integer memberId, String familyId, String sessionId, String jti) {
         long now = System.currentTimeMillis();
         var builder = Jwts.builder()
                 .claim("memberId", memberId)
@@ -81,8 +81,12 @@ public class JWTUtil {
         return jwt;
     }
 
-    public Long getMemberId(String token) {
-        return parse(token).get("memberId", Long.class);
+    public Integer getMemberId(String token) {
+        Number memberIdNumber = parse(token).get("memberId", Number.class);
+        if (memberIdNumber == null) {
+            return null;
+        }
+        return memberIdNumber.intValue();
     }
 
     public String getRole(String token) {
