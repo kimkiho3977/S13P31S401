@@ -26,7 +26,7 @@ services:
         - VITE_API_URL=http://K13S401.p.ssafy.io:8081
     container_name: moas-frontend-dev
     ports:
-      - "3000:3000"
+      - "3000:80"
     depends_on:
       - backend
     networks:
