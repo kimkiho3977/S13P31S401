@@ -82,8 +82,7 @@ function ProjectPostDetail() {
           onChat={handleChat}
         />
 
-        {/* Spacer: 두 컴포넌트 사이 간격 */}
-        <div className="h-8" />
+        <div className="h-12" />
 
         {/* 하단 컴포넌트 */}
         <ProjectPostDetailBottom project={DUMMY_PROJECT_DETAIL} onApply={handleApply} />

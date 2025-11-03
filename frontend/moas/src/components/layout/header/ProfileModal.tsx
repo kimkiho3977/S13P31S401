@@ -27,6 +27,14 @@ export function ProfileModal({ isOpen, onClose, onLogout }: ProfileModalProps) {
               마이페이지
             </Link>
 
+            <Link
+              to="/my-portfolio"
+              onClick={onClose}
+              className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              내 포트폴리오
+            </Link>
+
             <button
               onClick={() => {
                 onLogout();
