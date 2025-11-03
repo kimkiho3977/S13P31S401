@@ -33,8 +33,8 @@ public class MemberService {
     // 진행중인 계약 상태 목록 (탈퇴 제한 조건)
     private static final List<ContractStatus> ONGOING_CONTRACT_STATUSES = Arrays.asList(
             ContractStatus.PENDING,
-            ContractStatus.WAITING_FOR_PAYMENT,
-            ContractStatus.PAID,
+            ContractStatus.PAYMENT_PENDING,
+            ContractStatus.PAYMENT_COMPLETED,
             ContractStatus.CANCELLATION_REQUESTED
     );
 
