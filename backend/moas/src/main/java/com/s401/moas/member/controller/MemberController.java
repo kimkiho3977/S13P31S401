@@ -1,9 +1,11 @@
 package com.s401.moas.member.controller;
 
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
+import com.s401.moas.member.controller.response.NicknameExistsResponse;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.service.MemberService;
+import com.s401.moas.member.service.dto.NicknameCheckResultDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -50,6 +52,31 @@ public class MemberController {
                 .build();
 
         log.info("공개 프로필 조회 성공: memberId={}, role={}", memberId, member.getRole());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 닉네임 중복 조회
+     * 인증 없이도 접근 가능
+     * 닉네임 형식 오류 시 400 반환
+     *
+     * @param nickname 조회할 닉네임 (필수, 1-50자)
+     * @return 닉네임 중복 여부
+     */
+    @GetMapping("/nickname/exists")
+    public ResponseEntity<NicknameExistsResponse> checkNicknameExists(
+            @RequestParam String nickname) {
+        log.info("닉네임 중복 조회 요청: nickname={}", nickname);
+
+        NicknameCheckResultDto result = memberService.checkNicknameExists(nickname);
+
+        NicknameExistsResponse response = NicknameExistsResponse.builder()
+                .available(result.isAvailable())  
+                .nickname(result.getNickname())
+                .build();
+
+        log.info("닉네임 중복 조회 완료: nickname={}, available={}", result.getNickname(), result.isAvailable());
 
         return ResponseEntity.ok(response);
     }
