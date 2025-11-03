@@ -4,11 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.springframework.http.HttpStatus;
 
 /**
- * 통일된 에러 응답 클래스
- * 4xx 클라이언트 오류와 5xx 서버 오류 모두에 사용
+ * 5xx 서버 오류 전용 응답 클래스
  */
 @Getter
 @Builder
@@ -25,17 +23,6 @@ public class ErrorResponse {
     public static ErrorResponse of(String errorCode, String message) {
         return ErrorResponse.builder()
                 .errorCode(errorCode)
-                .message(message)
-                .timestamp(System.currentTimeMillis())
-                .build();
-    }
-
-    /**
-     * HttpStatus를 사용한 에러 응답 생성 (4xx 클라이언트 오류용)
-     */
-    public static ErrorResponse of(HttpStatus status, String message) {
-        return ErrorResponse.builder()
-                .errorCode(status.name())
                 .message(message)
                 .timestamp(System.currentTimeMillis())
                 .build();

@@ -86,12 +86,4 @@ public class Member {
     void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
-
-    /**
-     * 회원 탈퇴 처리 (Soft Delete)
-     * deletedAt 필드를 현재 시각으로 설정합니다.
-     */
-    public void delete() {
-        this.deletedAt = LocalDateTime.now();
-    }
 }

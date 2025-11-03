@@ -1,7 +1,5 @@
 package com.s401.moas.member.controller;
 
-import com.s401.moas.global.security.SecurityUtil;
-import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
 import com.s401.moas.member.domain.Member;
@@ -12,8 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDateTime;
 
 /**
  * 회원 관리 API 컨트롤러
@@ -76,37 +72,11 @@ public class MemberController {
         NicknameCheckResultDto result = memberService.checkNicknameExists(nickname);
 
         NicknameExistsResponse response = NicknameExistsResponse.builder()
-                .available(result.isAvailable())
+                .available(result.isAvailable())  
                 .nickname(result.getNickname())
                 .build();
 
         log.info("닉네임 중복 조회 완료: nickname={}, available={}", result.getNickname(), result.isAvailable());
-
-        return ResponseEntity.ok(response);
-    }
-
-    /**
-     * 회원 탈퇴 (Soft Delete)
-     * 인증이 필요하며, 본인만 탈퇴할 수 있습니다.
-     * 탈퇴 시 deletedAt 필드가 현재 시각으로 설정됩니다.
-     *
-     * @return 탈퇴한 회원 정보
-     */
-    @DeleteMapping("/me")
-    public ResponseEntity<DeleteMemberResponse> deleteMember() {
-        log.info("회원 탈퇴 요청");
-
-        // 인증된 사용자의 memberId 추출
-        Integer memberId = SecurityUtil.getCurrentMemberId();
-
-        LocalDateTime deletedAt = memberService.deleteMember(memberId);
-
-        DeleteMemberResponse response = DeleteMemberResponse.builder()
-                .memberId(memberId)
-                .deletedAt(deletedAt)
-                .build();
-
-        log.info("회원 탈퇴 성공: memberId={}, deletedAt={}", memberId, deletedAt);
 
         return ResponseEntity.ok(response);
     }

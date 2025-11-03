@@ -1,10 +1,10 @@
 package com.s401.moas.global.exception;
 
-import com.s401.moas.global.exception.base.BaseException;
+import com.s401.moas.global.exception.server.ServerException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
+//import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -19,42 +19,40 @@ public class GlobalExceptionHandler {
     // ==================== 4xx 클라이언트 오류 ====================
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException e) {
+    public ResponseEntity<ClientErrorResponse> handleResourceNotFound(ResourceNotFoundException e) {
         log.warn("Resource not found: {}", e.getMessage());
 
-        ErrorResponse response = ErrorResponse.builder()
-                .errorCode("NOT_FOUND")
-                .message(e.getMessage())
-                .timestamp(System.currentTimeMillis())
-                .build();
+        ClientErrorResponse response = ClientErrorResponse.of(
+                HttpStatus.NOT_FOUND,
+                e.getMessage()
+        );
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException e) {
-        log.warn("Access denied: {}", e.getMessage());
-
-        ErrorResponse response = ErrorResponse.of(
-                HttpStatus.FORBIDDEN,
-                "접근 권한이 없습니다."
-        );
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
-    }
+//    @ExceptionHandler(AccessDeniedException.class)
+//    public ResponseEntity<ClientErrorResponse> handleAccessDenied(AccessDeniedException e) {
+//        log.warn("Access denied: {}", e.getMessage());
+//
+//        ClientErrorResponse response = ClientErrorResponse.of(
+//                HttpStatus.FORBIDDEN,
+//                "접근 권한이 없습니다."
+//        );
+//        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+//    }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException e) {
+    public ResponseEntity<ClientErrorResponse> handleIllegalArgument(IllegalArgumentException e) {
         log.warn("Illegal argument: {}", e.getMessage());
 
-        ErrorResponse response = ErrorResponse.builder()
-                .errorCode("BAD_REQUEST")
-                .message(e.getMessage())
-                .timestamp(System.currentTimeMillis())
-                .build();
+        ClientErrorResponse response = ClientErrorResponse.of(
+                HttpStatus.BAD_REQUEST,
+                e.getMessage()
+        );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e) {
+    public ResponseEntity<ClientErrorResponse> handleValidation(MethodArgumentNotValidException e) {
         log.warn("Validation failed: {}", e.getMessage());
 
         String errorMessage = e.getBindingResult().getFieldErrors().stream()
@@ -62,67 +60,62 @@ public class GlobalExceptionHandler {
                 .reduce((msg1, msg2) -> msg1 + ", " + msg2)
                 .orElse("입력값이 올바르지 않습니다.");
 
-        ErrorResponse response = ErrorResponse.builder()
-                .errorCode("BAD_REQUEST")
-                .message(errorMessage)
-                .timestamp(System.currentTimeMillis())
-                .build();
+        ClientErrorResponse response = ClientErrorResponse.of(
+                HttpStatus.BAD_REQUEST,
+                errorMessage
+        );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(DateTimeParseException.class)
-    public ResponseEntity<ErrorResponse> handleDateTimeParseException(DateTimeParseException e) {
+    public ResponseEntity<ClientErrorResponse> handleDateTimeParseException(DateTimeParseException e) {
         log.warn("Invalid date format: {}", e.getMessage());
 
-        ErrorResponse response = ErrorResponse.builder()
-                .errorCode("BAD_REQUEST")
-                .message("올바르지 않은 날짜 형식입니다.")
-                .timestamp(System.currentTimeMillis())
-                .build();
+        ClientErrorResponse response = ClientErrorResponse.of(
+                HttpStatus.BAD_REQUEST,
+                "올바르지 않은 날짜 형식입니다."
+        );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
+    public ResponseEntity<ClientErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
         log.warn("File size limit exceeded: {}", e.getMessage());
 
-        ErrorResponse response = ErrorResponse.builder()
-                .errorCode("PAYLOAD_TOO_LARGE")
-                .message("파일 용량이 너무 큽니다.")
-                .timestamp(System.currentTimeMillis())
-                .build();
+        ClientErrorResponse response = ClientErrorResponse.of(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "파일 용량이 너무 큽니다."
+        );
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
     }
 
     @ExceptionHandler(InvalidFileFormatException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidFileFormat(InvalidFileFormatException e) {
+    public ResponseEntity<ClientErrorResponse> handleInvalidFileFormat(InvalidFileFormatException e) {
         log.warn("Invalid file format: {}", e.getMessage());
 
-        ErrorResponse response = ErrorResponse.builder()
-                .errorCode("UNSUPPORTED_MEDIA_TYPE")
-                .message(e.getMessage())
-                .timestamp(System.currentTimeMillis())
-                .build();
+        ClientErrorResponse response = ClientErrorResponse.of(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                e.getMessage()
+        );
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(response);
     }
 
     @ExceptionHandler(FileSizeLimitExceededException.class)
-    public ResponseEntity<ErrorResponse> handleFileSizeLimitExceeded(FileSizeLimitExceededException e) {
+    public ResponseEntity<ClientErrorResponse> handleFileSizeLimitExceeded(FileSizeLimitExceededException e) {
         log.warn("File size limit exceeded: {}", e.getMessage());
 
-        ErrorResponse response = ErrorResponse.builder()
-                .errorCode("PAYLOAD_TOO_LARGE")
-                .message(e.getMessage())
-                .timestamp(System.currentTimeMillis())
-                .build();
+        ClientErrorResponse response = ClientErrorResponse.of(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                e.getMessage()
+        );
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
     }
 
-    // ==================== 애플리케이션 예외 (4xx, 5xx) ====================
+    // ==================== 5xx 서버 오류 ====================
 
-    @ExceptionHandler(BaseException.class)
-    public ResponseEntity<ErrorResponse> handleBaseException(BaseException e) {
-        log.error("Base exception occurred: {} - {}", e.getCode(), e.getMessage(), e);
+    @ExceptionHandler(ServerException.class)
+    public ResponseEntity<ErrorResponse> handleServerException(ServerException e) {
+        log.error("Server exception occurred: {} - {}", e.getCode(), e.getMessage(), e);
 
         ErrorResponse response = ErrorResponse.builder()
                 .errorCode(e.getCode())

@@ -1,6 +1,5 @@
 package com.s401.moas.application.repository;
 
-import com.s401.moas.application.domain.ApplicationStatus;
 import com.s401.moas.application.domain.ProjectApplication;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -25,14 +24,4 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
      * @return Optional<ProjectApplication>
      */
     Optional<ProjectApplication> findByIdAndDeletedAtIsNull(Long applicationId);
-
-    /**
-     * 특정 회원이 채용 제안을 받은 지원서가 있는지 확인합니다.
-     * 탈퇴 시 제한 조건 확인에 사용됩니다.
-     *
-     * @param memberId 회원 ID
-     * @param status 지원 상태 (OFFERED)
-     * @return 제안받은 지원서가 있으면 true, 없으면 false
-     */
-    boolean existsByMemberIdAndStatusAndDeletedAtIsNull(Integer memberId, ApplicationStatus status);
 }
