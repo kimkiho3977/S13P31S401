@@ -1,0 +1,33 @@
+package com.s401.moas.member.controller.response;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+/**
+ * 아티스트 마이페이지 조회 응답 DTO
+ */
+@Getter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ArtistMyProfileResponse {
+    // Member 엔티티 기반 정보
+    private String profileImageUrl; // 썸네일(프로필 이미지)
+    private String nickname;
+    private String biography;
+
+    // 프로젝트 집계 정보
+    private Integer appliedProjectCount;   // 지원한 프로젝트 수
+    private Integer inProgressProjectCount; // 진행 중 프로젝트 수
+    private Integer completedProjectCount; // 완료한 프로젝트 수
+
+    // 프로젝트 썸네일 목록 (최대 3개 노출 가정)
+    private List<String> inProgressProjectThumbnails;   // 진행 중 프로젝트 썸네일
+    private List<String> interestedProjectThumbnails;   // 관심 있는 프로젝트 썸네일
+}
+
+
