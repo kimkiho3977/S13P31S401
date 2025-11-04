@@ -29,7 +29,7 @@ export const router = createBrowserRouter([
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
-      { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> }
+      { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
       { path: 'help', element: <Help /> },
     ],
