@@ -15,6 +15,8 @@ import com.s401.moas.contract.service.dto.ContractFinalizeResponseDto;
 import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
 import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
 import com.s401.moas.global.util.SignatureVerifier;
+import com.s401.moas.payment.domain.Order;
+import com.s401.moas.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ public class ContractService {
     private final Eip712Properties eip712Properties;
     private final ProjectApplicationRepository applicationRepository;
     private final SignatureVerifier signatureVerifier;
+    private final PaymentService paymentService;
     // TODO: Project, ProjectPosition 도메인의 Repository 주입이 필요합니다.
     // private final ProjectRepository projectRepository;
     // private final MemberRepository memberRepository;
@@ -348,18 +351,22 @@ public class ContractService {
         // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
         contract.finalizeContract(leaderSignature);
 
-        // 4. (임시) PG사 연동을 위한 더미 데이터 생성
-        // TODO: [다음 단계] 이 부분을 실제 PaymentService를 호출하는 로직으로 교체해야 합니다.
-        String dummyOrderId = "ORD_" + contract.getId() + "_" + System.currentTimeMillis();
-        ContractFinalizeResponseDto.PaymentInfo dummyPaymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
-                .pgRedirectUrl("https://example-pg.com/payment?orderId=" + dummyOrderId)
-                .orderId(dummyOrderId)
+        // --- 4. 실제 PaymentService를 호출하여 결제 주문 생성 ---
+        Order newOrder = paymentService.createPendingOrder(contract);
+        // -----------------------------------------------------------
+
+        // 5. 프론트엔드에 전달할 결제 정보 DTO 생성
+        ContractFinalizeResponseDto.PaymentInfo paymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
+                .orderId(newOrder.getId())
+                .amount(newOrder.getAmount())
+                .productName(contract.getTitle()) // 계약 제목을 상품명으로 사용
+                .customerName("리더 " + leaderMemberId) // TODO: Member 정보로 실제 이름 사용
                 .build();
 
         return ContractFinalizeResponseDto.builder()
                 .contractId(contract.getId())
                 .status(contract.getStatus())
-                .paymentInfo(dummyPaymentInfo)
+                .paymentInfo(paymentInfo)
                 .build();
     }
 }

@@ -154,4 +154,17 @@ public class Contract extends BaseTimeEntity {
         this.status = ContractStatus.PAYMENT_PENDING; // 결제 대기 상태로 변경
         this.leaderSignature = leaderSignature;
     }
+
+    /**
+     * 리더가 계약금을 결제합니다.
+     * 계약 상태가 PAYMENT_PENDING일 때만 결제할 수 있습니다.
+     *
+     */
+    public void setPaymentCompleted() {
+        if (this.status != ContractStatus.PAYMENT_PENDING) {
+            // 이미 처리되었거나 잘못된 상태 변경 시도를 로그로 남기거나 예외 처리
+            throw ContractException.invalidStatusTransition();
+        }
+        this.status = ContractStatus.PAYMENT_COMPLETED;
+    }
 }

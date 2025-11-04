@@ -14,7 +14,9 @@ public class ContractFinalizeResponseDto {
     @Getter
     @Builder
     public static class PaymentInfo {
-        private final String pgRedirectUrl;
         private final String orderId;
+        private final Long amount;
+        private final String productName;
+        private final String customerName;
     }
 }

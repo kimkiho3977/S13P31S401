@@ -11,17 +11,23 @@ public class ContractFinalizeResponse {
     private final String status;
     private final PaymentInfo paymentInfo;
 
+    // --- 수정된 부분: PaymentInfo 내부 클래스 ---
     @Getter
     @Builder
     public static class PaymentInfo {
-        private final String pgRedirectUrl;
+        // 프론트엔드 JS SDK에 필요한 정보들
         private final String orderId;
+        private final Long amount;
+        private final String productName;
+        private final String customerName;
     }
 
-    public static ContractFinalizeResponse from(ContractFinalizeResponseDto dto) {
+    public static ContractFinalizeResponse from(ContractFinalizeResponseDto dto) { // DTO 이름 변경
         PaymentInfo paymentInfo = PaymentInfo.builder()
-                .pgRedirectUrl(dto.getPaymentInfo().getPgRedirectUrl())
                 .orderId(dto.getPaymentInfo().getOrderId())
+                .amount(dto.getPaymentInfo().getAmount())
+                .productName(dto.getPaymentInfo().getProductName())
+                .customerName(dto.getPaymentInfo().getCustomerName())
                 .build();
 
         return ContractFinalizeResponse.builder()

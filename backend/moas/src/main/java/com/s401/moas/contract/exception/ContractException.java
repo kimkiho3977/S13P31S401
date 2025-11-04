@@ -30,4 +30,8 @@ public class ContractException extends ServerException {
     public static ContractException cannotFinalizeInvalidStatus() {
         return new ContractException(ContractErrorCode.CANNOT_FINALIZE_INVALID_STATUS);
     }
+
+    public static ContractException invalidStatusTransition() {
+        return new ContractException(ContractErrorCode.INVALID_STATUS_TRANSITION);
+    }
 }
