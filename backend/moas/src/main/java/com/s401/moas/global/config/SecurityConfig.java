@@ -37,6 +37,7 @@ public class SecurityConfig {
                 // CORS 설정
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(AbstractHttpConfigurer::disable)
+                // 추후 웹훅 경로는 CSRF 보호 예외 처리해야함 .ignoringRequestMatchers("/api/payments/webhook/toss")
                 .sessionManagement(sm -> sm.sessionCreationPolicy((SessionCreationPolicy.STATELESS)))
                 .authorizeHttpRequests(auth -> SecurityWhitelist.configureWhitelist(auth)
                         .anyRequest().authenticated())

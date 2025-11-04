@@ -11,9 +11,12 @@ import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
+import com.s401.moas.contract.service.dto.ContractFinalizeResponseDto;
 import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
 import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
 import com.s401.moas.global.util.SignatureVerifier;
+import com.s401.moas.payment.domain.Order;
+import com.s401.moas.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +36,7 @@ public class ContractService {
     private final Eip712Properties eip712Properties;
     private final ProjectApplicationRepository applicationRepository;
     private final SignatureVerifier signatureVerifier;
+    private final PaymentService paymentService;
     // TODO: Project, ProjectPosition 도메인의 Repository 주입이 필요합니다.
     // private final ProjectRepository projectRepository;
     // private final MemberRepository memberRepository;
@@ -216,8 +220,8 @@ public class ContractService {
         }
 
         // TODO: [2. 지갑 주소 조회] MemberRepository를 사용하여 실제 지갑 주소를 조회해야 합니다.
-        String leaderAddress = "0xLeaderWalletAddress_DUMMY";
-        String artistAddress = "0xArtistWalletAddress_DUMMY";
+        String leaderAddress = "0xc4586da599872d2bdb2ad764ef7369f449547864";
+        String artistAddress = "0x76325cdf3b80bed3040edbfd675de5297c7d7ca8";
 
         // 3. EIP-712 데이터 구조 생성
 
@@ -299,11 +303,10 @@ public class ContractService {
 
         // b. MemberRepository를 통해 artistMemberId의 지갑 주소를 조회합니다.
         // TODO: 아래는 더미 코드입니다. 실제 MemberRepository 조회로 변경해야 합니다.
-        String artistWalletAddress = "0xArtistWalletAddress_DUMMY"; // memberRepository.findWalletAddressById(artistMemberId);
+        String artistWalletAddress = "0x76325cdf3b80bed3040edbfd675de5297c7d7ca8"; // memberRepository.findWalletAddressById(artistMemberId);
 
         // c. SignatureVerifier를 사용하여 서명을 검증합니다.
         boolean isSignatureValid = signatureVerifier.verify(artistWalletAddress, originalTypedData, artistSignature);
-
         // d. 검증 실패 시 예외를 발생시킵니다.
         if (!isSignatureValid) {
             // GlobalExceptionHandler에서 400 Bad Request로 처리될 수 있는 예외를 사용합니다.
@@ -316,5 +319,53 @@ public class ContractService {
         // 5. TODO: 프로젝트 리더에게 알림을 보내는 로직 추가 (예: NotificationService 호출)
 
         return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * 리더가 계약을 최종 체결하고 결제를 준비합니다.
+     *
+     * @param contractId     체결할 계약서 ID
+     * @param leaderMemberId 요청한 회원 ID (프로젝트 리더)
+     * @param leaderSignature 리더의 EIP-712 서명값
+     * @return 상태 변경 및 결제 정보가 포함된 DTO
+     */
+    @Transactional
+    public ContractFinalizeResponseDto finalizeContract(Long contractId, Integer leaderMemberId, String leaderSignature) {
+        // 1. 계약서 조회 및 리더 권한 검증
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+//        if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
+//            throw ContractException.contractAccessDenied();
+//        }
+
+        // 2. 리더 서명 유효성 검증
+        // TODO: [핵심] 리더의 지갑 주소를 조회하여 서명을 검증하는 로직을 구현해야 합니다.
+        // TypedDataResponse originalTypedData = this.getSignatureData(contractId, leaderMemberId);
+        // String leaderWalletAddress = "0xLeaderWalletAddress_DUMMY"; // memberRepository.findWalletAddressById(leaderMemberId);
+        // boolean isSignatureValid = signatureVerifier.verify(leaderWalletAddress, originalTypedData, leaderSignature);
+        // if (!isSignatureValid) {
+        //     throw new IllegalArgumentException("유효하지 않은 서명입니다.");
+        // }
+
+        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        contract.finalizeContract(leaderSignature);
+
+        // --- 4. 실제 PaymentService를 호출하여 결제 주문 생성 ---
+        Order newOrder = paymentService.createPendingOrder(contract);
+        // -----------------------------------------------------------
+
+        // 5. 프론트엔드에 전달할 결제 정보 DTO 생성
+        ContractFinalizeResponseDto.PaymentInfo paymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
+                .orderId(newOrder.getId())
+                .amount(newOrder.getAmount())
+                .productName(contract.getTitle()) // 계약 제목을 상품명으로 사용
+                .customerName("리더 " + leaderMemberId) // TODO: Member 정보로 실제 이름 사용
+                .build();
+
+        return ContractFinalizeResponseDto.builder()
+                .contractId(contract.getId())
+                .status(contract.getStatus())
+                .paymentInfo(paymentInfo)
+                .build();
     }
 }

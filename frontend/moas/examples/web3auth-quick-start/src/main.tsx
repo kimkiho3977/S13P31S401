@@ -12,24 +12,22 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // IMP END - Setup Wagmi Provider
 
 import App from "./App";
-
+import { BrowserRouter } from "react-router-dom";
 // IMP START - Setup Wagmi Provider
 const queryClient = new QueryClient();
 // IMP END - Setup Wagmi Provider
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   // IMP START - Setup Web3Auth Provider
-  <Web3AuthProvider config={web3AuthContextConfig}>
-  {/* // IMP END - Setup Web3Auth Provider */}
-    {/* // IMP START - Setup Wagmi Provider */}
-    <QueryClientProvider client={queryClient}>
-      <WagmiProvider>
-        <App />
-      </WagmiProvider>
-    </QueryClientProvider>
-  {/* // IMP END - Setup Wagmi Provider */}
-  {/* // IMP START - Setup Web3Auth Provider */}
-  </Web3AuthProvider>
+  <BrowserRouter>
+    <Web3AuthProvider config={web3AuthContextConfig}>
+      <QueryClientProvider client={queryClient}>
+        <WagmiProvider>
+          <App />
+        </WagmiProvider>
+      </QueryClientProvider>
+    </Web3AuthProvider>
+  </BrowserRouter>
   // IMP END - Setup Web3Auth Provider
 );
 
