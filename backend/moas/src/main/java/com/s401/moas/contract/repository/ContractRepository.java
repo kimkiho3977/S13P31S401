@@ -30,6 +30,16 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     boolean existsByArtistMemberIdAndStatusIn(Integer memberId, List<ContractStatus> statuses);
 
     /**
+     * 특정 회원이 리더로 참여한 계약 개수를 반환합니다.
+     */
+    int countByLeaderMemberIdAndStatusIn(Integer memberId, List<ContractStatus> statuses);
+
+    /**
+     * 특정 회원이 아티스트로 참여한 계약 개수를 반환합니다.
+     */
+    int countByArtistMemberIdAndStatusIn(Integer memberId, List<ContractStatus> statuses);
+
+    /**
      * 특정 회원이 리더로 참여한 계약을 조회합니다.
      * 인덱스 활용을 위해 리더와 아티스트를 분리합니다.
      * 
