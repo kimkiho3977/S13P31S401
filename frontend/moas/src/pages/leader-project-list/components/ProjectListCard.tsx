@@ -56,6 +56,11 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
     navigate(`/leader-project-edit/${project.id}`);
   };
 
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDelete(project.id);
+  };
+
   return (
     <Card className="group cursor-pointer overflow-hidden bg-moas-gray-1 p-4 transition-all duration-300 ease-out hover:-translate-y-1">
       <div className="flex gap-4">
@@ -138,10 +143,7 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
                 </button>
               )}
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(project.id);
-                }}
+                onClick={handleDelete}
                 className="flex size-5 items-center justify-center transition-transform hover:scale-110"
               >
                 <img src={xCircle} alt="삭제하기" className="size-5" />

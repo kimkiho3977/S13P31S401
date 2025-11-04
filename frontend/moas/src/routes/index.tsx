@@ -1,17 +1,18 @@
 // src/routes/index.tsx
 import { createBrowserRouter } from 'react-router-dom';
+
 import Home from '@/pages/Home';
-import { MyAccountPage } from '@/pages/my-account';
-import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
-import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
-import MyPortfolio from '@/pages/portfolio/my-portfolio/MyPortfolio';
-import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
-import MyBookmark from '@/pages/project-post/MyBookmark';
-import LeaderProjectPost from '@/pages/leader-project-post/LeaderProjectPost'
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
-import NotFound from '@/pages/NotFound.tsx';
-import { MainLayout } from '@/components/layout/MainLayout';
 import LeaderProjectList from '@/pages/leader-project-list/LeaderProjectList';
+import LeaderProjectPost from '@/pages/leader-project-post/LeaderProjectPost';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { MyAccountPage } from '@/pages/my-account';
+import MyBookmark from '@/pages/project-post/MyBookmark';
+import MyPortfolio from '@/pages/portfolio/my-portfolio/MyPortfolio';
+import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
+import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
+import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
+import NotFound from '@/pages/NotFound.tsx';
 
 export const router = createBrowserRouter([
   {

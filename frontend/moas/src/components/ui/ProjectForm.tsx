@@ -132,7 +132,11 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     );
   };
 
-  // 예산 포맷팅 (콤마 추가)
+  /**
+   * 예산 입력값에 천 단위 콤마를 추가
+   * @param value - 사용자 입력 문자열
+   * @returns 콤마가 추가된 숫자 문자열
+   */
   const formatBudget = (value: string) => {
     const numbers = value.replace(/[^\d]/g, '');
     return numbers.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -195,7 +199,10 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     }
   };
 
-  // 유효성 검사
+  /**
+   * 폼 전체의 유효성을 검사
+   * @returns 유효성 검사 통과 여부
+   */
   const validateForm = () => {
     const errors: ValidationErrors = {};
 
@@ -236,7 +243,9 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     return Object.keys(errors).length === 0;
   };
 
-  // 제출
+  /**
+   * 폼 제출 처리 및 유효성 검사 실패 시 에러 필드로 스크롤
+   */
   const handleFormSubmit = () => {
     setSubmitted(true);
 

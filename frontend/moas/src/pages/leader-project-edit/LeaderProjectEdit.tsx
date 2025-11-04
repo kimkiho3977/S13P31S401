@@ -34,7 +34,10 @@ function LeaderProjectEdit() {
     thumbnail: null,
   };
 
-  // 저장
+  /**
+   * 프로젝트 수정 내용을 저장하고 목록 페이지로 이동
+   * @param data - 수정된 프로젝트 데이터
+   */
   const handleSubmit = (data: {
     title: string;
     summary: string;
@@ -61,7 +64,9 @@ function LeaderProjectEdit() {
     navigate('/leader-project-list');
   };
 
-  // 취소
+  /**
+   * 수정을 취소하고 프로젝트 목록 페이지로 이동
+   */
   const handleCancel = () => {
     navigate('/leader-project-list');
   };
