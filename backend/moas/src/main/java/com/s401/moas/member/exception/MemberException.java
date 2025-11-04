@@ -50,5 +50,13 @@ public class MemberException extends BaseException {
     public static MemberException memberDeleteConflict() {
         return new MemberException(MemberErrorCode.MEMBER_DELETE_CONFLICT);
     }
+
+    /**
+     * 권한 없음
+     * 403 FORBIDDEN
+     */
+    public static MemberException invalidMemberRole() {
+        return new MemberException(MemberErrorCode.INVALID_MEMBER_ROLE);
+    }
 }
 

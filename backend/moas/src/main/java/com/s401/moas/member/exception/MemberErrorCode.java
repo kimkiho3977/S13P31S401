@@ -24,6 +24,11 @@ public enum MemberErrorCode implements BaseErrorCode {
     // 409 CONFLICT: 탈퇴 제한 상태 (계약 진행중, 정산 미종료 등)
     MEMBER_DELETE_CONFLICT(
             "CONFLICT", "현재 상태에서는 요청을 처리할 수 없습니다.", HttpStatus.CONFLICT
+    ),
+    
+    // 403 FORBIDDEN: 권한 없음
+    INVALID_MEMBER_ROLE(
+            "FORBIDDEN", "권한이 없습니다.", HttpStatus.FORBIDDEN
     );
 
     private final String code;

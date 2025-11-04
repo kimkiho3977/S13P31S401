@@ -3,13 +3,19 @@ package com.s401.moas.member.controller;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
+import com.s401.moas.member.controller.response.ArtistMyProfileResponse;
+import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
 import com.s401.moas.member.domain.Member;
+import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.service.MemberService;
+import com.s401.moas.member.service.dto.LeaderMyProfileDto;
 import com.s401.moas.member.service.dto.NicknameCheckResultDto;
+import com.s401.moas.member.service.dto.ArtistMyProfileDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -109,6 +115,30 @@ public class MemberController {
         log.info("회원 탈퇴 성공: memberId={}, deletedAt={}", memberId, deletedAt);
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 마이페이지 조회
+     * 인증된 사용자의 프로필 및 요약 정보를 반환합니다.
+     */
+    @GetMapping("/me")
+    public ResponseEntity<?> getMyProfile() {
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+        Authentication authentication = SecurityUtil.getAuthentication();
+        String role = authentication.getAuthorities().stream()
+                .findFirst()
+                .map(a -> a.getAuthority())
+                .orElse("");
+
+        if ("LEADER".equals(role)) {
+            LeaderMyProfileDto dto = memberService.getLeaderMyProfile(memberId);
+            return ResponseEntity.ok(LeaderMyProfileResponse.from(dto));
+        } else if ("ARTIST".equals(role)) {
+            ArtistMyProfileDto dto = memberService.getArtistMyProfile(memberId);
+            return ResponseEntity.ok(ArtistMyProfileResponse.from(dto));
+        } else {
+            throw MemberException.invalidMemberRole();
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.s401.moas.member.controller.response;
 
+import com.s401.moas.member.service.dto.ArtistMyProfileDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -28,6 +29,19 @@ public class ArtistMyProfileResponse {
     // 프로젝트 썸네일 목록 (최대 3개 노출 가정)
     private List<String> inProgressProjectThumbnails;   // 진행 중 프로젝트 썸네일
     private List<String> interestedProjectThumbnails;   // 관심 있는 프로젝트 썸네일
+
+    public static ArtistMyProfileResponse from(ArtistMyProfileDto dto) {
+        return ArtistMyProfileResponse.builder()
+                .profileImageUrl(dto.getProfileImageUrl())
+                .nickname(dto.getNickname())
+                .biography(dto.getBiography())
+                .appliedProjectCount(dto.getAppliedProjectCount())
+                .inProgressProjectCount(dto.getInProgressProjectCount())
+                .completedProjectCount(dto.getCompletedProjectCount())
+                .inProgressProjectThumbnails(dto.getInProgressProjectThumbnails())
+                .interestedProjectThumbnails(dto.getInterestedProjectThumbnails())
+                .build();
+    }
 }
 
 
