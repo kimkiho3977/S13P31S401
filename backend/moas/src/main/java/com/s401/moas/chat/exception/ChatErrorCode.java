@@ -1,0 +1,72 @@
+package com.s401.moas.chat.exception;
+
+import com.s401.moas.global.exception.base.BaseErrorCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum ChatErrorCode implements BaseErrorCode {
+
+    // === 클라이언트 오류 (4xx) ===
+
+    // 400 BAD_REQUEST: 요청 파라미터 검증 실패
+    INVALID_INPUT(
+            "INVALID_INPUT",
+            "잘못된 요청입니다.",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    // 404 NOT_FOUND: 리소스를 찾을 수 없음
+    PROJECT_NOT_FOUND(
+            "NOT_FOUND",
+            "요청한 리소스를 찾을 수 없습니다.",
+            HttpStatus.NOT_FOUND
+    ),
+
+    MEMBER_NOT_FOUND(
+            "NOT_FOUND",
+            "요청한 리소스를 찾을 수 없습니다.",
+            HttpStatus.NOT_FOUND
+    ),
+
+    CHATROOM_NOT_FOUND(
+            "NOT_FOUND",
+            "요청한 리소스를 찾을 수 없습니다.",
+            HttpStatus.NOT_FOUND
+    ),
+
+    // 409 CONFLICT: 채팅 거부
+    CHAT_BLOCKED(
+            "CHAT_BLOCKED",
+            "채팅방을 생성할 수 없습니다.",
+            HttpStatus.CONFLICT
+    ),
+
+    // 403 FORBIDDEN: 권한 없음
+    CHAT_ACCESS_DENIED(
+            "CHAT_ACCESS_DENIED",
+            "채팅방에 접근할 권한이 없습니다.",
+            HttpStatus.FORBIDDEN
+    );
+
+    private final String code;
+    private final String message;
+    private final HttpStatus httpStatus;
+
+    @Override
+    public String getCode() {
+        return this.code;
+    }
+
+    @Override
+    public String getMessage() {
+        return this.message;
+    }
+
+    @Override
+    public HttpStatus getHttpStatus() {
+        return this.httpStatus;
+    }
+}
