@@ -1,6 +1,12 @@
 package com.s401.moas.member.service;
 
+import com.s401.moas.application.domain.ApplicationStatus;
+import com.s401.moas.application.domain.ProjectApplication;
+import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.auth.service.dto.Web3AuthMemberDto;
+import com.s401.moas.contract.domain.Contract;
+import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.domain.OAuthProvider;
@@ -13,12 +19,27 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class MemberService {
 
     private final MemberRepository memberRepository;
+    private final ContractRepository contractRepository;
+    private final ProjectApplicationRepository projectApplicationRepository;
+    
+    // 진행중인 계약 상태 목록 (탈퇴 제한 조건)
+    // PENDING, DECLINED, WITHDRAWN, COMPLETED, CANCELED를 제외한 상태에서 탈퇴 불가
+    private static final List<ContractStatus> ONGOING_CONTRACT_STATUSES = Arrays.asList(
+            ContractStatus.ARTIST_SIGNED,
+            ContractStatus.PAYMENT_PENDING,
+            ContractStatus.PAYMENT_COMPLETED,
+            ContractStatus.CANCELLATION_REQUESTED
+    );
 
     @Transactional
     public MemberUpsertResultDto upsertWeb3AuthMember(Web3AuthMemberDto info) {
@@ -113,12 +134,109 @@ public class MemberService {
         // 닉네임 중복 체크
         boolean exists = memberRepository.existsByNickname(trimmedNickname);
         boolean available = !exists; // exists의 반대값: true면 사용 가능
-        
+
         log.debug("닉네임 중복 체크: nickname={}, available={}", trimmedNickname, available);
         
         return NicknameCheckResultDto.builder()
                 .nickname(trimmedNickname)
                 .available(available)
                 .build();
+    }
+
+    /**
+     * 회원 탈퇴 (Soft Delete)
+     * deletedAt 필드를 현재 시각으로 설정합니다.
+     * 
+     * 탈퇴 제한 조건:
+     * - 진행중인 계약이 있는 경우 (리더 또는 아티스트로)
+     *   진행중 상태: PENDING, WAITING_FOR_PAYMENT, PAID, CANCELLATION_REQUESTED
+     * - 채용 제안을 받은 지원서가 있는 경우 (OFFERED 상태)
+     *
+     * @param memberId 탈퇴할 회원 ID
+     * @return 탈퇴 시각
+     * @throws MemberException 회원이 없거나 이미 탈퇴한 경우 (404)
+     * @throws MemberException 탈퇴 제한 상태인 경우 (409)
+     */
+    @Transactional
+    public LocalDateTime deleteMember(Integer memberId) {
+        // 1. 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> {
+                    log.debug("존재하지 않는 회원 탈퇴 시도: memberId={}", memberId);
+                    return MemberException.memberNotFound();
+                });
+
+        // 2. 이미 탈퇴한 회원인지 확인
+        if (member.getDeletedAt() != null) {
+            log.debug("이미 탈퇴한 회원 탈퇴 시도: memberId={}", memberId);
+            throw MemberException.memberNotFound();
+        }
+
+        // 3. 진행중인 계약 확인 (리더로 참여)
+        boolean hasOngoingContractAsLeader = contractRepository.existsByLeaderMemberIdAndStatusIn(
+                memberId, ONGOING_CONTRACT_STATUSES);
+        if (hasOngoingContractAsLeader) {
+            log.warn("진행중인 계약(리더)이 있어 탈퇴 불가: memberId={}", memberId);
+            throw MemberException.memberDeleteConflict();
+        }
+
+        // 4. 진행중인 계약 확인 (아티스트로 참여)
+        boolean hasOngoingContractAsArtist = contractRepository.existsByArtistMemberIdAndStatusIn(
+                memberId, ONGOING_CONTRACT_STATUSES);
+        if (hasOngoingContractAsArtist) {
+            log.warn("진행중인 계약(아티스트)이 있어 탈퇴 불가: memberId={}", memberId);
+            throw MemberException.memberDeleteConflict();
+        }
+
+        // 5. 채용 제안을 받은 지원서 확인 (OFFERED 상태)
+        boolean hasOfferedApplication = projectApplicationRepository.existsByMemberIdAndStatusAndDeletedAtIsNull(
+                memberId, ApplicationStatus.OFFERED);
+        if (hasOfferedApplication) {
+            log.warn("채용 제안을 받은 지원서가 있어 탈퇴 불가: memberId={}", memberId);
+            throw MemberException.memberDeleteConflict();
+        }
+
+        // 6. 진행 중인 계약 중 PENDING, DECLINED 상태를 WITHDRAWN으로 변경
+        // PENDING, DECLINED 상태의 계약만 WITHDRAWN으로 변경 가능
+        List<ContractStatus> withdrawableStatuses = Arrays.asList(
+                ContractStatus.PENDING,
+                ContractStatus.DECLINED
+        );
+        
+        // 리더로 참여한 계약 조회
+        List<Contract> leaderContracts = contractRepository.findByLeaderMemberIdAndStatusIn(memberId, withdrawableStatuses);
+        for (Contract contract : leaderContracts) {
+            ContractStatus previousStatus = contract.getStatus();
+            contract.withdraw();
+            log.debug("탈퇴 시 계약 상태를 WITHDRAWN으로 변경 (리더): contractId={}, memberId={}, fromStatus={}", 
+                    contract.getId(), memberId, previousStatus);
+        }
+        
+        // 아티스트로 참여한 계약 조회
+        List<Contract> artistContracts = contractRepository.findByArtistMemberIdAndStatusIn(memberId, withdrawableStatuses);
+        for (Contract contract : artistContracts) {
+            ContractStatus previousStatus = contract.getStatus();
+            contract.withdraw();
+            log.debug("탈퇴 시 계약 상태를 WITHDRAWN으로 변경 (아티스트): contractId={}, memberId={}, fromStatus={}", 
+                    contract.getId(), memberId, previousStatus);
+        }
+
+        // 7. 지원서 삭제 (Soft Delete)
+        // PENDING 상태인 지원서만 취소 가능
+        List<ProjectApplication> applications = projectApplicationRepository.findByMemberIdAndDeletedAtIsNull(memberId);
+        for (ProjectApplication application : applications) {
+            if (application.getStatus() == ApplicationStatus.PENDING) {
+                application.cancel();
+                log.debug("탈퇴 시 지원서 취소: applicationId={}, memberId={}", application.getId(), memberId);
+            }
+        }
+
+        // 8. Soft Delete: deletedAt 업데이트
+        member.delete();
+        memberRepository.save(member);
+
+        log.info("회원 탈퇴 완료: memberId={}, deletedAt={}", memberId, member.getDeletedAt());
+
+        return member.getDeletedAt();
     }
 }

@@ -1,0 +1,172 @@
+package com.s401.moas.global.security;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+
+import java.util.List;
+import java.util.regex.Pattern;
+
+/**
+ * JWT 인증 화이트리스트 경로 관리
+ * SecurityConfig와 JWTFilter에서 공통으로 사용
+ */
+public class SecurityWhitelist {
+    
+    /**
+     * 화이트리스트 경로 목록 (여기만 수정하면 됨)
+     * (메서드, 경로 패턴)
+     */
+    private static final List<WhitelistEntry> WHITELIST_ENTRIES = List.of(
+            // 인증 관련
+            new WhitelistEntry(HttpMethod.POST, "/api/auth/login", false),
+            new WhitelistEntry(HttpMethod.POST, "/api/auth/refresh", false),
+            
+            // 헬스체크
+            new WhitelistEntry(HttpMethod.GET, "/health", false),
+            
+            // Swagger UI 및 API 문서
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/swagger-ui(/.*)?$"), true),
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/v3/api-docs(/.*)?$"), true),
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/swagger-ui\\.html$"), true),
+            
+            // 회원 공개 API
+            new WhitelistEntry(HttpMethod.GET, "/api/members/nickname/exists", false),
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/api/members/\\d+$"), true) // 정규식 패턴
+    );
+    
+    /**
+     * 화이트리스트에 포함된 경로인지 확인
+     * 
+     * @param method HTTP 메서드
+     * @param requestURI 요청 URI (쿼리 파라미터 제외)
+     * @return 화이트리스트에 포함되면 true
+     */
+    public static boolean isWhitelisted(String method, String requestURI) {
+        // OPTIONS 요청은 항상 허용 (CORS preflight)
+        if ("OPTIONS".equalsIgnoreCase(method)) {
+            return true;
+        }
+        
+        HttpMethod httpMethod = HttpMethod.valueOf(method.toUpperCase());
+        
+        for (WhitelistEntry entry : WHITELIST_ENTRIES) {
+            if (entry.matches(httpMethod, requestURI)) {
+                return true;
+            }
+        }
+        
+        return false;
+    }
+    
+    /**
+     * SecurityConfig에서 사용할 화이트리스트 엔트리 목록 반환
+     */
+    public static List<WhitelistEntry> getWhitelistEntries() {
+        return WHITELIST_ENTRIES;
+    }
+    
+    /**
+     * SecurityConfig의 authorizeHttpRequests에 화이트리스트 적용
+     * 
+     * @param authConfig authorizeHttpRequests 설정
+     * @return 체이닝을 위한 설정 객체
+     */
+    public static AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry configureWhitelist(
+            AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry authConfig) {
+        
+        AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry config = authConfig;
+        
+        // OPTIONS 메서드는 모든 경로 허용 (CORS preflight)
+        config = config.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+        
+        for (WhitelistEntry entry : WHITELIST_ENTRIES) {
+            if (entry.isRegex() && entry.getPath() instanceof Pattern pattern) {
+                // 정규식 패턴 - 커스텀 RequestMatcher 생성
+                RequestMatcher regexMatcher = new RegexRequestMatcher(entry.getMethod(), pattern);
+                config = config.requestMatchers(regexMatcher).permitAll();
+            } else if (entry.getPath() instanceof String pathStr) {
+                // 문자열 경로
+                config = config.requestMatchers(entry.getMethod(), pathStr).permitAll();
+            }
+        }
+        
+        return config;
+    }
+    
+    /**
+     * 화이트리스트 엔트리
+     */
+    public static class WhitelistEntry {
+        private final HttpMethod method;
+        private final Object path; // String 또는 Pattern
+        private final boolean isRegex;
+        
+        public WhitelistEntry(HttpMethod method, Object path, boolean isRegex) {
+            this.method = method;
+            this.path = path;
+            this.isRegex = isRegex;
+        }
+        
+        public boolean matches(HttpMethod requestMethod, String requestURI) {
+            // 메서드가 일치하지 않으면 false
+            if (method == null || !method.equals(requestMethod)) {
+                return false;
+            }
+            
+            // 정규식 패턴인 경우
+            if (isRegex && path instanceof Pattern pattern) {
+                return pattern.matcher(requestURI).matches();
+            }
+            
+            // 문자열 패턴인 경우
+            if (!isRegex && path instanceof String pathStr) {
+                // startsWith로 체크 (쿼리 파라미터 고려)
+                return requestURI.startsWith(pathStr);
+            }
+            
+            return false;
+        }
+        
+        public HttpMethod getMethod() {
+            return method;
+        }
+        
+        public Object getPath() {
+            return path;
+        }
+        
+        public boolean isRegex() {
+            return isRegex;
+        }
+    }
+    
+    /**
+     * 정규식 패턴을 위한 커스텀 RequestMatcher
+     */
+    private static class RegexRequestMatcher implements RequestMatcher {
+        private final HttpMethod method;
+        private final Pattern pattern;
+        
+        public RegexRequestMatcher(HttpMethod method, Pattern pattern) {
+            this.method = method;
+            this.pattern = pattern;
+        }
+        
+        @Override
+        public boolean matches(HttpServletRequest request) {
+            // HTTP 메서드 확인
+            String requestMethod = request.getMethod();
+            if (method != null && !method.name().equals(requestMethod)) {
+                return false;
+            }
+            
+            // URI 패턴 매칭 (쿼리 파라미터 제외)
+            String requestURI = request.getRequestURI();
+            return pattern.matcher(requestURI).matches();
+        }
+    }
+}
+
