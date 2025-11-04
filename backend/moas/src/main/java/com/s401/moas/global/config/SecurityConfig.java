@@ -1,15 +1,10 @@
 package com.s401.moas.global.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.s401.moas.auth.service.RefreshTokenService;
-import com.s401.moas.global.security.JWTFilter;
-import com.s401.moas.global.security.JWTUtil;
-import com.s401.moas.global.security.SecurityWhitelist;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -21,7 +16,13 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.s401.moas.auth.service.RefreshTokenService;
+import com.s401.moas.global.security.JWTFilter;
+import com.s401.moas.global.security.JWTUtil;
+import com.s401.moas.global.security.SecurityWhitelist;
+
+import lombok.RequiredArgsConstructor;
 
 @Configuration
 @EnableWebSecurity
@@ -36,7 +37,7 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         // JWTFilter를 UsernamePasswordAuthenticationFilter 전에 추가
         JWTFilter jwtFilter = new JWTFilter(jwtUtil, refreshTokenService, objectMapper);
-        
+
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
@@ -48,8 +49,7 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 // JWTFilter 추가 (UsernamePasswordAuthenticationFilter 전에 실행)
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-        ;
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
@@ -58,8 +58,7 @@ public class SecurityConfig {
             @Value("${app.cors.allowed-origins}") List<String> origins,
             @Value("${app.cors.allowed-headers}") List<String> headers,
             @Value("${app.cors.allowed-methods}") List<String> methods,
-            @Value("${app.cors.allow-credentials}") boolean allowCreds
-    ) {
+            @Value("${app.cors.allow-credentials}") boolean allowCreds) {
         CorsConfiguration c = new CorsConfiguration();
         c.setAllowedOrigins(origins);
         c.setAllowedHeaders(headers);
