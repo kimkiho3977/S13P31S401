@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { Badge, Button } from '@/components/ui';
+
 import ProfileEditModal from './ProfileEditModal';
+import MyReviewsSection from './MyReviewsSection';
 
 const MyAccountPage = () => {
   // STATE
@@ -105,33 +107,14 @@ const MyAccountPage = () => {
     }
 
     if (activeTab === 'reviews') {
-      return (
-        <div className="flex-1 flex flex-col space-y-8">
-          <h3 className="text-lg font-semibold mb-4">내 리뷰</h3>
-          <div>
-            <p className="text-gray-500 mb-2">받은 리뷰</p>
-            <div className="space-y-4">
-              {/* map over received reviews */}
-              <div className="p-4 bg-white rounded-lg shadow-sm">홍길동: Great work!</div>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-gray-500 mb-2">작성한 리뷰</p>
-            <div className="space-y-4">
-              {/* map over given reviews */}
-              <div className="p-4 bg-white rounded-lg shadow-sm">You: Excellent collaboration.</div>
-            </div>
-          </div>
-        </div>
-      );
+      return <MyReviewsSection />;
     }
   };
 
   return (
     <div className="flex gap-8 min-h-screen font-sans">
       {/* Left tab */}
-      <div className="flex flex-col items-center w-60 space-y-6">
+      <div className="flex flex-col items-center w-50 space-y-6">
         {/* Profile */}
         <div className="flex flex-col items-center space-y-4">
           <div className="relative">
@@ -177,7 +160,7 @@ const MyAccountPage = () => {
           <Button
             variant="ghost"
             size="default"
-            className={`justify-start ${activeTab === 'main' && 'font-bold'}`}
+            className={`justify-start cursor-pointer ${activeTab === 'main' && 'font-bold'}`}
             onClick={onClickMyAccount}
           >
             마이 페이지
@@ -185,7 +168,7 @@ const MyAccountPage = () => {
           <Button
             variant="ghost"
             size="default"
-            className={`justify-start ${activeTab === 'account' && 'font-bold'}`}
+            className={`justify-start cursor-pointer ${activeTab === 'account' && 'font-bold'}`}
             onClick={onClickAccountSection}
           >
             내 계좌
@@ -193,7 +176,7 @@ const MyAccountPage = () => {
           <Button
             variant="ghost"
             size="default"
-            className="justify-start"
+            className="justify-start cursor-pointer"
             onClick={onClickMyPortfolios}
           >
             내 포트폴리오
@@ -201,7 +184,7 @@ const MyAccountPage = () => {
           <Button
             variant="ghost"
             size="default"
-            className={`justify-start ${activeTab === 'reviews' && 'font-bold'}`}
+            className={`justify-start cursor-pointer ${activeTab === 'reviews' && 'font-bold'}`}
             onClick={onClickMyReviews}
           >
             내 리뷰
