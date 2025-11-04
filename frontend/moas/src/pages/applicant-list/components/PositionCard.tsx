@@ -11,7 +11,7 @@
  * 포지션별 지원자 목록을 표시하는 확장 가능한 카드 컴포넌트
  */
 
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
