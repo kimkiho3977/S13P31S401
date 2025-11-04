@@ -1,37 +1,4 @@
-# MOAS Frontend
-
-React + TypeScript + Vite 기반의 프론트엔드 프로젝트입니다.
-
-## 프로젝트 구조
-
-```
-src/
-├── api/              # API 관련 설정
-├── components/       # 재사용 가능한 컴포넌트
-├── config/           # 설정 파일 (Web3Auth 등)
-├── hooks/            # Custom Hooks
-├── pages/            # 페이지 컴포넌트
-├── routes/           # 라우팅 설정
-├── store/            # 상태 관리
-└── types/            # TypeScript 타입 정의
-```
-
-## 예제 및 참고 자료
-
-### Web3Auth Quick Start 예제
-
-프론트엔드 팀원들을 위한 Web3Auth 구현 참고 예제가 `examples/web3auth-quick-start/` 폴더에 있습니다.
-
-이 예제는 Web3Auth 공식 예제를 기반으로 하며, 다음 기능들을 보여줍니다:
-- Web3Auth 설정 및 Provider 구성
-- 로그인/로그아웃 기능
-- 블록체인 트랜잭션 (잔액 조회, 전송, 체인 전환)
-
-자세한 내용은 [`examples/web3auth-quick-start/README.md`](./examples/web3auth-quick-start/README.md)를 참고하세요.
-
----
-
-## 개발 환경 설정
+# React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
