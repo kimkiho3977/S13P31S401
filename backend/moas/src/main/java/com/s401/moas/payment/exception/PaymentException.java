@@ -1,8 +1,8 @@
 package com.s401.moas.payment.exception;
 
-import com.s401.moas.global.exception.server.ServerException;
+import com.s401.moas.global.exception.base.BaseException;
 
-public class PaymentException extends ServerException {
+public class PaymentException extends BaseException {
 
     public PaymentException(PaymentErrorCode errorCode) {
         super(errorCode);
