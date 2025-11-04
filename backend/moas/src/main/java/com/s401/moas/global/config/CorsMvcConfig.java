@@ -31,7 +31,7 @@ public class CorsMvcConfig {
                 .bind("app.cors.allowed-origins", List.class)
                 .orElse(null);
         if (allowedOrigins != null) {
-            config.setAllowedOrigins(allowedOrigins);
+            config.setAllowedOriginPatterns(allowedOrigins); // cors 설정 테스트 수정, 기존엔 setAllowedOrigins
         }
 
         // allowed-headers 리스트 읽기
