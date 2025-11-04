@@ -9,7 +9,7 @@ import {
 } from '../types/api';
 import Eip712Signer from '../components/Eip712Signer';
 import { loadTossPayments } from '@tosspayments/tosspayments-sdk';
-import CheckoutWidget from '../components/CheckoutWidget';
+// import CheckoutWidget from '../components/CheckoutWidget';
 
 // TODO: 실제 로그인 유저 정보를 가져오는 로직으로 교체
 const useCurrentUser = () => ({
@@ -34,8 +34,6 @@ const ContractDetailPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-    const [showCheckout, setShowCheckout] = useState(false);
-    const [paymentInfo, setPaymentInfo] = useState<PaymentWidgetInfo | null>(null);
 
     useEffect(() => {
         if (!id) return;
@@ -70,39 +68,45 @@ const ContractDetailPage: React.FC = () => {
     }, [contractData]);
 
     const handleFinalizeSuccess = useCallback(async (signature: `0x${string}`) => {
-        console.log("1. [handleFinalizeSuccess] 함수 시작됨. 서명 값:", signature);
-        if (!contractData) {
-            console.error("1-ERROR: contractData가 없습니다.");
-            return;
-        }
+        if (!contractData) return;
 
         setIsSubmitting(true);
         try {
-            console.log("2. [handleFinalizeSuccess] 백엔드 /finalize API 호출 시작...");
             const response = await apiClient.post<ContractFinalizeResponseData>(
                 `/contracts/${contractData.contractId}/finalize`,
                 { leaderSignature: signature }
             );
-            const finalizeData = response.data;
-            console.log("3. [handleFinalizeSuccess] 백엔드 API 호출 성공! 받은 결제 정보:", finalizeData);
+            const finalizeData = response.data; 
 
             if (!finalizeData || !finalizeData.paymentInfo) {
                 throw new Error("백엔드로부터 올바른 결제 정보를 받지 못했습니다.");
             }
             
-            setPaymentInfo({
+            // --- 👇 '기존 결제창' 호출 로직 ---
+            const tossPayments = window.TossPayments(tossClientKey);
+
+            if (!tossPayments || typeof tossPayments.requestPayment !== 'function') {
+                throw new Error('Toss Payments SDK가 제대로 로드되지 않았습니다.');
+            }
+
+            // 결제창을 직접 호출합니다.
+            tossPayments.requestPayment('카드', {
+                amount: finalizeData.paymentInfo.amount,
                 orderId: finalizeData.paymentInfo.orderId,
                 orderName: finalizeData.paymentInfo.productName,
                 customerName: finalizeData.paymentInfo.customerName,
-                amount: finalizeData.paymentInfo.amount,
+                successUrl: `${window.location.origin}/payment-success`,
+                failUrl: `${window.location.origin}/payment-fail`,
+                useEscrow: true, // 에스크로 사용 여부는 정책에 따라 결정
             });
-            setShowCheckout(true); // 결제 위젯을 보여주도록 상태 변경
+            // ------------------------------------
+
         } catch (err: any) {
-            alert('계약 체결 정보 생성에 실패했습니다: ' + (err.message || ''));
+            alert('계약 체결 또는 결제창 호출에 실패했습니다: ' + (err.message || ''));
         } finally {
             setIsSubmitting(false);
         }
-    }, [contractData, setPaymentInfo, setShowCheckout]);
+    }, [contractData, tossClientKey]);
 
     const handleSignError = useCallback((err: Error) => {
         alert(`서명 오류: ${err.message}`);
@@ -117,17 +121,12 @@ const ContractDetailPage: React.FC = () => {
 
     return (
         <div style={{ padding: '20px' }}>
-            {/* 결제 위젯을 보여줘야 할 때, 기존 상세 정보는 숨기고 위젯만 보여줍니다. */}
-            {showCheckout && paymentInfo ? (
-                <CheckoutWidget paymentInfo={paymentInfo} />
-            ) : (
-                <>
-            <h1>계약 상세: {contractData.title}</h1>
-            <p><strong>상태:</strong> {contractData.status}</p>
-            <p><strong>금액:</strong> {contractData.totalAmount.toLocaleString()}원</p>
+            <h1>계약 상세: {contractData?.title}</h1>
+            <p><strong>상태:</strong> {contractData?.status}</p>
+            <p><strong>금액:</strong> {contractData?.totalAmount.toLocaleString()}원</p>
             <hr />
 
-            {isArtist && contractData.status === 'PENDING' && (
+            {isArtist && contractData?.status === 'PENDING' && (
                 <div>
                     <h3>아티스트 서명</h3>
                     <Eip712Signer
@@ -140,7 +139,7 @@ const ContractDetailPage: React.FC = () => {
                 </div>
             )}
             
-            {isLeader && contractData.status === 'ARTIST_SIGNED' && (
+            {isLeader && contractData?.status === 'ARTIST_SIGNED' && (
                 <div>
                     <h3>리더 서명 및 결제</h3>
                     <Eip712Signer
@@ -151,8 +150,6 @@ const ContractDetailPage: React.FC = () => {
                         buttonText="최종 서명 및 결제하기"
                     />
                 </div>
-            )}
-            </>
             )}
         </div>
     );
