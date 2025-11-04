@@ -26,3 +26,28 @@ export interface Member {
   nickname: string;
   profileImageUrl?: string;
 }
+
+export interface Review {
+  reviewId: number;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  reviewer?: Member;
+  reviewee?: Member;
+}
+
+export interface ReviewsResponse {
+  success: boolean;
+  message: string;
+  data: {
+    averageRating: number;
+    totalReviews: number;
+    reviews: Review[];
+    pageInfo: {
+      page: number;
+      size: number;
+      totalElements: number;
+      totalPages: number;
+    };
+  };
+}
