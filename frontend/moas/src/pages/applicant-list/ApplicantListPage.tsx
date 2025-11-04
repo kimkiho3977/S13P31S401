@@ -43,7 +43,7 @@ interface Project {
 const DUMMY_PROJECTS: Project[] = [
   {
     id: 1,
-    name: '프로젝트명',
+    name: '2025 신년 음악 축제 프로젝트',
     positions: [
       {
         id: 1,
@@ -315,7 +315,7 @@ const DUMMY_PROJECTS: Project[] = [
   },
   {
     id: 2,
-    name: '프로젝트명',
+    name: '재즈 바 오픈 공연',
     positions: [
       {
         id: 6,
@@ -366,7 +366,7 @@ const DUMMY_PROJECTS: Project[] = [
   },
   {
     id: 3,
-    name: '프로젝트명',
+    name: '브랜드 리뉴얼 디자인 프로젝트',
     positions: [
       {
         id: 7,
