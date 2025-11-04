@@ -1,15 +1,25 @@
-// src/pages/leader/ApplicantListPage.tsx
+/**
+ * ApplicantListPage
+ *
+ * Description:
+ * 리더가 프로젝트별 지원자 목록을 확인하는 페이지
+ * - 프로젝트 ID로 필터링된 포지션 및 지원자 표시
+ * - 상태별 통계 카드 (미결정, 응답대기, 거절, 계약)
+ * - 포지션별 지원자 목록 확장/축소
+ */
+
 import { useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+
 import defaultProfile from '@/assets/header/default_profile/default_profile_1.png';
+import checkIcon from '@/assets/icons/check.svg';
 import hourglassIcon from '@/assets/icons/hourglass.svg';
 import xMarkIcon from '@/assets/icons/x-mark.svg';
-import checkIcon from '@/assets/icons/check.svg';
-import chatIcon from '@/assets/icons/chat.svg';
-import documentIcon from '@/assets/icons/document.svg';
-import { ArrowLeft } from 'lucide-react';
+
+import { ApplicantCard } from './components/ApplicantCard';
+import { PositionCard } from './components/PositionCard';
+import { StatsCard } from './components/StatsCard';
 
 interface Applicant {
   id: number;
@@ -39,7 +49,6 @@ interface Project {
   positions: Position[];
 }
 
-// 더미 프로젝트 데이터 (LeaderProjectList의 프로젝트 ID와 매칭)
 const DUMMY_PROJECTS: Project[] = [
   {
     id: 1,
@@ -405,52 +414,18 @@ const DUMMY_PROJECTS: Project[] = [
   },
 ];
 
-// 상태별 스타일
-const getStatusStyle = (status: Applicant['status']) => {
-  switch (status) {
-    case 'pending':
-      return {
-        badgeClass: 'bg-moas-gray-2 text-moas-gray-9 border-moas-gray-2',
-        buttonClass: 'bg-moas-main text-moas-text hover:bg-moas-main/90',
-        buttonText: '계약 제안',
-      };
-    case 'waiting':
-      return {
-        badgeClass: 'bg-[#E5F8FF] text-moas-leader border-[#E5F8FF]',
-        buttonClass: 'bg-white text-moas-gray-7 border-2 border-moas-gray-3 hover:bg-moas-gray-1',
-        buttonText: '응답 대기 중',
-      };
-    case 'rejected':
-      return {
-        badgeClass: 'bg-moas-error-bg text-moas-artist border-moas-error-bg',
-        buttonClass: 'bg-white text-moas-gray-7 border-2 border-moas-gray-3 hover:bg-moas-gray-1',
-        buttonText: '거절함',
-      };
-    case 'contracted':
-      return {
-        badgeClass: 'bg-[#FFF9E6] text-[#FEC713] border-[#FFF9E6]',
-        buttonClass: 'bg-moas-main text-moas-text hover:bg-moas-main/90',
-        buttonText: '계약서 보기',
-      };
-  }
-};
-
 function ApplicantListPage() {
+  // 라우팅 훅
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+
+  // URL에서 프로젝트 ID 가져오기
   const projectId = searchParams.get('projectId');
 
+  // 상태
   const [expandedPositions, setExpandedPositions] = useState<number[]>([1]);
 
-  const togglePosition = (positionId: number) => {
-    setExpandedPositions((prev) =>
-      prev.includes(positionId)
-        ? prev.filter((id) => id !== positionId)
-        : [...prev, positionId],
-    );
-  };
-
-  // 프로젝트 찾기
+  // 프로젝트 찾기 및 필터링
   const project = DUMMY_PROJECTS.find((p) => p.id.toString() === projectId) || DUMMY_PROJECTS[0];
   const filteredPositions = project.positions;
 
@@ -460,15 +435,25 @@ function ApplicantListPage() {
       .length,
     waiting: filteredPositions.flatMap((p) => p.applicants).filter((a) => a.status === 'waiting')
       .length,
-    rejected: filteredPositions.flatMap((p) => p.applicants).filter((a) => a.status === 'rejected')
-      .length,
+    rejected: filteredPositions
+      .flatMap((p) => p.applicants)
+      .filter((a) => a.status === 'rejected').length,
     contracted: filteredPositions
       .flatMap((p) => p.applicants)
       .filter((a) => a.status === 'contracted').length,
   };
 
+  // 이벤트 핸들러
   const handleBack = () => {
     navigate(-1);
+  };
+
+  const handleTogglePosition = (positionId: number) => {
+    setExpandedPositions((prev) =>
+      prev.includes(positionId)
+        ? prev.filter((id) => id !== positionId)
+        : [...prev, positionId],
+    );
   };
 
   return (
@@ -486,193 +471,61 @@ function ApplicantListPage() {
 
       {/* 통계 카드 */}
       <div className="mb-12 flex items-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
-        {/* 미결정 */}
-        <div className="flex flex-1 items-center gap-5">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-moas-gray-2">
-            <span className="font-pretendard text-[36px] font-bold leading-none text-moas-gray-9">
-              ?
-            </span>
-          </div>
-          <div className="flex flex-col items-start gap-1">
-            <p className="text-[16px] font-semibold text-moas-gray-7">미결정</p>
-            <p className="font-pretendard text-[40px] font-bold leading-none text-moas-gray-9">
-              {stats.pending}
-            </p>
-          </div>
-        </div>
+        <StatsCard
+          label="미결정"
+          count={stats.pending}
+          iconType="text"
+          bgColor="bg-moas-gray-2"
+          textColor="text-moas-gray-9"
+        />
 
-        {/* 구분선 */}
-        <div className="h-20 w-[2px] shrink-0 bg-moas-gray-3" />
+        <div className="h-20 w-0.5 shrink-0 bg-moas-gray-3" />
 
-        {/* 응답 대기 */}
-        <div className="flex flex-1 items-center gap-5">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#E5F8FF]">
-            <img src={hourglassIcon} alt="대기" className="h-10 w-10 object-contain" />
-          </div>
-          <div className="flex flex-col items-start gap-1">
-            <p className="text-[16px] font-semibold text-moas-leader">응답 대기</p>
-            <p className="font-pretendard text-[40px] font-bold leading-none text-moas-leader">
-              {stats.waiting}
-            </p>
-          </div>
-        </div>
+        <StatsCard
+          label="응답 대기"
+          count={stats.waiting}
+          iconType="image"
+          iconSrc={hourglassIcon}
+          bgColor="bg-[#E5F8FF]"
+          textColor="text-moas-leader"
+        />
 
-        {/* 구분선 */}
-        <div className="h-20 w-[2px] shrink-0 bg-moas-gray-3" />
+        <div className="h-20 w-0.5 shrink-0 bg-moas-gray-3" />
 
-        {/* 거절 완료 */}
-        <div className="flex flex-1 items-center gap-5">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-moas-error-bg">
-            <img src={xMarkIcon} alt="거절" className="h-10 w-10 object-contain" />
-          </div>
-          <div className="flex flex-col items-start gap-1">
-            <p className="text-[16px] font-semibold text-moas-artist">거절 완료</p>
-            <p className="font-pretendard text-[40px] font-bold leading-none text-moas-artist">
-              {stats.rejected}
-            </p>
-          </div>
-        </div>
+        <StatsCard
+          label="거절 완료"
+          count={stats.rejected}
+          iconType="image"
+          iconSrc={xMarkIcon}
+          bgColor="bg-moas-error-bg"
+          textColor="text-moas-artist"
+        />
 
-        {/* 구분선 */}
-        <div className="h-20 w-[2px] shrink-0 bg-moas-gray-3" />
+        <div className="h-20 w-0.5 shrink-0 bg-moas-gray-3" />
 
-        {/* 계약 완료 */}
-        <div className="flex flex-1 items-center gap-5">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#FFF9E6]">
-            <img src={checkIcon} alt="완료" className="h-10 w-10 object-contain" />
-          </div>
-          <div className="flex flex-col items-start gap-1">
-            <p className="text-[16px] font-semibold text-[#FEC713]">계약 완료</p>
-            <p className="font-pretendard text-[40px] font-bold leading-none text-[#FEC713]">
-              {stats.contracted}
-            </p>
-          </div>
-        </div>
+        <StatsCard
+          label="계약 완료"
+          count={stats.contracted}
+          iconType="image"
+          iconSrc={checkIcon}
+          bgColor="bg-[#FFF9E6]"
+          textColor="text-[#FEC713]"
+        />
       </div>
 
       {/* 포지션 리스트 */}
       <div className="space-y-4">
         {filteredPositions.map((position) => (
-          <div
+          <PositionCard
             key={position.id}
-            className="overflow-hidden rounded-2xl border-2 border-moas-gray-2 bg-white"
+            position={position}
+            isExpanded={expandedPositions.includes(position.id)}
+            onToggle={() => handleTogglePosition(position.id)}
           >
-            {/* 포지션 헤더 */}
-            <button
-              onClick={() => togglePosition(position.id)}
-              className="flex w-full items-center justify-between px-8 py-6 transition-colors hover:bg-moas-gray-1"
-            >
-              <div className="flex items-center gap-4">
-                <h3 className="text-[24px] font-bold text-moas-text">
-                  {position.category} - {position.position}
-                </h3>
-                <Badge
-                  className={`h-[32px] rounded-full px-4 font-medium ${
-                    position.status === 'recruiting'
-                      ? 'bg-moas-leader text-white'
-                      : 'bg-moas-gray-3 text-moas-gray-7'
-                  }`}
-                >
-                  {position.status === 'recruiting' ? '모집중' : '마감'}
-                </Badge>
-                <span className="text-[16px] font-medium text-moas-gray-6">
-                  모집 인원: {position.recruitCount}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span className="text-[16px] font-medium text-moas-gray-6">
-                  지원자 {position.applicants.length}명
-                </span>
-                {expandedPositions.includes(position.id) ? (
-                  <ChevronUp className="h-6 w-6 text-moas-gray-6" />
-                ) : (
-                  <ChevronDown className="h-6 w-6 text-moas-gray-6" />
-                )}
-              </div>
-            </button>
-
-            {/* 지원자 리스트 */}
-            {expandedPositions.includes(position.id) && position.applicants.length > 0 && (
-              <div className="border-t-2 border-moas-gray-2 bg-moas-gray-1 px-8 py-6">
-                <div className="space-y-4">
-                  {position.applicants.map((applicant) => {
-                    const statusStyle = getStatusStyle(applicant.status);
-                    return (
-                      <div key={applicant.id} className="rounded-xl bg-white px-6 py-5 shadow-sm">
-                        {/* 지원자 정보 */}
-                        <div className="mb-4 flex items-start justify-between">
-                          <div className="flex items-center gap-4">
-                            {/* 프로필 이미지 */}
-                            <img
-                              src={applicant.profileImage}
-                              alt={applicant.name}
-                              className="h-12 w-12 rounded-full object-cover"
-                            />
-
-                            {/* 이름 & 평점 */}
-                            <div>
-                              <div className="mb-1 flex items-center gap-2">
-                                <h4 className="text-[18px] font-bold text-moas-text">
-                                  {applicant.name}
-                                </h4>
-                                <Badge className={statusStyle.badgeClass}>
-                                  {applicant.statusLabel}
-                                </Badge>
-                              </div>
-                              <div className="flex items-center gap-2 text-[14px] text-moas-gray-6">
-                                <span>⭐ {applicant.rating}</span>
-                                <span className="text-moas-gray-4">|</span>
-                                <span>리뷰 {applicant.reviewCount}개</span>
-                                <span className="text-moas-gray-4">|</span>
-                                <span>{applicant.appliedDate} 지원</span>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* 우측 버튼 그룹 */}
-                          <div className="flex items-center gap-3">
-                            {/* 채팅 버튼 */}
-                            <button className="relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1">
-                              <img
-                                src={chatIcon}
-                                alt="채팅"
-                                className="h-6 w-6 object-contain"
-                              />
-                              {applicant.hasUnreadMessage && (
-                                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-moas-artist" />
-                              )}
-                            </button>
-
-                            {/* 포트폴리오 버튼 */}
-                            <button className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1">
-                              <img
-                                src={documentIcon}
-                                alt="포트폴리오"
-                                className="h-6 w-6 object-contain"
-                              />
-                            </button>
-
-                            {/* 상태별 버튼 */}
-                            <button
-                              className={`h-10 rounded-lg px-6 text-[14px] font-bold transition-all ${statusStyle.buttonClass}`}
-                            >
-                              {statusStyle.buttonText}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* 지원 소개 */}
-                        <p className="text-[15px] leading-relaxed text-moas-gray-8">
-                          " {applicant.introduction} "
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+            {position.applicants.map((applicant) => (
+              <ApplicantCard key={applicant.id} applicant={applicant} />
+            ))}
+          </PositionCard>
         ))}
       </div>
     </div>
