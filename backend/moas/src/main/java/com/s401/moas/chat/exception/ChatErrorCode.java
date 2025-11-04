@@ -51,6 +51,7 @@ public enum ChatErrorCode implements BaseErrorCode {
             HttpStatus.FORBIDDEN
     );
 
+
     private final String code;
     private final String message;
     private final HttpStatus httpStatus;

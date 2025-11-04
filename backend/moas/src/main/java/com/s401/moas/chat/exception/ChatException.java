@@ -61,4 +61,8 @@ public class ChatException extends BaseException {
     public static ChatException chatAccessDenied() {
         return new ChatException(ChatErrorCode.CHAT_ACCESS_DENIED);
     }
+
+    public static ChatException chatMemberNotFound() {
+        return new ChatException(ChatErrorCode.MEMBER_NOT_FOUND);
+    }
 }

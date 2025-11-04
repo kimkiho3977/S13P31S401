@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
+import com.s401.moas.chat.controller.response.ChatroomListResponse;
+import com.s401.moas.chat.service.dto.ChatroomListDto;
+import org.springframework.web.bind.annotation.GetMapping;
 /**
  * 채팅 관리 API 컨트롤러
  */
@@ -56,5 +58,20 @@ public class ChatController implements ChatControllerSpec {
         log.info("채팅방 생성 완료: chatroomId={}, isNew={}", dto.getChatroomId(), dto.isNewRoom());
 
         return ResponseEntity.status(status).body(response);
+    }
+
+    @GetMapping
+    @Override
+    public ResponseEntity<ChatroomListResponse> getChatroomList() {
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        log.info("채팅방 목록 조회 API 호출: memberId={}", memberId);
+
+        ChatroomListDto dto = chatService.getChatroomList(memberId);
+        ChatroomListResponse response = ChatroomListResponse.from(dto, "채팅방 목록 조회를 성공했습니다.");
+
+        log.info("채팅방 목록 조회 완료: count={}", dto.getChatrooms().size());
+
+        return ResponseEntity.ok(response);
     }
 }
