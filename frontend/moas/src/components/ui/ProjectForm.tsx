@@ -4,8 +4,8 @@
  * Description:
  * 프로젝트 등록 및 수정을 위한 재사용 가능한 폼 컴포넌트
  * - mode: 'create' (등록) 또는 'edit' (수정) 모드 지원
- * - 등록 모드: 등록 버튼 1개
- * - 수정 모드: 취소, 저장 버튼 2개
+ * - 등록 모드: 등록
+ * - 수정 모드: 취소, 저장
  */
 
 import { useState, useMemo } from 'react';
