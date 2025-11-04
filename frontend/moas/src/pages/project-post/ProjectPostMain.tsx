@@ -135,7 +135,7 @@ export type SortOption = 'latest' | 'popular' | 'deadline' | 'postDate' | 'start
 function ProjectPostMain() {
   const [selectedKeywords, setSelectedKeywords] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<SortOption>('latest');
+  const [sortBy] = useState<SortOption>('latest');
   const [projects, setProjects] = useState(DUMMY_PROJECTS);
 
   const handleKeywordToggle = (keyword: string) => {
