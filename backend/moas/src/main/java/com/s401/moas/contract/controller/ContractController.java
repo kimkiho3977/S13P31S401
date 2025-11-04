@@ -44,7 +44,7 @@ public class ContractController {
     @GetMapping("/{contractId}")
     public ResponseEntity<ContractDetailResponse> getContractDetails(@PathVariable Long contractId) {
         // TODO: Spring Security에서 인증된 사용자 ID 가져오기
-        Integer memberId = 1; // 임시 사용자 ID
+        Integer memberId = 2; // 임시 사용자 ID
 
         log.info("계약서 상세 조회 요청: contractId={}, memberId={}", contractId, memberId);
 
@@ -179,7 +179,7 @@ public class ContractController {
             @Valid @RequestBody ContractAcceptRequest request) {
 
         // TODO: Spring Security에서 인증된 사용자(아티스트)의 ID를 가져와야 합니다.
-        Integer artistMemberId = 22; // 임시 아티스트 ID
+        Integer artistMemberId = 1; // 임시 아티스트 ID
 
         log.info("계약 수락 요청: contractId={}, artistId={}", contractId, artistMemberId);
 

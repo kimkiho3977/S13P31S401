@@ -220,8 +220,8 @@ public class ContractService {
         }
 
         // TODO: [2. 지갑 주소 조회] MemberRepository를 사용하여 실제 지갑 주소를 조회해야 합니다.
-        String leaderAddress = "0xLeaderWalletAddress_DUMMY";
-        String artistAddress = "0xArtistWalletAddress_DUMMY";
+        String leaderAddress = "0xc4586da599872d2bdb2ad764ef7369f449547864";
+        String artistAddress = "0x76325cdf3b80bed3040edbfd675de5297c7d7ca8";
 
         // 3. EIP-712 데이터 구조 생성
 
@@ -303,11 +303,10 @@ public class ContractService {
 
         // b. MemberRepository를 통해 artistMemberId의 지갑 주소를 조회합니다.
         // TODO: 아래는 더미 코드입니다. 실제 MemberRepository 조회로 변경해야 합니다.
-        String artistWalletAddress = "0xArtistWalletAddress_DUMMY"; // memberRepository.findWalletAddressById(artistMemberId);
+        String artistWalletAddress = "0x76325cdf3b80bed3040edbfd675de5297c7d7ca8"; // memberRepository.findWalletAddressById(artistMemberId);
 
         // c. SignatureVerifier를 사용하여 서명을 검증합니다.
         boolean isSignatureValid = signatureVerifier.verify(artistWalletAddress, originalTypedData, artistSignature);
-
         // d. 검증 실패 시 예외를 발생시킵니다.
         if (!isSignatureValid) {
             // GlobalExceptionHandler에서 400 Bad Request로 처리될 수 있는 예외를 사용합니다.
@@ -335,9 +334,9 @@ public class ContractService {
         // 1. 계약서 조회 및 리더 권한 검증
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(ContractException::contractNotFound);
-        if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
-            throw ContractException.contractAccessDenied();
-        }
+//        if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
+//            throw ContractException.contractAccessDenied();
+//        }
 
         // 2. 리더 서명 유효성 검증
         // TODO: [핵심] 리더의 지갑 주소를 조회하여 서명을 검증하는 로직을 구현해야 합니다.
