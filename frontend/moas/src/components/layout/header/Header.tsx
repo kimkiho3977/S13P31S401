@@ -8,7 +8,6 @@ import { ProfileModal } from './ProfileModal';
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useWeb3AuthConnect, useWeb3AuthDisconnect, useWeb3AuthUser } from '@web3auth/modal/react';
-import { useAccount } from 'wagmi';
 import web3authLogo from '@/assets/web3auth.png';
 
 export function Header() {
@@ -19,8 +18,7 @@ export function Header() {
   // Web3Auth hooks
   const { connect, isConnected } = useWeb3AuthConnect();
   const { disconnect } = useWeb3AuthDisconnect();
-  const { userInfo, getUserInfo } = useWeb3AuthUser(); // userInfo 가져오기
-  const { address } = useAccount();
+  const { getUserInfo } = useWeb3AuthUser(); // userInfo 가져오기
 
   // 프로젝트 찾기 페이지에서는 검색바 숨김
   const hideSearchBar = location.pathname === '/project-post';
@@ -109,11 +107,11 @@ export function Header() {
               )}
               <Link
                 to="/help"
-                className={`hover:text-primary transition-colors ${
-                  isActive('/help') ? 'text-moas-primary' : ''
+                className={`hover:text-moas-main transition-colors ${
+                  isActive('/help') ? 'text-moas-main' : ''
                 }`}
               >
-                이용방법
+                이용안내
               </Link>
             </nav>
 

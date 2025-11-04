@@ -5,7 +5,7 @@ import { type Web3AuthContextConfig } from '@web3auth/modal/react';
 
 // IMP START - Dashboard Registration
 const clientId =
-  'BCIpeLaeAGYo3c_irFm3vqfeXK0shtJptFajHL4q7tsBDFPBJWvGclOT7QzRqYqDZOPYsLvEat2Ec9uJn30XEYo'; // get from https://dashboard.web3auth.io
+  'BNjjVIAZ7y0BMQ4R78yUFEgylYK8zDDasRRSXOlzVvIz7HUZ6fLR2Tv4hMqSSVu51OCxJaxSLxhN1i0MRH-DXbU'; // get from https://dashboard.web3auth.io
 // IMP END - Dashboard Registration
 
 // IMP START - Config
