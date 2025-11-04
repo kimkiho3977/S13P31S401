@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping("/api/members")
 @RequiredArgsConstructor
-public class MemberController {
+public class MemberController implements MemberControllerSpec {
 
     private final MemberService memberService;
 
@@ -35,6 +35,7 @@ public class MemberController {
      * @return 공개 프로필 정보
      */
     @GetMapping("/{memberId}")
+    @Override
     public ResponseEntity<MemberPublicProfileResponse> getPublicProfile(@PathVariable Integer memberId) {
         log.info("공개 프로필 조회 요청: memberId={}", memberId);
 
@@ -69,6 +70,7 @@ public class MemberController {
      * @return 닉네임 중복 여부
      */
     @GetMapping("/nickname/exists")
+    @Override
     public ResponseEntity<NicknameExistsResponse> checkNicknameExists(
             @RequestParam String nickname) {
         log.info("닉네임 중복 조회 요청: nickname={}", nickname);
@@ -93,6 +95,7 @@ public class MemberController {
      * @return 탈퇴한 회원 정보
      */
     @DeleteMapping("/me")
+    @Override
     public ResponseEntity<DeleteMemberResponse> deleteMember() {
         log.info("회원 탈퇴 요청");
 
