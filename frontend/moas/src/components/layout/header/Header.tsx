@@ -9,6 +9,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useWeb3AuthConnect, useWeb3AuthDisconnect, useWeb3AuthUser } from '@web3auth/modal/react';
 import { useAccount } from 'wagmi';
+import web3authLogo from '@/assets/web3auth.png';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -138,9 +139,9 @@ export function Header() {
                 </button>
                 <button
                   onClick={handleSignUp}
-                  className="bg-moas-main px-3 py-2 rounded-md hover:opacity-90 transition-opacity"
+                  className="bg-moas-main pl-2 pr-2 py-3 flex items-center justify-center gap-1 rounded-md hover:opacity-90 transition-opacity"
                 >
-                  Web3Auth 인증
+                  <img src={web3authLogo} alt="Web3Auth Logo" className="h-3 w-auto" />
                 </button>
               </nav>
             )}
