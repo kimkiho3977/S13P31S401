@@ -1,6 +1,7 @@
 // src/routes/index.tsx
 import { createBrowserRouter } from 'react-router-dom';
 
+import Help from '@/pages/help/HelpPage';
 import Home from '@/pages/Home';
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
 import LeaderProjectList from '@/pages/leader-project-list/LeaderProjectList';
@@ -9,10 +10,10 @@ import { MainLayout } from '@/components/layout/MainLayout';
 import { MyAccountPage } from '@/pages/my-account';
 import MyBookmark from '@/pages/project-post/MyBookmark';
 import MyPortfolio from '@/pages/portfolio/my-portfolio/MyPortfolio';
+import NotFound from '@/pages/NotFound.tsx';
+import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
 import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
-import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
-import NotFound from '@/pages/NotFound.tsx';
 
 export const router = createBrowserRouter([
   {
@@ -28,8 +29,9 @@ export const router = createBrowserRouter([
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
-      { path: 'leader-project-post', element: <LeaderProjectPost />},
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> }
+      { path: 'leader-project-post', element: <LeaderProjectPost /> },
+      { path: 'help', element: <Help /> },
     ],
   },
 ]);
