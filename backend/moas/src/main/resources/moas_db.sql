@@ -722,3 +722,24 @@ INSERT INTO `moas_db`.`position` (`category_id`, `position_name`) VALUES
 -- 기타 (category_id = 4)
 INSERT INTO `moas_db`.`position` (`category_id`, `position_name`) VALUES
 (4, '기타');
+
+-- 결제 주문 정보
+CREATE TABLE IF NOT EXISTS moas_db.order (
+id VARCHAR(64) NOT NULL COMMENT '주문 ID (merchant_uid)',
+contract_id BIGINT UNSIGNED NOT NULL COMMENT '관련 계약 ID',
+member_id INT UNSIGNED NOT NULL COMMENT '결제자 회원 ID',
+amount BIGINT UNSIGNED NOT NULL COMMENT '결제 요청 금액',
+status ENUM('PENDING', 'PAID', 'FAILED', 'CANCELED') NOT NULL DEFAULT 'PENDING' COMMENT '주문 상태',
+payment_key VARCHAR(200) NULL DEFAULT NULL COMMENT '결제 KEY',
+created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
+updated_at DATETIME NULL DEFAULT NULL COMMENT '수정일시',
+PRIMARY KEY (id),
+INDEX idx_order_contract_id (contract_id ASC) VISIBLE,
+INDEX idx_order_member_id (member_id ASC) VISIBLE,
+INDEX idx_order_status (status ASC, created_at ASC) VISIBLE
+)
+ENGINE = InnoDB
+DEFAULT CHARACTER SET = utf8mb4
+COLLATE = utf8mb4_0900_ai_ci
+COMMENT = '결제 주문 정보';
+

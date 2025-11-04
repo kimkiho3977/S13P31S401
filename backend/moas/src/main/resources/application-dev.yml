@@ -69,6 +69,11 @@ eip712:
   chain-id: "${BLOCKCHAIN_CHAIN_ID}"
   verifying-contract: "${MOAS_CONTRACT_ADDRESS}" # 배포된 스마트 컨트랙트 주소
 
+toss:
+  payments:
+    secret-key: ${TOSS_PAYMENTS_SECRET_KEY}
+    api-url: ${TOSS_PAYMENTS_API_URL}
+
 # 로깅
 logging:
   level:
