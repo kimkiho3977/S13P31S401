@@ -46,8 +46,7 @@ public class ChatController {
     @PostMapping
     public ResponseEntity<CreateChatroomResponse> createChatroom(
             @Valid @RequestBody CreateChatroomRequest request) {
-
-        // TODO: Spring Security에서 인증된 사용자 ID 가져오기
+        
         Integer myMemberId = SecurityUtil.getCurrentMemberId(); // 임시 사용자 ID
 
         log.info("채팅방 생성 API 호출: myMemberId={}, request={}", myMemberId, request);
