@@ -1,4 +1,3 @@
-// src/routes/index.tsx
 import { createBrowserRouter } from 'react-router-dom';
 
 import Help from '@/pages/help/HelpPage';
@@ -8,6 +7,7 @@ import LeaderProjectList from '@/pages/leader-project-list/LeaderProjectList';
 import LeaderProjectPost from '@/pages/leader-project-post/LeaderProjectPost';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { MyAccountPage } from '@/pages/my-account';
+import { AccountSection, MainAccountSection, MyReviewsSection } from '@/pages/my-account/sections';
 import MyBookmark from '@/pages/project-post/MyBookmark';
 import MyPortfolio from '@/pages/portfolio/my-portfolio/MyPortfolio';
 import NotFound from '@/pages/NotFound.tsx';
@@ -24,13 +24,22 @@ export const router = createBrowserRouter([
       { index: true, element: <Home /> },
       { path: 'project-post', element: <ProjectPostMain /> },
       { path: 'project-post/:id', element: <ProjectPostDetail /> },
-      { path: 'my-account', element: <MyAccountPage /> },
       { path: 'leader-project-list', element: <LeaderProjectList /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
+      {
+        path: 'my-account',
+        element: <MyAccountPage />,
+        children: [
+          { index: true, element: <MainAccountSection /> }, // default 탭
+          { path: 'account', element: <AccountSection /> },
+          { path: 'my-portfolio', element: <MyPortfolio /> },
+          { path: 'reviews', element: <MyReviewsSection /> },
+        ],
+      },
       { path: 'help', element: <Help /> },
     ],
   },

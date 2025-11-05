@@ -1,7 +1,6 @@
 import type { FormEvent } from 'react';
 import { useWaitForTransactionReceipt, useSendTransaction, BaseError } from 'wagmi';
-import type { Hex } from 'viem';
-import { parseEther } from 'viem';
+import { type Hex, parseEther } from 'viem';
 
 export function SendTransaction() {
   const { data: hash, error, isPending, sendTransaction } = useSendTransaction();

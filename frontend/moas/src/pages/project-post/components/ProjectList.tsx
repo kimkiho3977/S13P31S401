@@ -1,28 +1,14 @@
 // src/pages/project-post/components/ProjectList.tsx
-import { ProjectCard } from './ProjectCard';
+import type { Project } from '@/types/project';
 
-interface Project {
-  id: number;
-  title: string;
-  mainCategoryId: number;
-  subCategoryIds: number[];
-  price: number;
-  startDate: string;
-  endDate: string;
-  isOnline: boolean;
-  region: string;
-  authorProfileImg: string;
-  authorName: string;
-  isBookmarked: boolean;
-  thumbnail?: string;
-}
+import { ProjectCard } from './ProjectCard';
 
 interface ProjectListProps {
   projects: Project[];
   onBookmark?: (id: number) => void;
 }
 
-export function ProjectList({ projects, onBookmark }: ProjectListProps) {
+export default function ProjectList({ projects, onBookmark }: ProjectListProps) {
   if (projects.length === 0) {
     return (
       <div className="py-20 text-center">

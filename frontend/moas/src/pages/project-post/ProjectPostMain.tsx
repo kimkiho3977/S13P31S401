@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { SearchSection } from './components/SearchSection';
 import { FilterButtons } from './components/FilterButtons';
 import { ResultHeader } from './components/ResultHeader';
-import { ProjectList } from './components/ProjectList';
+import { ProjectList } from './components';
 
 // 더미 데이터 (추후 API로 대체)
 // thumbnail과 authorProfileImg를 빈 문자열로 두면 ProjectCard에서 fallback 이미지 사용
