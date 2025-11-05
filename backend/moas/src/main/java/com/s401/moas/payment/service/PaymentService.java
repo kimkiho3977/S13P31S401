@@ -64,12 +64,10 @@ public class PaymentService {
             if ("DONE".equals(data.getStatus())) {
                 log.info("웹훅: 결제 완료(DONE) 상태 확인. orderId={}", data.getOrderId());
 
-                // --- 수정된 부분: 편의 메서드 사용 ---
-                Long amount = data.getAmount(); // card인지 virtualAccount인지 신경 쓸 필요 없음!
+                Long amount = data.getAmount();
 
                 if (amount == null) {
                     log.error("웹훅 처리 실패: 결제 금액을 찾을 수 없습니다. orderId={}", data.getOrderId());
-                    // 여기서 처리를 중단해야 합니다.
                     return;
                 }
                 // ---------------------------------
