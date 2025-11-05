@@ -7,6 +7,7 @@ import com.s401.moas.auth.service.dto.Web3AuthMemberDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.web3j.crypto.Keys;
 
 import java.util.List;
 import java.util.Map;
@@ -18,7 +19,7 @@ public class Web3AuthService {
 
     private final Web3AuthIdTokenVerifier verifier;
 
-    public Web3AuthMemberDto parseIdToken(String idToken) {
+    public Web3AuthMemberDto parseIdToken(String idToken, String clientWalletAddress) {
         JWTClaimsSet claims = verifier.verify(idToken);
 
         String providerId = getStringClaim(claims, "userId");
@@ -33,12 +34,19 @@ public class Web3AuthService {
         }
         String provider = resolveProvider(grouped);
 
-        String walletAddress = extractWalletPublicKey(claims);
+        //String walletAddress = extractWalletPublicKey(claims);
+        if (clientWalletAddress == null || clientWalletAddress.isBlank() || !clientWalletAddress.startsWith("0x")) {
+            log.warn("Invalid clientWalletAddress provided: {}", clientWalletAddress);
+            throw AuthException.invalidArguments();
+        }
+
+        log.info("Web3Auth DTO Build: providerId={}, provider={}, walletAddress={}",
+                providerId, provider, clientWalletAddress);
 
         return Web3AuthMemberDto.builder()
                 .providerId(providerId)
                 .provider(provider)
-                .walletAddress(walletAddress)
+                .walletAddress(clientWalletAddress)
                 .build();
     }
 

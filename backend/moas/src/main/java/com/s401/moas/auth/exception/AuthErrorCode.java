@@ -12,6 +12,9 @@ public enum AuthErrorCode implements BaseErrorCode {
     // === 클라이언트 오류 (4xx) ===
     // 401 UNAUTHORIZED: 만료·무효·위조된 RT
     // 내부 로직 노출 방지를 위해 HTTP 상태 코드 기반으로 에러 코드 통일
+    INVALID_ARGUMENTS(
+            "BAD_REQUEST", "잘못된 파라미터입니다.", HttpStatus.BAD_REQUEST
+    ),
     INVALID_ID_TOKEN(
             "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
     ),
