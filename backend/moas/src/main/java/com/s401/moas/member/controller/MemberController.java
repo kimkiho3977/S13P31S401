@@ -1,15 +1,36 @@
 package com.s401.moas.member.controller;
 
+import java.time.LocalDateTime;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.s401.moas.global.security.SecurityUtil;
+import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
+import com.s401.moas.member.controller.response.ArtistMyProfileResponse;
+import com.s401.moas.member.controller.response.DeleteMemberResponse;
+import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
+import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.service.MemberService;
+import com.s401.moas.member.service.dto.ArtistMyProfileDto;
+import com.s401.moas.member.service.dto.LeaderMyProfileDto;
 import com.s401.moas.member.service.dto.NicknameCheckResultDto;
+
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
 /**
  * 회원 관리 API 컨트롤러
@@ -18,7 +39,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/members")
 @RequiredArgsConstructor
-public class MemberController {
+public class MemberController implements MemberControllerSpec {
 
     private final MemberService memberService;
 
@@ -31,6 +52,7 @@ public class MemberController {
      * @return 공개 프로필 정보
      */
     @GetMapping("/{memberId}")
+    @Override
     public ResponseEntity<MemberPublicProfileResponse> getPublicProfile(@PathVariable Integer memberId) {
         log.info("공개 프로필 조회 요청: memberId={}", memberId);
 
@@ -61,10 +83,11 @@ public class MemberController {
      * 인증 없이도 접근 가능
      * 닉네임 형식 오류 시 400 반환
      *
-     * @param nickname 조회할 닉네임 (필수, 1-50자)
+     * @param nickname 조회할 닉네임 (필수, 2-50자)
      * @return 닉네임 중복 여부
      */
     @GetMapping("/nickname/exists")
+    @Override
     public ResponseEntity<NicknameExistsResponse> checkNicknameExists(
             @RequestParam String nickname) {
         log.info("닉네임 중복 조회 요청: nickname={}", nickname);
@@ -72,7 +95,7 @@ public class MemberController {
         NicknameCheckResultDto result = memberService.checkNicknameExists(nickname);
 
         NicknameExistsResponse response = NicknameExistsResponse.builder()
-                .available(result.isAvailable())  
+                .available(result.isAvailable())
                 .nickname(result.getNickname())
                 .build();
 
@@ -80,5 +103,89 @@ public class MemberController {
 
         return ResponseEntity.ok(response);
     }
-}
 
+    /**
+     * 프로필 수정
+     * 인증이 필요하며, 현재 로그인한 사용자의 프로필 정보를 수정합니다.
+     * PATCH 요청에 맞게 null이 아닌 필드만 업데이트됩니다.
+     * 변경 가능한 필드: nickname, biography, phoneNumber, profileImageUrl
+     *
+     * @param request 프로필 수정 요청 DTO
+     * @return 수정된 프로필 정보
+     */
+    @PatchMapping("/me")
+    @Override
+    public ResponseEntity<UpdateMemberProfileResponse> updateProfile(
+            @Valid @RequestBody UpdateMemberProfileRequest request) {
+        log.info("프로필 수정 요청");
+
+        // 인증된 사용자의 memberId 추출
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        Member member = memberService.updateProfile(memberId, request);
+
+        UpdateMemberProfileResponse response = UpdateMemberProfileResponse.builder()
+                .memberId(member.getId())
+                .nickname(member.getNickname())
+                .biography(member.getBiography())
+                .phoneNumber(member.getPhoneNumber())
+                .profileImageUrl(member.getProfileImageUrl())
+                .build();
+
+        log.info("프로필 수정 성공: memberId={}", memberId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 회원 탈퇴 (Soft Delete)
+     * 인증이 필요하며, 본인만 탈퇴할 수 있습니다.
+     * 탈퇴 시 deletedAt 필드가 현재 시각으로 설정됩니다.
+     *
+     * @return 탈퇴한 회원 정보
+     */
+    @DeleteMapping("/me")
+    @Override
+    public ResponseEntity<DeleteMemberResponse> deleteMember() {
+        log.info("회원 탈퇴 요청");
+
+        // 인증된 사용자의 memberId 추출
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        LocalDateTime deletedAt = memberService.deleteMember(memberId);
+
+        DeleteMemberResponse response = DeleteMemberResponse.builder()
+                .memberId(memberId)
+                .deletedAt(deletedAt)
+                .build();
+
+        log.info("회원 탈퇴 성공: memberId={}, deletedAt={}", memberId, deletedAt);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 마이페이지 조회
+     * 인증된 사용자의 프로필 및 요약 정보를 반환합니다.
+     */
+    @GetMapping("/me")
+    @Override
+    public ResponseEntity<?> getMyProfile() {
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+        Authentication authentication = SecurityUtil.getAuthentication();
+        String role = authentication.getAuthorities().stream()
+                .findFirst()
+                .map(a -> a.getAuthority())
+                .orElse("");
+
+        if ("LEADER".equals(role)) {
+            LeaderMyProfileDto dto = memberService.getLeaderMyProfile(memberId);
+            return ResponseEntity.ok(LeaderMyProfileResponse.from(dto));
+        } else if ("ARTIST".equals(role)) {
+            ArtistMyProfileDto dto = memberService.getArtistMyProfile(memberId);
+            return ResponseEntity.ok(ArtistMyProfileResponse.from(dto));
+        } else {
+            throw MemberException.invalidMemberRole();
+        }
+    }
+}

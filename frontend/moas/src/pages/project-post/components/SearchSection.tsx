@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Search, ChevronDown } from 'lucide-react';
-import { FilterModal } from './FilterModal';
+import { FilterModal } from '@/components/common/FilterModal';
 
 const CATEGORIES = ['전체', '음악 / 공연', '사진 / 영상 / 미디어', '디자인', '기타'];
 

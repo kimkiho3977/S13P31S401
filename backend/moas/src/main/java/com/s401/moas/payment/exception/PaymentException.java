@@ -1,0 +1,36 @@
+package com.s401.moas.payment.exception;
+
+import com.s401.moas.global.exception.base.BaseException;
+
+public class PaymentException extends BaseException {
+
+    public PaymentException(PaymentErrorCode errorCode) {
+        super(errorCode);
+    }
+
+    public PaymentException(PaymentErrorCode errorCode, Object... args) {
+        super(errorCode, args);
+    }
+
+    // Client Errors
+    public static PaymentException orderNotFound() {
+        return new PaymentException(PaymentErrorCode.ORDER_NOT_FOUND);
+    }
+    public static PaymentException amountMismatch() {
+        return new PaymentException(PaymentErrorCode.AMOUNT_MISMATCH);
+    }
+    public static PaymentException alreadyProcessedOrder() {
+        return new PaymentException(PaymentErrorCode.ALREADY_PROCESSED_ORDER);
+    }
+
+    // Server Errors
+    public static PaymentException relatedContractNotFound() {
+        return new PaymentException(PaymentErrorCode.RELATED_CONTRACT_NOT_FOUND);
+    }
+    public static PaymentException tossApiError() {
+        return new PaymentException(PaymentErrorCode.TOSS_API_ERROR);
+    }
+    public static PaymentException paymentApprovalFailed(Object... args) {
+        return new PaymentException(PaymentErrorCode.PAYMENT_APPROVAL_FAILED, args);
+    }
+}

@@ -8,6 +8,7 @@ import com.s401.moas.application.service.dto.ApplicationDto;
 import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
 import com.s401.moas.contract.service.ContractService;
 import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
+import com.s401.moas.global.security.SecurityUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -50,10 +51,7 @@ public class ApplicationController {
             @PathVariable Long projectId, // 현재 로직에서는 미사용, 추후 유효성 검증에 사용 가능
             @Valid @RequestBody ApplicationCreateRequest request) {
 
-        // TODO: Spring Security 등 인증/인가 기능이 구현되면, 실제 로그인한 사용자의 ID를 가져와야 합니다.
-        // 예: UserDetails user = (UserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        // Integer memberId = user.getId();
-        Integer memberId = 1; // 임시로 회원 ID를 1로 하드코딩
+        Integer memberId = SecurityUtil.getCurrentMemberId();
 
         log.info("프로젝트 지원 요청: projectId={}, memberId={}, portfolioId={}, positionId={}",
                 projectId, memberId, request.getPortfolioId(), request.getProjectPositionId());
@@ -86,8 +84,7 @@ public class ApplicationController {
     })
     @DeleteMapping("/applications/{applicationId}")
     public ResponseEntity<Void> cancelApplication(@PathVariable Long applicationId) {
-        // TODO: Spring Security 등 인증/인가 기능이 구현되면, 실제 로그인한 사용자의 ID를 가져와야 합니다.
-        Integer memberId = 1; // 임시로 회원 ID를 1로 하드코딩
+        Integer memberId = SecurityUtil.getCurrentMemberId();
 
         log.info("지원 취소 요청: applicationId={}, memberId={}", applicationId, memberId);
 
@@ -112,8 +109,7 @@ public class ApplicationController {
     public ResponseEntity<ApplicationRejectResponse> rejectApplication(
             @PathVariable Long applicationId) {
 
-        // TODO: Spring Security에서 인증된 사용자의 ID(리더 ID)를 가져와야 합니다.
-        Integer leaderMemberId = 2; // 임시로 리더 ID를 2로 하드코딩
+        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("지원서 거절 요청: applicationId={}, leaderId={}", applicationId, leaderMemberId);
 
@@ -142,8 +138,7 @@ public class ApplicationController {
             @PathVariable Long applicationId,
             @Valid @RequestBody ContractOfferRequest request) {
 
-        // TODO: Spring Security에서 인증된 사용자의 ID(리더 ID)를 가져와야 합니다.
-        Integer leaderMemberId = 2; // 임시로 리더 ID를 2로 하드코딩
+        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("계약 제시 요청: applicationId={}, leaderId={}", applicationId, leaderMemberId);
 
@@ -180,8 +175,7 @@ public class ApplicationController {
     })
     @GetMapping("/projects/{projectId}/applications")
     public ResponseEntity<ApplicantListResponse> getApplicantList(@PathVariable Integer projectId) {
-        // TODO: Spring Security에서 인증된 리더 ID 가져오기
-        Integer leaderMemberId = 2; // 임시 리더 ID
+        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("지원자 목록 조회 요청: projectId={}, leaderId={}", projectId, leaderMemberId);
 
@@ -205,8 +199,7 @@ public class ApplicationController {
     })
     @GetMapping("/applications/{applicationId}")
     public ResponseEntity<ApplicantDetailResponse> getApplicantDetail(@PathVariable Long applicationId) {
-        // TODO: Spring Security에서 인증된 리더 ID 가져오기
-        Integer leaderMemberId = 2; // 임시 리더 ID
+        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("지원자 상세 조회 요청: applicationId={}, leaderId={}", applicationId, leaderMemberId);
 

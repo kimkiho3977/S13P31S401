@@ -1,9 +1,12 @@
 // src/pages/project-post/Mybookmark.tsx
-// src/pages/project-post/MyBookmark.tsx
 import { useState } from 'react';
-import { ProjectList } from './components/ProjectList';
-import faviconImage from '@/assets/favicon.png';
 import { X } from 'lucide-react';
+
+import type { Project } from '@/types/project';
+
+import { ProjectList } from './components';
+
+import faviconImage from '@/assets/favicon.png';
 
 interface PageHeaderProps {
   title: string;
@@ -22,22 +25,6 @@ function PageHeader({ title, description }: PageHeaderProps) {
       </div>
     </div>
   );
-}
-
-interface Project {
-  id: number;
-  title: string;
-  mainCategoryId: number;
-  subCategoryIds: number[];
-  price: number;
-  startDate: string;
-  endDate: string;
-  isOnline: boolean;
-  region: string;
-  authorProfileImg: string;
-  authorName: string;
-  isBookmarked: boolean;
-  thumbnail?: string;
 }
 
 // 더미 데이터

@@ -19,41 +19,42 @@ import { ProjectListCard } from './components/ProjectListCard';
 const DUMMY_PROJECTS = [
   {
     id: 1,
-    title: '프로젝트명',
-    summary: '프로젝트 설명입니다. 프로젝트 설명입니다. 프로젝트 설명입니다.',
-    categories: ['사진/영상/미디어', '음악/공연', '디자인'],
-    date: '2025.01.01 - 2025.01.07',
+    title: '2025 신년 음악 축제 프로젝트',
+    summary:
+      '새해를 맞이하는 대규모 음악 축제 프로젝트입니다. 다양한 장르의 음악인들과 함께합니다.',
+    categories: ['음악/공연', '사진/영상/미디어', '디자인'],
+    date: '2025.01.15 - 2025.01.20',
     location: '서울특별시 강남구',
-    budget: '2,747,664원/인원',
+    budget: '3,000,000원/인원',
     status: 'recruiting' as const,
-    applicants: 5,
+    applicants: 17, // 가수(6) + DJ(3) + 포토그래퍼(2) + 일러스트레이터(3) + 영상편집자(3)
   },
   {
     id: 2,
-    title: '프로젝트명',
-    summary: '프로젝트 설명입니다. 프로젝트 설명입니다.',
+    title: '재즈 바 오픈 공연',
+    summary: '신규 오픈하는 재즈 바의 첫 공연을 함께 만들어갈 보컬리스트를 찾습니다.',
     categories: ['음악/공연'],
-    date: '2025.01.01 - 2025.01.07',
-    location: '서울특별시 강남구',
-    budget: '2,747,664원/인원',
+    date: '2025.02.01 - 2025.02.05',
+    location: '서울특별시 마포구',
+    budget: '2,500,000원/인원',
     status: 'recruiting' as const,
-    applicants: 3,
+    applicants: 3, // 가수(3)
   },
   {
     id: 3,
-    title: '프로젝트명',
-    summary: '프로젝트 설명입니다.',
-    categories: ['디자인', '사진/영상/미디어'],
-    date: '2025.01.01 - 2025.01.07',
+    title: '브랜드 리뉴얼 디자인 프로젝트',
+    summary: '기업 브랜드 아이덴티티 리뉴얼을 위한 그래픽 디자이너를 모집합니다.',
+    categories: ['디자인'],
+    date: '2025.01.10 - 2025.01.25',
     location: '서울특별시 강남구',
-    budget: '2,747,664원/인원',
+    budget: '4,000,000원/인원',
     status: 'closed' as const,
-    applicants: 10,
+    applicants: 2, // 그래픽 디자이너(2) - 모두 계약 완료
   },
   // 페이지네이션 테스트를 위해 더미 데이터 추가
   ...Array.from({ length: 37 }, (_, i) => ({
     id: i + 4,
-    title: `프로젝트명 ${i + 4}`,
+    title: `프로젝트 ${i + 4}`,
     summary: '프로젝트 설명입니다. 프로젝트 설명입니다.',
     categories:
       i % 3 === 0

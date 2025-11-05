@@ -9,6 +9,7 @@
  * 리더의 프로젝트 목록에서 사용되는 카드 컴포넌트
  */
 
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -44,8 +45,25 @@ const CATEGORY_STYLES: Record<string, string> = {
 };
 
 export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
+  const navigate = useNavigate();
+
   const getCategoryStyle = (category: string) => {
     return CATEGORY_STYLES[category] || '';
+  };
+
+  const handleEdit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigate(`/leader-project-edit/${project.id}`);
+  };
+
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDelete(project.id);
+  };
+
+  const handleViewApplicants = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigate(`/applicant-list?projectId=${project.id}`);
   };
 
   return (
@@ -122,15 +140,15 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
             {/* 우측: 수정/삭제 아이콘 */}
             <div className="flex items-start gap-2">
               {project.status === 'recruiting' && (
-                <button className="flex size-5 items-center justify-center transition-transform hover:scale-110">
+                <button
+                  onClick={handleEdit}
+                  className="flex size-5 items-center justify-center transition-transform hover:scale-110"
+                >
                   <img src={edit} alt="수정하기" className="size-5" />
                 </button>
               )}
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(project.id);
-                }}
+                onClick={handleDelete}
                 className="flex size-5 items-center justify-center transition-transform hover:scale-110"
               >
                 <img src={xCircle} alt="삭제하기" className="size-5" />
@@ -140,7 +158,10 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
 
           {/* 하단 버튼 */}
           <div className="mt-4 flex gap-2">
-            <Button className="h-9 flex-1 rounded-lg bg-moas-main font-pretendard text-sm font-bold text-moas-black hover:bg-moas-main/90">
+            <Button
+              onClick={handleViewApplicants}
+              className="h-9 flex-1 rounded-lg bg-moas-main font-pretendard text-sm font-bold text-moas-black hover:bg-moas-main/90"
+            >
               지원서 보기
             </Button>
             {project.status === 'recruiting' && (

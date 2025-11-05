@@ -2,7 +2,6 @@
 import { Card } from '@/components/ui/card';
 import effectImg from '@/assets/project-post/effect.png';
 
-// 소분류 카테고리 매핑
 const SUB_CATEGORIES: Record<number, string> = {
   1: '댄서',
   2: '뮤지션',
@@ -31,6 +30,7 @@ interface PortfolioCardProps {
   createdAt: string;
   onEdit: (id: number) => void;
   onDelete: (id: number) => void;
+  onClick: (id: number) => void;
 }
 
 export function PortfolioCard({
@@ -41,15 +41,22 @@ export function PortfolioCard({
   createdAt,
   onEdit,
   onDelete,
+  onClick,
 }: PortfolioCardProps) {
   const category = SUB_CATEGORIES[categoryId] || '기타';
 
+  const handleCardClick = () => {
+    onClick(id);
+  };
+
   return (
-    <Card className="overflow-hidden group p-0 font-pretendard transition-all duration-300 ease-out hover:-translate-y-1">
+    <Card
+      onClick={handleCardClick}
+      className="overflow-hidden group p-0 font-pretendard transition-all duration-300 ease-out hover:-translate-y-1 cursor-pointer"
+    >
       {/* 썸네일 헤더 */}
       <div className="relative rounded-t-lg overflow-hidden h-48">
         <img src={image} alt={title} className="w-full h-full object-cover rounded-t-lg" />
-        {/* Effect 이미지 오버레이 */}
         <img
           src={effectImg}
           alt=""

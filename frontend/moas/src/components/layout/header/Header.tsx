@@ -5,27 +5,76 @@ import logoImage from '@/assets/header/logo.png';
 import { HeaderProfile } from './HeaderProfile';
 import { HeaderIcon } from './HeaderIcon';
 import { ProfileModal } from './ProfileModal';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useWeb3AuthConnect, useWeb3AuthDisconnect, useWeb3AuthUser } from '@web3auth/modal/react';
+import web3authLogo from '@/assets/web3auth.png';
+import { useAuth } from '@/hooks/useAuth';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const location = useLocation();
 
+  // Web3Auth hooks
+  const { connect, isConnected } = useWeb3AuthConnect();
+  const { disconnect } = useWeb3AuthDisconnect();
+  const { getUserInfo } = useWeb3AuthUser();
+
+  // Auth hook
+  const { handleWeb3AuthLogin, handleLogout, isAuthenticated } = useAuth();
+
   // 프로젝트 찾기 페이지에서는 검색바 숨김
   const hideSearchBar = location.pathname === '/project-post';
 
+  // 로그인 버튼 클릭 (임시 로그인)
   const handleLogin = () => {
     setIsLoggedIn(true);
   };
 
-  const handleLogout = () => {
-    setIsLoggedIn(false);
+  // Web3Auth 로그인 버튼 클릭
+  const handleSignUp = async () => {
+    await connect();
   };
 
-  // 현재 경로와 일치하는지 확인하는 함수
+  // 로그아웃
+  const handleLogoutClick = async () => {
+    setIsLoggedIn(false);
+    if (isConnected) {
+      await disconnect();
+    }
+    handleLogout();
+  };
+
+  // 현재 경로와 일치하는지 확인
   const isActive = (path: string) => location.pathname === path;
+
+  // 로그인 상태 통합
+  const userLoggedIn = isLoggedIn || isConnected || isAuthenticated;
+
+  // Web3Auth 로그인 후 자동으로 백엔드 로그인 처리
+  useEffect(() => {
+    if (isConnected) {
+      getUserInfo()
+        .then(async (info) => {
+          console.log('📱 Web3Auth 사용자 정보:', info);
+
+          // idToken이 있으면 백엔드 로그인 시도
+          if (info?.idToken) {
+            const result = await handleWeb3AuthLogin(info.idToken);
+
+            if (result.success) {
+              console.log('🎉 전체 로그인 프로세스 완료!');
+              console.log('- Access Token 저장 완료');
+              console.log('- 멤버 정보 저장 완료');
+            }
+          }
+        })
+        .catch((err) => {
+          console.error('❌ 로그인 프로세스 실패:', err);
+        });
+    }
+  }, [isConnected, getUserInfo]);
 
   return (
     <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b-0 font-pretendard">
@@ -62,7 +111,7 @@ export function Header() {
               >
                 프로젝트 찾기
               </Link>
-              {isLoggedIn && (
+              {userLoggedIn && (
                 <Link
                   to="/my-project"
                   className={`hover:text-main transition-colors ${
@@ -74,16 +123,16 @@ export function Header() {
               )}
               <Link
                 to="/help"
-                className={`hover:text-primary transition-colors ${
-                  isActive('/help') ? 'text-moas-primary' : ''
+                className={`hover:text-moas-main transition-colors ${
+                  isActive('/help') ? 'text-moas-main' : ''
                 }`}
               >
-                이용방법
+                이용안내
               </Link>
             </nav>
 
             {/* 로그인 여부에 따라 다른 UI 표시 */}
-            {isLoggedIn ? (
+            {userLoggedIn ? (
               <div className="flex items-center gap-6">
                 <HeaderIcon />
                 <div className="relative">
@@ -93,21 +142,21 @@ export function Header() {
                   <ProfileModal
                     isOpen={isProfileModalOpen}
                     onClose={() => setIsProfileModalOpen(false)}
-                    onLogout={handleLogout}
+                    onLogout={handleLogoutClick}
                   />
                 </div>
               </div>
             ) : (
               <nav className="flex gap-6 items-center text-base font-medium">
                 <button onClick={handleLogin} className="hover:text-primary">
-                  로그인
+                  임시로그인
                 </button>
-                <Link
-                  to="/sign-up"
-                  className="bg-moas-main px-3 py-2 rounded-md hover:opacity-90 transition-opacity"
+                <button
+                  onClick={handleSignUp}
+                  className="bg-moas-main pl-2 pr-2 py-3 flex items-center justify-center gap-1 rounded-md hover:opacity-90 transition-opacity"
                 >
-                  회원가입
-                </Link>
+                  <img src={web3authLogo} alt="Web3Auth Logo" className="h-3 w-auto" />
+                </button>
               </nav>
             )}
           </div>

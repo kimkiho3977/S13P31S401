@@ -1,0 +1,57 @@
+package com.s401.moas.chat.repository;
+
+import com.s401.moas.chat.domain.ChatMessage;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
+    // ChatMessageRepository에 추가할 메서드들
+
+    /**
+     * 특정 채팅방의 가장 최근 메시지 조회
+     * chatMemberId를 통해 조회해야 하므로 @Query 사용
+     */
+    @Query("""
+    SELECT cm 
+    FROM ChatMessage cm
+    WHERE cm.chatMemberId IN (
+        SELECT c.id FROM ChatMember c WHERE c.chatroomId = :chatroomId
+    )
+    ORDER BY cm.createdAt DESC
+    LIMIT 1
+    """)
+    Optional<ChatMessage> findFirstByChatroomId(@Param("chatroomId") Long chatroomId);
+
+    /**
+     * 특정 채팅방의 전체 메시지 개수 조회
+     */
+    @Query("""
+    SELECT COUNT(cm)
+    FROM ChatMessage cm
+    WHERE cm.chatMemberId IN (
+        SELECT c.id FROM ChatMember c WHERE c.chatroomId = :chatroomId
+    )
+    """)
+    Integer countByChatroomId(@Param("chatroomId") Long chatroomId);
+
+    /**
+     * 특정 메시지 ID 이후의 메시지 개수 조회
+     */
+    @Query("""
+    SELECT COUNT(cm)
+    FROM ChatMessage cm
+    WHERE cm.chatMemberId IN (
+        SELECT c.id FROM ChatMember c WHERE c.chatroomId = :chatroomId
+    )
+    AND cm.id > :messageId
+    """)
+    Integer countByChatroomIdAndIdGreaterThan(
+            @Param("chatroomId") Long chatroomId,
+            @Param("messageId") Long messageId
+    );
+}
