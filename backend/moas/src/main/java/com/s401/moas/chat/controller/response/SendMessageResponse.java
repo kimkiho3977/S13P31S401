@@ -23,6 +23,7 @@ public class SendMessageResponse {
                 .message(message)
                 .data(MessageData.builder()
                         .messageId(dto.getMessageId())
+                        .fileCount(dto.getFileCount())
                         .createdAt(dto.getCreatedAt())
                         .build())
                 .build();
@@ -35,6 +36,9 @@ public class SendMessageResponse {
 
         @Schema(description = "메시지 ID", example = "1005")
         private final Long messageId;
+
+        @Schema(description = "첨부된 파일 개수", example = "2")
+        private final Integer fileCount;
 
         @Schema(description = "메시지 전송 시간", example = "2023-11-15T16:45:00")
         private final LocalDateTime createdAt;

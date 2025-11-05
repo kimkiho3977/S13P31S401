@@ -9,5 +9,6 @@ import java.time.LocalDateTime;
 @Builder
 public class SendMessageDto {
     private final Long messageId;
+    private final Integer fileCount;
     private final LocalDateTime createdAt;
 }

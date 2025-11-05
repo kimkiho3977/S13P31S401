@@ -4,14 +4,17 @@ import com.s401.moas.chat.controller.request.CreateChatroomRequest;
 import com.s401.moas.chat.controller.request.SendMessageRequest;
 import com.s401.moas.chat.domain.ChatMember;
 import com.s401.moas.chat.domain.ChatMessage;
+import com.s401.moas.chat.domain.ChatMessageFile;
 import com.s401.moas.chat.domain.Chatroom;
 import com.s401.moas.chat.exception.ChatException;
 import com.s401.moas.chat.repository.ChatMemberRepository;
+import com.s401.moas.chat.repository.ChatMessageFileRepository;
 import com.s401.moas.chat.repository.ChatMessageRepository;
 import com.s401.moas.chat.repository.ChatroomRepository;
 import com.s401.moas.chat.service.dto.ChatroomListDto;
 import com.s401.moas.chat.service.dto.CreateChatroomDto;
 import com.s401.moas.chat.service.dto.SendMessageDto;
+import com.s401.moas.global.service.S3Service;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.OAuthProvider;
 import com.s401.moas.member.repository.MemberRepository;
@@ -19,10 +22,23 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.when;
+
+import org.mockito.Mockito;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest
 @Transactional
@@ -43,12 +59,18 @@ class ChatServiceTest {
     @Autowired
     private ChatMessageRepository chatMessageRepository;
 
+    @Autowired
+    private ChatMessageFileRepository chatMessageFileRepository;
+
+    @MockBean  // S3Service를 Mock으로 대체
+    private S3Service s3Service;
+
     private Member member1;
     private Member member2;
     private Long projectId = 1L; // 하드코딩
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws IOException {
         // Member 생성
         member1 = Member.builder()
                 .nickname("회원1")  // NOT NULL
@@ -63,6 +85,9 @@ class ChatServiceTest {
                 .providerId("provider_id_2")
                 .build();
         memberRepository.save(member2);
+
+        when(s3Service.upload(any(MultipartFile.class), anyString()))
+                .thenReturn("https://mock-s3-url.com/chat/files/test-file.jpg");
     }
 
     @Test
@@ -465,21 +490,6 @@ class ChatServiceTest {
     }
 
     @Test
-    void 빈_메시지_전송_불가() {
-        // given - A가 B와 채팅방 생성
-        CreateChatroomRequest request = CreateChatroomRequest.builder()
-                .projectId(projectId)
-                .otherMemberId(member2.getId())
-                .build();
-        CreateChatroomDto chatroom = chatService.createChatroom(member1.getId(), request);
-
-        // when & then - 빈 메시지 전송 시도
-        SendMessageRequest emptyMessageRequest = new SendMessageRequest("", null);
-        assertThatThrownBy(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), emptyMessageRequest))
-                .isInstanceOf(Exception.class); // ConstraintViolationException 또는 ChatException
-    }
-
-    @Test
     void 메시지_전송_후_채팅방_목록_조회에서_마지막_메시지가_업데이트됨() {
         // given - A가 B와 채팅방 생성
         CreateChatroomRequest request = CreateChatroomRequest.builder()
@@ -640,5 +650,166 @@ class ChatServiceTest {
         // then - A의 채팅방 목록에서 안 읽은 메시지 3개로 표시됨
         ChatroomListDto updatedList = chatService.getChatroomList(member1.getId());
         assertThat(updatedList.getChatrooms().get(0).getUnreadCount()).isEqualTo(3);
+    }
+
+    @Test
+    void 내용과_파일_모두_없으면_전송_불가() {
+        // given - A가 B와 채팅방 생성
+        CreateChatroomRequest request = CreateChatroomRequest.builder()
+                .projectId(projectId)
+                .otherMemberId(member2.getId())
+                .build();
+        CreateChatroomDto chatroom = chatService.createChatroom(member1.getId(), request);
+
+        // when & then - 내용과 파일 모두 없이 전송 시도
+        SendMessageRequest emptyRequest = new SendMessageRequest(null, null);
+        assertThatThrownBy(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), emptyRequest))
+                .isInstanceOf(ChatException.class);
+
+        // 빈 문자열도 마찬가지
+        SendMessageRequest blankRequest = new SendMessageRequest("", null);
+        assertThatThrownBy(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), blankRequest))
+                .isInstanceOf(ChatException.class);
+    }
+
+    @Test
+    void 파일만_전송_시_자동_메시지_생성됨() throws IOException {
+        // given - A가 B와 채팅방 생성
+        CreateChatroomRequest request = CreateChatroomRequest.builder()
+                .projectId(projectId)
+                .otherMemberId(member2.getId())
+                .build();
+        CreateChatroomDto chatroom = chatService.createChatroom(member1.getId(), request);
+
+        // Mock 파일 생성
+        MockMultipartFile file1 = new MockMultipartFile(
+                "files", "test1.jpg", "image/jpeg", "test content 1".getBytes());
+        MockMultipartFile file2 = new MockMultipartFile(
+                "files", "test2.jpg", "image/jpeg", "test content 2".getBytes());
+
+        // when - 파일만 전송 (내용 없이)
+        SendMessageRequest messageRequest = new SendMessageRequest(null, List.of(file1, file2));
+        SendMessageDto result = chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), messageRequest);
+
+        // then - 메시지가 자동 생성되어 저장됨
+        ChatMessage savedMessage = chatMessageRepository.findById(result.getMessageId()).orElseThrow();
+        assertThat(savedMessage.getContent()).isEqualTo("2개의 파일을 전송했습니다.");
+        assertThat(result.getFileCount()).isEqualTo(2);
+
+        // S3 업로드가 2번 호출되었는지 검증
+        verify(s3Service, times(2)).upload(any(MultipartFile.class), eq("chat/files"));
+
+        // ChatMessageFile이 2개 저장되었는지 확인
+        List<ChatMessageFile> savedFiles = chatMessageFileRepository.findByMessageId(result.getMessageId());
+        assertThat(savedFiles).hasSize(2);
+
+        // 채팅방 목록에도 자동 생성된 메시지가 표시됨
+        ChatroomListDto list = chatService.getChatroomList(member1.getId());
+        assertThat(list.getChatrooms().get(0).getLastMessage()).isEqualTo("2개의 파일을 전송했습니다.");
+    }
+
+    @Test
+    void 내용과_파일_모두_전송_가능() throws IOException {
+        // given - A가 B와 채팅방 생성
+        CreateChatroomRequest request = CreateChatroomRequest.builder()
+                .projectId(projectId)
+                .otherMemberId(member2.getId())
+                .build();
+        CreateChatroomDto chatroom = chatService.createChatroom(member1.getId(), request);
+
+        // Mock 파일 생성
+        MockMultipartFile file = new MockMultipartFile(
+                "files", "test.jpg", "image/jpeg", "test content".getBytes());
+
+        // when - 내용과 파일 모두 전송
+        SendMessageRequest messageRequest = new SendMessageRequest("사진 보냅니다.", List.of(file));
+        SendMessageDto result = chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), messageRequest);
+
+        // then - 입력한 내용 그대로 저장됨
+        ChatMessage savedMessage = chatMessageRepository.findById(result.getMessageId()).orElseThrow();
+        assertThat(savedMessage.getContent()).isEqualTo("사진 보냅니다.");
+        assertThat(result.getFileCount()).isEqualTo(1);
+
+        // S3 업로드 검증
+        verify(s3Service, times(1)).upload(any(MultipartFile.class), eq("chat/files"));
+    }
+
+    @Test
+    void 파일_용량_경계값_테스트() throws IOException {
+        // given - A가 B와 채팅방 생성
+        CreateChatroomRequest request = CreateChatroomRequest.builder()
+                .projectId(projectId)
+                .otherMemberId(member2.getId())
+                .build();
+        CreateChatroomDto chatroom = chatService.createChatroom(member1.getId(), request);
+
+        // 개별 파일 10MB - 성공
+        byte[] tenMB = new byte[10 * 1024 * 1024];
+        MockMultipartFile validFile = new MockMultipartFile("files", "valid.jpg", "image/jpeg", tenMB);
+        SendMessageRequest validRequest = new SendMessageRequest("10MB 파일", List.of(validFile));
+        assertThatCode(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), validRequest))
+                .doesNotThrowAnyException();
+
+        // 개별 파일 10MB + 1byte - 실패
+        byte[] overTenMB = new byte[10 * 1024 * 1024 + 1];
+        MockMultipartFile invalidFile = new MockMultipartFile("files", "invalid.jpg", "image/jpeg", overTenMB);
+        SendMessageRequest invalidRequest = new SendMessageRequest("10MB 초과", List.of(invalidFile));
+        assertThatThrownBy(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), invalidRequest))
+                .isInstanceOf(ChatException.class);
+
+        // 총 용량 100MB - 성공
+        List<MultipartFile> maxFiles = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            maxFiles.add(new MockMultipartFile("files", "file" + i + ".jpg", "image/jpeg", tenMB));
+        }
+        SendMessageRequest maxRequest = new SendMessageRequest(null, maxFiles);
+        assertThatCode(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), maxRequest))
+                .doesNotThrowAnyException();
+
+        // 총 용량 100MB + 1byte - 실패
+        List<MultipartFile> overMaxFiles = new ArrayList<>(maxFiles);
+        overMaxFiles.add(new MockMultipartFile("files", "extra.jpg", "image/jpeg", new byte[1]));
+        SendMessageRequest overMaxRequest = new SendMessageRequest(null, overMaxFiles);
+        assertThatThrownBy(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), overMaxRequest))
+                .isInstanceOf(ChatException.class);
+
+        // 파일 개수 10개 - 성공
+        List<MultipartFile> tenFiles = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            tenFiles.add(new MockMultipartFile("files", "file" + i + ".jpg", "image/jpeg", "content".getBytes()));
+        }
+        SendMessageRequest tenFilesRequest = new SendMessageRequest(null, tenFiles);
+        assertThatCode(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), tenFilesRequest))
+                .doesNotThrowAnyException();
+
+        // 파일 개수 11개 - 실패
+        List<MultipartFile> elevenFiles = new ArrayList<>(tenFiles);
+        elevenFiles.add(new MockMultipartFile("files", "extra.jpg", "image/jpeg", "content".getBytes()));
+        SendMessageRequest elevenFilesRequest = new SendMessageRequest(null, elevenFiles);
+        assertThatThrownBy(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), elevenFilesRequest))
+                .isInstanceOf(ChatException.class);
+    }
+
+    @Test
+    void 메시지_길이_경계값_테스트() throws IOException {
+        // given - A가 B와 채팅방 생성
+        CreateChatroomRequest request = CreateChatroomRequest.builder()
+                .projectId(projectId)
+                .otherMemberId(member2.getId())
+                .build();
+        CreateChatroomDto chatroom = chatService.createChatroom(member1.getId(), request);
+
+        // 500자 - 성공
+        String message500 = "a".repeat(500);
+        SendMessageRequest validRequest = new SendMessageRequest(message500, null);
+        SendMessageDto result = chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), validRequest);
+        ChatMessage savedMessage = chatMessageRepository.findById(result.getMessageId()).orElseThrow();
+        assertThat(savedMessage.getContent()).hasSize(500);
+
+        // 501자 - 실패
+        String message501 = "a".repeat(501);
+        SendMessageRequest invalidRequest = new SendMessageRequest(message501, null);
+        assertThatThrownBy(() -> chatService.sendMessage(member1.getId(), chatroom.getChatroomId(), invalidRequest))
+                .isInstanceOf(ChatException.class);
     }
 }

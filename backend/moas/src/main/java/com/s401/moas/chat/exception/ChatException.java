@@ -114,9 +114,30 @@ public class ChatException extends BaseException {
     }
 
     /**
-     * 빈 메시지 전송 시도
+     * 메시지 내용과 파일 모두 없음
      */
-    public static ChatException emptyMessage() {
-        return new ChatException(ChatErrorCode.EMPTY_MESSAGE);
+    public static ChatException emptyMessageAndFiles() {
+        return new ChatException(ChatErrorCode.EMPTY_MESSAGE_AND_FILES);
+    }
+
+    /**
+     * 파일 개수 초과
+     */
+    public static ChatException tooManyFiles() {
+        return new ChatException(ChatErrorCode.TOO_MANY_FILES);
+    }
+
+    /**
+     * 파일 크기 초과
+     */
+    public static ChatException fileSizeExceeded() {
+        return new ChatException(ChatErrorCode.FILE_SIZE_EXCEEDED);
+    }
+
+    /**
+     * 파일 업로드 실패
+     */
+    public static ChatException fileUploadFailed() {
+        return new ChatException(ChatErrorCode.FILE_UPLOAD_FAILED);
     }
 }

@@ -84,10 +84,27 @@ public enum ChatErrorCode implements BaseErrorCode {
             HttpStatus.BAD_REQUEST
     ),
 
-    EMPTY_MESSAGE(
+    EMPTY_MESSAGE_AND_FILES(
             "BAD_REQUEST",
-            "메시지 내용은 필수입니다.",
+            "메시지 내용 또는 파일 중 하나는 필수입니다.",
             HttpStatus.BAD_REQUEST
+    ),
+    TOO_MANY_FILES(
+            "BAD_REQUEST",
+            "파일은 최대 10개까지 첨부 가능합니다.",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    FILE_SIZE_EXCEEDED(
+            "PAYLOAD_TOO_LARGE",
+            "파일 용량이 너무 큽니다.",
+            HttpStatus.PAYLOAD_TOO_LARGE
+    ),
+
+    FILE_UPLOAD_FAILED(
+            "INTERNAL_SERVER_ERROR",
+            "파일 업로드에 실패했습니다.",
+            HttpStatus.INTERNAL_SERVER_ERROR
     ),
 
     // 403 FORBIDDEN: 권한 없음
