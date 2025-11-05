@@ -74,14 +74,14 @@ public class ChatService {
                     .findFirst()
                     .orElseThrow();
 
-            // 상대방이 나를 차단했는지 확인
-            if (otherChatMember.getIsBlocked()) {
-                log.warn("채팅 거부됨: chatroomId={}, blockedBy={}", chatroom.getId(), otherMemberId);
-                throw ChatException.chatBlocked();
-            }
-
-            // 내가 나간 상태라면 재입장
+            // 내가 나간 상태라면 재입장 (이때만 차단 체크)
             if (myChatMember.getLeftAt() != null) {
+                // 재입장 시에만 차단 체크
+                if (otherChatMember.getIsBlocked() || myChatMember.getIsBlocked()) {
+                    log.warn("차단된 상태에서 재입장 시도: chatroomId={}", chatroom.getId());
+                    throw ChatException.chatBlocked();
+                }
+
                 log.info("채팅방 재입장: chatroomId={}, memberId={}", chatroom.getId(), myMemberId);
                 myChatMember.rejoin();
                 chatMemberRepository.save(myChatMember);
