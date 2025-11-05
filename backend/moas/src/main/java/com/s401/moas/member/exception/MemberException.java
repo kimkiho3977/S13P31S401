@@ -66,4 +66,12 @@ public class MemberException extends BaseException {
     public static MemberException invalidPhoneNumberFormat() {
         return new MemberException(MemberErrorCode.INVALID_PHONE_NUMBER_FORMAT);
     }
+
+    /**
+     * 닉네임 중복
+     * 409 CONFLICT
+     */
+    public static MemberException nicknameDuplicate() {
+        return new MemberException(MemberErrorCode.NICKNAME_DUPLICATE);
+    }
 }

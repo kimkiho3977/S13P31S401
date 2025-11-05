@@ -28,6 +28,10 @@ public enum MemberErrorCode implements BaseErrorCode {
     MEMBER_NOT_FOUND(
             "NOT_FOUND", "요청한 리소스를 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
 
+    // 409 CONFLICT: 닉네임 중복
+    NICKNAME_DUPLICATE(
+            "CONFLICT", "이미 사용 중인 닉네임입니다.", HttpStatus.CONFLICT),
+
     // 409 CONFLICT: 탈퇴 제한 상태 (계약 진행중, 정산 미종료 등)
     MEMBER_DELETE_CONFLICT(
             "CONFLICT", "현재 상태에서는 요청을 처리할 수 없습니다.", HttpStatus.CONFLICT);

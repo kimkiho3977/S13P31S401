@@ -288,7 +288,7 @@ public class MemberService {
                 boolean exists = memberRepository.existsByNickname(trimmedNickname);
                 if (exists) {
                     log.warn("닉네임 중복으로 프로필 수정 실패: memberId={}, nickname={}", memberId, trimmedNickname);
-                    throw MemberException.invalidMemberIdFormat(); // TODO: 닉네임 중복 전용 예외 추가 가능
+                    throw MemberException.nicknameDuplicate();
                 }
             }
         }

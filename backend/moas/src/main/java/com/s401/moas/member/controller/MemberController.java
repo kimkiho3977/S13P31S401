@@ -109,6 +109,7 @@ public class MemberController implements MemberControllerSpec {
      * @return 수정된 프로필 정보
      */
     @PatchMapping("/me")
+    @Override
     public ResponseEntity<UpdateMemberProfileResponse> updateProfile(
             @Valid @RequestBody UpdateMemberProfileRequest request) {
         log.info("프로필 수정 요청");
