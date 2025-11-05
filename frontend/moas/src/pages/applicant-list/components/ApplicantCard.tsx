@@ -85,6 +85,8 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
     };
     const contractId = contractIdMap[applicant.id] || 105;
     navigate(`/contract/${contractId}`);
+  };
+
   const handleContractOffer = () => {
     // 계약서 작성 페이지로 이동 (applicationId를 쿼리 파라미터로 전달)
     navigate(`/contract-draft?applicationId=${applicant.id}`);
@@ -206,5 +208,4 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
       )}
     </div>
   );
-}
 }

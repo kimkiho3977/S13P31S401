@@ -89,7 +89,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
       >
         {/* 앞면 */}
         <div
-          className="absolute inset-0 overflow-hidden rounded-2xl shadow-2xl"
+          className="absolute inset-0 overflow-hidden rounded-2xl shadow-2xl hover-hologram"
           style={{
             backfaceVisibility: 'hidden',
             background: `linear-gradient(135deg, ${categoryConfig.color}22 0%, #34314C 100%)`,
@@ -105,12 +105,11 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
 
           {/* 강력한 홀로그램 효과 */}
           <div
-            className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            className="hologram-effect pointer-events-none absolute inset-0 rounded-2xl"
             style={{
               background:
-                'linear-gradient(115deg, transparent 0%, rgba(255,255,255,0.1) 25%, rgba(255,255,255,0.6) 50%, rgba(255,255,255,0.1) 75%, transparent 100%)',
+                'linear-gradient(115deg, transparent 0%, rgba(255,255,255,0.15) 25%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.15) 75%, transparent 100%)',
               backgroundSize: '400% 400%',
-              animation: 'hologram-sweep 3s linear infinite',
             }}
           />
 
@@ -325,6 +324,16 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             opacity: 1;
             transform: scale(1);
           }
+        }
+
+        .hologram-effect {
+          animation: hologram-sweep 3s linear infinite;
+          opacity: 0.5;
+          transition: opacity 0.3s ease;
+        }
+
+        .hover-hologram:hover .hologram-effect {
+          opacity: 1;
         }
       `}</style>
     </div>
