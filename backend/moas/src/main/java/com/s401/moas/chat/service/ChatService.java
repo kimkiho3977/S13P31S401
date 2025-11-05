@@ -1,23 +1,27 @@
 package com.s401.moas.chat.service;
 
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
+import com.s401.moas.chat.controller.request.SendMessageRequest;
 import com.s401.moas.chat.domain.ChatMember;
+import com.s401.moas.chat.domain.ChatMessageFile;
 import com.s401.moas.chat.domain.Chatroom;
 import com.s401.moas.chat.exception.ChatException;
 import com.s401.moas.chat.repository.ChatMemberRepository;
+import com.s401.moas.chat.repository.ChatMessageFileRepository;
 import com.s401.moas.chat.repository.ChatMessageRepository;
 import com.s401.moas.chat.repository.ChatroomRepository;
-import com.s401.moas.chat.service.dto.BlockChatMemberDto;
-import com.s401.moas.chat.service.dto.CreateChatroomDto;
-import com.s401.moas.chat.service.dto.LeaveChatroomDto;
+import com.s401.moas.chat.service.dto.*;
+import com.s401.moas.global.service.S3Service;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.s401.moas.chat.service.dto.ChatroomListDto;
 import com.s401.moas.chat.domain.ChatMessage;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.List;
@@ -31,7 +35,9 @@ public class ChatService {
     private final ChatroomRepository chatroomRepository;
     private final ChatMemberRepository chatMemberRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final ChatMessageFileRepository chatMessageFileRepository;
     private final MemberRepository memberRepository;
+    private final S3Service s3Service;
     // private final ProjectRepository projectRepository;
     // TODO: ProjectRepository 추가 필요
 
@@ -313,5 +319,190 @@ public class ChatService {
                 .chatroomId(chatroomId)
                 .isBlocked(false)
                 .build();
+    }
+
+    @Transactional
+    public SendMessageDto sendMessage(Integer myMemberId, Long chatroomId, SendMessageRequest request) {
+        log.info("메시지 전송 요청: myMemberId={}, chatroomId={}, contentLength={}, fileCount={}",
+                myMemberId, chatroomId,
+                request.getContent() != null ? request.getContent().length() : 0,
+                request.getFiles() != null ? request.getFiles().size() : 0);
+
+        // 0. 메시지 내용 및 파일 검증
+        boolean hasContent = request.getContent() != null && !request.getContent().isBlank();
+        boolean hasFiles = request.getFiles() != null && !request.getFiles().isEmpty();
+
+        // 내용과 파일 둘 다 없으면 에러
+        if (!hasContent && !hasFiles) {
+            log.warn("빈 메시지 및 파일 없이 전송 시도: memberId={}, chatroomId={}", myMemberId, chatroomId);
+            throw ChatException.emptyMessageAndFiles();
+        }
+
+        // 내용이 있는 경우 길이 검증
+        if (hasContent && request.getContent().length() > 500) {
+            log.warn("메시지 길이 초과: memberId={}, chatroomId={}, length={}",
+                    myMemberId, chatroomId, request.getContent().length());
+            throw ChatException.messageTooLong();
+        }
+
+        // 1. 채팅방 존재 여부 확인
+        Chatroom chatroom = chatroomRepository.findById(chatroomId)
+                .orElseThrow(() -> ChatException.chatroomNotFound(chatroomId));
+
+        // 2. 내가 해당 채팅방의 참여자인지 확인
+        ChatMember myChatMember = chatMemberRepository.findByChatroomIdAndMemberId(chatroomId, myMemberId)
+                .orElseThrow(() -> ChatException.chatAccessDenied());
+
+        // 3. 퇴장한 상태인지 확인
+        if (myChatMember.getLeftAt() != null) {
+            log.warn("퇴장한 채팅방에 메시지 전송 시도: chatroomId={}, memberId={}", chatroomId, myMemberId);
+            throw ChatException.chatAccessDenied();
+        }
+
+        // 4. 상대방 찾기
+        ChatMember otherChatMember = chatMemberRepository.findByChatroomId(chatroomId).stream()
+                .filter(cm -> !cm.getMemberId().equals(myMemberId))
+                .findFirst()
+                .orElseThrow(() -> ChatException.chatMemberNotFound());
+
+        // 5. 차단 상태 확인 (양방향)
+        if (myChatMember.getIsBlocked() || otherChatMember.getIsBlocked()) {
+            log.warn("차단된 채팅방에 메시지 전송 시도: chatroomId={}, senderId={}, myBlocked={}, otherBlocked={}",
+                    chatroomId, myMemberId, myChatMember.getIsBlocked(), otherChatMember.getIsBlocked());
+            throw ChatException.chatBlocked();
+        }
+
+        // 6. 파일 검증 (있는 경우)
+        int fileCount = 0;
+        if (hasFiles) {
+            fileCount = request.getFiles().size();
+            validateFiles(request.getFiles());
+        }
+
+        // 7. 메시지 내용 결정
+        String messageContent;
+        if (hasContent) {
+            // 내용이 있으면 그대로 사용
+            messageContent = request.getContent();
+        } else {
+            // 내용이 없고 파일만 있으면 자동 생성
+            messageContent = fileCount + "개의 파일을 전송했습니다.";
+            log.info("파일만 전송, 자동 메시지 생성: fileCount={}", fileCount);
+        }
+
+        // 8. 메시지 저장
+        ChatMessage message = ChatMessage.builder()
+                .chatMemberId(myChatMember.getId())
+                .content(messageContent)
+                .build();
+        chatMessageRepository.save(message);
+
+        // 9. 파일 업로드 및 저장 (있는 경우)
+        if (hasFiles) {
+            uploadAndSaveFiles(request.getFiles(), message.getId());
+        }
+
+        // 10. 채팅방의 마지막 메시지 업데이트
+        chatroom.updateLastMessage(message.getId());
+        chatroomRepository.save(chatroom);
+
+        // 11. TODO: WebSocket으로 실시간 브로드캐스트
+
+        log.info("메시지 전송 완료: messageId={}, chatroomId={}, fileCount={}",
+                message.getId(), chatroomId, fileCount);
+
+        return SendMessageDto.builder()
+                .messageId(message.getId())
+                .fileCount(fileCount)
+                .createdAt(message.getCreatedAt())
+                .build();
+    }
+
+    /**
+     * 파일 검증
+     */
+    private void validateFiles(List<MultipartFile> files) {
+        // 파일 개수 제한 (최대 10개)
+        if (files.size() > 10) {
+            log.warn("파일 개수 초과: count={}", files.size());
+            throw ChatException.tooManyFiles();
+        }
+
+        // 총 파일 크기 제한 (100MB)
+        long totalSize = files.stream().mapToLong(MultipartFile::getSize).sum();
+        long maxTotalSize = 100 * 1024 * 1024; // 100MB
+        if (totalSize > maxTotalSize) {
+            log.warn("총 파일 크기 초과: totalSize={}, max={}", totalSize, maxTotalSize);
+            throw ChatException.fileSizeExceeded();
+        }
+
+        // 개별 파일 크기 및 타입 검증
+        for (MultipartFile file : files) {
+            // 개별 파일 크기 제한 (10MB)
+            long maxFileSize = 10 * 1024 * 1024; // 10MB
+            if (file.getSize() > maxFileSize) {
+                log.warn("개별 파일 크기 초과: filename={}, size={}", file.getOriginalFilename(), file.getSize());
+                throw ChatException.fileSizeExceeded();
+            }
+
+            // 파일 타입 검증
+            String contentType = file.getContentType();
+            if (contentType == null || !isAllowedFileType(contentType)) {
+                log.warn("지원하지 않는 파일 형식: filename={}, contentType={}",
+                        file.getOriginalFilename(), contentType);
+                throw ChatException.unsupportedFileType();
+            }
+        }
+    }
+
+    /**
+     * 허용된 파일 타입 체크
+     */
+    private boolean isAllowedFileType(String contentType) {
+        // 이미지
+        if (contentType.startsWith("image/")) {
+            return true;
+        }
+        // 문서
+        if (contentType.equals("application/pdf") ||
+                contentType.equals("application/msword") ||
+                contentType.equals("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) {
+            return true;
+        }
+        // 압축파일
+        if (contentType.equals("application/zip") ||
+                contentType.equals("application/x-zip-compressed")) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * 파일 업로드 및 저장
+     */
+    private void uploadAndSaveFiles(List<MultipartFile> files, Long messageId) {
+        for (MultipartFile file : files) {
+            try {
+                // S3에 파일 업로드
+                String fileUrl = s3Service.upload(file, "chat/files");
+
+                // ChatMessageFile 엔티티 생성 및 저장
+                ChatMessageFile messageFile = ChatMessageFile.builder()
+                        .messageId(messageId)
+                        .fileUrl(fileUrl)
+                        .originalFileName(file.getOriginalFilename())
+                        .fileType(file.getContentType())
+                        .fileSize((int) file.getSize())
+                        .build();
+                chatMessageFileRepository.save(messageFile);
+
+                log.info("파일 업로드 및 저장 완료: messageId={}, filename={}, url={}",
+                        messageId, file.getOriginalFilename(), fileUrl);
+
+            } catch (IOException e) {
+                log.error("파일 업로드 실패: messageId={}, filename={}", messageId, file.getOriginalFilename(), e);
+                throw ChatException.fileUploadFailed();
+            }
+        }
     }
 }
