@@ -53,7 +53,7 @@ function ContractDraftPage() {
 
   // 유효성 검사
   const isTitleValid = title.length > 0 && title.length <= 100;
-  const isDescriptionValid = description.length > 0 && description.length <= 1000;
+  const isDescriptionValid = description.length > 0;
   const isStartDateValid = startDate.length > 0;
   const isEndDateValid = endDate.length > 0;
   const isTotalAmountValid = totalAmount.length > 0;
@@ -168,7 +168,7 @@ function ContractDraftPage() {
         <label className="mb-2 block text-[24px] font-bold text-moas-text">상세 설명</label>
         <div className="relative">
           <textarea
-            placeholder="계약 상세 내용을 작성해주세요 (최대 1000자)"
+            placeholder="계약 상세 내용을 작성해주세요"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className={`h-[200px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
@@ -178,25 +178,13 @@ function ContractDraftPage() {
                   ? 'border-moas-state-1'
                   : 'border-moas-gray-3'
             }`}
-            maxLength={1000}
           />
           {submitted && isDescriptionValid && (
-            <CheckCircle className="absolute right-18 bottom-4 h-5 w-5 text-moas-state-1" />
+            <CheckCircle className="absolute right-3 bottom-4 h-5 w-5 text-moas-state-1" />
           )}
           {getDescriptionError() && (
-            <XCircle className="absolute right-18 bottom-4 h-5 w-5 text-moas-error" />
+            <XCircle className="absolute right-3 bottom-4 h-5 w-5 text-moas-error" />
           )}
-          <span
-            className={`absolute bottom-4 right-4 text-[14px] ${
-              getDescriptionError()
-                ? 'text-moas-error'
-                : submitted && isDescriptionValid
-                  ? 'text-moas-state-1'
-                  : 'text-moas-gray-5'
-            }`}
-          >
-            {description.length}/1000
-          </span>
         </div>
       </section>
 
