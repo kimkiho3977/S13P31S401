@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
+import hourglassIcon from '@/assets/icons/hourglass.svg';
 
 interface Applicant {
   id: number;
@@ -32,29 +33,65 @@ interface ApplicantCardProps {
 
 const STATUS_STYLES = {
   pending: {
+    badgeLabel: '미결정',
     badgeClass: 'bg-moas-gray-2 text-moas-gray-9 border-moas-gray-2',
-    buttonClass: 'bg-moas-main text-moas-text hover:bg-moas-main/90',
-    buttonText: '계약 제안',
   },
   waiting: {
+    badgeLabel: '응답 대기',
     badgeClass: 'bg-[#E5F8FF] text-moas-leader border-[#E5F8FF]',
-    buttonClass: 'bg-white text-moas-gray-7 border-2 border-moas-gray-3 hover:bg-moas-gray-1',
-    buttonText: '응답 대기 중',
   },
   rejected: {
+    badgeLabel: '거절 완료',
     badgeClass: 'bg-moas-error-bg text-moas-artist border-moas-error-bg',
-    buttonClass: 'bg-white text-moas-gray-7 border-2 border-moas-gray-3 hover:bg-moas-gray-1',
-    buttonText: '거절함',
   },
   contracted: {
+    badgeLabel: '계약 완료',
     badgeClass: 'bg-[#FFF9E6] text-[#FEC713] border-[#FFF9E6]',
-    buttonClass: 'bg-moas-main text-moas-text hover:bg-moas-main/90',
-    buttonText: '계약서 보기',
   },
 };
 
 export function ApplicantCard({ applicant }: ApplicantCardProps) {
   const statusStyle = STATUS_STYLES[applicant.status];
+
+  // 상태별 버튼 렌더링
+  const renderStatusButtons = () => {
+    switch (applicant.status) {
+      case 'pending':
+        return (
+          <>
+            <button className="h-10 rounded-lg border-2 border-moas-gray-2 bg-white px-6 text-[14px] font-bold text-moas-text transition-colors hover:bg-moas-gray-1">
+              지원 거절
+            </button>
+            <button className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90">
+              계약 제안
+            </button>
+          </>
+        );
+      case 'waiting':
+        return (
+          <button className="flex h-10 items-center gap-2 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-gray-9 transition-colors">
+            <img
+              src={hourglassIcon}
+              alt="응답 대기"
+              className="h-4 w-4 object-contain brightness-0 saturate-0 opacity-80 text-moas-gray-9"
+            />
+            응답 대기 중
+          </button>
+        );
+      case 'rejected':
+        return (
+          <button className="h-10 rounded-lg bg-moas-gray-1 px-6 text-[14px] font-bold text-moas-gray-8 transition-color">
+            거절됨
+          </button>
+        );
+      case 'contracted':
+        return (
+          <button className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90">
+            계약서 보기
+          </button>
+        );
+    }
+  };
 
   return (
     <div className="rounded-xl bg-white px-6 py-5 shadow-sm">
@@ -70,9 +107,9 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
 
           {/* 이름 & 평점 */}
           <div>
-            <div className="mb-1 flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <h4 className="text-[18px] font-bold text-moas-text">{applicant.name}</h4>
-              <Badge className={statusStyle.badgeClass}>{applicant.statusLabel}</Badge>
+              <Badge className={statusStyle.badgeClass}>{statusStyle.badgeLabel}</Badge>
             </div>
             <div className="flex items-center gap-2 text-[14px] text-moas-gray-6">
               <span>⭐ {applicant.rating}</span>
@@ -87,26 +124,22 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
         {/* 우측 버튼 그룹 */}
         <div className="flex items-center gap-3">
           {/* 채팅 버튼 */}
-          <button className="relative flex h-11 w-11 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
-            <img src={chatIcon} alt="채팅" className="h-5 w-5 object-contain" />
+          <button className="relative flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
+            <img src={chatIcon} alt="채팅" className="h-4.5 w-4.5 object-contain" />
             {applicant.unreadMessageCount !== undefined && applicant.unreadMessageCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-moas-artist text-[11px] font-bold text-white">
+              <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-moas-artist text-[11px] font-bold text-white">
                 {applicant.unreadMessageCount}
               </span>
             )}
           </button>
 
           {/* 포트폴리오 버튼 */}
-          <button className="flex h-11 w-11 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
-            <img src={documentIcon} alt="포트폴리오" className="h-5 w-5 object-contain" />
+          <button className="flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
+            <img src={documentIcon} alt="포트폴리오" className="h-6 w-6 object-contain" />
           </button>
 
           {/* 상태별 버튼 */}
-          <button
-            className={`h-10 rounded-lg px-6 text-[14px] font-bold transition-all ${statusStyle.buttonClass}`}
-          >
-            {statusStyle.buttonText}
-          </button>
+          {renderStatusButtons()}
         </div>
       </div>
 

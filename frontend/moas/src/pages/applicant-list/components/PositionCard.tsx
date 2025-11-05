@@ -45,7 +45,7 @@ export function PositionCard({ position, isExpanded, onToggle, children }: Posit
             {position.category} - {position.position}
           </h3>
           <Badge
-            className={`h-8 rounded-full px-4 font-medium ${
+            className={`h-8 rounded-full px-3 font-medium text-base ${
               position.status === 'recruiting'
                 ? 'bg-moas-leader text-white'
                 : 'bg-moas-gray-3 text-moas-gray-7'

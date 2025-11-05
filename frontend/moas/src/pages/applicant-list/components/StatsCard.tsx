@@ -23,6 +23,13 @@ interface StatsCardProps {
 }
 
 export function StatsCard({ label, count, iconSrc, iconType, bgColor, textColor }: StatsCardProps) {
+  // 아이콘 크기 통일을 위해 label 별 크기 설정
+  const getIconSize = () => {
+    if (label === '계약 완료') return 'h-12 w-12';
+    if (label === '거절 완료') return 'h-8 w-8';
+    return 'h-10 w-10';
+  };
+
   return (
     <div className="flex flex-1 items-center gap-5">
       <div className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-full ${bgColor}`}>
@@ -31,7 +38,7 @@ export function StatsCard({ label, count, iconSrc, iconType, bgColor, textColor 
             ?
           </span>
         ) : (
-          <img src={iconSrc} alt={label} className="h-10 w-10 object-contain" />
+          <img src={iconSrc} alt={label} className={`${getIconSize()} object-contain`} />
         )}
       </div>
       <div className="flex flex-col items-start gap-1">

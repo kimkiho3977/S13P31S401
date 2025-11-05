@@ -431,17 +431,26 @@ function ApplicantListPage() {
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
 
   // 필터 옵션
-  const STATUS_OPTIONS = ['미결정', '응답 대기 중', '거절함', '계약 완료'] as const;
+  const STATUS_OPTIONS = ['미결정', '응답 대기', '거절 완료', '계약 완료'] as const;
 
   // 프로젝트 찾기 및 필터링
   const project = DUMMY_PROJECTS.find((p) => p.id.toString() === projectId) || DUMMY_PROJECTS[0];
+
+  // 상태 매핑 (배지 라벨)
+  const STATUS_LABEL_MAP: Record<string, string> = {
+    pending: '미결정',
+    waiting: '응답 대기',
+    rejected: '거절 완료',
+    contracted: '계약 완료',
+  };
 
   // 상태별 필터링
   const filteredPositions = project.positions.map((position) => ({
     ...position,
     applicants: position.applicants.filter((applicant) => {
       if (selectedStatuses.length === 0) return true;
-      return selectedStatuses.includes(applicant.statusLabel);
+      const statusLabel = STATUS_LABEL_MAP[applicant.status];
+      return selectedStatuses.includes(statusLabel);
     }),
   }));
 
@@ -514,7 +523,7 @@ function ApplicantListPage() {
           textColor="text-moas-gray-9"
         />
 
-        <div className="h-20 w-0.5 shrink-0 bg-moas-gray-3" />
+        <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
 
         <StatsCard
           label="응답 대기"
@@ -525,7 +534,7 @@ function ApplicantListPage() {
           textColor="text-moas-leader"
         />
 
-        <div className="h-20 w-0.5 shrink-0 bg-moas-gray-3" />
+        <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
 
         <StatsCard
           label="거절 완료"
@@ -536,7 +545,7 @@ function ApplicantListPage() {
           textColor="text-moas-artist"
         />
 
-        <div className="h-20 w-0.5 shrink-0 bg-moas-gray-3" />
+        <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
 
         <StatsCard
           label="계약 완료"
@@ -549,7 +558,7 @@ function ApplicantListPage() {
       </div>
 
       {/* 총 지원자 수 & 필터 */}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between px-2">
         <p className="text-[16px] font-medium text-moas-gray-8">
           총 지원자: <span className="font-bold text-moas-text">{totalApplicants}명</span>
         </p>
