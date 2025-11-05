@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 
 import type { ReviewsResponse } from '@/types/review';
-
-import { Pagination, ReviewCard, StarRating } from './components';
+import { Pagination, ReviewCard, StarRating } from '../components';
 
 const MyReviewsSection = () => {
   const [activeTab, setActiveTab] = useState<'received' | 'given'>('received');
   const [reviewsData, setReviewsData] = useState<ReviewsResponse['data'] | null>(null);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
+
   const pageSize = 10;
 
   const fetchReviews = async (page: number) => {
     setLoading(true);
     try {
-      // Mock data for demonstration
+      // TODO: Mock data를 실제 API로 대체하기
       const mockData: ReviewsResponse = {
         success: true,
         message: '사용자 리뷰 목록 조회를 성공했습니다.',
@@ -32,7 +32,8 @@ const MyReviewsSection = () => {
                 userId: 5,
                 nickname:
                   '리더최리더최리더최리더최리더최리더최리더최리더최리리더최리더최리더최리더최리더최리더최리더최리더최리',
-                profileImageUrl: '',
+                // nickname: '리더최',
+                profileImageUrl: 'https://picsum.photos/200',
               },
             },
             {
@@ -55,7 +56,7 @@ const MyReviewsSection = () => {
               reviewer: {
                 userId: 12,
                 nickname: '기획자이',
-                profileImageUrl: '',
+                profileImageUrl: 'https://picsum.photos/500',
               },
             },
           ],
@@ -68,7 +69,7 @@ const MyReviewsSection = () => {
         },
       };
 
-      // Actual API call would be:
+      // 실제 API 호출 예시
       // const response = await fetch(
       //   `/api/users/${userId}/reviews?page=${page}&size=${pageSize}`
       // );
@@ -91,13 +92,18 @@ const MyReviewsSection = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleTabChange = (tab: 'received' | 'given') => {
+    setActiveTab(tab);
+    setCurrentPage(0);
+  };
+
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      {/* Header */}
+    <div className="flex-1 flex flex-col space-y-8">
+      {/* 헤더 */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-6">내 리뷰</h1>
 
-        {/* Stats */}
+        {/* 리뷰 통계 */}
         <div className="flex gap-8 mb-6">
           <div>
             <div className="text-sm text-gray-600 mb-1">총 리뷰수</div>
@@ -120,10 +126,10 @@ const MyReviewsSection = () => {
           </div>
         </div>
 
-        {/* Tabs */}
+        {/* 리뷰 탭 (받은 리뷰 / 작성한 리뷰) */}
         <div className="flex gap-4 border-b">
           <button
-            onClick={() => setActiveTab('received')}
+            onClick={() => handleTabChange('received')}
             className={`px-4 py-2 font-medium border-b-2 transition-colors ${
               activeTab === 'received'
                 ? 'border-blue-600 text-blue-600'
@@ -133,7 +139,7 @@ const MyReviewsSection = () => {
             받은 리뷰
           </button>
           <button
-            onClick={() => setActiveTab('given')}
+            onClick={() => handleTabChange('given')}
             className={`px-4 py-2 font-medium border-b-2 transition-colors ${
               activeTab === 'given'
                 ? 'border-blue-600 text-blue-600'
@@ -145,7 +151,7 @@ const MyReviewsSection = () => {
         </div>
       </div>
 
-      {/* Reviews List */}
+      {/* 리뷰 목록 */}
       {loading ? (
         <div className="text-center py-12">로딩 중...</div>
       ) : (
@@ -175,52 +181,3 @@ const MyReviewsSection = () => {
 };
 
 export default MyReviewsSection;
-
-// const MyReviewsSection = () => {
-//   const [reviewsReceived, setReviewsReceived] = useState<ReviewReceived[]>([]);
-//   const [reviewsGiven, setReviewsGiven] = useState<ReviewGiven[]>([]);
-
-//   // TODO: 실제 리뷰 데이터로 교체
-//   useEffect(() => {
-//     const { reviewsReceived, reviewsGiven } = MOCK_REVIEW_DATA.data;
-//     setReviewsReceived(reviewsReceived);
-//     setReviewsGiven(reviewsGiven);
-//   }, []);
-
-//   const reviewSections: ReviewSection[] = [
-//     { key: 'received', title: '받은 리뷰', reviews: reviewsReceived, profileToShow: 'reviewer' },
-//     { key: 'given', title: '작성한 리뷰', reviews: reviewsGiven, profileToShow: 'reviewee' },
-//   ];
-
-//   return (
-//     // <div className="space-y-6 font-pretendard">
-//     <div className="flex-1 flex flex-col space-y-8 font-pretendard">
-//       {reviewSections.map(({ key, title, reviews, profileToShow }) => {
-//         return (
-//           <section key={key}>
-//             <header className="flex justify-between items-center mb-4">
-//               <h3 className="text-lg font-semibold">{title}</h3>
-//               <Button variant="link" size="sm" className="text-gray-500 cursor-pointer">
-//                 모두 보기 &gt;
-//               </Button>
-//             </header>
-
-//             <div className="flex flex-wrap gap-4">
-//               받은/작성한 리뷰 최대 3개
-//               {reviews.map((review) => {
-//                 const { reviewId } = review;
-//                 return (
-//                   <div key={reviewId} className="flex-1 flex-wrap">
-//                     <ReviewCard review={review} profileToShow={profileToShow} />
-//                   </div>
-//                 );
-//               })}
-//             </div>
-//           </section>
-//         );
-//       })}
-//     </div>
-//   );
-// };
-
-// export default MyReviewsSection;
