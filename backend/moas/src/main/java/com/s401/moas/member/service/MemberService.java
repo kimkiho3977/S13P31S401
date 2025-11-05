@@ -21,9 +21,9 @@ import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.domain.OAuthProvider;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.repository.MemberRepository;
-import com.s401.moas.member.service.dto.MemberUpsertResultDto;
 import com.s401.moas.member.service.dto.ArtistMyProfileDto;
 import com.s401.moas.member.service.dto.LeaderMyProfileDto;
+import com.s401.moas.member.service.dto.MemberUpsertResultDto;
 import com.s401.moas.member.service.dto.NicknameCheckResultDto;
 
 import lombok.RequiredArgsConstructor;
@@ -133,8 +133,8 @@ public class MemberService {
         }
 
         String trimmedNickname = nickname.trim();
-        if (trimmedNickname.length() > 50) {
-            log.warn("닉네임 길이 초과: nickname={}, length={}", trimmedNickname, trimmedNickname.length());
+        if (trimmedNickname.length() < 2 || trimmedNickname.length() > 50) {
+            log.warn("닉네임 길이 오류: nickname={}, length={}", trimmedNickname, trimmedNickname.length());
             throw MemberException.invalidMemberIdFormat();
         }
 
@@ -257,9 +257,12 @@ public class MemberService {
             throw MemberException.memberNotFound();
         }
 
-        Integer appliedProjectCount = projectApplicationRepository.countByMemberIdAndStatusAndDeletedAtIsNull(memberId, ApplicationStatus.PENDING);
-        Integer inProgressProjectCount = contractRepository.countByArtistMemberIdAndStatusIn(memberId, Arrays.asList(ContractStatus.PENDING, ContractStatus.PAYMENT_PENDING, ContractStatus.PAYMENT_COMPLETED));
-        Integer completedProjectCount = contractRepository.countByArtistMemberIdAndStatusIn(memberId, Arrays.asList(ContractStatus.COMPLETED, ContractStatus.CANCELED));
+        Integer appliedProjectCount = projectApplicationRepository.countByMemberIdAndStatusAndDeletedAtIsNull(memberId,
+                ApplicationStatus.PENDING);
+        Integer inProgressProjectCount = contractRepository.countByArtistMemberIdAndStatusIn(memberId, Arrays
+                .asList(ContractStatus.PENDING, ContractStatus.PAYMENT_PENDING, ContractStatus.PAYMENT_COMPLETED));
+        Integer completedProjectCount = contractRepository.countByArtistMemberIdAndStatusIn(memberId,
+                Arrays.asList(ContractStatus.COMPLETED, ContractStatus.CANCELED));
 
         return ArtistMyProfileDto.builder()
                 .profileImageUrl(member.getProfileImageUrl())
@@ -282,8 +285,10 @@ public class MemberService {
             throw MemberException.memberNotFound();
         }
 
-        Integer inProgressProjectCount = contractRepository.countByLeaderMemberIdAndStatusIn(memberId, Arrays.asList(ContractStatus.PENDING, ContractStatus.PAYMENT_PENDING, ContractStatus.PAYMENT_COMPLETED));
-        Integer completedProjectCount = contractRepository.countByLeaderMemberIdAndStatusIn(memberId, Arrays.asList(ContractStatus.COMPLETED, ContractStatus.CANCELED));
+        Integer inProgressProjectCount = contractRepository.countByLeaderMemberIdAndStatusIn(memberId, Arrays
+                .asList(ContractStatus.PENDING, ContractStatus.PAYMENT_PENDING, ContractStatus.PAYMENT_COMPLETED));
+        Integer completedProjectCount = contractRepository.countByLeaderMemberIdAndStatusIn(memberId,
+                Arrays.asList(ContractStatus.COMPLETED, ContractStatus.CANCELED));
 
         return LeaderMyProfileDto.builder()
                 .profileImageUrl(member.getProfileImageUrl())
@@ -295,6 +300,7 @@ public class MemberService {
                 .inProgressProjectThumbnails(List.of())
                 .interestedProjectThumbnails(List.of())
                 .build();
+    }
 
     /**
      * 프로필 수정
@@ -326,9 +332,9 @@ public class MemberService {
         if (request.getNickname() != null && !request.getNickname().trim().isEmpty()) {
             String trimmedNickname = request.getNickname().trim();
 
-            // 3-1. 닉네임 길이 검증 (50자 초과 시 예외)
-            if (trimmedNickname.length() > 50) {
-                log.warn("닉네임 길이 초과: memberId={}, nickname={}, length={}", memberId, trimmedNickname,
+            // 3-1. 닉네임 길이 검증 (2-50자 범위)
+            if (trimmedNickname.length() < 2 || trimmedNickname.length() > 50) {
+                log.warn("닉네임 길이 오류: memberId={}, nickname={}, length={}", memberId, trimmedNickname,
                         trimmedNickname.length());
                 throw MemberException.nicknameTooLong();
             }

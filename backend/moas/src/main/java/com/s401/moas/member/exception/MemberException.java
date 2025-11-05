@@ -58,7 +58,6 @@ public class MemberException extends BaseException {
     public static MemberException invalidMemberRole() {
         return new MemberException(MemberErrorCode.INVALID_MEMBER_ROLE);
     }
-}
 
     /**
      * 닉네임 길이 초과 (50자 초과)

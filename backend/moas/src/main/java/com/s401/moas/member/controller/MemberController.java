@@ -3,6 +3,7 @@ package com.s401.moas.member.controller;
 import java.time.LocalDateTime;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -14,26 +15,22 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
-import com.s401.moas.member.controller.response.DeleteMemberResponse;
-import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.ArtistMyProfileResponse;
+import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
+import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
 import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
 import com.s401.moas.member.domain.Member;
-import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.service.MemberService;
+import com.s401.moas.member.service.dto.ArtistMyProfileDto;
 import com.s401.moas.member.service.dto.LeaderMyProfileDto;
 import com.s401.moas.member.service.dto.NicknameCheckResultDto;
-import com.s401.moas.member.service.dto.ArtistMyProfileDto;
+
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDateTime;
 
 /**
  * 회원 관리 API 컨트롤러
@@ -86,7 +83,7 @@ public class MemberController implements MemberControllerSpec {
      * 인증 없이도 접근 가능
      * 닉네임 형식 오류 시 400 반환
      *
-     * @param nickname 조회할 닉네임 (필수, 1-50자)
+     * @param nickname 조회할 닉네임 (필수, 2-50자)
      * @return 닉네임 중복 여부
      */
     @GetMapping("/nickname/exists")
@@ -172,6 +169,7 @@ public class MemberController implements MemberControllerSpec {
      * 인증된 사용자의 프로필 및 요약 정보를 반환합니다.
      */
     @GetMapping("/me")
+    @Override
     public ResponseEntity<?> getMyProfile() {
         Integer memberId = SecurityUtil.getCurrentMemberId();
         Authentication authentication = SecurityUtil.getAuthentication();
