@@ -91,4 +91,53 @@ public class ChatException extends BaseException {
     public static ChatException notBlocked() {
         return new ChatException(ChatErrorCode.NOT_BLOCKED);
     }
+
+    /**
+     * 파일 용량 초과
+     */
+    public static ChatException invalidFileSize() {
+        return new ChatException(ChatErrorCode.INVALID_FILE_SIZE);
+    }
+
+    /**
+     * 지원하지 않는 파일 형식
+     */
+    public static ChatException unsupportedFileType() {
+        return new ChatException(ChatErrorCode.UNSUPPORTED_FILE_TYPE);
+    }
+
+    /**
+     * 메시지 길이 초과
+     */
+    public static ChatException messageTooLong() {
+        return new ChatException(ChatErrorCode.MESSAGE_TOO_LONG);
+    }
+
+    /**
+     * 메시지 내용과 파일 모두 없음
+     */
+    public static ChatException emptyMessageAndFiles() {
+        return new ChatException(ChatErrorCode.EMPTY_MESSAGE_AND_FILES);
+    }
+
+    /**
+     * 파일 개수 초과
+     */
+    public static ChatException tooManyFiles() {
+        return new ChatException(ChatErrorCode.TOO_MANY_FILES);
+    }
+
+    /**
+     * 파일 크기 초과
+     */
+    public static ChatException fileSizeExceeded() {
+        return new ChatException(ChatErrorCode.FILE_SIZE_EXCEEDED);
+    }
+
+    /**
+     * 파일 업로드 실패
+     */
+    public static ChatException fileUploadFailed() {
+        return new ChatException(ChatErrorCode.FILE_UPLOAD_FAILED);
+    }
 }
