@@ -1,9 +1,9 @@
 app:
   cors:
     allowed-origins:
-      - http://localhost:3000        # 프론트 로컬(추후 수정)
-    allowed-headers: [ Content-Type, Authorization, X-CSRF-Token ]
-    allowed-methods: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ]
+      - https://k13s401.p.ssafy.io
+    allowed-headers: [Content-Type, Authorization, X-CSRF-Token]
+    allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
     allow-credentials: true
 
 server:
@@ -11,11 +11,11 @@ server:
 
 spring:
   profiles:
-    active: dev  # 또는 아예 안 씀
+    active: dev # 또는 아예 안 씀
   servlet:
     multipart:
-      max-file-size: 10MB        # 개별 파일 최대 크기
-      max-request-size: 110MB    # 전체 요청 최대 크기 (썸네일 + 이미지 10장 + 첨부파일 100MB)
+      max-file-size: 10MB # 개별 파일 최대 크기
+      max-request-size: 110MB # 전체 요청 최대 크기 (썸네일 + 이미지 10장 + 첨부파일 100MB)
   cloud:
     aws:
       credentials:
@@ -45,11 +45,19 @@ spring:
 # 포트폴리오 파일 제한 설정
 portfolio:
   file:
-    max-images: 10              # 최대 이미지 개수
-    max-image-size: 10485760    # 10MB in bytes
-    max-total-file-size: 104857600  # 100MB in bytes
+    max-images: 10 # 최대 이미지 개수
+    max-image-size: 10485760 # 10MB in bytes
+    max-total-file-size: 104857600 # 100MB in bytes
     allowed-image-types: image/jpeg,image/png,image/gif,image/webp
 
 web3auth:
   issuer: https://api-auth.web3auth.io
   audience: ${WEB3AUTH_AUDIENCE}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    operations-sorter: alpha # operationId 기준 알파벳 순 정렬
+    tags-sorter: alpha
+    try-it-out-enabled: true

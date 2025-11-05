@@ -1,12 +1,22 @@
 package com.s401.moas.member.domain;
 
-import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -59,8 +69,8 @@ public class Member {
 
     @Builder
     public Member(String nickname, String biography, String email, OAuthProvider provider,
-                  String providerId, String phoneNumber, String profileImageUrl,
-                  String walletAddress, MemberRole role) {
+            String providerId, String phoneNumber, String profileImageUrl,
+            String walletAddress, MemberRole role) {
         this.nickname = nickname;
         this.biography = biography;
         this.email = email;
@@ -92,5 +102,29 @@ public class Member {
      */
     public void delete() {
         this.deletedAt = LocalDateTime.now();
+    }
+
+    /**
+     * 프로필 정보 업데이트
+     * PATCH 요청에 맞게 null이 아닌 필드만 업데이트합니다.
+     *
+     * @param nickname        닉네임 (null이면 업데이트하지 않음)
+     * @param biography       자기소개 (null이면 업데이트하지 않음)
+     * @param phoneNumber     전화번호 (null이면 업데이트하지 않음)
+     * @param profileImageUrl 프로필 이미지 URL (null이면 업데이트하지 않음)
+     */
+    public void updateProfile(String nickname, String biography, String phoneNumber, String profileImageUrl) {
+        if (nickname != null) {
+            this.nickname = nickname.trim();
+        }
+        if (biography != null) {
+            this.biography = biography.trim().isEmpty() ? null : biography.trim();
+        }
+        if (phoneNumber != null) {
+            this.phoneNumber = phoneNumber.trim().isEmpty() ? null : phoneNumber.trim();
+        }
+        if (profileImageUrl != null) {
+            this.profileImageUrl = profileImageUrl.trim().isEmpty() ? null : profileImageUrl.trim();
+        }
     }
 }

@@ -1,11 +1,25 @@
 package com.s401.moas.member.controller;
 
+import java.time.LocalDateTime;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.s401.moas.global.security.SecurityUtil;
+import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.ArtistMyProfileResponse;
 import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
+import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
@@ -28,7 +42,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping("/api/members")
 @RequiredArgsConstructor
-public class MemberController {
+public class MemberController implements MemberControllerSpec {
 
     private final MemberService memberService;
 
@@ -41,6 +55,7 @@ public class MemberController {
      * @return 공개 프로필 정보
      */
     @GetMapping("/{memberId}")
+    @Override
     public ResponseEntity<MemberPublicProfileResponse> getPublicProfile(@PathVariable Integer memberId) {
         log.info("공개 프로필 조회 요청: memberId={}", memberId);
 
@@ -75,6 +90,7 @@ public class MemberController {
      * @return 닉네임 중복 여부
      */
     @GetMapping("/nickname/exists")
+    @Override
     public ResponseEntity<NicknameExistsResponse> checkNicknameExists(
             @RequestParam String nickname) {
         log.info("닉네임 중복 조회 요청: nickname={}", nickname);
@@ -92,6 +108,39 @@ public class MemberController {
     }
 
     /**
+     * 프로필 수정
+     * 인증이 필요하며, 현재 로그인한 사용자의 프로필 정보를 수정합니다.
+     * PATCH 요청에 맞게 null이 아닌 필드만 업데이트됩니다.
+     * 변경 가능한 필드: nickname, biography, phoneNumber, profileImageUrl
+     *
+     * @param request 프로필 수정 요청 DTO
+     * @return 수정된 프로필 정보
+     */
+    @PatchMapping("/me")
+    @Override
+    public ResponseEntity<UpdateMemberProfileResponse> updateProfile(
+            @Valid @RequestBody UpdateMemberProfileRequest request) {
+        log.info("프로필 수정 요청");
+
+        // 인증된 사용자의 memberId 추출
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        Member member = memberService.updateProfile(memberId, request);
+
+        UpdateMemberProfileResponse response = UpdateMemberProfileResponse.builder()
+                .memberId(member.getId())
+                .nickname(member.getNickname())
+                .biography(member.getBiography())
+                .phoneNumber(member.getPhoneNumber())
+                .profileImageUrl(member.getProfileImageUrl())
+                .build();
+
+        log.info("프로필 수정 성공: memberId={}", memberId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * 회원 탈퇴 (Soft Delete)
      * 인증이 필요하며, 본인만 탈퇴할 수 있습니다.
      * 탈퇴 시 deletedAt 필드가 현재 시각으로 설정됩니다.
@@ -99,6 +148,7 @@ public class MemberController {
      * @return 탈퇴한 회원 정보
      */
     @DeleteMapping("/me")
+    @Override
     public ResponseEntity<DeleteMemberResponse> deleteMember() {
         log.info("회원 탈퇴 요청");
 
@@ -141,4 +191,3 @@ public class MemberController {
         }
     }
 }
-

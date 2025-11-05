@@ -26,4 +26,12 @@ public class ContractException extends BaseException {
     public static ContractException cannotWithdrawInvalidStatus() {
         return new ContractException(ContractErrorCode.CANNOT_WITHDRAW_INVALID_STATUS);
     }
+
+    public static ContractException cannotFinalizeInvalidStatus() {
+        return new ContractException(ContractErrorCode.CANNOT_FINALIZE_INVALID_STATUS);
+    }
+
+    public static ContractException invalidStatusTransition() {
+        return new ContractException(ContractErrorCode.INVALID_STATUS_TRANSITION);
+    }
 }
