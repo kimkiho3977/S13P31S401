@@ -14,6 +14,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, ExternalLink } from 'lucide-react';
 import type { Contract } from '@/types/contract';
 import { NFTCard } from './components/NFTCard';
+import { ReviewModal } from './components/ReviewModal';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -148,6 +150,8 @@ export default function ContractViewPage() {
   const [contract, setContract] = useState<Contract | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showSettlementConfirm, setShowSettlementConfirm] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
 
   useEffect(() => {
     // TODO: API 연동
@@ -202,6 +206,34 @@ export default function ContractViewPage() {
   const handleChat = () => {
     // TODO: 채팅 페이지로 이동
     alert('채팅 페이지로 이동합니다.');
+  };
+
+  const handleSettlementClick = () => {
+    setShowSettlementConfirm(true);
+  };
+
+  const handleSettlementConfirm = () => {
+    setShowSettlementConfirm(false);
+    // TODO: 정산 API 호출
+    // 정산 완료 후 리뷰 모달 표시
+    setShowReviewModal(true);
+  };
+
+  const handleSettlementCancel = () => {
+    setShowSettlementConfirm(false);
+  };
+
+  const handleReviewSubmit = (rating: number, content: string) => {
+    // TODO: 리뷰 API 호출
+    console.log('리뷰 제출:', { rating, content });
+    setShowReviewModal(false);
+    alert('리뷰가 등록되었습니다!');
+    // 페이지 이동 또는 상태 업데이트
+    navigate('/leader-project-list');
+  };
+
+  const handleReviewCancel = () => {
+    setShowReviewModal(false);
   };
 
   // 날짜 포맷팅
@@ -378,7 +410,10 @@ export default function ContractViewPage() {
                 <button className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1">
                   취소하기
                 </button>
-                <button className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90">
+                <button
+                  onClick={handleSettlementClick}
+                  className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                >
                   정산하기
                 </button>
               </div>
@@ -451,6 +486,28 @@ export default function ContractViewPage() {
           </div>
         )}
       </div>
+
+      {/* 정산 확인 모달 */}
+      {showSettlementConfirm && (
+        <ConfirmModal
+          title="정산하기"
+          message="정산하시겠습니까?"
+          confirmText="예"
+          cancelText="아니오"
+          onConfirm={handleSettlementConfirm}
+          onCancel={handleSettlementCancel}
+        />
+      )}
+
+      {/* 리뷰 작성 모달 */}
+      {showReviewModal && contract && (
+        <ReviewModal
+          revieweeName={contract.artist.nickname}
+          revieweeRole="아티스트"
+          onSubmit={handleReviewSubmit}
+          onCancel={handleReviewCancel}
+        />
+      )}
     </div>
   );
 }
