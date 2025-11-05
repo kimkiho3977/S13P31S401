@@ -61,6 +61,11 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
     onDelete(project.id);
   };
 
+  const handleViewApplicants = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigate(`/applicant-list?projectId=${project.id}`);
+  };
+
   return (
     <Card className="group cursor-pointer overflow-hidden bg-moas-gray-1 p-4 transition-all duration-300 ease-out hover:-translate-y-1">
       <div className="flex gap-4">
@@ -153,7 +158,10 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
 
           {/* 하단 버튼 */}
           <div className="mt-4 flex gap-2">
-            <Button className="h-9 flex-1 rounded-lg bg-moas-main font-pretendard text-sm font-bold text-moas-black hover:bg-moas-main/90">
+            <Button
+              onClick={handleViewApplicants}
+              className="h-9 flex-1 rounded-lg bg-moas-main font-pretendard text-sm font-bold text-moas-black hover:bg-moas-main/90"
+            >
               지원서 보기
             </Button>
             {project.status === 'recruiting' && (

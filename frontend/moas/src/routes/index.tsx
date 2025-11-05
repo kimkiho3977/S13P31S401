@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom';
 
+import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
 import Help from '@/pages/help/HelpPage';
 import Home from '@/pages/Home';
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
         ],
       },
       { path: 'help', element: <Help /> },
+      { path: 'applicant-list', element: <ApplicantListPage />},
     ],
   },
 ]);
