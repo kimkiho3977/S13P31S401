@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 
@@ -53,6 +54,7 @@ const STATUS_STYLES = {
 };
 
 export function ApplicantCard({ applicant }: ApplicantCardProps) {
+  const navigate = useNavigate();
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
 
@@ -70,6 +72,11 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
     setShowRejectModal(false);
   };
 
+  const handleContractOffer = () => {
+    // 계약서 작성 페이지로 이동 (applicationId를 쿼리 파라미터로 전달)
+    navigate(`/contract-draft?applicationId=${applicant.id}`);
+  };
+
   // 상태별 버튼 렌더링
   const renderStatusButtons = () => {
     switch (applicant.status) {
@@ -82,7 +89,10 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
             >
               지원 거절
             </button>
-            <button className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90">
+            <button
+              onClick={handleContractOffer}
+              className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+            >
               계약 제안
             </button>
           </>
