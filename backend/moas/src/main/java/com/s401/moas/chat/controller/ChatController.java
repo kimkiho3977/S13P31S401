@@ -1,22 +1,23 @@
 package com.s401.moas.chat.controller;
 
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
+import com.s401.moas.chat.controller.response.BlockChatMemberResponse;
 import com.s401.moas.chat.controller.response.CreateChatroomResponse;
+import com.s401.moas.chat.controller.response.LeaveChatroomResponse;
 import com.s401.moas.chat.service.ChatService;
+import com.s401.moas.chat.service.dto.BlockChatMemberDto;
 import com.s401.moas.chat.service.dto.CreateChatroomDto;
+import com.s401.moas.chat.service.dto.LeaveChatroomDto;
 import com.s401.moas.global.security.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import com.s401.moas.chat.controller.response.ChatroomListResponse;
 import com.s401.moas.chat.service.dto.ChatroomListDto;
-import org.springframework.web.bind.annotation.GetMapping;
+
 /**
  * 채팅 관리 API 컨트롤러
  */
@@ -71,6 +72,90 @@ public class ChatController implements ChatControllerSpec {
         ChatroomListResponse response = ChatroomListResponse.from(dto, "채팅방 목록 조회를 성공했습니다.");
 
         log.info("채팅방 목록 조회 완료: count={}", dto.getChatrooms().size());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 채팅방 나가기
+     * 참여 중인 채팅방에서 나갑니다.
+     *
+     * @param chatroomId 나갈 채팅방 ID
+     * @return 퇴장 완료 정보
+     */
+    @DeleteMapping("/{chatroomId}")
+    @Override
+    public ResponseEntity<LeaveChatroomResponse> leaveChatroom(
+            @PathVariable Long chatroomId) {
+
+        Integer myMemberId = SecurityUtil.getCurrentMemberId();
+
+        log.info("채팅방 나가기 API 호출: myMemberId={}, chatroomId={}", myMemberId, chatroomId);
+
+        LeaveChatroomDto dto = chatService.leaveChatroom(myMemberId, chatroomId);
+
+        LeaveChatroomResponse response = LeaveChatroomResponse.from(
+                dto,
+                "채팅방 나가기를 성공했습니다."
+        );
+
+        log.info("채팅방 나가기 완료: chatroomId={}, leftAt={}", dto.getChatroomId(), dto.getLeftAt());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 채팅 상대 차단
+     * 채팅방의 상대방을 차단합니다.
+     *
+     * @param chatroomId 채팅방 ID
+     * @return 차단 완료 정보
+     */
+    @PatchMapping("/{chatroomId}/block")
+    @Override
+    public ResponseEntity<BlockChatMemberResponse> blockChatMember(
+            @PathVariable Long chatroomId) {
+
+        Integer myMemberId = SecurityUtil.getCurrentMemberId();
+
+        log.info("채팅 상대 차단 API 호출: myMemberId={}, chatroomId={}", myMemberId, chatroomId);
+
+        BlockChatMemberDto dto = chatService.blockChatMember(myMemberId, chatroomId);
+
+        BlockChatMemberResponse response = BlockChatMemberResponse.from(
+                dto,
+                "채팅 상대를 차단했습니다."
+        );
+
+        log.info("채팅 상대 차단 완료: chatroomId={}, isBlocked={}", dto.getChatroomId(), dto.getIsBlocked());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 채팅 상대 차단 해제
+     * 차단한 채팅 상대를 해제합니다.
+     *
+     * @param chatroomId 채팅방 ID
+     * @return 차단 해제 완료 정보
+     */
+    @PatchMapping("/{chatroomId}/unblock")
+    @Override
+    public ResponseEntity<BlockChatMemberResponse> unblockChatMember(
+            @PathVariable Long chatroomId) {
+
+        Integer myMemberId = SecurityUtil.getCurrentMemberId();
+
+        log.info("채팅 상대 차단 해제 API 호출: myMemberId={}, chatroomId={}", myMemberId, chatroomId);
+
+        BlockChatMemberDto dto = chatService.unblockChatMember(myMemberId, chatroomId);
+
+        BlockChatMemberResponse response = BlockChatMemberResponse.from(
+                dto,
+                "채팅 상대 차단을 해제했습니다."
+        );
+
+        log.info("채팅 상대 차단 해제 완료: chatroomId={}, isBlocked={}", dto.getChatroomId(), dto.getIsBlocked());
 
         return ResponseEntity.ok(response);
     }

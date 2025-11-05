@@ -7,7 +7,9 @@ import com.s401.moas.chat.exception.ChatException;
 import com.s401.moas.chat.repository.ChatMemberRepository;
 import com.s401.moas.chat.repository.ChatMessageRepository;
 import com.s401.moas.chat.repository.ChatroomRepository;
+import com.s401.moas.chat.service.dto.BlockChatMemberDto;
 import com.s401.moas.chat.service.dto.CreateChatroomDto;
+import com.s401.moas.chat.service.dto.LeaveChatroomDto;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
@@ -84,6 +86,7 @@ public class ChatService {
 
                 log.info("채팅방 재입장: chatroomId={}, memberId={}", chatroom.getId(), myMemberId);
                 myChatMember.rejoin();
+                myChatMember.activate();  // isValid = true로 복구
                 chatMemberRepository.save(myChatMember);
             }
 
@@ -211,6 +214,104 @@ public class ChatService {
 
         return ChatroomListDto.builder()
                 .chatrooms(chatroomItems)
+                .build();
+    }
+
+    @Transactional
+    public LeaveChatroomDto leaveChatroom(Integer myMemberId, Long chatroomId) {
+        log.info("채팅방 나가기 요청: myMemberId={}, chatroomId={}", myMemberId, chatroomId);
+
+        // 1. 채팅방 존재 여부 확인
+        Chatroom chatroom = chatroomRepository.findById(chatroomId)
+                .orElseThrow(() -> ChatException.chatroomNotFound(chatroomId));
+
+        // 2. 내가 해당 채팅방의 멤버인지 확인
+        ChatMember myChatMember = chatMemberRepository.findByChatroomId(chatroomId).stream()
+                .filter(cm -> cm.getMemberId().equals(myMemberId))
+                .findFirst()
+                .orElseThrow(() -> ChatException.chatAccessDenied());
+
+        // 3. 이미 나간 상태인지 확인
+        if (myChatMember.getLeftAt() != null) {
+            log.warn("이미 퇴장한 채팅방: chatroomId={}, memberId={}", chatroomId, myMemberId);
+            throw ChatException.alreadyLeftChatroom();  // 변경!
+        }
+
+        // 4. 채팅방 나가기 처리
+        myChatMember.leave();
+        myChatMember.invalidate();
+        chatMemberRepository.save(myChatMember);
+
+        log.info("채팅방 나가기 완료: chatroomId={}, memberId={}, leftAt={}",
+                chatroomId, myMemberId, myChatMember.getLeftAt());
+
+        return LeaveChatroomDto.builder()
+                .chatroomId(chatroomId)
+                .leftAt(myChatMember.getLeftAt())
+                .build();
+    }
+
+    @Transactional
+    public BlockChatMemberDto blockChatMember(Integer myMemberId, Long chatroomId) {
+        log.info("채팅 상대 차단 요청: myMemberId={}, chatroomId={}", myMemberId, chatroomId);
+
+        // 1. 채팅방 존재 여부 확인
+        Chatroom chatroom = chatroomRepository.findById(chatroomId)
+                .orElseThrow(() -> ChatException.chatroomNotFound(chatroomId));
+
+        // 2. 내가 해당 채팅방의 멤버인지 확인
+        ChatMember myChatMember = chatMemberRepository.findByChatroomId(chatroomId).stream()
+                .filter(cm -> cm.getMemberId().equals(myMemberId))
+                .findFirst()
+                .orElseThrow(() -> ChatException.chatAccessDenied());
+
+        // 3. 이미 차단했는지 확인
+        if (myChatMember.getIsBlocked()) {
+            log.warn("이미 차단한 사용자: chatroomId={}, memberId={}", chatroomId, myMemberId);
+            throw ChatException.alreadyBlocked();
+        }
+
+        // 4. 차단 처리
+        myChatMember.block();
+        chatMemberRepository.save(myChatMember);
+
+        log.info("채팅 상대 차단 완료: chatroomId={}, memberId={}", chatroomId, myMemberId);
+
+        return BlockChatMemberDto.builder()
+                .chatroomId(chatroomId)
+                .isBlocked(true)
+                .build();
+    }
+
+    @Transactional
+    public BlockChatMemberDto unblockChatMember(Integer myMemberId, Long chatroomId) {
+        log.info("채팅 상대 차단 해제 요청: myMemberId={}, chatroomId={}", myMemberId, chatroomId);
+
+        // 1. 채팅방 존재 여부 확인
+        Chatroom chatroom = chatroomRepository.findById(chatroomId)
+                .orElseThrow(() -> ChatException.chatroomNotFound(chatroomId));
+
+        // 2. 내가 해당 채팅방의 멤버인지 확인
+        ChatMember myChatMember = chatMemberRepository.findByChatroomId(chatroomId).stream()
+                .filter(cm -> cm.getMemberId().equals(myMemberId))
+                .findFirst()
+                .orElseThrow(() -> ChatException.chatAccessDenied());
+
+        // 3. 차단하지 않은 상태인지 확인
+        if (!myChatMember.getIsBlocked()) {
+            log.warn("차단되지 않은 사용자: chatroomId={}, memberId={}", chatroomId, myMemberId);
+            throw ChatException.notBlocked();
+        }
+
+        // 4. 차단 해제 처리
+        myChatMember.unblock();
+        chatMemberRepository.save(myChatMember);
+
+        log.info("채팅 상대 차단 해제 완료: chatroomId={}, memberId={}", chatroomId, myMemberId);
+
+        return BlockChatMemberDto.builder()
+                .chatroomId(chatroomId)
+                .isBlocked(false)
                 .build();
     }
 }

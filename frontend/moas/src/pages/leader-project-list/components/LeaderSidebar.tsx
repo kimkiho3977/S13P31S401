@@ -9,6 +9,8 @@
  * 리더 프로젝트 관리 페이지의 좌측 사이드바 컴포넌트
  */
 
+import { useNavigate } from 'react-router-dom';
+
 type FilterType = 'all' | 'recruiting' | 'closed';
 
 interface LeaderSidebarProps {
@@ -17,6 +19,8 @@ interface LeaderSidebarProps {
 }
 
 export function LeaderSidebar({ activeFilter, onFilterChange }: LeaderSidebarProps) {
+  const navigate = useNavigate();
+
   return (
     <aside className="w-60 shrink-0 border-r border-moas-gray-2 px-6 py-12">
       {/* 내 프로젝트 타이틀 */}
@@ -51,7 +55,10 @@ export function LeaderSidebar({ activeFilter, onFilterChange }: LeaderSidebarPro
           >
             마감된 공고
           </button>
-          <button className="block font-pretendard text-base font-medium leading-none text-moas-gray-7 transition-colors hover:text-moas-black">
+          <button
+            onClick={() => navigate('/leader-project-post')}
+            className="block font-pretendard text-base font-medium leading-none text-moas-gray-7 transition-colors hover:text-moas-black"
+          >
             새 공고 등록
           </button>
         </div>

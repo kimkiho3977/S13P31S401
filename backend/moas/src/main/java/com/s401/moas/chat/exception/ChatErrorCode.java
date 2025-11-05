@@ -49,6 +49,22 @@ public enum ChatErrorCode implements BaseErrorCode {
             "채팅방을 생성할 수 없습니다.",
             HttpStatus.CONFLICT
     ),
+    ALREADY_LEFT_CHATROOM(
+            "ALREADY_LEFT_CHATROOM",
+            "이미 퇴장한 채팅방입니다.",
+            HttpStatus.CONFLICT
+    ),
+    ALREADY_BLOCKED(
+            "ALREADY_BLOCKED",
+            "이미 차단한 사용자입니다.",
+            HttpStatus.CONFLICT
+    ),
+
+    NOT_BLOCKED(
+            "NOT_BLOCKED",
+            "차단되지 않은 사용자입니다.",
+            HttpStatus.CONFLICT
+    ),
 
     // 403 FORBIDDEN: 권한 없음
     CHAT_ACCESS_DENIED(
