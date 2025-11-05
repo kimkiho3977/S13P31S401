@@ -14,8 +14,11 @@ import { ArrowLeft } from 'lucide-react';
 
 import defaultProfile from '@/assets/header/default_profile/default_profile_1.png';
 import checkIcon from '@/assets/icons/check.svg';
+import filterIcon from '@/assets/icons/filter.svg';
 import hourglassIcon from '@/assets/icons/hourglass.svg';
 import xMarkIcon from '@/assets/icons/x-mark.svg';
+
+import { FilterModal } from '@/pages/project-post/components/FilterModal';
 
 import { ApplicantCard } from './components/ApplicantCard';
 import { PositionCard } from './components/PositionCard';
@@ -31,7 +34,7 @@ interface Applicant {
   status: 'pending' | 'waiting' | 'rejected' | 'contracted';
   statusLabel: string;
   introduction: string;
-  hasUnreadMessage: boolean;
+  unreadMessageCount?: number;
 }
 
 interface Position {
@@ -72,7 +75,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '미결정',
             introduction:
               '최신 프로젝트도 가능 스펙에 능숙하며, 특히 성능 최적화와 사용자 경험 개선에 관심이 많습니다. 함께할 팀에서 나의 클래스를 한껏 발휘해보고 싶습니다. 잘 부탁드립니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 3,
           },
           {
             id: 2,
@@ -85,7 +88,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '응답 대기 중',
             introduction:
               '최신 프로젝트도 가능 스펙에 능숙하며, 특히 성능 최적화와 사용자 경험 개선에 관심이 많습니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 1,
           },
           {
             id: 3,
@@ -98,7 +101,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '거절함',
             introduction:
               '최신 프로젝트도 가능 스펙에 능숙하며, 특히 성능 최적화와 사용자 경험 개선에 관심이 많습니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 2,
           },
           {
             id: 4,
@@ -111,7 +114,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '계약서 보기',
             introduction:
               '최신 프로젝트도 가능 스펙에 능숙하며, 특히 성능 최적화와 사용자 경험 개선에 관심이 많습니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 5,
           },
           {
             id: 5,
@@ -124,7 +127,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '미결정',
             introduction:
               '10년 경력의 보컬리스트입니다. 다양한 장르의 음악을 소화할 수 있으며, 팀 협업에 자신 있습니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
           {
             id: 6,
@@ -137,7 +140,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '응답 대기 중',
             introduction:
               '뮤지컬 배우 출신으로 라이브 공연 경험이 풍부합니다. 프로젝트에 열정을 다하겠습니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 7,
           },
         ],
       },
@@ -159,7 +162,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '미결정',
             introduction:
               'EDM과 힙합 장르를 주로 다루는 DJ입니다. 클럽과 페스티벌 공연 경험이 많습니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 4,
           },
           {
             id: 8,
@@ -172,7 +175,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '응답 대기 중',
             introduction:
               '하우스와 테크노 전문 DJ로 5년간 활동했습니다. 새로운 프로젝트에 도전하고 싶습니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
           {
             id: 9,
@@ -185,7 +188,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '계약서 보기',
             introduction:
               '다양한 이벤트에서 DJ로 활동 중입니다. 분위기 메이킹에 자신 있습니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
         ],
       },
@@ -207,7 +210,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '미결정',
             introduction:
               '패션 및 인물 사진 전문 포토그래퍼입니다. 감각적인 구도와 조명으로 최고의 결과물을 만들어드립니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 2,
           },
           {
             id: 11,
@@ -220,7 +223,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '거절함',
             introduction:
               '제품 사진과 광고 촬영 전문입니다. 브랜드 가치를 높이는 비주얼을 제공합니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
         ],
       },
@@ -242,7 +245,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '계약서 보기',
             introduction:
               '디지털 일러스트 전문으로 다양한 스타일을 구사할 수 있습니다. 캐릭터 디자인과 배경 작업 모두 가능합니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
           {
             id: 13,
@@ -255,7 +258,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '계약서 보기',
             introduction:
               '광고 및 출판 일러스트를 주로 작업합니다. 빠른 작업 속도와 퀄리티를 자랑합니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
           {
             id: 14,
@@ -268,7 +271,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '거절함',
             introduction:
               '동화책과 그림책 일러스트 경력 7년입니다. 따뜻하고 친근한 스타일이 특징입니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
         ],
       },
@@ -290,7 +293,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '미결정',
             introduction:
               'Premiere Pro와 After Effects를 활용한 영상 편집 전문가입니다. 모션 그래픽과 컬러 그레이딩에 강점이 있습니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 6,
           },
           {
             id: 16,
@@ -303,7 +306,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '응답 대기 중',
             introduction:
               '유튜브 영상과 광고 편집 경험이 많습니다. 트렌디한 감각으로 시청자를 사로잡는 영상을 만듭니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 1,
           },
           {
             id: 17,
@@ -316,7 +319,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '거절함',
             introduction:
               '다큐멘터리와 영화 편집 경력이 있습니다. 스토리텔링이 강한 영상 제작이 전문입니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
         ],
       },
@@ -343,7 +346,7 @@ const DUMMY_PROJECTS: Project[] = [
             status: 'pending',
             statusLabel: '미결정',
             introduction: '발라드와 R&B 장르를 주로 부릅니다. 감성적인 보컬이 강점입니다.',
-            hasUnreadMessage: true,
+            unreadMessageCount: 3,
           },
           {
             id: 19,
@@ -355,7 +358,7 @@ const DUMMY_PROJECTS: Project[] = [
             status: 'waiting',
             statusLabel: '응답 대기 중',
             introduction: '재즈 보컬 전문입니다. 다양한 공연 경험이 있습니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
           {
             id: 20,
@@ -367,7 +370,7 @@ const DUMMY_PROJECTS: Project[] = [
             status: 'rejected',
             statusLabel: '거절함',
             introduction: '락 보컬리스트입니다. 강렬한 무대를 만들어드립니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
         ],
       },
@@ -394,7 +397,7 @@ const DUMMY_PROJECTS: Project[] = [
             status: 'contracted',
             statusLabel: '계약서 보기',
             introduction: '브랜드 아이덴티티 디자인 전문입니다. 트렌디한 감각을 가지고 있습니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
           {
             id: 22,
@@ -406,7 +409,7 @@ const DUMMY_PROJECTS: Project[] = [
             status: 'contracted',
             statusLabel: '계약서 보기',
             introduction: '편집 디자인과 타이포그래피가 강점입니다.',
-            hasUnreadMessage: false,
+            unreadMessageCount: 0,
           },
         ],
       },
@@ -424,21 +427,39 @@ function ApplicantListPage() {
 
   // 상태
   const [expandedPositions, setExpandedPositions] = useState<number[]>([1]);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+
+  // 필터 옵션
+  const STATUS_OPTIONS = ['미결정', '응답 대기 중', '거절함', '계약 완료'] as const;
 
   // 프로젝트 찾기 및 필터링
   const project = DUMMY_PROJECTS.find((p) => p.id.toString() === projectId) || DUMMY_PROJECTS[0];
-  const filteredPositions = project.positions;
 
-  // 통계 계산
+  // 상태별 필터링
+  const filteredPositions = project.positions.map((position) => ({
+    ...position,
+    applicants: position.applicants.filter((applicant) => {
+      if (selectedStatuses.length === 0) return true;
+      return selectedStatuses.includes(applicant.statusLabel);
+    }),
+  }));
+
+  // 총 지원자 수 계산 (필터링 전)
+  const totalApplicants = project.positions.flatMap((p) => p.applicants).length;
+
+  // 통계 계산 (필터링 전 전체 데이터 기준)
   const stats = {
-    pending: filteredPositions.flatMap((p) => p.applicants).filter((a) => a.status === 'pending')
-      .length,
-    waiting: filteredPositions.flatMap((p) => p.applicants).filter((a) => a.status === 'waiting')
-      .length,
-    rejected: filteredPositions
+    pending: project.positions
+      .flatMap((p) => p.applicants)
+      .filter((a) => a.status === 'pending').length,
+    waiting: project.positions
+      .flatMap((p) => p.applicants)
+      .filter((a) => a.status === 'waiting').length,
+    rejected: project.positions
       .flatMap((p) => p.applicants)
       .filter((a) => a.status === 'rejected').length,
-    contracted: filteredPositions
+    contracted: project.positions
       .flatMap((p) => p.applicants)
       .filter((a) => a.status === 'contracted').length,
   };
@@ -456,21 +477,35 @@ function ApplicantListPage() {
     );
   };
 
+  const handleToggleFilter = (status: string) => {
+    setSelectedStatuses((prev) =>
+      prev.includes(status) ? prev.filter((s) => s !== status) : [...prev, status],
+    );
+  };
+
+  const handleApplyFilter = () => {
+    setIsFilterModalOpen(false);
+  };
+
+  const handleCloseFilter = () => {
+    setIsFilterModalOpen(false);
+  };
+
   return (
-    <div className="mx-auto min-h-screen max-w-[1200px] px-8 py-16 font-pretendard">
+    <div className="mx-auto min-h-screen max-w-[1200px] px-8 font-pretendard">
       {/* 헤더 */}
-      <div className="mb-12 flex items-center gap-4">
+      <div className="mb-8 flex items-center gap-4">
         <button
           onClick={handleBack}
           className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1"
         >
           <ArrowLeft className="h-6 w-6 text-moas-text" />
         </button>
-        <h1 className="text-[40px] font-bold leading-none text-moas-text">{project.name}</h1>
+        <h1 className="text-[32px] font-bold leading-none text-moas-text">{project.name}</h1>
       </div>
 
       {/* 통계 카드 */}
-      <div className="mb-12 flex items-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
+      <div className="mb-6 flex items-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
         <StatsCard
           label="미결정"
           count={stats.pending}
@@ -513,6 +548,19 @@ function ApplicantListPage() {
         />
       </div>
 
+      {/* 총 지원자 수 & 필터 */}
+      <div className="mb-4 flex items-center justify-between">
+        <p className="text-[16px] font-medium text-moas-gray-8">
+          총 지원자: <span className="font-bold text-moas-text">{totalApplicants}명</span>
+        </p>
+        <button
+          onClick={() => setIsFilterModalOpen(true)}
+          className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1"
+        >
+          <img src={filterIcon} alt="필터" className="h-5 w-5 object-contain" />
+        </button>
+      </div>
+
       {/* 포지션 리스트 */}
       <div className="space-y-4">
         {filteredPositions.map((position) => (
@@ -528,6 +576,18 @@ function ApplicantListPage() {
           </PositionCard>
         ))}
       </div>
+
+      {/* 필터 모달 */}
+      {isFilterModalOpen && (
+        <FilterModal
+          title="상태별 필터"
+          options={STATUS_OPTIONS}
+          selectedOptions={selectedStatuses}
+          onToggle={handleToggleFilter}
+          onClose={handleCloseFilter}
+          onApply={handleApplyFilter}
+        />
+      )}
     </div>
   );
 }

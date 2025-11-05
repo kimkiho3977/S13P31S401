@@ -89,7 +89,7 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
           {/* 채팅 버튼 */}
           <button className="relative flex h-11 w-11 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
             <img src={chatIcon} alt="채팅" className="h-5 w-5 object-contain" />
-            {applicant.unreadMessageCount && applicant.unreadMessageCount > 0 && (
+            {applicant.unreadMessageCount !== undefined && applicant.unreadMessageCount > 0 && (
               <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-moas-artist text-[11px] font-bold text-white">
                 {applicant.unreadMessageCount}
               </span>
