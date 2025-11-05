@@ -71,4 +71,19 @@ public interface MemberControllerSpec {
             @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
     })
     ResponseEntity<DeleteMemberResponse> deleteMember();
+
+    @Operation(operationId = "5-getMyProfile", summary = "마이페이지 조회", description = "인증된 사용자의 프로필 및 요약 정보를 반환합니다. " +
+            "사용자의 역할(LEADER 또는 ARTIST)에 따라 다른 응답 구조를 반환합니다. " +
+            "LEADER 역할의 경우 프로젝트 지원 정보를, ARTIST 역할의 경우 프로젝트 지원 및 관심 프로젝트 정보를 포함합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "마이페이지 조회 성공", content = @Content(mediaType = "application/json", examples = {
+                    @ExampleObject(name = "LEADER 응답", value = "{\"profileImageUrl\":\"https://example.com/profile.jpg\",\"nickname\":\"리더닉네임\",\"biography\":\"자기소개\",\"appliedProjectCount\":5,\"inProgressProjectCount\":2,\"completedProjectCount\":3,\"inProgressProjectThumbnails\":[\"https://example.com/thumb1.jpg\"],\"interestedProjectThumbnails\":[\"https://example.com/thumb2.jpg\"]}", description = "LEADER 역할 사용자의 응답"),
+                    @ExampleObject(name = "ARTIST 응답", value = "{\"profileImageUrl\":\"https://example.com/profile.jpg\",\"nickname\":\"아티스트닉네임\",\"biography\":\"자기소개\",\"appliedProjectCount\":10,\"inProgressProjectCount\":3,\"completedProjectCount\":7,\"inProgressProjectThumbnails\":[\"https://example.com/thumb1.jpg\"],\"interestedProjectThumbnails\":[\"https://example.com/thumb2.jpg\"]}", description = "ARTIST 역할 사용자의 응답")
+            })),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "403", description = "권한 없음 (유효하지 않은 역할) - errorCode: FORBIDDEN", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"FORBIDDEN\",\"message\":\"권한이 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "404", description = "회원을 찾을 수 없음 - errorCode: NOT_FOUND", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"요청한 리소스를 찾을 수 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<?> getMyProfile();
 }
