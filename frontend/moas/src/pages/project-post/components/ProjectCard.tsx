@@ -1,7 +1,9 @@
 // src/pages/project-post/components/ProjectCard.tsx
 import { MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
 import { Card } from '@/components/ui/card';
+import type { Project } from '@/types/project';
 
 // 이미지 import
 import thumbnail1 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail1.png';
@@ -43,22 +45,6 @@ const SUB_CATEGORIES: Record<number, string> = {
 
 // 더미 썸네일 배열
 const DUMMY_THUMBNAILS = [thumbnail1, thumbnail2, thumbnail3, thumbnail4];
-
-interface Project {
-  id: number;
-  title: string;
-  mainCategoryId: number;
-  subCategoryIds: number[];
-  price: number;
-  startDate: string;
-  endDate: string;
-  isOnline: boolean;
-  region: string;
-  authorProfileImg: string;
-  authorName: string;
-  isBookmarked: boolean;
-  thumbnail?: string;
-}
 
 interface ProjectCardProps {
   project: Project;

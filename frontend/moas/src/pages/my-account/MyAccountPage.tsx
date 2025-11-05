@@ -3,7 +3,7 @@ import { Outlet, NavLink } from 'react-router-dom';
 
 import { Badge, Button } from '@/components/ui';
 
-import ProfileEditModal from './components/ProfileEditModal';
+import { ProfileEditModal } from './components';
 
 const MyAccountPage = () => {
   // STATE
