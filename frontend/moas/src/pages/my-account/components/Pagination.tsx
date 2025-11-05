@@ -1,14 +1,12 @@
 import { Button } from '@/components/ui';
 
-const Pagination = ({
-  currentPage,
-  totalPages,
-  onPageChange,
-}: {
+interface PaginationProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-}) => {
+}
+
+const Pagination = ({ currentPage, totalPages, onPageChange }: PaginationProps) => {
   const getPageNumbers = () => {
     const pages = [];
     const showPages = 5;

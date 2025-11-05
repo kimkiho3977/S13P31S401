@@ -115,8 +115,10 @@ const MainAccountSection = () => {
     setBookmarkedProjects(DUMMY_DATA_BOOKMARKED);
   }, []);
 
-  const handleSeeAllOngoing = () => navigate(`/${isArtist ? 'artist' : 'leader'}-project-list`);
 
+
+  const handleSeeProjects = () => navigate(`/${isArtist ? 'artist' : 'leader'}-project-list`);
+  const handleSeeAllOngoing = () => navigate(`/${isArtist ? 'artist' : 'leader'}-project-list`);
   const handleSeeAllBookmarked = () => navigate('/my-bookmark');
 
   const handleBookmarkClick = (projectId: number) => {
@@ -174,6 +176,7 @@ const MainAccountSection = () => {
             <div
               key={title}
               className="flex flex-col items-start w-40 p-6 bg-moas-white rounded-2xl space-y-6 shadow-sm"
+              onClick={handleSeeProjects}
             >
               <p className="text-sm text-gray-500">{title}</p>
               <p className="text-xl font-bold">34</p>
