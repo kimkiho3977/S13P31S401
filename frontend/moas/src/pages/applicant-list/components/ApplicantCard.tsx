@@ -85,6 +85,9 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
     };
     const contractId = contractIdMap[applicant.id] || 105;
     navigate(`/contract/${contractId}`);
+  const handleContractOffer = () => {
+    // 계약서 작성 페이지로 이동 (applicationId를 쿼리 파라미터로 전달)
+    navigate(`/contract-draft?applicationId=${applicant.id}`);
   };
 
   // 상태별 버튼 렌더링
@@ -99,7 +102,10 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
             >
               지원 거절
             </button>
-            <button className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90">
+            <button
+              onClick={handleContractOffer}
+              className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+            >
               계약 제안
             </button>
           </>
@@ -200,4 +206,5 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
       )}
     </div>
   );
+}
 }
