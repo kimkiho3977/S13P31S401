@@ -20,7 +20,7 @@ export default function ProjectList({ projects, onBookmark }: ProjectListProps) 
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-0">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-6 py-0">
       {projects.map((project) => (
         <ProjectCard key={project.id} project={project} onBookmark={onBookmark} />
       ))}
