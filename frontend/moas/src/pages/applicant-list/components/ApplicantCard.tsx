@@ -23,7 +23,7 @@ interface Applicant {
   status: 'pending' | 'waiting' | 'rejected' | 'contracted';
   statusLabel: string;
   introduction: string;
-  hasUnreadMessage: boolean;
+  unreadMessageCount?: number; // 읽지 않은 메시지 수
 }
 
 interface ApplicantCardProps {
@@ -87,16 +87,18 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
         {/* 우측 버튼 그룹 */}
         <div className="flex items-center gap-3">
           {/* 채팅 버튼 */}
-          <button className="relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1">
-            <img src={chatIcon} alt="채팅" className="h-6 w-6 object-contain" />
-            {applicant.hasUnreadMessage && (
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-moas-artist" />
+          <button className="relative flex h-11 w-11 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
+            <img src={chatIcon} alt="채팅" className="h-5 w-5 object-contain" />
+            {applicant.unreadMessageCount && applicant.unreadMessageCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-moas-artist text-[11px] font-bold text-white">
+                {applicant.unreadMessageCount}
+              </span>
             )}
           </button>
 
           {/* 포트폴리오 버튼 */}
-          <button className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1">
-            <img src={documentIcon} alt="포트폴리오" className="h-6 w-6 object-contain" />
+          <button className="flex h-11 w-11 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
+            <img src={documentIcon} alt="포트폴리오" className="h-5 w-5 object-contain" />
           </button>
 
           {/* 상태별 버튼 */}
