@@ -21,4 +21,9 @@ public interface ChatMemberRepository extends JpaRepository<ChatMember, Long> {
      * 채팅방 ID와 회원 ID로 멤버 조회
      */
     Optional<ChatMember> findByChatroomIdAndMemberId(Long chatroomId, Integer memberId);
+
+    /**
+     * 특정 회원이 참여 중인 채팅방 멤버 조회 (퇴장하지 않은 것만)
+     */
+    List<ChatMember> findByMemberIdAndLeftAtIsNull(Integer memberId);
 }

@@ -5,6 +5,7 @@ import com.s401.moas.chat.domain.ChatMember;
 import com.s401.moas.chat.domain.Chatroom;
 import com.s401.moas.chat.exception.ChatException;
 import com.s401.moas.chat.repository.ChatMemberRepository;
+import com.s401.moas.chat.repository.ChatMessageRepository;
 import com.s401.moas.chat.repository.ChatroomRepository;
 import com.s401.moas.chat.service.dto.CreateChatroomDto;
 import com.s401.moas.member.domain.Member;
@@ -13,7 +14,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.s401.moas.chat.service.dto.ChatroomListDto;
+import com.s401.moas.chat.domain.ChatMessage;
+import java.util.Comparator;
+import java.util.Optional;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +28,7 @@ public class ChatService {
 
     private final ChatroomRepository chatroomRepository;
     private final ChatMemberRepository chatMemberRepository;
+    private final ChatMessageRepository chatMessageRepository;
     private final MemberRepository memberRepository;
     // private final ProjectRepository projectRepository;
     // TODO: ProjectRepository 추가 필요
@@ -35,6 +40,12 @@ public class ChatService {
 
         log.info("채팅방 생성 요청: myMemberId={}, projectId={}, otherMemberId={}",
                 myMemberId, projectId, otherMemberId);
+
+        // 0. 자기 자신과 채팅 불가 검증
+        if (myMemberId.equals(otherMemberId)) {
+            log.warn("자기 자신과 채팅 시도: memberId={}", myMemberId);
+            throw ChatException.cannotChatWithSelf();
+        }
 
         // 1. 프로젝트 존재 여부 확인
         // TODO: Project project = projectRepository.findById(projectId)
@@ -63,14 +74,14 @@ public class ChatService {
                     .findFirst()
                     .orElseThrow();
 
-            // 상대방이 나를 차단했는지 확인
-            if (otherChatMember.getIsBlocked()) {
-                log.warn("채팅 거부됨: chatroomId={}, blockedBy={}", chatroom.getId(), otherMemberId);
-                throw ChatException.chatBlocked();
-            }
-
-            // 내가 나간 상태라면 재입장
+            // 내가 나간 상태라면 재입장 (이때만 차단 체크)
             if (myChatMember.getLeftAt() != null) {
+                // 재입장 시에만 차단 체크
+                if (otherChatMember.getIsBlocked() || myChatMember.getIsBlocked()) {
+                    log.warn("차단된 상태에서 재입장 시도: chatroomId={}", chatroom.getId());
+                    throw ChatException.chatBlocked();
+                }
+
                 log.info("채팅방 재입장: chatroomId={}, memberId={}", chatroom.getId(), myMemberId);
                 myChatMember.rejoin();
                 chatMemberRepository.save(myChatMember);
@@ -128,6 +139,78 @@ public class ChatService {
                 .otherMemberProfileUrl(otherMember.getProfileImageUrl())
                 .createdAt(newChatroom.getCreatedAt())
                 .isNewRoom(true)  // 새로운 방
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public ChatroomListDto getChatroomList(Integer myMemberId) {
+        log.info("채팅방 목록 조회: memberId={}", myMemberId);
+
+        // 1. 내가 참여 중인 채팅방 목록 조회 (퇴장하지 않은 것만)
+        List<ChatMember> myChatMembers = chatMemberRepository.findByMemberIdAndLeftAtIsNull(myMemberId);
+
+        // 2. 각 채팅방 정보 조회 및 DTO 변환
+        List<ChatroomListDto.ChatroomItemDto> chatroomItems = myChatMembers.stream()
+                .map(myChatMember -> {
+                    Long chatroomId = myChatMember.getChatroomId();
+
+                    // 채팅방 정보
+                    Chatroom chatroom = chatroomRepository.findById(chatroomId)
+                            .orElseThrow(() -> ChatException.chatroomNotFound(chatroomId));
+
+                    // 프로젝트 정보 (TODO: ProjectRepository 사용)
+                    Long projectId = chatroom.getProjectId().longValue();
+                    String projectTitle = "알파 프로젝트"; // 임시
+
+                    // 상대방 정보 조회
+                    ChatMember otherChatMember = chatMemberRepository.findByChatroomId(chatroomId).stream()
+                            .filter(cm -> !cm.getMemberId().equals(myMemberId))
+                            .findFirst()
+                            .orElseThrow(() -> ChatException.chatMemberNotFound());
+
+                    Member otherMember = memberRepository.findById(otherChatMember.getMemberId())
+                            .orElseThrow(() -> ChatException.memberNotFound(otherChatMember.getMemberId()));
+
+                    // 마지막 메시지 조회
+                    Optional<ChatMessage> lastMessage = chatMessageRepository
+                            .findFirstByChatroomId(chatroomId);
+
+                    // 안 읽은 메시지 개수 계산
+                    Integer unreadCount;
+                    if (myChatMember.getLastReadMessageId() == null) {
+                        unreadCount = chatMessageRepository.countByChatroomId(chatroomId);
+                    } else {
+                        unreadCount = chatMessageRepository.countByChatroomIdAndIdGreaterThan(
+                                chatroomId, myChatMember.getLastReadMessageId());
+                    }
+
+                    // 내 지원 정보 조회 (TODO: ProjectApplicationRepository 사용)
+                    String myApplicationStatus = null; // 임시
+                    String myApplicationPosition = null; // 임시
+
+                    return ChatroomListDto.ChatroomItemDto.builder()
+                            .chatroomId(chatroomId)
+                            .projectId(projectId)
+                            .projectTitle(projectTitle)
+                            .otherMemberId(otherChatMember.getMemberId())
+                            .otherMemberName(otherMember.getNickname())
+                            .otherMemberProfileUrl(otherMember.getProfileImageUrl())
+                            .lastMessage(lastMessage.map(ChatMessage::getContent).orElse(null))
+                            .lastMessageAt(lastMessage.map(ChatMessage::getCreatedAt).orElse(null))
+                            .unreadCount(unreadCount)
+                            .isBlockedByMe(myChatMember.getIsBlocked())
+                            .myApplicationStatus(myApplicationStatus)
+                            .myApplicationPosition(myApplicationPosition)
+                            .build();
+                })
+                .sorted(Comparator.comparing(
+                        ChatroomListDto.ChatroomItemDto::getLastMessageAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                ))
+                .toList();
+
+        return ChatroomListDto.builder()
+                .chatrooms(chatroomItems)
                 .build();
     }
 }

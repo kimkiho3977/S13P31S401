@@ -1,6 +1,7 @@
 package com.s401.moas.chat.controller;
 
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
+import com.s401.moas.chat.controller.response.ChatroomListResponse;
 import com.s401.moas.chat.controller.response.CreateChatroomResponse;
 import com.s401.moas.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -89,4 +90,40 @@ public interface ChatControllerSpec {
     ResponseEntity<CreateChatroomResponse> createChatroom(
             @Valid @RequestBody CreateChatroomRequest request
     );
+
+    @Operation(
+            operationId = "2-getChatroomList",
+            summary = "채팅방 목록 조회",
+            description = "내가 참여 중인 채팅방 목록을 조회합니다. 최신 메시지 순으로 정렬됩니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "채팅방 목록 조회 성공",
+                    content = @Content(
+                            schema = @Schema(implementation = ChatroomListResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<ChatroomListResponse> getChatroomList();
 }
