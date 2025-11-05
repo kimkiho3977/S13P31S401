@@ -1,5 +1,13 @@
 package com.s401.moas.member.service;
 
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.s401.moas.application.domain.ApplicationStatus;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
@@ -7,21 +15,19 @@ import com.s401.moas.auth.service.dto.Web3AuthMemberDto;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.domain.OAuthProvider;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.repository.MemberRepository;
+import com.s401.moas.member.service.dto.ArtistMyProfileDto;
+import com.s401.moas.member.service.dto.LeaderMyProfileDto;
 import com.s401.moas.member.service.dto.MemberUpsertResultDto;
 import com.s401.moas.member.service.dto.NicknameCheckResultDto;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
 
 @Slf4j
 @Service
@@ -31,15 +37,14 @@ public class MemberService {
     private final MemberRepository memberRepository;
     private final ContractRepository contractRepository;
     private final ProjectApplicationRepository projectApplicationRepository;
-    
+
     // 진행중인 계약 상태 목록 (탈퇴 제한 조건)
     // PENDING, DECLINED, WITHDRAWN, COMPLETED, CANCELED를 제외한 상태에서 탈퇴 불가
     private static final List<ContractStatus> ONGOING_CONTRACT_STATUSES = Arrays.asList(
             ContractStatus.ARTIST_SIGNED,
             ContractStatus.PAYMENT_PENDING,
             ContractStatus.PAYMENT_COMPLETED,
-            ContractStatus.CANCELLATION_REQUESTED
-    );
+            ContractStatus.CANCELLATION_REQUESTED);
 
     @Transactional
     public MemberUpsertResultDto upsertWeb3AuthMember(Web3AuthMemberDto info) {
@@ -68,9 +73,11 @@ public class MemberService {
     }
 
     private OAuthProvider toProviderEnum(String provider) {
-        if (provider == null) return OAuthProvider.GOOGLE; // 기본값 임시
+        if (provider == null)
+            return OAuthProvider.GOOGLE; // 기본값 임시
         String p = provider.trim().toUpperCase();
-        if (p.contains("KAKAO")) return OAuthProvider.KAKAO;
+        if (p.contains("KAKAO"))
+            return OAuthProvider.KAKAO;
         return OAuthProvider.GOOGLE;
     }
 
@@ -126,8 +133,8 @@ public class MemberService {
         }
 
         String trimmedNickname = nickname.trim();
-        if (trimmedNickname.length() > 50) {
-            log.warn("닉네임 길이 초과: nickname={}, length={}", trimmedNickname, trimmedNickname.length());
+        if (trimmedNickname.length() < 2 || trimmedNickname.length() > 50) {
+            log.warn("닉네임 길이 오류: nickname={}, length={}", trimmedNickname, trimmedNickname.length());
             throw MemberException.invalidMemberIdFormat();
         }
 
@@ -136,7 +143,7 @@ public class MemberService {
         boolean available = !exists; // exists의 반대값: true면 사용 가능
 
         log.debug("닉네임 중복 체크: nickname={}, available={}", trimmedNickname, available);
-        
+
         return NicknameCheckResultDto.builder()
                 .nickname(trimmedNickname)
                 .available(available)
@@ -149,7 +156,7 @@ public class MemberService {
      * 
      * 탈퇴 제한 조건:
      * - 진행중인 계약이 있는 경우 (리더 또는 아티스트로)
-     *   진행중 상태: PENDING, WAITING_FOR_PAYMENT, PAID, CANCELLATION_REQUESTED
+     * 진행중 상태: PENDING, WAITING_FOR_PAYMENT, PAID, CANCELLATION_REQUESTED
      * - 채용 제안을 받은 지원서가 있는 경우 (OFFERED 상태)
      *
      * @param memberId 탈퇴할 회원 ID
@@ -200,24 +207,25 @@ public class MemberService {
         // PENDING, DECLINED 상태의 계약만 WITHDRAWN으로 변경 가능
         List<ContractStatus> withdrawableStatuses = Arrays.asList(
                 ContractStatus.PENDING,
-                ContractStatus.DECLINED
-        );
-        
+                ContractStatus.DECLINED);
+
         // 리더로 참여한 계약 조회
-        List<Contract> leaderContracts = contractRepository.findByLeaderMemberIdAndStatusIn(memberId, withdrawableStatuses);
+        List<Contract> leaderContracts = contractRepository.findByLeaderMemberIdAndStatusIn(memberId,
+                withdrawableStatuses);
         for (Contract contract : leaderContracts) {
             ContractStatus previousStatus = contract.getStatus();
             contract.withdraw();
-            log.debug("탈퇴 시 계약 상태를 WITHDRAWN으로 변경 (리더): contractId={}, memberId={}, fromStatus={}", 
+            log.debug("탈퇴 시 계약 상태를 WITHDRAWN으로 변경 (리더): contractId={}, memberId={}, fromStatus={}",
                     contract.getId(), memberId, previousStatus);
         }
-        
+
         // 아티스트로 참여한 계약 조회
-        List<Contract> artistContracts = contractRepository.findByArtistMemberIdAndStatusIn(memberId, withdrawableStatuses);
+        List<Contract> artistContracts = contractRepository.findByArtistMemberIdAndStatusIn(memberId,
+                withdrawableStatuses);
         for (Contract contract : artistContracts) {
             ContractStatus previousStatus = contract.getStatus();
             contract.withdraw();
-            log.debug("탈퇴 시 계약 상태를 WITHDRAWN으로 변경 (아티스트): contractId={}, memberId={}, fromStatus={}", 
+            log.debug("탈퇴 시 계약 상태를 WITHDRAWN으로 변경 (아티스트): contractId={}, memberId={}, fromStatus={}",
                     contract.getId(), memberId, previousStatus);
         }
 
@@ -238,5 +246,157 @@ public class MemberService {
         log.info("회원 탈퇴 완료: memberId={}, deletedAt={}", memberId, member.getDeletedAt());
 
         return member.getDeletedAt();
+    }
+
+    @Transactional(readOnly = true)
+    public ArtistMyProfileDto getArtistMyProfile(Integer memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(MemberException::memberNotFound);
+
+        if (member.getDeletedAt() != null) {
+            throw MemberException.memberNotFound();
+        }
+
+        Integer appliedProjectCount = projectApplicationRepository.countByMemberIdAndStatusAndDeletedAtIsNull(memberId,
+                ApplicationStatus.PENDING);
+        Integer inProgressProjectCount = contractRepository.countByArtistMemberIdAndStatusIn(memberId, Arrays
+                .asList(ContractStatus.PENDING, ContractStatus.PAYMENT_PENDING, ContractStatus.PAYMENT_COMPLETED));
+        Integer completedProjectCount = contractRepository.countByArtistMemberIdAndStatusIn(memberId,
+                Arrays.asList(ContractStatus.COMPLETED, ContractStatus.CANCELED));
+
+        return ArtistMyProfileDto.builder()
+                .profileImageUrl(member.getProfileImageUrl())
+                .nickname(member.getNickname())
+                .biography(member.getBiography())
+                .appliedProjectCount(appliedProjectCount)
+                .inProgressProjectCount(inProgressProjectCount)
+                .completedProjectCount(completedProjectCount)
+                .inProgressProjectThumbnails(List.of())
+                .interestedProjectThumbnails(List.of())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public LeaderMyProfileDto getLeaderMyProfile(Integer memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(MemberException::memberNotFound);
+
+        if (member.getDeletedAt() != null) {
+            throw MemberException.memberNotFound();
+        }
+
+        Integer inProgressProjectCount = contractRepository.countByLeaderMemberIdAndStatusIn(memberId, Arrays
+                .asList(ContractStatus.PENDING, ContractStatus.PAYMENT_PENDING, ContractStatus.PAYMENT_COMPLETED));
+        Integer completedProjectCount = contractRepository.countByLeaderMemberIdAndStatusIn(memberId,
+                Arrays.asList(ContractStatus.COMPLETED, ContractStatus.CANCELED));
+
+        return LeaderMyProfileDto.builder()
+                .profileImageUrl(member.getProfileImageUrl())
+                .nickname(member.getNickname())
+                .biography(member.getBiography())
+                .appliedProjectCount(0)
+                .inProgressProjectCount(inProgressProjectCount)
+                .completedProjectCount(completedProjectCount)
+                .inProgressProjectThumbnails(List.of())
+                .interestedProjectThumbnails(List.of())
+                .build();
+    }
+
+    /**
+     * 프로필 수정
+     * 현재 인증된 사용자의 프로필 정보를 업데이트합니다.
+     * PATCH 요청에 맞게 null이 아닌 필드만 업데이트합니다.
+     *
+     * @param memberId 회원 ID
+     * @param request  프로필 수정 요청 DTO
+     * @return 업데이트된 회원 정보
+     * @throws MemberException 회원이 없거나 이미 탈퇴한 경우 (404)
+     * @throws MemberException 닉네임이 중복된 경우 (400)
+     */
+    @Transactional
+    public Member updateProfile(Integer memberId, UpdateMemberProfileRequest request) {
+        // 1. 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> {
+                    log.debug("존재하지 않는 회원 프로필 수정 시도: memberId={}", memberId);
+                    return MemberException.memberNotFound();
+                });
+
+        // 2. 이미 탈퇴한 회원인지 확인
+        if (member.getDeletedAt() != null) {
+            log.debug("이미 탈퇴한 회원 프로필 수정 시도: memberId={}", memberId);
+            throw MemberException.memberNotFound();
+        }
+
+        // 3. 닉네임 검증 (길이, 중복 체크)
+        if (request.getNickname() != null && !request.getNickname().trim().isEmpty()) {
+            String trimmedNickname = request.getNickname().trim();
+
+            // 3-1. 닉네임 길이 검증 (2-50자 범위)
+            if (trimmedNickname.length() < 2 || trimmedNickname.length() > 50) {
+                log.warn("닉네임 길이 오류: memberId={}, nickname={}, length={}", memberId, trimmedNickname,
+                        trimmedNickname.length());
+                throw MemberException.nicknameTooLong();
+            }
+
+            // 3-2. 닉네임 중복 체크 (현재 닉네임과 다른 경우에만)
+            if (!trimmedNickname.equals(member.getNickname())) {
+                boolean exists = memberRepository.existsByNickname(trimmedNickname);
+                if (exists) {
+                    log.warn("닉네임 중복으로 프로필 수정 실패: memberId={}, nickname={}", memberId, trimmedNickname);
+                    throw MemberException.nicknameDuplicate();
+                }
+            }
+        }
+
+        // 4. 휴대폰 번호 형식 검증
+        if (request.getPhoneNumber() != null && !request.getPhoneNumber().trim().isEmpty()) {
+            String trimmedPhoneNumber = request.getPhoneNumber().trim();
+            if (!isValidPhoneNumber(trimmedPhoneNumber)) {
+                log.warn("휴대폰 번호 형식 오류: memberId={}, phoneNumber={}", memberId, trimmedPhoneNumber);
+                throw MemberException.invalidPhoneNumberFormat();
+            }
+        }
+
+        // 5. 프로필 업데이트
+        member.updateProfile(
+                request.getNickname(),
+                request.getBiography(),
+                request.getPhoneNumber(),
+                request.getProfileImageUrl());
+
+        memberRepository.save(member);
+
+        log.info("프로필 수정 완료: memberId={}, nickname={}, biography={}, phoneNumber={}, profileImageUrl={}",
+                memberId, member.getNickname(), member.getBiography(), member.getPhoneNumber(),
+                member.getProfileImageUrl());
+
+        return member;
+    }
+
+    /**
+     * 휴대폰 번호 형식 검증
+     * 하이픈 포함 형식만 허용합니다:
+     * - 010-1234-5678
+     * - 011-123-4567 등
+     *
+     * @param phoneNumber 검증할 휴대폰 번호
+     * @return 유효한 형식이면 true, 아니면 false
+     */
+    private boolean isValidPhoneNumber(String phoneNumber) {
+        if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
+            return false;
+        }
+
+        // 하이픈이 포함되어야 함
+        if (!phoneNumber.contains("-")) {
+            return false;
+        }
+
+        // 한국 휴대폰 번호 형식: 01[0-9]-XXXX-XXXX 또는 01[0-9]-XXX-XXXX
+        // 예: 010-1234-5678, 011-123-4567
+        String phonePattern = "^01[0-9]-[0-9]{3,4}-[0-9]{4}$";
+
+        return Pattern.matches(phonePattern, phoneNumber);
     }
 }

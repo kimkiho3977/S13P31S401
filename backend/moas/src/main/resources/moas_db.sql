@@ -328,7 +328,7 @@ COMMENT = '문의 첨부파일';
 CREATE TABLE IF NOT EXISTS `moas_db`.`member` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '회원 ID',
   `nickname` VARCHAR(50) NOT NULL COMMENT '닉네임',
-  `biography` TEXT NULL DEFAULT NULL COMMENT '자기소개',
+  `biography` VARCHAR(200) NULL DEFAULT NULL COMMENT '자기소개',
   `email` VARCHAR(254) NULL DEFAULT NULL COMMENT '이메일',
   `provider` ENUM('GOOGLE', 'KAKAO') NOT NULL COMMENT 'OAuth 제공자',
   `provider_id` VARCHAR(128) NOT NULL COMMENT 'OAuth 제공자 ID',
@@ -554,7 +554,7 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`project_application` (
   `project_position_id` INT UNSIGNED NOT NULL COMMENT '프로젝트 직무 ID',
   `member_id` INT UNSIGNED NOT NULL COMMENT '지원자 회원 ID',
   `portfolio_id` BIGINT UNSIGNED NOT NULL COMMENT '포트폴리오 ID',
-  `status` ENUM('PENDING', 'REJECTED', 'OFFERED', 'COMPLETED') NOT NULL DEFAULT 'PENDING' COMMENT '지원 상태',
+  `status` ENUM('PENDING', 'REJECTED', 'OFFERED') NOT NULL DEFAULT 'PENDING' COMMENT '지원 상태',
   `message` VARCHAR(100) NULL DEFAULT NULL COMMENT '지원 메시지',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '지원일시',
   `updated_at` DATETIME NULL DEFAULT NULL COMMENT '수정일시',
@@ -722,3 +722,24 @@ INSERT INTO `moas_db`.`position` (`category_id`, `position_name`) VALUES
 -- 기타 (category_id = 4)
 INSERT INTO `moas_db`.`position` (`category_id`, `position_name`) VALUES
 (4, '기타');
+
+-- 결제 주문 정보
+CREATE TABLE IF NOT EXISTS moas_db.order (
+id VARCHAR(64) NOT NULL COMMENT '주문 ID (merchant_uid)',
+contract_id BIGINT UNSIGNED NOT NULL COMMENT '관련 계약 ID',
+member_id INT UNSIGNED NOT NULL COMMENT '결제자 회원 ID',
+amount BIGINT UNSIGNED NOT NULL COMMENT '결제 요청 금액',
+status ENUM('PENDING', 'PAID', 'FAILED', 'CANCELED') NOT NULL DEFAULT 'PENDING' COMMENT '주문 상태',
+payment_key VARCHAR(200) NULL DEFAULT NULL COMMENT '결제 KEY',
+created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
+updated_at DATETIME NULL DEFAULT NULL COMMENT '수정일시',
+PRIMARY KEY (id),
+INDEX idx_order_contract_id (contract_id ASC) VISIBLE,
+INDEX idx_order_member_id (member_id ASC) VISIBLE,
+INDEX idx_order_status (status ASC, created_at ASC) VISIBLE
+)
+ENGINE = InnoDB
+DEFAULT CHARACTER SET = utf8mb4
+COLLATE = utf8mb4_0900_ai_ci
+COMMENT = '결제 주문 정보';
+

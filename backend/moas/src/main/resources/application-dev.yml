@@ -35,9 +35,9 @@ spring:
   jwt:
     secret: ${JWT_SECRET}
     access:
-      expires-ms: 900000 # 15분 (900000ms = 15 * 60 * 1000)
+      expires-ms: 2592000000 # 30일 (개발용)
     refresh:
-      expires-ms: 1209600000 # 14일
+      expires-ms: 2592000000 # 30일
 
   # Redis 설정
   data:
@@ -72,6 +72,11 @@ eip712:
     version: "1"
   chain-id: "${BLOCKCHAIN_CHAIN_ID}"
   verifying-contract: "${MOAS_CONTRACT_ADDRESS}" # 배포된 스마트 컨트랙트 주소
+
+toss:
+  payments:
+    secret-key: ${TOSS_PAYMENTS_SECRET_KEY}
+    api-url: ${TOSS_PAYMENTS_API_URL}
 
 # 로깅
 logging:

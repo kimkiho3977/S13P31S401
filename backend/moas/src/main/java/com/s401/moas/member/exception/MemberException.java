@@ -50,5 +50,36 @@ public class MemberException extends BaseException {
     public static MemberException memberDeleteConflict() {
         return new MemberException(MemberErrorCode.MEMBER_DELETE_CONFLICT);
     }
-}
 
+    /**
+     * 권한 없음
+     * 403 FORBIDDEN
+     */
+    public static MemberException invalidMemberRole() {
+        return new MemberException(MemberErrorCode.INVALID_MEMBER_ROLE);
+    }
+
+    /**
+     * 닉네임 길이 초과 (50자 초과)
+     * 400 BAD_REQUEST
+     */
+    public static MemberException nicknameTooLong() {
+        return new MemberException(MemberErrorCode.NICKNAME_TOO_LONG);
+    }
+
+    /**
+     * 휴대폰 번호 형식 오류
+     * 400 BAD_REQUEST
+     */
+    public static MemberException invalidPhoneNumberFormat() {
+        return new MemberException(MemberErrorCode.INVALID_PHONE_NUMBER_FORMAT);
+    }
+
+    /**
+     * 닉네임 중복
+     * 409 CONFLICT
+     */
+    public static MemberException nicknameDuplicate() {
+        return new MemberException(MemberErrorCode.NICKNAME_DUPLICATE);
+    }
+}

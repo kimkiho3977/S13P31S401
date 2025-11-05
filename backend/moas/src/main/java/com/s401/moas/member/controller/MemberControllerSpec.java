@@ -2,12 +2,15 @@ package com.s401.moas.member.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.s401.moas.global.exception.ErrorResponse;
+import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
+import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -20,7 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Member", description = "회원 관리 API")
 public interface MemberControllerSpec {
 
-    @Operation(operationId = "1-getPublicProfile", summary = "공개 프로필 조회", description = "특정 회원의 공개 프로필을 조회합니다. " +
+    @Operation(operationId = "4-getPublicProfile", summary = "공개 프로필 조회", description = "특정 회원의 공개 프로필을 조회합니다. " +
             "인증 없이도 접근 가능하며, PENDING 상태 회원은 404를 반환합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "공개 프로필 조회 성공", content = @Content(schema = @Schema(implementation = MemberPublicProfileResponse.class))),
@@ -31,16 +34,31 @@ public interface MemberControllerSpec {
     ResponseEntity<MemberPublicProfileResponse> getPublicProfile(
             @PathVariable Integer memberId);
 
-    @Operation(operationId = "2-checkNicknameExists", summary = "닉네임 중복 확인", description = "닉네임의 사용 가능 여부를 확인합니다. "
+    @Operation(operationId = "5-checkNicknameExists", summary = "닉네임 중복 확인", description = "닉네임의 사용 가능 여부를 확인합니다. "
             +
             "인증 없이도 접근 가능하며, 닉네임 형식 오류 시 400을 반환합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "닉네임 중복 확인 완료", content = @Content(schema = @Schema(implementation = NicknameExistsResponse.class))),
-            @ApiResponse(responseCode = "400", description = "닉네임 형식 오류 (1-50자 범위를 벗어남) - errorCode: BAD_REQUEST", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "400", description = "닉네임 형식 오류 (2-50자 범위를 벗어남) - errorCode: BAD_REQUEST", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.\",\"timestamp\":1762067112276}"))),
             @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
     })
     ResponseEntity<NicknameExistsResponse> checkNicknameExists(
             @RequestParam String nickname);
+
+    @Operation(operationId = "2-updateProfile", summary = "프로필 수정", description = "현재 로그인한 회원의 프로필 정보를 수정합니다. " +
+            "PATCH 요청에 맞게 null이 아닌 필드만 업데이트됩니다. " +
+            "변경 가능한 필드: nickname, biography, phoneNumber, profileImageUrl. " +
+            "닉네임은 2-50자여야 하며, 휴대폰 번호는 하이픈 포함 형식(예: 010-1234-5678)이어야 합니다. " +
+            "인증이 필요하며, 본인만 수정할 수 있습니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "프로필 수정 성공", content = @Content(schema = @Schema(implementation = UpdateMemberProfileResponse.class))),
+            @ApiResponse(responseCode = "400", description = "형식/길이/패턴 위반 - errorCode: BAD_REQUEST", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "401", description = "액세스 토큰 없음/만료 - errorCode: UNAUTHORIZED", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "409", description = "닉네임 중복 - errorCode: CONFLICT", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"CONFLICT\",\"message\":\"이미 사용 중인 닉네임입니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<UpdateMemberProfileResponse> updateProfile(
+            @RequestBody UpdateMemberProfileRequest request);
 
     @Operation(operationId = "3-deleteMember", summary = "회원 탈퇴", description = "현재 로그인한 회원의 계정을 탈퇴 처리합니다. " +
             "Soft Delete 방식으로 실제 데이터는 삭제되지 않고 deletedAt 필드가 설정됩니다. " +
@@ -53,4 +71,19 @@ public interface MemberControllerSpec {
             @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
     })
     ResponseEntity<DeleteMemberResponse> deleteMember();
+
+    @Operation(operationId = "1-getMyProfile", summary = "마이페이지 조회", description = "인증된 사용자의 프로필 및 요약 정보를 반환합니다. " +
+            "사용자의 역할(LEADER 또는 ARTIST)에 따라 다른 응답 구조를 반환합니다. " +
+            "LEADER 역할의 경우 프로젝트 지원 정보를, ARTIST 역할의 경우 프로젝트 지원 및 관심 프로젝트 정보를 포함합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "마이페이지 조회 성공", content = @Content(mediaType = "application/json", examples = {
+                    @ExampleObject(name = "LEADER 응답", value = "{\"profileImageUrl\":\"https://example.com/profile.jpg\",\"nickname\":\"리더닉네임\",\"biography\":\"자기소개\",\"appliedProjectCount\":5,\"inProgressProjectCount\":2,\"completedProjectCount\":3,\"inProgressProjectThumbnails\":[\"https://example.com/thumb1.jpg\"],\"interestedProjectThumbnails\":[\"https://example.com/thumb2.jpg\"]}", description = "LEADER 역할 사용자의 응답"),
+                    @ExampleObject(name = "ARTIST 응답", value = "{\"profileImageUrl\":\"https://example.com/profile.jpg\",\"nickname\":\"아티스트닉네임\",\"biography\":\"자기소개\",\"appliedProjectCount\":10,\"inProgressProjectCount\":3,\"completedProjectCount\":7,\"inProgressProjectThumbnails\":[\"https://example.com/thumb1.jpg\"],\"interestedProjectThumbnails\":[\"https://example.com/thumb2.jpg\"]}", description = "ARTIST 역할 사용자의 응답")
+            })),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "403", description = "권한 없음 (유효하지 않은 역할) - errorCode: FORBIDDEN", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"FORBIDDEN\",\"message\":\"권한이 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "404", description = "회원을 찾을 수 없음 - errorCode: NOT_FOUND", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"요청한 리소스를 찾을 수 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<?> getMyProfile();
 }

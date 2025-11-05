@@ -1,30 +1,44 @@
 package com.s401.moas.member.exception;
 
+import org.springframework.http.HttpStatus;
+
 import com.s401.moas.global.exception.base.BaseErrorCode;
+
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
 public enum MemberErrorCode implements BaseErrorCode {
 
     // === 클라이언트 오류 (4xx) ===
-    
     // 400 BAD_REQUEST: 경로 파라미터 형식 오류/범위 초과
     INVALID_MEMBER_ID_FORMAT(
-            "BAD_REQUEST", "요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.", HttpStatus.BAD_REQUEST
-    ),
-    
+            "BAD_REQUEST", "요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.", HttpStatus.BAD_REQUEST),
+
+    // 400 BAD_REQUEST: 닉네임 길이 오류
+    NICKNAME_TOO_LONG(
+            "BAD_REQUEST", "닉네임은 2~50자여야 합니다.", HttpStatus.BAD_REQUEST),
+
+    // 400 BAD_REQUEST: 휴대폰 번호 형식 오류
+    INVALID_PHONE_NUMBER_FORMAT(
+            "BAD_REQUEST", "휴대폰 번호 형식이 올바르지 않습니다. (예: 010-1234-5678)", HttpStatus.BAD_REQUEST),
+
     // 404 NOT_FOUND: 미존재/비공개/탈퇴/형식 은닉 처리
     MEMBER_NOT_FOUND(
-            "NOT_FOUND", "요청한 리소스를 찾을 수 없습니다.", HttpStatus.NOT_FOUND
-    ),
-    
+            "NOT_FOUND", "요청한 리소스를 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
+
+    // 409 CONFLICT: 닉네임 중복
+    NICKNAME_DUPLICATE(
+            "CONFLICT", "이미 사용 중인 닉네임입니다.", HttpStatus.CONFLICT),
+
     // 409 CONFLICT: 탈퇴 제한 상태 (계약 진행중, 정산 미종료 등)
     MEMBER_DELETE_CONFLICT(
-            "CONFLICT", "현재 상태에서는 요청을 처리할 수 없습니다.", HttpStatus.CONFLICT
-    );
+            "CONFLICT", "현재 상태에서는 요청을 처리할 수 없습니다.", HttpStatus.CONFLICT),
+
+    // 403 FORBIDDEN: 권한 없음
+    INVALID_MEMBER_ROLE(
+            "FORBIDDEN", "권한이 없습니다.", HttpStatus.FORBIDDEN);
 
     private final String code;
     private final String message;
@@ -45,4 +59,3 @@ public enum MemberErrorCode implements BaseErrorCode {
         return this.httpStatus;
     }
 }
-
