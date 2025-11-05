@@ -14,7 +14,7 @@ public enum ContractErrorCode implements BaseErrorCode {
     CANNOT_REOFFER_NOT_DECLINED("CON_C004", "거절된 상태의 계약서만 수정하여 재제시할 수 있습니다.", HttpStatus.CONFLICT),
     CANNOT_WITHDRAW_INVALID_STATUS("CON_C005", "대기중이거나 거절된 상태의 계약만 철회할 수 있습니다.", HttpStatus.CONFLICT),
     CANNOT_FINALIZE_INVALID_STATUS("CON_C006", "아티스트가 수락한 상태의 계약만 체결할 수 있습니다.", HttpStatus.CONFLICT),
-
+    SIGNATURE_INVALID("CON_C007", "유효하지 않은 서명입니다.", HttpStatus.BAD_REQUEST),
     INVALID_STATUS_TRANSITION("CON_S001", "잘못된 계약 상태 변경 시도입니다.", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;

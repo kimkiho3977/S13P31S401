@@ -31,6 +31,10 @@ public class ContractException extends BaseException {
         return new ContractException(ContractErrorCode.CANNOT_FINALIZE_INVALID_STATUS);
     }
 
+    public static ContractException signatureInvalid() {
+        return new ContractException(ContractErrorCode.SIGNATURE_INVALID);
+    }
+
     public static ContractException invalidStatusTransition() {
         return new ContractException(ContractErrorCode.INVALID_STATUS_TRANSITION);
     }

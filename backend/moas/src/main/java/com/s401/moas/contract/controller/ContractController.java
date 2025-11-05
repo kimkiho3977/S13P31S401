@@ -8,6 +8,7 @@ import com.s401.moas.contract.service.ContractService;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
 import com.s401.moas.contract.service.dto.ContractFinalizeResponseDto;
 import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
+import com.s401.moas.global.security.SecurityUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -43,8 +44,7 @@ public class ContractController {
     })
     @GetMapping("/{contractId}")
     public ResponseEntity<ContractDetailResponse> getContractDetails(@PathVariable Long contractId) {
-        // TODO: Spring Security에서 인증된 사용자 ID 가져오기
-        Integer memberId = 2; // 임시 사용자 ID
+        Integer memberId = SecurityUtil.getCurrentMemberId();
 
         log.info("계약서 상세 조회 요청: contractId={}, memberId={}", contractId, memberId);
 
@@ -70,8 +70,7 @@ public class ContractController {
     public ResponseEntity<ContractDeclineResponse> declineContract(
             @PathVariable Long contractId) {
 
-        // TODO: Spring Security에서 인증된 사용자(아티스트)의 ID를 가져와야 합니다.
-        Integer artistMemberId = 22; // 임시 아티스트 ID
+        Integer artistMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("==> 계약 거절 요청: contractId={}, artistId={}", contractId, artistMemberId);
 
@@ -98,8 +97,7 @@ public class ContractController {
             @PathVariable Long contractId,
             @Valid @RequestBody ContractUpdateRequest request) {
 
-        // TODO: Spring Security에서 인증된 사용자(리더)의 ID를 가져와야 합니다.
-        Integer leaderMemberId = 2; // 임시 리더 ID
+        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("수정 계약 재제시 요청: contractId={}, leaderId={}", contractId, leaderMemberId);
 
@@ -125,8 +123,7 @@ public class ContractController {
     public ResponseEntity<ContractUpdateResponse> withdrawContract(
             @PathVariable Long contractId) {
 
-        // TODO: Spring Security에서 인증된 사용자(리더)의 ID를 가져와야 합니다.
-        Integer leaderMemberId = 2; // 임시 리더 ID
+        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("계약 제안 철회 요청: contractId={}, leaderId={}", contractId, leaderMemberId);
 
@@ -149,8 +146,7 @@ public class ContractController {
     })
     @GetMapping("/{contractId}/signature-data")
     public ResponseEntity<TypedDataResponse> getSignatureData(@PathVariable Long contractId) {
-        // TODO: Spring Security에서 인증된 사용자 ID 가져오기
-        Integer memberId = 1; // 임시 사용자 ID
+        Integer memberId = SecurityUtil.getCurrentMemberId();
 
         log.info("EIP-712 서명 데이터 요청: contractId={}, memberId={}", contractId, memberId);
 
@@ -178,8 +174,7 @@ public class ContractController {
             @PathVariable Long contractId,
             @Valid @RequestBody ContractAcceptRequest request) {
 
-        // TODO: Spring Security에서 인증된 사용자(아티스트)의 ID를 가져와야 합니다.
-        Integer artistMemberId = 1; // 임시 아티스트 ID
+        Integer artistMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("계약 수락 요청: contractId={}, artistId={}", contractId, artistMemberId);
 
@@ -210,8 +205,7 @@ public class ContractController {
             @PathVariable Long contractId,
             @Valid @RequestBody ContractFinalizeRequest request) {
 
-        // TODO: Spring Security에서 인증된 사용자(리더)의 ID를 가져와야 합니다.
-        Integer leaderMemberId = 2; // 임시 리더 ID
+        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("계약 체결 요청: contractId={}, leaderId={}", contractId, leaderMemberId);
 
