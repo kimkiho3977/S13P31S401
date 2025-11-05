@@ -41,6 +41,12 @@ public class ChatService {
         log.info("채팅방 생성 요청: myMemberId={}, projectId={}, otherMemberId={}",
                 myMemberId, projectId, otherMemberId);
 
+        // 0. 자기 자신과 채팅 불가 검증
+        if (myMemberId.equals(otherMemberId)) {
+            log.warn("자기 자신과 채팅 시도: memberId={}", myMemberId);
+            throw ChatException.cannotChatWithSelf();
+        }
+
         // 1. 프로젝트 존재 여부 확인
         // TODO: Project project = projectRepository.findById(projectId)
         //       .orElseThrow(() -> ChatException.projectNotFound(projectId));

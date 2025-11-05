@@ -18,6 +18,12 @@ public enum ChatErrorCode implements BaseErrorCode {
             HttpStatus.BAD_REQUEST
     ),
 
+    CANNOT_CHAT_WITH_SELF(
+            "CANNOT_CHAT_WITH_SELF",
+            "자기 자신과 채팅할 수 없습니다.",
+            HttpStatus.BAD_REQUEST
+    ),
+
     // 404 NOT_FOUND: 리소스를 찾을 수 없음
     PROJECT_NOT_FOUND(
             "NOT_FOUND",

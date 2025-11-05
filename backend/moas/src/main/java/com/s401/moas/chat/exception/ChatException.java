@@ -65,4 +65,11 @@ public class ChatException extends BaseException {
     public static ChatException chatMemberNotFound() {
         return new ChatException(ChatErrorCode.MEMBER_NOT_FOUND);
     }
+
+    /**
+     * 자기 자신과 채팅 불가
+     */
+    public static ChatException cannotChatWithSelf() {
+        return new ChatException(ChatErrorCode.CANNOT_CHAT_WITH_SELF);
+    }
 }
