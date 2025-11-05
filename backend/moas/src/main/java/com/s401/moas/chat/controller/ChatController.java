@@ -1,22 +1,18 @@
 package com.s401.moas.chat.controller;
 
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
-import com.s401.moas.chat.controller.response.BlockChatMemberResponse;
-import com.s401.moas.chat.controller.response.CreateChatroomResponse;
-import com.s401.moas.chat.controller.response.LeaveChatroomResponse;
+import com.s401.moas.chat.controller.request.SendMessageRequest;
+import com.s401.moas.chat.controller.response.*;
 import com.s401.moas.chat.service.ChatService;
-import com.s401.moas.chat.service.dto.BlockChatMemberDto;
-import com.s401.moas.chat.service.dto.CreateChatroomDto;
-import com.s401.moas.chat.service.dto.LeaveChatroomDto;
+import com.s401.moas.chat.service.dto.*;
 import com.s401.moas.global.security.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.s401.moas.chat.controller.response.ChatroomListResponse;
-import com.s401.moas.chat.service.dto.ChatroomListDto;
 
 /**
  * 채팅 관리 API 컨트롤러
@@ -158,5 +154,32 @@ public class ChatController implements ChatControllerSpec {
         log.info("채팅 상대 차단 해제 완료: chatroomId={}, isBlocked={}", dto.getChatroomId(), dto.getIsBlocked());
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 채팅 메시지 전송
+     * 채팅방에 메시지를 전송합니다. 파일 첨부가 가능합니다.
+     *
+     * @param chatroomId 채팅방 ID
+     * @param request 메시지 내용 및 첨부 파일
+     * @return 전송된 메시지 정보
+     */
+    @PostMapping(value = "/{chatroomId}/messages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Override
+    public ResponseEntity<SendMessageResponse> sendMessage(
+            @PathVariable Long chatroomId,
+            @Valid @ModelAttribute SendMessageRequest request) {
+
+        Integer myMemberId = SecurityUtil.getCurrentMemberId();
+
+        log.info("메시지 전송 API 호출: myMemberId={}, chatroomId={}", myMemberId, chatroomId);
+
+        SendMessageDto dto = chatService.sendMessage(myMemberId, chatroomId, request);
+
+        SendMessageResponse response = SendMessageResponse.from(dto, "메시지 전송을 성공했습니다.");
+
+        log.info("메시지 전송 완료: messageId={}", dto.getMessageId());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }

@@ -1,22 +1,20 @@
 package com.s401.moas.chat.service;
 
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
+import com.s401.moas.chat.controller.request.SendMessageRequest;
 import com.s401.moas.chat.domain.ChatMember;
 import com.s401.moas.chat.domain.Chatroom;
 import com.s401.moas.chat.exception.ChatException;
 import com.s401.moas.chat.repository.ChatMemberRepository;
 import com.s401.moas.chat.repository.ChatMessageRepository;
 import com.s401.moas.chat.repository.ChatroomRepository;
-import com.s401.moas.chat.service.dto.BlockChatMemberDto;
-import com.s401.moas.chat.service.dto.CreateChatroomDto;
-import com.s401.moas.chat.service.dto.LeaveChatroomDto;
+import com.s401.moas.chat.service.dto.*;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.s401.moas.chat.service.dto.ChatroomListDto;
 import com.s401.moas.chat.domain.ChatMessage;
 import java.util.Comparator;
 import java.util.Optional;
@@ -312,6 +310,78 @@ public class ChatService {
         return BlockChatMemberDto.builder()
                 .chatroomId(chatroomId)
                 .isBlocked(false)
+                .build();
+    }
+
+    @Transactional
+    public SendMessageDto sendMessage(Integer myMemberId, Long chatroomId, SendMessageRequest request) {
+        log.info("메시지 전송 요청: myMemberId={}, chatroomId={}, contentLength={}, fileCount={}",
+                myMemberId, chatroomId, request.getContent().length(),
+                request.getFiles() != null ? request.getFiles().size() : 0);
+
+        // 0. 메시지 내용 검증
+        if (request.getContent() == null || request.getContent().isBlank()) {
+            log.warn("빈 메시지 전송 시도: memberId={}, chatroomId={}", myMemberId, chatroomId);
+            throw ChatException.emptyMessage();
+        }
+
+        if (request.getContent().length() > 500) {
+            log.warn("메시지 길이 초과: memberId={}, chatroomId={}, length={}",
+                    myMemberId, chatroomId, request.getContent().length());
+            throw ChatException.messageTooLong();
+        }
+
+        // 1. 채팅방 존재 여부 확인
+        Chatroom chatroom = chatroomRepository.findById(chatroomId)
+                .orElseThrow(() -> ChatException.chatroomNotFound(chatroomId));
+
+        // 2. 내가 해당 채팅방의 참여자인지 확인
+        ChatMember myChatMember = chatMemberRepository.findByChatroomIdAndMemberId(chatroomId, myMemberId)
+                .orElseThrow(() -> ChatException.chatAccessDenied());
+
+        // 3. 퇴장한 상태인지 확인
+        if (myChatMember.getLeftAt() != null) {
+            log.warn("퇴장한 채팅방에 메시지 전송 시도: chatroomId={}, memberId={}", chatroomId, myMemberId);
+            throw ChatException.chatAccessDenied();
+        }
+
+        // 4. 상대방 찾기
+        ChatMember otherChatMember = chatMemberRepository.findByChatroomId(chatroomId).stream()
+                .filter(cm -> !cm.getMemberId().equals(myMemberId))
+                .findFirst()
+                .orElseThrow(() -> ChatException.chatMemberNotFound());
+
+        // 5. 차단 상태 확인 (양방향)
+        if (myChatMember.getIsBlocked() || otherChatMember.getIsBlocked()) {
+            log.warn("차단된 채팅방에 메시지 전송 시도: chatroomId={}, senderId={}, myBlocked={}, otherBlocked={}",
+                    chatroomId, myMemberId, myChatMember.getIsBlocked(), otherChatMember.getIsBlocked());
+            throw ChatException.chatBlocked();
+        }
+
+        // 6. 메시지 저장
+        ChatMessage message = ChatMessage.builder()
+                .chatMemberId(myChatMember.getId())
+                .content(request.getContent())
+                .build();
+        chatMessageRepository.save(message);
+
+        // 7. 파일 업로드 및 저장 (있는 경우)
+        if (request.getFiles() != null && !request.getFiles().isEmpty()) {
+            // TODO: 파일 업로드 로직 구현
+            log.info("파일 업로드 예정: count={}", request.getFiles().size());
+        }
+
+        // 8. 채팅방의 마지막 메시지 업데이트
+        chatroom.updateLastMessage(message.getId());
+        chatroomRepository.save(chatroom);
+
+        // 9. TODO: WebSocket으로 실시간 브로드캐스트
+
+        log.info("메시지 전송 완료: messageId={}, chatroomId={}", message.getId(), chatroomId);
+
+        return SendMessageDto.builder()
+                .messageId(message.getId())
+                .createdAt(message.getCreatedAt())
                 .build();
     }
 }

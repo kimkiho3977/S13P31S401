@@ -66,6 +66,30 @@ public enum ChatErrorCode implements BaseErrorCode {
             HttpStatus.CONFLICT
     ),
 
+    INVALID_FILE_SIZE(
+            "PAYLOAD_TOO_LARGE",
+            "파일 용량이 너무 큽니다.",
+            HttpStatus.PAYLOAD_TOO_LARGE
+    ),
+
+    UNSUPPORTED_FILE_TYPE(
+            "UNSUPPORTED_MEDIA_TYPE",
+            "지원하지 않는 파일 형식입니다.",
+            HttpStatus.UNSUPPORTED_MEDIA_TYPE
+    ),
+
+    MESSAGE_TOO_LONG(
+            "BAD_REQUEST",
+            "메시지는 최대 500자까지 입력 가능합니다.",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    EMPTY_MESSAGE(
+            "BAD_REQUEST",
+            "메시지 내용은 필수입니다.",
+            HttpStatus.BAD_REQUEST
+    ),
+
     // 403 FORBIDDEN: 권한 없음
     CHAT_ACCESS_DENIED(
             "CHAT_ACCESS_DENIED",
