@@ -8,7 +8,9 @@
  * 개별 지원자의 정보와 상태를 표시하는 카드 컴포넌트
  */
 
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
@@ -52,6 +54,21 @@ const STATUS_STYLES = {
 
 export function ApplicantCard({ applicant }: ApplicantCardProps) {
   const statusStyle = STATUS_STYLES[applicant.status];
+  const [showRejectModal, setShowRejectModal] = useState(false);
+
+  const handleRejectClick = () => {
+    setShowRejectModal(true);
+  };
+
+  const handleRejectConfirm = () => {
+    // TODO: API 호출하여 지원 거절 처리
+    console.log('지원 거절:', applicant.id);
+    setShowRejectModal(false);
+  };
+
+  const handleRejectCancel = () => {
+    setShowRejectModal(false);
+  };
 
   // 상태별 버튼 렌더링
   const renderStatusButtons = () => {
@@ -59,7 +76,10 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
       case 'pending':
         return (
           <>
-            <button className="h-10 rounded-lg border-2 border-moas-gray-2 bg-white px-6 text-[14px] font-bold text-moas-text transition-colors hover:bg-moas-gray-1">
+            <button
+              onClick={handleRejectClick}
+              className="h-10 rounded-lg border-2 border-moas-gray-2 bg-white px-6 text-[14px] font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+            >
               지원 거절
             </button>
             <button className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90">
@@ -145,6 +165,19 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
 
       {/* 지원 소개 */}
       <p className="text-[15px] leading-relaxed text-moas-gray-8">" {applicant.introduction} "</p>
+
+      {/* 거절 확인 모달 */}
+      {showRejectModal && (
+        <ConfirmModal
+          title="지원 거절"
+          message={`${applicant.name}님의 지원을 거절하시겠습니까?`}
+          confirmText="네"
+          cancelText="아니오"
+          type="danger"
+          onConfirm={handleRejectConfirm}
+          onCancel={handleRejectCancel}
+        />
+      )}
     </div>
   );
 }
