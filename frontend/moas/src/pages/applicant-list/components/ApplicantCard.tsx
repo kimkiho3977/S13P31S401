@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 
@@ -53,6 +54,7 @@ const STATUS_STYLES = {
 };
 
 export function ApplicantCard({ applicant }: ApplicantCardProps) {
+  const navigate = useNavigate();
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
 
@@ -68,6 +70,21 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
 
   const handleRejectCancel = () => {
     setShowRejectModal(false);
+  };
+
+  const handleViewContract = () => {
+    // TODO: 실제 계약서 ID로 변경해야 함
+    // 현재는 더미 데이터를 위해 applicant.id를 기반으로 contractId 매핑
+    const contractIdMap: Record<number, number> = {
+      4: 105,  // 최영희 -> 계약서 105
+      9: 106,  // 오성민 -> 계약서 106
+      12: 107, // 김예린 -> 계약서 107
+      13: 108, // 배준호 -> 계약서 108
+      21: 107, // 최유진 -> 계약서 107
+      22: 108, // 정민수 -> 계약서 108
+    };
+    const contractId = contractIdMap[applicant.id] || 105;
+    navigate(`/contract/${contractId}`);
   };
 
   // 상태별 버튼 렌더링
@@ -106,7 +123,10 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
         );
       case 'contracted':
         return (
-          <button className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90">
+          <button
+            onClick={handleViewContract}
+            className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+          >
             계약서 보기
           </button>
         );
