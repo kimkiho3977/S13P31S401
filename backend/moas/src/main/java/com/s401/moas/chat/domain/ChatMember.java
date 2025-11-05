@@ -58,6 +58,14 @@ public class ChatMember {
         this.isBlocked = false;
     }
 
+    public void invalidate() {
+        this.isValid = false;
+    }
+
+    public void activate() {
+        this.isValid = true;
+    }
+
     public void updateLastReadMessage(Long messageId) {
         this.lastReadMessageId = messageId;
     }

@@ -72,4 +72,23 @@ public class ChatException extends BaseException {
     public static ChatException cannotChatWithSelf() {
         return new ChatException(ChatErrorCode.CANNOT_CHAT_WITH_SELF);
     }
+    /**
+     * 이미 퇴장한 채팅방
+     */
+    public static ChatException alreadyLeftChatroom() {
+        return new ChatException(ChatErrorCode.ALREADY_LEFT_CHATROOM);
+    }
+    /**
+     * 이미 차단한 사용자
+     */
+    public static ChatException alreadyBlocked() {
+        return new ChatException(ChatErrorCode.ALREADY_BLOCKED);
+    }
+
+    /**
+     * 차단되지 않은 사용자
+     */
+    public static ChatException notBlocked() {
+        return new ChatException(ChatErrorCode.NOT_BLOCKED);
+    }
 }

@@ -29,7 +29,6 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
-	implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
 	implementation 'org.springframework.boot:spring-boot-starter-websocket'
 	implementation 'me.paulschwarz:spring-dotenv:4.0.0'
 	implementation 'io.awspring.cloud:spring-cloud-aws-starter-s3:3.0.3'

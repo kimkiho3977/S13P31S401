@@ -1,8 +1,8 @@
 package com.s401.moas.contract.exception;
 
-import com.s401.moas.global.exception.server.ServerException;
+import com.s401.moas.global.exception.base.BaseException;
 
-public class ContractException extends ServerException {
+public class ContractException extends BaseException {
     public ContractException(ContractErrorCode errorCode) {
         super(errorCode);
     }
