@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class UpdateMemberProfileRequest {
 
-    @Size(max = 50, message = "닉네임은 50자 이하여야 합니다.")
+    @Size(min = 2, max = 50, message = "닉네임은 2~50자여야 합니다.")
     private String nickname;
 
     @Size(max = 200, message = "자기소개는 200자 이하여야 합니다.")

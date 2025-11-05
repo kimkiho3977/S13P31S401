@@ -83,7 +83,7 @@ public class MemberController implements MemberControllerSpec {
      * 인증 없이도 접근 가능
      * 닉네임 형식 오류 시 400 반환
      *
-     * @param nickname 조회할 닉네임 (필수, 1-50자)
+     * @param nickname 조회할 닉네임 (필수, 2-50자)
      * @return 닉네임 중복 여부
      */
     @GetMapping("/nickname/exists")
