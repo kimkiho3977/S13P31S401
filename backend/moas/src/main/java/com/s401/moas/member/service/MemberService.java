@@ -22,6 +22,8 @@ import com.s401.moas.member.domain.OAuthProvider;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.repository.MemberRepository;
 import com.s401.moas.member.service.dto.MemberUpsertResultDto;
+import com.s401.moas.member.service.dto.ArtistMyProfileDto;
+import com.s401.moas.member.service.dto.LeaderMyProfileDto;
 import com.s401.moas.member.service.dto.NicknameCheckResultDto;
 
 import lombok.RequiredArgsConstructor;
@@ -245,6 +247,54 @@ public class MemberService {
 
         return member.getDeletedAt();
     }
+
+    @Transactional(readOnly = true)
+    public ArtistMyProfileDto getArtistMyProfile(Integer memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(MemberException::memberNotFound);
+
+        if (member.getDeletedAt() != null) {
+            throw MemberException.memberNotFound();
+        }
+
+        Integer appliedProjectCount = projectApplicationRepository.countByMemberIdAndStatusAndDeletedAtIsNull(memberId, ApplicationStatus.PENDING);
+        Integer inProgressProjectCount = contractRepository.countByArtistMemberIdAndStatusIn(memberId, Arrays.asList(ContractStatus.PENDING, ContractStatus.PAYMENT_PENDING, ContractStatus.PAYMENT_COMPLETED));
+        Integer completedProjectCount = contractRepository.countByArtistMemberIdAndStatusIn(memberId, Arrays.asList(ContractStatus.COMPLETED, ContractStatus.CANCELED));
+
+        return ArtistMyProfileDto.builder()
+                .profileImageUrl(member.getProfileImageUrl())
+                .nickname(member.getNickname())
+                .biography(member.getBiography())
+                .appliedProjectCount(appliedProjectCount)
+                .inProgressProjectCount(inProgressProjectCount)
+                .completedProjectCount(completedProjectCount)
+                .inProgressProjectThumbnails(List.of())
+                .interestedProjectThumbnails(List.of())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public LeaderMyProfileDto getLeaderMyProfile(Integer memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(MemberException::memberNotFound);
+
+        if (member.getDeletedAt() != null) {
+            throw MemberException.memberNotFound();
+        }
+
+        Integer inProgressProjectCount = contractRepository.countByLeaderMemberIdAndStatusIn(memberId, Arrays.asList(ContractStatus.PENDING, ContractStatus.PAYMENT_PENDING, ContractStatus.PAYMENT_COMPLETED));
+        Integer completedProjectCount = contractRepository.countByLeaderMemberIdAndStatusIn(memberId, Arrays.asList(ContractStatus.COMPLETED, ContractStatus.CANCELED));
+
+        return LeaderMyProfileDto.builder()
+                .profileImageUrl(member.getProfileImageUrl())
+                .nickname(member.getNickname())
+                .biography(member.getBiography())
+                .appliedProjectCount(0)
+                .inProgressProjectCount(inProgressProjectCount)
+                .completedProjectCount(completedProjectCount)
+                .inProgressProjectThumbnails(List.of())
+                .interestedProjectThumbnails(List.of())
+                .build();
 
     /**
      * 프로필 수정

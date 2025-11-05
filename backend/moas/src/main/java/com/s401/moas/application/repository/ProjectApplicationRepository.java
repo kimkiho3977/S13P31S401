@@ -45,4 +45,9 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
      * @return 해당 회원의 삭제되지 않은 지원서 목록
      */
     List<ProjectApplication> findByMemberIdAndDeletedAtIsNull(Integer memberId);
+
+    /**
+     * 특정 회원의 삭제되지 않은 PENDING 상태 지원서 수를 반환합니다.
+     */
+    int countByMemberIdAndStatusAndDeletedAtIsNull(Integer memberId, ApplicationStatus status);
 }

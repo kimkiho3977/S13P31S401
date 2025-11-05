@@ -52,6 +52,15 @@ public class MemberException extends BaseException {
     }
 
     /**
+     * 권한 없음
+     * 403 FORBIDDEN
+     */
+    public static MemberException invalidMemberRole() {
+        return new MemberException(MemberErrorCode.INVALID_MEMBER_ROLE);
+    }
+}
+
+    /**
      * 닉네임 길이 초과 (50자 초과)
      * 400 BAD_REQUEST
      */

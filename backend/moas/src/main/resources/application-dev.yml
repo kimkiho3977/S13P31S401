@@ -34,9 +34,9 @@ spring:
   jwt:
     secret: ${JWT_SECRET}
     access:
-      expires-ms: 900000 # 15분 (900000ms = 15 * 60 * 1000)
+      expires-ms: 2592000000 # 30일 (개발용)
     refresh:
-      expires-ms: 1209600000 # 14일
+      expires-ms: 2592000000 # 30일
 
   # Redis 설정
   data:
