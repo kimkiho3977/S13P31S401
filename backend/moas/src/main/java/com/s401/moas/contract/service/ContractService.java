@@ -61,10 +61,7 @@ public class ContractService {
         //     throw ApplicationException.notProjectLeader();
         // }
 
-        // 3. 지원서 상태를 OFFERED로 변경 (내부적으로 409 Conflict 검증 포함)
-        application.offer();
-
-        // 4. 계약서 엔티티 생성
+        // 3. 계약서 엔티티 생성
         // TODO: 수수료율은 DB나 설정 파일에서 가져오는 로직으로 변경 필요
         BigDecimal feeRate = new BigDecimal("3.5");
 
@@ -83,8 +80,11 @@ public class ContractService {
                 .appliedFeeRate(feeRate)
                 .build();
 
-        // 5. 계약서 저장
+        // 4. 계약서 저장
         Contract savedContract = contractRepository.save(newContract);
+
+        // 5. 지원서 상태를 OFFERED로 변경 (내부적으로 409 Conflict 검증)
+        application.offer(savedContract.getId());
 
         // 6. 결과 DTO 생성 및 반환
         return ContractOfferResponseDto.of(savedContract, application.getId(), application.getStatus());

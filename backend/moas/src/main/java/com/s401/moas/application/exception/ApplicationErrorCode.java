@@ -30,6 +30,12 @@ public enum ApplicationErrorCode implements BaseErrorCode {
     ),
     CANNOT_PROCESS_NOT_PENDING(
             "APP_C007", "대기중인 지원서만 처리할 수 있습니다.", HttpStatus.CONFLICT
+    ),
+    CANNOT_COMPLETE_NOT_OFFERED(
+            "APP_C008", "제안(OFFERED) 상태인 지원서만 완료 처리할 수 있습니다.", HttpStatus.CONFLICT
+    ),
+    CONTRACT_ID_REQUIRED(
+            "APP_C009", "계약 제안 시 계약 ID는 필수입니다.", HttpStatus.BAD_REQUEST
     );
 
     // 포트폴리오/프로젝트 Not Found는 각 도메인의 예외를 사용하는 것이 더 적합할 수 있습니다.

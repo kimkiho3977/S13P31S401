@@ -33,4 +33,9 @@ public class PaymentException extends BaseException {
     public static PaymentException paymentApprovalFailed(Object... args) {
         return new PaymentException(PaymentErrorCode.PAYMENT_APPROVAL_FAILED, args);
     }
+
+    public static PaymentException relatedApplicationNotFound(Long contractId) {
+        String message = String.format("계약(ID: %d)에 연결된 원본 지원서를 찾을 수 없습니다.", contractId);
+        return new PaymentException(PaymentErrorCode.RELATED_APPLICATION_NOT_FOUND, message);
+    }
 }

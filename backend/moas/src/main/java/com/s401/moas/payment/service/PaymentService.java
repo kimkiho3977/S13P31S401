@@ -1,5 +1,7 @@
 package com.s401.moas.payment.service;
 
+import com.s401.moas.application.domain.ProjectApplication;
+import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.payment.controller.request.TossWebhookPayload;
@@ -138,25 +140,35 @@ public class PaymentService {
     private void processPaymentSuccess(Order order, String paymentKey) {
         log.info("토스페이먼츠 결제 승인 성공: orderId={}", order.getId());
 
+        // 1. 주문 상태 변경
         order.setPaymentSuccess(paymentKey);
 
+        // 2. 계약서 조회 및 상태 변경
         Contract contract = contractRepository.findById(order.getContractId())
                 .orElseThrow(PaymentException::relatedContractNotFound);
 
         contract.setPaymentCompleted();
 
+        // 3. 원본 지원서 조회 및 상태 변경
+        ProjectApplication application = applicationRepository.findByContractId(contract.getId())
+                .orElseThrow(() -> PaymentException.relatedApplicationNotFound(contract.getId()));
+
+        application.complete();
+
+        // 4. 결제 장부 기록
         Payment paymentRecord = Payment.builder()
                 .orderId(order.getId())
                 .memberId(order.getMemberId())
                 .amount(order.getAmount())
                 .type(PaymentType.PAYMENT)
                 .status(PaymentStatus.COMPLETED)
+                .completedAt(LocalDateTime.now())
                 .build();
         paymentRepository.save(paymentRecord);
 
         log.info("계약(ID: {}) 상태 PAYMENT_COMPLETED로 변경, 거래 장부 기록 완료.", contract.getId());
 
-        // 4. TODO: NFT 발행을 위한 비동기 작업 시작
+        // 5. TODO: NFT 발행을 위한 비동기 작업 시작
     }
 
     private HttpHeaders createTossApiHeaders() {
