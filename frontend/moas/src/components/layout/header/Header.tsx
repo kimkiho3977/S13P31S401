@@ -10,6 +10,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useWeb3AuthConnect, useWeb3AuthDisconnect, useWeb3AuthUser } from '@web3auth/modal/react';
 import web3authLogo from '@/assets/web3auth.png';
 import { useAuth } from '@/hooks/useAuth';
+import { useAccount } from 'wagmi';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -20,9 +21,11 @@ export function Header() {
   const { connect, isConnected } = useWeb3AuthConnect();
   const { disconnect } = useWeb3AuthDisconnect();
   const { getUserInfo } = useWeb3AuthUser();
+  const { address: wagmiAddress, isConnected: isWagmiConnected } = useAccount();
 
   // Auth hook
   const { handleWeb3AuthLogin, handleLogout, isAuthenticated } = useAuth();
+  const [backendLoginAttempted, setBackendLoginAttempted] = useState(false);
 
   // 프로젝트 찾기 페이지에서는 검색바 숨김
   const hideSearchBar = location.pathname === '/project-post';
@@ -44,6 +47,7 @@ export function Header() {
       await disconnect();
     }
     handleLogout();
+    setBackendLoginAttempted(false);
   };
 
   // 현재 경로와 일치하는지 확인
@@ -53,28 +57,51 @@ export function Header() {
   const userLoggedIn = isLoggedIn || isConnected || isAuthenticated;
 
   // Web3Auth 로그인 후 자동으로 백엔드 로그인 처리
+  // Web3Auth 로그인 후 자동으로 백엔드 로그인 처리
   useEffect(() => {
-    if (isConnected) {
+    // 1. 모든 조건이 준비되었는지 확인
+    const allReady = isConnected && isWagmiConnected && wagmiAddress && !backendLoginAttempted;
+
+    if (allReady) {
+      // if 블록 진입 즉시 "시도함" 상태로 변경하여 무한 루프 방지
+      setBackendLoginAttempted(true);
+
       getUserInfo()
         .then(async (info) => {
           console.log('📱 Web3Auth 사용자 정보:', info);
-
-          // idToken이 있으면 백엔드 로그인 시도
-          if (info?.idToken) {
-            const result = await handleWeb3AuthLogin(info.idToken);
+          console.log('✅ Wagmi 지갑 주소:', wagmiAddress);
+          if (info?.idToken && wagmiAddress) {
+            const result = await handleWeb3AuthLogin(info.idToken, wagmiAddress);
 
             if (result.success) {
               console.log('🎉 전체 로그인 프로세스 완료!');
               console.log('- Access Token 저장 완료');
               console.log('- 멤버 정보 저장 완료');
+            } else {
+              // 백엔드 로그인 실패 시
+              console.error('❌ 백엔드 로그인 실패:', result.error);
+              await disconnect();
             }
+          } else {
+            // idToken 또는 wagmiAddress가 없는 경우
+            console.error('❌ idToken 또는 wagmiAddress가 없습니다.');
+            await disconnect();
           }
         })
-        .catch((err) => {
+        .catch(async (err) => {
           console.error('❌ 로그인 프로세스 실패:', err);
+          await disconnect();
         });
     }
-  }, [isConnected, getUserInfo]);
+  }, [
+    isConnected,
+    isWagmiConnected,
+    wagmiAddress,
+    getUserInfo,
+    handleWeb3AuthLogin,
+    disconnect,
+    backendLoginAttempted,
+  ]);
 
   return (
     <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b-0 font-pretendard">
