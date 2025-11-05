@@ -1,5 +1,7 @@
 package com.s401.moas.portfolio.controller;
 
+import com.s401.moas.global.security.JWTUtil;
+import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.portfolio.controller.request.CreatePortfolioRequest;
 import com.s401.moas.portfolio.controller.request.UpdatePortfolioRequest;
 import com.s401.moas.portfolio.controller.response.*;
@@ -12,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -64,8 +67,9 @@ public class PortfolioController {
             @Valid @ModelAttribute CreatePortfolioRequest request) {
         log.info("포트폴리오 등록 요청 - 제목: {}, 포지션ID: {}", request.getTitle(), request.getPositionId());
 
-        // TODO: 실제로는 JWT 토큰에서 memberId를 추출해야 함
-        Integer memberId = 1; // 임시 값
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
 
         PortfolioDto dto = portfolioService.createPortfolio(request, memberId);
         CreatePortfolioResponse response = CreatePortfolioResponse.from(dto);
@@ -102,8 +106,7 @@ public class PortfolioController {
             @PathVariable Long portfolioId) {
         log.info("포트폴리오 삭제 요청 - ID: {}", portfolioId);
 
-        // TODO: 실제로는 JWT 토큰에서 memberId를 추출해야 함
-        Integer memberId = 1; // 임시 값
+        Integer memberId = SecurityUtil.getCurrentMemberId();
 
         LocalDateTime deletedAt = portfolioService.deletePortfolio(portfolioId, memberId);
 
@@ -152,8 +155,8 @@ public class PortfolioController {
             @Valid @ModelAttribute UpdatePortfolioRequest request) {
         log.info("포트폴리오 수정 요청 - ID: {}, 제목: {}", portfolioId, request.getTitle());
 
-        // TODO: 실제로는 JWT 토큰에서 memberId를 추출해야 함
-        Integer memberId = 1; // 임시 값
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
 
         PortfolioDto dto = portfolioService.updatePortfolio(portfolioId, request, memberId);
 
@@ -195,8 +198,9 @@ public class PortfolioController {
     public ResponseEntity<GetMyPortfoliosResponse> getMyPortfolios() {
         log.info("내 포트폴리오 목록 조회 요청");
 
-        // TODO: 실제로는 JWT 토큰에서 memberId를 추출해야 함
-        Integer memberId = 1; // 임시 값
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
 
         List<PortfolioListDto> portfolioList = portfolioService.getMyPortfolios(memberId);
         GetMyPortfoliosResponse response = GetMyPortfoliosResponse.from(portfolioList);
@@ -268,8 +272,8 @@ public class PortfolioController {
             @RequestParam(required = true) Integer positionId) {
         log.info("특정 포지션의 내 포트폴리오 조회 요청 - positionId: {}", positionId);
 
-        // TODO: 실제로는 JWT 토큰에서 memberId를 추출해야 함
-        Integer memberId = 1; // 임시 값
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
 
         PortfolioListDto dto = portfolioService.getMyPortfolioByPosition(memberId, positionId);
         GetMyPortfolioByPositionResponse response = GetMyPortfolioByPositionResponse.from(dto);

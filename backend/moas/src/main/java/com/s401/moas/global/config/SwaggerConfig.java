@@ -28,8 +28,8 @@ public class SwaggerConfig {
 
         return new OpenAPI()
                 .info(apiInfo())
-                //.addSecurityItem(securityRequirement)
-                //.components(new Components().addSecuritySchemes("Bearer Token", securityScheme)) // 모든 API에 토큰을 적용
+                .addSecurityItem(securityRequirement)
+                .components(new Components().addSecuritySchemes("Bearer Token", securityScheme)) // 모든 API에 토큰을 적용
                 .servers(List.of(
                         new io.swagger.v3.oas.models.servers.Server()
                                 .url("https://k13s401.p.ssafy.io")
