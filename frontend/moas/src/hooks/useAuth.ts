@@ -1,84 +1,85 @@
-// 인증 관련 로직을 재사용 가능한 훅으로 분리
-// 로그인, 로그아웃, 사용자 정보 관리
-// 컴포넌트에서 인증 로직 재사용
+// src/hooks/useAuth.ts
 
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { authAPI } from '@/api/endpoints'
-import type { User } from '@/types/user' // type
+import { useState } from 'react';
+import { login, getMemberInfo } from '@/api/auth';
+import { tokenManager } from '@/lib/token';
+import type { MemberInfo } from '@/types/member';
 
 export const useAuth = () => {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const navigate = useNavigate()
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // 초기화: 로그인 상태 확인
-  useEffect(() => {
-    checkAuth()
-  }, [])
-
-  const checkAuth = async () => {
-    const token = localStorage.getItem('accessToken')
-    
-    if (!token) {
-      setLoading(false)
-      return
-    }
+  // Web3Auth 로그인 후 백엔드 로그인 및 멤버 정보 저장
+  const handleWeb3AuthLogin = async (idToken: string) => {
+    setIsLoading(true);
+    setError(null);
 
     try {
-      const userData = await authAPI.getMe()
-      setUser(userData)
-      setIsAuthenticated(true)
-    } catch (error) {
-      console.error('Auth check failed:', error)
-      localStorage.removeItem('accessToken')
-    } finally {
-      setLoading(false)
-    }
-  }
+      // 1. 백엔드 로그인 API 호출
+      console.log('🔐 로그인 API 호출 중...');
+      const loginResponse = await login(idToken);
+      
+      console.log('✅ 로그인 성공:', {
+        accessToken: loginResponse.accessToken.substring(0, 20) + '...',
+        newUser: loginResponse.newUser,
+      });
 
-  // 로그인
-  const login = async (email: string, password: string) => {
-    try {
-      const response = await authAPI.login({ email, password })
+      // 2. Access Token 저장
+      tokenManager.setAccessToken(loginResponse.accessToken);
+
+      // 3. 멤버 ID 하드코딩 (임시)
+      const memberId = 1; // TODO: API 수정 후 실제 memberId 사용
+      tokenManager.setMemberId(memberId);
+
+      // 4. 멤버 정보 조회 API 호출
+      console.log('👤 멤버 정보 조회 중...');
+      const memberInfo: MemberInfo = await getMemberInfo(memberId);
       
-      // 토큰 저장
-      localStorage.setItem('accessToken', response.token)
-      
-      // 사용자 정보 설정
-      setUser(response.user)
-      setIsAuthenticated(true)
-      
-      return response
-    } catch (error) {
-      console.error('Login failed:', error)
-      throw error
+      console.log('✅ 멤버 정보 조회 성공:', memberInfo);
+
+      // 5. 멤버 정보 localStorage에 저장
+      localStorage.setItem('memberInfo', JSON.stringify(memberInfo));
+
+      setIsLoading(false);
+      return {
+        success: true,
+        accessToken: loginResponse.accessToken,
+        newUser: loginResponse.newUser,
+        memberInfo,
+      };
+    } catch (err: any) {
+      console.error('❌ 로그인 실패:', err);
+      setError(err.response?.data?.message || '로그인에 실패했습니다.');
+      setIsLoading(false);
+      return {
+        success: false,
+        error: err.response?.data?.message || '로그인에 실패했습니다.',
+      };
     }
-  }
+  };
 
   // 로그아웃
-  const logout = async () => {
-    try {
-      await authAPI.logout()
-    } catch (error) {
-      console.error('Logout failed:', error)
-    } finally {
-      // 로컬 상태 초기화
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
-      setUser(null)
-      setIsAuthenticated(false)
-      navigate('/login')
-    }
-  }
+  const handleLogout = () => {
+    tokenManager.clearAll();
+    localStorage.removeItem('memberInfo');
+    console.log('🚪 로그아웃 완료');
+  };
+
+  // 로그인 상태 확인
+  const isAuthenticated = tokenManager.isAuthenticated();
+
+  // 저장된 멤버 정보 가져오기
+  const getMemberInfoFromStorage = (): MemberInfo | null => {
+    const stored = localStorage.getItem('memberInfo');
+    return stored ? JSON.parse(stored) : null;
+  };
 
   return {
-    user,
-    loading,
+    handleWeb3AuthLogin,
+    handleLogout,
     isAuthenticated,
-    login,
-    logout,
-    checkAuth,
-  }
-}
+    isLoading,
+    error,
+    getMemberInfoFromStorage,
+  };
+};
