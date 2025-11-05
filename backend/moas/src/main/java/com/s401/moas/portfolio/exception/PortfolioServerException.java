@@ -1,11 +1,11 @@
 package com.s401.moas.portfolio.exception;
 
-import com.s401.moas.global.exception.base.BaseException;
+import com.s401.moas.global.exception.server.ServerException;
 
 /**
  * Portfolio 도메인 서버 예외
  */
-public class PortfolioServerException extends BaseException {
+public class PortfolioServerException extends ServerException {
 
     public PortfolioServerException(PortfolioErrorCode errorCode) {
         super(errorCode);

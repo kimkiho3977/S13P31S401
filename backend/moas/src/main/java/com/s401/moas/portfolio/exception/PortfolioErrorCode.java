@@ -1,12 +1,12 @@
 package com.s401.moas.portfolio.exception;
 
-import com.s401.moas.global.exception.base.BaseErrorCode;
+import com.s401.moas.global.exception.server.ServerErrorCode;
 import org.springframework.http.HttpStatus;
 
 /**
  * Portfolio 도메인 서버 오류 코드
  */
-public enum PortfolioErrorCode implements BaseErrorCode {
+public enum PortfolioErrorCode implements ServerErrorCode {
 
     // S3 파일 처리 관련
     S3_UPLOAD_FAILED("PF_S001", "파일 업로드에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR),

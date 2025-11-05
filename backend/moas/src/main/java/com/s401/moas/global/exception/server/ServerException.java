@@ -1,21 +1,22 @@
-package com.s401.moas.global.exception.base;
+package com.s401.moas.global.exception.server;
 
+import com.s401.moas.global.exception.server.ServerErrorCode;
 import org.springframework.http.HttpStatus;
 
 /**
- * 모든 에러 예외의 기본 클래스
- * 각 도메인의 Exception들이 이 클래스를 상속함
+ * 모든 서버 오류 예외의 기본 클래스
+ * 각 도메인의 ServerException들이 이 클래스를 상속함
  */
-public abstract class BaseException extends RuntimeException {
+public abstract class ServerException extends RuntimeException {
 
-    private final BaseErrorCode errorCode;
+    private final ServerErrorCode errorCode;
     private final Object[] args;  // 메시지 파라미터 (선택적)
 
     /**
      * 기본 생성자
      * @param errorCode 에러 코드 enum
      */
-    protected BaseException(BaseErrorCode errorCode) {
+    protected ServerException(ServerErrorCode errorCode) {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
         this.args = new Object[0];
@@ -26,7 +27,7 @@ public abstract class BaseException extends RuntimeException {
      * @param errorCode 에러 코드 enum
      * @param cause 원인 예외
      */
-    protected BaseException(BaseErrorCode errorCode, Throwable cause) {
+    protected ServerException(ServerErrorCode errorCode, Throwable cause) {
         super(errorCode.getMessage(), cause);
         this.errorCode = errorCode;
         this.args = new Object[0];
@@ -37,7 +38,7 @@ public abstract class BaseException extends RuntimeException {
      * @param errorCode 에러 코드 enum
      * @param args 메시지 파라미터들
      */
-    protected BaseException(BaseErrorCode errorCode, Object... args) {
+    protected ServerException(ServerErrorCode errorCode, Object... args) {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
         this.args = args;
@@ -49,7 +50,7 @@ public abstract class BaseException extends RuntimeException {
      * @param cause 원인 예외
      * @param args 메시지 파라미터들
      */
-    protected BaseException(BaseErrorCode errorCode, Throwable cause, Object... args) {
+    protected ServerException(ServerErrorCode errorCode, Throwable cause, Object... args) {
         super(errorCode.getMessage(), cause);
         this.errorCode = errorCode;
         this.args = args;
@@ -57,9 +58,9 @@ public abstract class BaseException extends RuntimeException {
 
     /**
      * 에러 코드 반환
-     * @return BaseErrorCode 구현체
+     * @return ServerErrorCode 구현체
      */
-    public BaseErrorCode getErrorCode() {
+    public ServerErrorCode getErrorCode() {
         return errorCode;
     }
 
@@ -87,4 +88,3 @@ public abstract class BaseException extends RuntimeException {
         return errorCode.getCode();
     }
 }
-

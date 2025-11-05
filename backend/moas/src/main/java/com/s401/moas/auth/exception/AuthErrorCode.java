@@ -1,13 +1,13 @@
 package com.s401.moas.auth.exception;
 
-import com.s401.moas.global.exception.base.BaseErrorCode;
+import com.s401.moas.global.exception.server.ServerErrorCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
-public enum AuthErrorCode implements BaseErrorCode {
+public enum AuthErrorCode implements ServerErrorCode {
 
     // === 클라이언트 오류 (4xx) ===
     // 401 UNAUTHORIZED: 만료·무효·위조된 RT
@@ -25,17 +25,6 @@ public enum AuthErrorCode implements BaseErrorCode {
             "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
     ),
     SESSION_BLOCKED(
-            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
-    ),
-    
-    // Access Token 관련
-    ACCESS_TOKEN_NOT_FOUND(
-            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
-    ),
-    ACCESS_TOKEN_EXPIRED(
-            "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
-    ),
-    ACCESS_TOKEN_INVALID(
             "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
     ),
     

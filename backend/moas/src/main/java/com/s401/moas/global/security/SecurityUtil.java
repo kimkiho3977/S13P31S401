@@ -28,14 +28,8 @@ public class SecurityUtil {
         
         Object principal = authentication.getPrincipal();
         
-        // anonymous 사용자 체크 (AnonymousAuthenticationFilter에서 설정한 "anonymousUser" String)
-        if (principal instanceof String && "anonymousUser".equals(principal)) {
-            log.warn("인증되지 않은 사용자 - anonymous 사용자로 인증된 상태입니다. JWT 토큰이 필요합니다.");
-            throw AuthException.refreshTokenInvalid();
-        }
-        
         if (!(principal instanceof Integer)) {
-            log.warn("잘못된 principal 타입: {} (값: {})", principal.getClass().getName(), principal);
+            log.warn("잘못된 principal 타입: {}", principal.getClass().getName());
             throw AuthException.refreshTokenInvalid();
         }
         
