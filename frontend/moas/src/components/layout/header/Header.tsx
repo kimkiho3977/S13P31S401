@@ -9,6 +9,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useWeb3AuthConnect, useWeb3AuthDisconnect, useWeb3AuthUser } from '@web3auth/modal/react';
 import web3authLogo from '@/assets/web3auth.png';
+import { useAuth } from '@/hooks/useAuth';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -18,7 +19,10 @@ export function Header() {
   // Web3Auth hooks
   const { connect, isConnected } = useWeb3AuthConnect();
   const { disconnect } = useWeb3AuthDisconnect();
-  const { getUserInfo } = useWeb3AuthUser(); // userInfo 가져오기
+  const { getUserInfo } = useWeb3AuthUser();
+
+  // Auth hook
+  const { handleWeb3AuthLogin, handleLogout, isAuthenticated } = useAuth();
 
   // 프로젝트 찾기 페이지에서는 검색바 숨김
   const hideSearchBar = location.pathname === '/project-post';
@@ -30,32 +34,44 @@ export function Header() {
 
   // Web3Auth 로그인 버튼 클릭
   const handleSignUp = async () => {
-    await connect(); // Web3Auth 연결
+    await connect();
   };
 
   // 로그아웃
-  const handleLogout = async () => {
+  const handleLogoutClick = async () => {
     setIsLoggedIn(false);
     if (isConnected) {
       await disconnect();
     }
+    handleLogout();
   };
 
   // 현재 경로와 일치하는지 확인
   const isActive = (path: string) => location.pathname === path;
 
   // 로그인 상태 통합
-  const userLoggedIn = isLoggedIn || isConnected;
+  const userLoggedIn = isLoggedIn || isConnected || isAuthenticated;
 
-  // 로그인 후 userInfo 자동 가져오기
+  // Web3Auth 로그인 후 자동으로 백엔드 로그인 처리
   useEffect(() => {
     if (isConnected) {
       getUserInfo()
-        .then((info) => {
-          console.log('Web3Auth User Info:', info);
+        .then(async (info) => {
+          console.log('📱 Web3Auth 사용자 정보:', info);
+
+          // idToken이 있으면 백엔드 로그인 시도
+          if (info?.idToken) {
+            const result = await handleWeb3AuthLogin(info.idToken);
+
+            if (result.success) {
+              console.log('🎉 전체 로그인 프로세스 완료!');
+              console.log('- Access Token 저장 완료');
+              console.log('- 멤버 정보 저장 완료');
+            }
+          }
         })
         .catch((err) => {
-          console.error('Failed to get user info:', err);
+          console.error('❌ 로그인 프로세스 실패:', err);
         });
     }
   }, [isConnected, getUserInfo]);
@@ -126,7 +142,7 @@ export function Header() {
                   <ProfileModal
                     isOpen={isProfileModalOpen}
                     onClose={() => setIsProfileModalOpen(false)}
-                    onLogout={handleLogout}
+                    onLogout={handleLogoutClick}
                   />
                 </div>
               </div>
