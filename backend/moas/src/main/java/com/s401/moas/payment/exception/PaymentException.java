@@ -38,4 +38,12 @@ public class PaymentException extends BaseException {
         String message = String.format("계약(ID: %d)에 연결된 원본 지원서를 찾을 수 없습니다.", contractId);
         return new PaymentException(PaymentErrorCode.RELATED_APPLICATION_NOT_FOUND, message);
     }
+
+    public static PaymentException invalidPaymentTypeForStatusChange() {
+        return new PaymentException(PaymentErrorCode.INVALID_PAYMENT_TYPE_FOR_STATUS_CHANGE);
+    }
+
+    public static PaymentException cannotCompleteAlreadyProcessedPayment() {
+        return new PaymentException(PaymentErrorCode.CANNOT_COMPLETE_ALREADY_PROCESSED_PAYMENT);
+    }
 }
