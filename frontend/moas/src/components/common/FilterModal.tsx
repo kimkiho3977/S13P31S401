@@ -1,4 +1,4 @@
-// src/pages/project-post/components/FilterModal.tsx
+// src/components/common/FilterModal.tsx
 import { X } from 'lucide-react';
 
 interface FilterModalProps {

@@ -18,7 +18,7 @@ import filterIcon from '@/assets/icons/filter.svg';
 import hourglassIcon from '@/assets/icons/hourglass.svg';
 import xMarkIcon from '@/assets/icons/x-mark.svg';
 
-import { FilterModal } from '@/pages/project-post/components/FilterModal';
+import { FilterModal } from '@/components/common/FilterModal';
 
 import { ApplicantCard } from './components/ApplicantCard';
 import { PositionCard } from './components/PositionCard';
