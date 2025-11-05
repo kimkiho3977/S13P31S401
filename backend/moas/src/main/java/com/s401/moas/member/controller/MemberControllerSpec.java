@@ -2,12 +2,15 @@ package com.s401.moas.member.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.s401.moas.global.exception.ErrorResponse;
+import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
+import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -42,7 +45,22 @@ public interface MemberControllerSpec {
     ResponseEntity<NicknameExistsResponse> checkNicknameExists(
             @RequestParam String nickname);
 
-    @Operation(operationId = "3-deleteMember", summary = "회원 탈퇴", description = "현재 로그인한 회원의 계정을 탈퇴 처리합니다. " +
+    @Operation(operationId = "3-updateProfile", summary = "프로필 수정", description = "현재 로그인한 회원의 프로필 정보를 수정합니다. " +
+            "PATCH 요청에 맞게 null이 아닌 필드만 업데이트됩니다. " +
+            "변경 가능한 필드: nickname, biography, phoneNumber, profileImageUrl. " +
+            "닉네임은 50자 이하여야 하며, 휴대폰 번호는 하이픈 포함 형식(예: 010-1234-5678)이어야 합니다. " +
+            "인증이 필요하며, 본인만 수정할 수 있습니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "프로필 수정 성공", content = @Content(schema = @Schema(implementation = UpdateMemberProfileResponse.class))),
+            @ApiResponse(responseCode = "400", description = "형식/길이/패턴 위반 - errorCode: BAD_REQUEST", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "401", description = "액세스 토큰 없음/만료 - errorCode: UNAUTHORIZED", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "409", description = "닉네임 중복 - errorCode: CONFLICT", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"CONFLICT\",\"message\":\"이미 사용 중인 닉네임입니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<UpdateMemberProfileResponse> updateProfile(
+            @RequestBody UpdateMemberProfileRequest request);
+
+    @Operation(operationId = "4-deleteMember", summary = "회원 탈퇴", description = "현재 로그인한 회원의 계정을 탈퇴 처리합니다. " +
             "Soft Delete 방식으로 실제 데이터는 삭제되지 않고 deletedAt 필드가 설정됩니다. " +
             "본인만 탈퇴할 수 있으며, 인증이 필요합니다.")
     @ApiResponses({
