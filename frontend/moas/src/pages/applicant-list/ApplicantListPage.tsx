@@ -419,8 +419,8 @@ const DUMMY_PROJECTS: Project[] = [
 
 function ApplicantListPage() {
   // 라우팅 훅
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   // URL에서 프로젝트 ID 가져오기
   const projectId = searchParams.get('projectId');

@@ -16,8 +16,8 @@ import { Input } from '@/components/ui/input';
 
 function ContractDraftPage() {
   // 라우팅 훅
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   // URL에서 applicationId 가져오기
   const applicationId = searchParams.get('applicationId');
