@@ -164,7 +164,7 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`contract` (
       'ARTIST_SIGNED',          -- 아티스트 서명 완료, 리더 서명/결제 대기
       'PAYMENT_PENDING',        -- 리더 결제 진행중
       'PAYMENT_COMPLETED',      -- 결제 완료, NFT 발행 대기
-      'COMPLETED',              -- 모든 절차 완료 (최종 성공)
+      'COMPLETED',              -- 모든 절차 완료 (계약 이행 완료)
       'CANCELLATION_REQUESTED', -- 파기 요청됨
       'CANCELED'                -- 계약 파기됨 (최종 실패)
   ) NOT NULL DEFAULT 'PENDING' COMMENT '계약 상태',

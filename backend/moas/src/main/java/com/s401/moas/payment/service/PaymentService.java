@@ -5,10 +5,7 @@ import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.payment.controller.request.TossWebhookPayload;
-import com.s401.moas.payment.domain.Order;
-import com.s401.moas.payment.domain.OrderStatus;
-import com.s401.moas.payment.domain.Payment;
-import com.s401.moas.payment.domain.PaymentType;
+import com.s401.moas.payment.domain.*;
 import com.s401.moas.payment.exception.PaymentException; // PaymentException 임포트
 import com.s401.moas.payment.repository.OrderRepository;
 import com.s401.moas.payment.repository.PaymentRepository;
@@ -22,7 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Map;
@@ -38,6 +38,7 @@ public class PaymentService {
     private final ContractRepository contractRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentFailureLogger failureLogger;
+    private final ProjectApplicationRepository applicationRepository;
     private final RestTemplate restTemplate = new RestTemplate();
 
     @Value("${toss.payments.secret-key}")
@@ -110,10 +111,10 @@ public class PaymentService {
         HttpHeaders headers = createTossApiHeaders();
         Map<String, Object> requestBody = Map.of("paymentKey", paymentKey, "orderId", orderId, "amount", amount);
         HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(requestBody, headers);
-
+        String url = tossApiUrl + "/confirm";
         try {
             ResponseEntity<Map<String, Object>> responseEntity = restTemplate.exchange(
-                    tossApiUrl, HttpMethod.POST, requestEntity, new ParameterizedTypeReference<>() {});
+                    url, HttpMethod.POST, requestEntity, new ParameterizedTypeReference<>() {});
 
             if (responseEntity.getStatusCode() == HttpStatus.OK && responseEntity.getBody() != null) {
                 Map<String, Object> response = responseEntity.getBody();
@@ -172,6 +173,83 @@ public class PaymentService {
         log.info("계약(ID: {}) 상태 PAYMENT_COMPLETED로 변경, 거래 장부 기록 완료.", contract.getId());
 
         // 5. TODO: NFT 발행을 위한 비동기 작업 시작
+    }
+
+    /**
+     * 리더의 구매 확정 요청을 받아 내부 정산/수수료 기록을 처리합니다.
+     * TODO: 테스트 환경에서 에스크로 기능이 동작하지 않아 주석처리함.
+     * @param orderId 구매 확정할 주문 ID
+     */
+    @Transactional
+    public void processPurchaseConfirmation(String orderId) {
+
+        // 1. 주문 정보 조회 (내부 검증용)
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(PaymentException::orderNotFound);
+
+        /*
+        // 에스크로 구매 확정은 테스트 환경에서 동작하지 않습니다.
+        log.info("PG사 에스크로 구매 확정 요청 시작: orderId={}", orderId);
+        // 2. 토스페이먼츠 '구매 확정 API' 호출
+        String url = tossApiUrl + "/" + order.getPaymentKey() + "/confirm";
+        HttpHeaders headers = createTossApiHeaders();
+        HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
+
+        try {
+            restTemplate.postForEntity(url, requestEntity, Map.class);
+            log.info("PG사 에스크로 구매 확정 API 호출 성공: orderId={}", orderId);
+        } catch (HttpStatusCodeException e) {
+            log.error("PG사 구매 확정 API 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
+            // 클라이언트에게 상세 내용을 전달하기보다, 서버에 로그를 남기고 일반적인 실패 예외를 던지는 것이 더 안전할 수 있습니다.
+            throw PaymentException.tossApiError();
+        } catch (Exception e) {
+            log.error("PG사 API 호출 중 알 수 없는 오류 발생", e);
+            throw PaymentException.tossApiError();
+        }
+        */
+
+        // 3. PG사 API 호출 성공 후, 우리 DB에 정산/수수료 내역 기록
+        processInternalSettlement(order);
+    }
+
+    /**
+     * 구매 확정 후, 내부 회계 처리를 위한 정산 및 수수료 레코드를 생성합니다.
+     * @param order 구매 확정된 주문 객체
+     */
+    @Transactional
+    public void processInternalSettlement(Order order) {
+        Contract contract = contractRepository.findById(order.getContractId())
+                .orElseThrow(PaymentException::relatedContractNotFound);
+
+        long totalAmount = order.getAmount();
+        long fee = new BigDecimal(totalAmount)
+                .multiply(contract.getAppliedFeeRate().movePointLeft(2))
+                .setScale(0, RoundingMode.HALF_UP)
+                .longValue();
+        long settlementAmount = totalAmount - fee;
+
+        // a. 서비스 수수료(FEE) 기록
+        Payment feeRecord = Payment.builder()
+                .orderId(order.getId())
+                .memberId(0) // TODO: 관리자 ID 또는 시스템 ID 정책 정의 필요
+                .amount(fee)
+                .type(PaymentType.FEE)
+                .status(PaymentStatus.COMPLETED)
+                .completedAt(LocalDateTime.now())
+                .build();
+        paymentRepository.save(feeRecord);
+
+        // b. 아티스트 정산(SETTLEMENT) 예정 기록
+        Payment settlementRecord = Payment.builder()
+                .orderId(order.getId())
+                .memberId(contract.getArtistMemberId())
+                .amount(settlementAmount)
+                .type(PaymentType.SETTLEMENT)
+                .status(PaymentStatus.PENDING) // 지급 대기 상태
+                .build();
+        paymentRepository.save(settlementRecord);
+
+        log.info("구매 확정 후속 처리 완료: Fee 및 Settlement 레코드 생성. orderId={}", order.getId());
     }
 
     private HttpHeaders createTossApiHeaders() {

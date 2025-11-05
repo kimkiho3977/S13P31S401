@@ -220,4 +220,37 @@ public class ContractController {
 
         return ResponseEntity.ok(response);
     }
+
+    @Operation(summary = "계약 완료 및 구매 확정 (리더)",
+            description = "프로젝트 리더가 계약 이행이 완료되었음을 확인하고 아티스트에게 대금을 정산하도록 요청합니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "구매 확정 요청 성공",
+                    content = @Content(schema = @Schema(implementation = ContractConfirmResponse.class))),
+
+            @ApiResponse(responseCode = "401", description = "인증 토큰이 없거나 유효하지 않음 (Unauthorized)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+
+            @ApiResponse(responseCode = "403", description = "해당 계약의 리더가 아님 (Forbidden)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+
+            @ApiResponse(responseCode = "404", description = "ID에 해당하는 계약이 존재하지 않음 (Not Found)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+
+            @ApiResponse(responseCode = "409", description = "계약이 구매 확정 가능한 상태(PAYMENT_COMPLETED)가 아님 (Conflict)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/{contractId}/confirm-payment")
+    public ResponseEntity<ContractConfirmResponse> confirmPaymentAndCompleteContract(
+            @PathVariable Long contractId) {
+
+        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
+        log.info("구매 확정 요청: contractId={}, leaderId={}", contractId, leaderMemberId);
+
+        ContractStatusUpdateDto updatedDto = contractService.confirmPaymentAndTriggerSettlement(contractId, leaderMemberId);
+        ContractConfirmResponse response = ContractConfirmResponse.from(updatedDto);
+
+        log.info("구매 확정 성공: contractId={}, newStatus={}", response.getContractId(), response.getStatus());
+
+        return ResponseEntity.ok(response);
+    }
 }
