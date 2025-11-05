@@ -3,6 +3,7 @@ package com.s401.moas.member.service;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -271,10 +272,18 @@ public class MemberService {
             throw MemberException.memberNotFound();
         }
 
-        // 3. 닉네임 중복 체크 (닉네임이 변경되는 경우만)
+        // 3. 닉네임 검증 (길이, 중복 체크)
         if (request.getNickname() != null && !request.getNickname().trim().isEmpty()) {
             String trimmedNickname = request.getNickname().trim();
-            // 현재 닉네임과 다른 경우에만 중복 체크
+
+            // 3-1. 닉네임 길이 검증 (50자 초과 시 예외)
+            if (trimmedNickname.length() > 50) {
+                log.warn("닉네임 길이 초과: memberId={}, nickname={}, length={}", memberId, trimmedNickname,
+                        trimmedNickname.length());
+                throw MemberException.nicknameTooLong();
+            }
+
+            // 3-2. 닉네임 중복 체크 (현재 닉네임과 다른 경우에만)
             if (!trimmedNickname.equals(member.getNickname())) {
                 boolean exists = memberRepository.existsByNickname(trimmedNickname);
                 if (exists) {
@@ -284,7 +293,16 @@ public class MemberService {
             }
         }
 
-        // 4. 프로필 업데이트
+        // 4. 휴대폰 번호 형식 검증
+        if (request.getPhoneNumber() != null && !request.getPhoneNumber().trim().isEmpty()) {
+            String trimmedPhoneNumber = request.getPhoneNumber().trim();
+            if (!isValidPhoneNumber(trimmedPhoneNumber)) {
+                log.warn("휴대폰 번호 형식 오류: memberId={}, phoneNumber={}", memberId, trimmedPhoneNumber);
+                throw MemberException.invalidPhoneNumberFormat();
+            }
+        }
+
+        // 5. 프로필 업데이트
         member.updateProfile(
                 request.getNickname(),
                 request.getBiography(),
@@ -298,5 +316,31 @@ public class MemberService {
                 member.getProfileImageUrl());
 
         return member;
+    }
+
+    /**
+     * 휴대폰 번호 형식 검증
+     * 하이픈 포함 형식만 허용합니다:
+     * - 010-1234-5678
+     * - 011-123-4567 등
+     *
+     * @param phoneNumber 검증할 휴대폰 번호
+     * @return 유효한 형식이면 true, 아니면 false
+     */
+    private boolean isValidPhoneNumber(String phoneNumber) {
+        if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
+            return false;
+        }
+
+        // 하이픈이 포함되어야 함
+        if (!phoneNumber.contains("-")) {
+            return false;
+        }
+
+        // 한국 휴대폰 번호 형식: 01[0-9]-XXXX-XXXX 또는 01[0-9]-XXX-XXXX
+        // 예: 010-1234-5678, 011-123-4567
+        String phonePattern = "^01[0-9]-[0-9]{3,4}-[0-9]{4}$";
+
+        return Pattern.matches(phonePattern, phoneNumber);
     }
 }
