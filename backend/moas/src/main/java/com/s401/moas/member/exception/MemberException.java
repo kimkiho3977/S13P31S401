@@ -1,0 +1,46 @@
+package com.s401.moas.member.exception;
+
+import com.s401.moas.global.exception.server.ServerException;
+
+/**
+ * Member 도메인 예외
+ */
+public class MemberException extends ServerException {
+
+    public MemberException(MemberErrorCode errorCode) {
+        super(errorCode);
+    }
+
+    public MemberException(MemberErrorCode errorCode, Throwable cause) {
+        super(errorCode, cause);
+    }
+
+    public MemberException(MemberErrorCode errorCode, Object... args) {
+        super(errorCode, args);
+    }
+
+    public MemberException(MemberErrorCode errorCode, Throwable cause, Object... args) {
+        super(errorCode, cause, args);
+    }
+
+    // ============================================
+    // 정적 팩토리 메소드들
+    // ============================================
+
+    /**
+     * 경로 파라미터 형식 오류/범위 초과
+     * DB 조회 전 검증 실패
+     */
+    public static MemberException invalidMemberIdFormat() {
+        return new MemberException(MemberErrorCode.INVALID_MEMBER_ID_FORMAT);
+    }
+
+    /**
+     * 회원 미존재/비공개/탈퇴/형식 은닉 처리
+     * DB 조회 후 검증 실패
+     */
+    public static MemberException memberNotFound() {
+        return new MemberException(MemberErrorCode.MEMBER_NOT_FOUND);
+    }
+}
+

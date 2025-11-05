@@ -44,20 +44,39 @@ class BlockchainClientTest {
     }
 
     @Test
-    @DisplayName("계약 생성 요청 시 Forwarder를 통해 트랜잭션을 성공적으로 전송한다")
-    void createContractOnChain_Success() throws Exception {
-        // given
-        CreateContractOnChainCommand command = new CreateContractOnChainCommand("0xLEADER", "0xARTIST", "uri", new byte[0], new byte[0]);
+    @DisplayName("계약 생성 요청 시 새로운 파라미터로 Forwarder를 통해 트랜잭션을 성공적으로 전송한다")
+    void createContractOnChain_Success_WithNewParams() throws Exception {
+        // given: 새로운 스마트 컨트랙트의 파라미터에 맞는 Command 객체를 생성합니다.
+        BigInteger dbContractId = BigInteger.valueOf(123L);
+        CreateContractOnChainCommand command = new CreateContractOnChainCommand(
+                dbContractId,
+                "New Contract Title",
+                "0xLEADER_ADDRESS",
+                "0xARTIST_ADDRESS",
+                BigInteger.valueOf(10000),
+                "2024-01-01T00:00:00Z",
+                "2024-12-31T23:59:59Z",
+                "https://new-metadata.uri/123",
+                new byte[0],
+                new byte[0]
+        );
+
         TransactionReceipt fakeReceipt = new TransactionReceipt();
         fakeReceipt.setStatus("0x1");
-        fakeReceipt.setTransactionHash("0xTX_HASH");
-        MOASContract.ContractCreatedEventResponse fakeEvent = new MOASContract.ContractCreatedEventResponse();
-        fakeEvent.tokenId = BigInteger.ONE;
+        fakeReceipt.setTransactionHash("0xNEW_TX_HASH");
 
-        // 이 테스트에 필요한 Mock 행동을 여기에 정의합니다.
+        // 이벤트에서 반환될 tokenId는 우리가 command에 넣은 DB ID와 동일해야 합니다.
+        MOASContract.ContractCreatedEventResponse fakeEvent = new MOASContract.ContractCreatedEventResponse();
+        fakeEvent.tokenId = dbContractId;
+
         when(credentials.getAddress()).thenReturn("0x0000000000000000000000000000000000000001");
-        when(moasContract.createContract(any(), any(), any(), any(), any())).thenReturn(mock(RemoteFunctionCall.class));
-        when(moasContract.createContract(any(), any(), any(), any(), any()).encodeFunctionCall()).thenReturn("0xENCODED_FUNCTION");
+
+        // createContract 메소드의 파라미터 개수(9개)에 맞게 Mocking을 수정합니다.
+        when(moasContract.createContract(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(mock(RemoteFunctionCall.class));
+        when(moasContract.createContract(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()).encodeFunctionCall())
+                .thenReturn("0xNEW_ENCODED_FUNCTION");
+
         RemoteFunctionCall<TransactionReceipt> remoteCall = mock(RemoteFunctionCall.class);
         when(moasForwarder.execute(any(MOASForwarder.ForwardRequestData.class), any(BigInteger.class))).thenReturn(remoteCall);
         when(remoteCall.send()).thenReturn(fakeReceipt);
@@ -69,8 +88,9 @@ class BlockchainClientTest {
             OnChainContractDto result = blockchainClient.createContractOnChain(command);
 
             // then
-            assertThat(result.transactionHash()).isEqualTo("0xTX_HASH");
-            assertThat(result.tokenId()).isEqualTo(BigInteger.ONE);
+            assertThat(result.transactionHash()).isEqualTo("0xNEW_TX_HASH");
+            // 결과로 나온 tokenId가 우리가 입력한 DB ID와 같은지 확인합니다.
+            assertThat(result.tokenId()).isEqualTo(dbContractId);
             verify(moasForwarder, times(1)).execute(any(MOASForwarder.ForwardRequestData.class), eq(BigInteger.ZERO));
         }
     }

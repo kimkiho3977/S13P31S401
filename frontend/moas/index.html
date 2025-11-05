@@ -1,10 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
   <head>
+    <script type="module">
+      // Web3Auth Bundler Issues
+      import { Buffer } from "buffer";
+      import process from "process";
+      window.Buffer = Buffer;
+      window.process = process;
+    </script>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>moas</title>
+    <link rel="icon" href="/src/assets/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MOAS - 당신을 위한 프로젝트 협업 매칭 서비스</title>
   </head>
   <body>
     <div id="root"></div>
