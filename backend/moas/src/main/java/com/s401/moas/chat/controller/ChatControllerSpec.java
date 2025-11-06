@@ -1,10 +1,8 @@
 package com.s401.moas.chat.controller;
 
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
-import com.s401.moas.chat.controller.response.BlockChatMemberResponse;
-import com.s401.moas.chat.controller.response.ChatroomListResponse;
-import com.s401.moas.chat.controller.response.CreateChatroomResponse;
-import com.s401.moas.chat.controller.response.LeaveChatroomResponse;
+import com.s401.moas.chat.controller.request.SendMessageRequest;
+import com.s401.moas.chat.controller.response.*;
 import com.s401.moas.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -15,6 +13,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @Tag(name = "Chat", description = "채팅 관리 API")
@@ -320,4 +320,101 @@ public interface ChatControllerSpec {
             )
     })
     ResponseEntity<BlockChatMemberResponse> unblockChatMember(Long chatroomId);
+
+    @Operation(
+            operationId = "6-sendMessage",
+            summary = "채팅 메시지 전송",
+            description = "채팅방에 메시지를 전송합니다. 파일 첨부가 가능하며, 전송된 메시지는 WebSocket을 통해 실시간으로 브로드캐스트됩니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "201",
+                    description = "메시지 전송 성공",
+                    content = @Content(schema = @Schema(implementation = SendMessageResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (필수 값 누락, 유효성 검사 실패) - errorCode: BAD_REQUEST",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"잘못된 요청입니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "채팅방 참여자가 아니거나 퇴장한 상태 - errorCode: CHAT_ACCESS_DENIED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"CHAT_ACCESS_DENIED\",\"message\":\"채팅방에 접근할 권한이 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "채팅방을 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"요청한 리소스를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "차단된 채팅방에 메시지 전송 시도 - errorCode: CHAT_BLOCKED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"CHAT_BLOCKED\",\"message\":\"차단된 채팅방에는 메시지를 보낼 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "413",
+                    description = "파일 용량 초과 - errorCode: PAYLOAD_TOO_LARGE",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PAYLOAD_TOO_LARGE\",\"message\":\"파일 용량이 너무 큽니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "415",
+                    description = "지원하지 않는 파일 형식 - errorCode: UNSUPPORTED_MEDIA_TYPE",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNSUPPORTED_MEDIA_TYPE\",\"message\":\"지원하지 않는 파일 형식입니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<SendMessageResponse> sendMessage(
+            @PathVariable Long chatroomId,
+            @Valid @ModelAttribute SendMessageRequest request
+    );
 }

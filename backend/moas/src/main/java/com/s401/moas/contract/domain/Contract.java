@@ -167,4 +167,19 @@ public class Contract extends BaseTimeEntity {
         }
         this.status = ContractStatus.PAYMENT_COMPLETED;
     }
+
+    /**
+     * 계약의 최종 이행을 완료하고 상태를 'COMPLETED'로 변경합니다. (구매 확정 시 호출)
+     * 오직 'PAYMENT_COMPLETED' 상태에서만 호출 가능합니다.
+     */
+    public void complete() {
+        // 1. 상태 전이(State Transition) 유효성 검증
+        if (this.status != ContractStatus.PAYMENT_COMPLETED) {
+            // 다른 상태에서 complete를 시도하면 예외를 발생시켜 데이터를 보호합니다.
+            throw ContractException.cannotCompleteInvalidStatus();
+        }
+
+        // 2. 상태 변경
+        this.status = ContractStatus.COMPLETED;
+    }
 }

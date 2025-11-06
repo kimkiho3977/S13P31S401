@@ -26,7 +26,9 @@ public class AuthException extends BaseException {
     // ============================================
     // 정적 팩토리 메소드들
     // ============================================
-
+    public static AuthException invalidArguments() {
+        return new AuthException(AuthErrorCode.INVALID_ARGUMENTS);
+    }
     public static AuthException invalidIdToken() {
         return new AuthException(AuthErrorCode.INVALID_ID_TOKEN);
     }

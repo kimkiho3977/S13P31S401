@@ -46,4 +46,12 @@ public class ApplicationException extends BaseException {
     public static ApplicationException cannotProcessNotPending() {
         return new ApplicationException(ApplicationErrorCode.CANNOT_PROCESS_NOT_PENDING);
     }
+
+    public static ApplicationException cannotCompleteNotOffered() {
+        return new ApplicationException(ApplicationErrorCode.CANNOT_COMPLETE_NOT_OFFERED);
+    }
+
+    public static ApplicationException contractIdMustNotBeNullForOffer() {
+        return new ApplicationException(ApplicationErrorCode.CONTRACT_ID_REQUIRED);
+    }
 }

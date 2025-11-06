@@ -2,6 +2,7 @@
 
 export interface LoginRequest {
   idToken: string;
+  walletAddress: string;
 }
 
 export interface LoginResponse {

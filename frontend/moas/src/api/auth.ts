@@ -5,11 +5,14 @@ import type { LoginRequest, LoginResponse } from '@/types/auth';
 import type { MemberInfo } from '@/types/member';
 
 // 로그인 API
-export const login = async (idToken: string): Promise<LoginResponse> => {
-  const response = await apiClient.post<LoginResponse>('/auth/login', {
+export const login = async (idToken: string, walletAddress: string): Promise<LoginResponse> => {
+  const loginRequest: LoginRequest = {
     idToken,
-  } as LoginRequest);
-  
+    walletAddress
+  };
+
+  const response = await apiClient.post<LoginResponse>('/auth/login', loginRequest);
+
   return response.data;
 };
 

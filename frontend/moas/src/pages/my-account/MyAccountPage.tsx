@@ -9,6 +9,10 @@ const MyAccountPage = () => {
   // STATE
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  // TODO: localStorage에 있는 user role로 변경 필요
+  const userRole = 'artist'; // 'artist' | 'leader'
+  const isArtist = userRole === 'artist';
+
   // FUNCTIONS
   const openModal = () => setIsModalOpen(true);
   const closeModal = () => setIsModalOpen(false);
@@ -29,7 +33,7 @@ const MyAccountPage = () => {
               className="absolute top-0 right-0 translate-x-1/3 translate-y-1/3"
               variant="outline"
             >
-              아티스트
+              {isArtist ? '아티스트' : '프로젝트 리더'}
             </Badge>
           </div>
           <h2 className="text-xl font-semibold text-center">홍길동</h2>

@@ -10,14 +10,14 @@ export const useAuth = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Web3Auth 로그인 후 백엔드 로그인 및 멤버 정보 저장
-  const handleWeb3AuthLogin = async (idToken: string) => {
+  const handleWeb3AuthLogin = async (idToken: string, walletAddress: string) => {
     setIsLoading(true);
     setError(null);
 
     try {
       // 1. 백엔드 로그인 API 호출
       console.log('🔐 로그인 API 호출 중...');
-      const loginResponse = await login(idToken);
+      const loginResponse = await login(idToken, walletAddress);
       
       console.log('✅ 로그인 성공:', {
         accessToken: loginResponse.accessToken.substring(0, 20) + '...',
