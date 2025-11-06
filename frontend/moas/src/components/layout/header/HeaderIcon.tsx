@@ -14,6 +14,10 @@ export function HeaderIcon() {
   const [isNotiOn, setIsNotiOn] = useState(true);
 
   // 토글 핸들러
+  const handleChatClick = () => {
+    // handleChatToggle();
+    navigate('/chat');
+  };
   const handleChatToggle = () => setIsChatOn((prev) => !prev);
   const handleNotiToggle = () => setIsNotiOn((prev) => !prev);
   const handleBookmarkClick = () => {
@@ -32,7 +36,7 @@ export function HeaderIcon() {
       </button>
 
       {/* 채팅 이모티콘 */}
-      <button onClick={handleChatToggle} className="flex items-center focus:outline-none">
+      <button onClick={handleChatClick} className="flex items-center focus:outline-none">
         <img
           src={isChatOn ? ChatOn : ChatOff}
           alt="chat icon"

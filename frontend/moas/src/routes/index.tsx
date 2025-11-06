@@ -1,8 +1,9 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
-import ContractViewPage from '@/pages/contract-view/ContractViewPage';
+import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
+import ContractViewPage from '@/pages/contract-view/ContractViewPage';
 import Help from '@/pages/help/HelpPage';
 import Home from '@/pages/Home';
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       { path: 'leader-project-list', element: <LeaderProjectList /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
+      { path: 'chat', element: <ChatPage /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
@@ -44,7 +46,7 @@ export const router = createBrowserRouter([
         ],
       },
       { path: 'help', element: <Help /> },
-      { path: 'applicant-list', element: <ApplicantListPage />},
+      { path: 'applicant-list', element: <ApplicantListPage /> },
       { path: 'contract/:contractId', element: <ContractViewPage /> },
       { path: 'applicant-list', element: <ApplicantListPage /> },
       { path: 'contract-draft', element: <ContractDraftPage /> },
