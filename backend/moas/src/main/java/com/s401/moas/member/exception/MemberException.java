@@ -82,4 +82,12 @@ public class MemberException extends BaseException {
     public static MemberException nicknameDuplicate() {
         return new MemberException(MemberErrorCode.NICKNAME_DUPLICATE);
     }
+
+    /**
+     * 역할 변경 불가 (PENDING 상태가 아닌 경우)
+     * 409 CONFLICT
+     */
+    public static MemberException cannotUpdateRoleNotPending() {
+        return new MemberException(MemberErrorCode.CANNOT_UPDATE_ROLE_NOT_PENDING);
+    }
 }

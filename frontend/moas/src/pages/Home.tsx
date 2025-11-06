@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import banner1 from '@/assets/banner1.png';
+import banner2 from '@/assets/banner1.png';
+import banner3 from '@/assets/banner1.png';
 
 const Home = () => {
+  const banners = [banner1, banner2, banner3];
+  const totalSlides = banners.length;
   const [currentSlide, setCurrentSlide] = useState(0);
-  const totalSlides = 3; // 배너 개수에 맞게 조정하세요
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % totalSlides);
@@ -14,26 +17,43 @@ const Home = () => {
     setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
   };
 
+  // ✅ 4초마다 자동 슬라이드 전환
+  useEffect(() => {
+    const interval = setInterval(nextSlide, 4000);
+    return () => clearInterval(interval); // 언마운트 시 정리
+  }, []);
+
   return (
     <div className="Home space-y-8">
-      {/* 히어로 카드 - 배경 이미지 적용 */}
-      <div className="relative">
+      {/* 히어로 카드 - 슬라이드 컨테이너 */}
+      <div className="relative overflow-hidden rounded-3xl">
+        {/* 슬라이드 트랙 */}
         <div
-          className="rounded-3xl p-12 min-h-[300px] flex items-center justify-center bg-cover bg-center bg-no-repeat"
+          className="flex transition-transform duration-700 ease-in-out"
           style={{
-            backgroundImage: `url(${banner1})`,
-            fontFamily: 'PretendardStd-Medium, sans-serif',
+            transform: `translateX(-${currentSlide * 100}%)`,
           }}
         >
-          <div className="text-center space-y-4 text-gray-800">
-            <h1 className="text-5xl font-bold">MOAS</h1>
-            <p className="text-xl">블록체인 기반 협업 매칭 플랫폼</p>
-          </div>
+          {banners.map((banner, i) => (
+            <div
+              key={i}
+              className="min-w-full p-12 min-h-[300px] flex items-center justify-center bg-cover bg-center bg-no-repeat"
+              style={{
+                backgroundImage: `url(${banner})`,
+                fontFamily: 'PretendardStd-Medium, sans-serif',
+              }}
+            >
+              <div className="text-center space-y-4 text-gray-800">
+                <h1 className="text-5xl font-bold">MOAS</h1>
+                <p className="text-xl">블록체인 기반 협업 매칭 플랫폼</p>
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* 슬라이드 컨트롤 */}
         <div className="absolute bottom-3 right-3 font-pretendard">
-          <div className="flex items-center gap-0 px-2 py-1 rounded-lg bg-gray-400/20 ">
+          <div className="flex items-center gap-0 px-2 py-1 rounded-lg bg-gray-400/20">
             {/* 이전 버튼 */}
             <button
               onClick={prevSlide}
@@ -45,7 +65,7 @@ const Home = () => {
 
             {/* 페이지 인디케이터 */}
             <div className="px-3">
-              <span className="text-sm font-medium text-gray-500">
+              <span className="inline-block text-sm font-medium text-gray-500 text-center min-w-[40px]">
                 {currentSlide + 1} / {totalSlides}
               </span>
             </div>

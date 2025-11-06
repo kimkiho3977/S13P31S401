@@ -126,4 +126,21 @@ public class Member {
             this.profileImageUrl = profileImageUrl.trim().isEmpty() ? null : profileImageUrl.trim();
         }
     }
+
+    /**
+     * 회원 역할 변경
+     * PENDING 상태에서만 LEADER 또는 ARTIST로 변경할 수 있습니다.
+     *
+     * @param role 변경할 역할 (LEADER 또는 ARTIST)
+     * @throws IllegalStateException PENDING 상태가 아닌 경우
+     */
+    public void updateRole(MemberRole role) {
+        if (this.role != MemberRole.PENDING) {
+            throw new IllegalStateException("PENDING 상태에서만 역할을 변경할 수 있습니다.");
+        }
+        if (role != MemberRole.LEADER && role != MemberRole.ARTIST) {
+            throw new IllegalArgumentException("역할은 LEADER 또는 ARTIST만 가능합니다.");
+        }
+        this.role = role;
+    }
 }
