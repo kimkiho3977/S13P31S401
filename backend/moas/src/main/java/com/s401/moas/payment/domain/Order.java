@@ -3,10 +3,7 @@ package com.s401.moas.payment.domain;
 import com.s401.moas.global.domain.BaseTimeEntity;
 import com.s401.moas.payment.exception.PaymentException;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Entity
 @Table(name = "`order`")
@@ -27,10 +24,12 @@ public class Order extends BaseTimeEntity {
     @Column(nullable = false)
     private Long amount; // 결제 요청 금액
 
+    @Setter
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrderStatus status;
 
+    @Setter
     @Column(name = "payment_key", length = 200)
     private String paymentKey; // 토스페이먼츠 결제 KEY
 
@@ -71,5 +70,10 @@ public class Order extends BaseTimeEntity {
 
         // 2. 상태 변경
         this.status = OrderStatus.CANCELED;
+    }
+
+    public void partialCancel() {
+        // 토스페이먼츠에서 사용하는 'PARTIAL_CANCELED'
+        this.status = OrderStatus.PARTIAL_CANCELED;
     }
 }
