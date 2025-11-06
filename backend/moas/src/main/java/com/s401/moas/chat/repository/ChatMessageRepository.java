@@ -1,11 +1,13 @@
 package com.s401.moas.chat.repository;
 
 import com.s401.moas.chat.domain.ChatMessage;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -53,5 +55,24 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
     Integer countByChatroomIdAndIdGreaterThan(
             @Param("chatroomId") Long chatroomId,
             @Param("messageId") Long messageId
+    );
+
+    /**
+     * 채팅방의 메시지 목록 조회 (커서 기반 페이징)
+     */
+    @Query("""
+    SELECT cm 
+    FROM ChatMessage cm
+    WHERE cm.chatMemberId IN (
+        SELECT c.id FROM ChatMember c WHERE c.chatroomId = :chatroomId
+    )
+    AND cm.deletedAt IS NULL
+    AND (:lastMessageId IS NULL OR cm.id < :lastMessageId)
+    ORDER BY cm.id DESC
+    """)
+    List<ChatMessage> findByChatroomIdWithCursor(
+            @Param("chatroomId") Long chatroomId,
+            @Param("lastMessageId") Long lastMessageId,
+            Pageable pageable
     );
 }

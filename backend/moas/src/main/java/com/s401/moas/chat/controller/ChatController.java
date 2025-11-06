@@ -1,6 +1,7 @@
 package com.s401.moas.chat.controller;
 
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
+import com.s401.moas.chat.controller.request.GetChatMessagesRequest;
 import com.s401.moas.chat.controller.request.SendMessageRequest;
 import com.s401.moas.chat.controller.response.*;
 import com.s401.moas.chat.service.ChatService;
@@ -181,5 +182,34 @@ public class ChatController implements ChatControllerSpec {
         log.info("메시지 전송 완료: messageId={}", dto.getMessageId());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * 채팅방 메시지 조회
+     * 채팅방의 메시지 목록을 커서 기반 페이징으로 조회합니다.
+     *
+     * @param chatroomId 채팅방 ID
+     * @param request 조회 조건 (lastMessageId, size)
+     * @return 메시지 목록 및 채팅방 정보
+     */
+    @GetMapping("/{chatroomId}/messages")
+    @Override
+    public ResponseEntity<GetChatMessagesResponse> getChatMessages(
+            @PathVariable Long chatroomId,
+            @Valid @ModelAttribute GetChatMessagesRequest request) {
+
+        Integer myMemberId = SecurityUtil.getCurrentMemberId();
+
+        log.info("채팅방 메시지 조회 API 호출: myMemberId={}, chatroomId={}, lastMessageId={}, size={}",
+                myMemberId, chatroomId, request.getLastMessageId(), request.getSize());
+
+        GetChatMessagesDto dto = chatService.getChatMessages(
+                myMemberId, chatroomId, request.getLastMessageId(), request.getSize());
+
+        GetChatMessagesResponse response = GetChatMessagesResponse.from(dto, "채팅방 메시지 조회를 성공했습니다.");
+
+        log.info("채팅방 메시지 조회 완료: chatroomId={}, messageCount={}", chatroomId, dto.getMessages().size());
+
+        return ResponseEntity.ok(response);
     }
 }
