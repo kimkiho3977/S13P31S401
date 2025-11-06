@@ -31,7 +31,6 @@ public class PaymentController {
 
         PaymentApproveResponse response = PaymentApproveResponse.builder()
                 .orderId(resultDto.getOrderId())
-                .contractId(resultDto.getContractId())
                 .status(resultDto.getStatus())
                 .build();
 

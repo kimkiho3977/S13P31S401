@@ -413,7 +413,7 @@ public class ContractService {
 
         // --- 2. DB 작업 및 PG사 요청 ---
         // a. 관련 주문(Order) 정보 조회
-        Order order = orderRepository.findByContractIdAndStatus(contractId, OrderStatus.PAID)
+        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
                 .orElseThrow(PaymentException::orderNotFound);
 
         // b. PaymentService를 통해 PG사 구매 확정 요청 및 내부 정산 처리
@@ -465,7 +465,7 @@ public class ContractService {
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(ContractException::contractNotFound);
 
-        Order order = orderRepository.findByContractIdAndStatus(contractId, OrderStatus.PAID)
+        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
                 .orElseThrow(PaymentException::relatedOrderNotFound);
 
         paymentService.refundPayment(order.getId(), adminMemo);

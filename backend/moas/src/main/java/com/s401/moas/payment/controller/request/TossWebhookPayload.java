@@ -1,9 +1,12 @@
 package com.s401.moas.payment.controller.request; // 또는 payment.dto
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+
+import java.time.LocalDateTime;
 
 @Getter
 @NoArgsConstructor
@@ -11,11 +14,13 @@ import lombok.ToString;
 public class TossWebhookPayload {
 
     private String eventType;
+    private LocalDateTime createdAt;
     private Data data;
 
     @Getter
     @NoArgsConstructor
     @ToString
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Data {
         private String paymentKey;
         private String orderId;
@@ -43,6 +48,7 @@ public class TossWebhookPayload {
         @Getter
         @NoArgsConstructor
         @ToString
+        @JsonIgnoreProperties(ignoreUnknown = true)
         public static class Card {
             private Long amount;
         }
@@ -50,6 +56,7 @@ public class TossWebhookPayload {
         @Getter
         @NoArgsConstructor
         @ToString
+        @JsonIgnoreProperties(ignoreUnknown = true)
         public static class VirtualAccount {
             @JsonProperty("totalAmount")
             private Long amount;
