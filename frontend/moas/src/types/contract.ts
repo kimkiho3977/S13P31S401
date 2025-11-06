@@ -35,7 +35,8 @@ export type ContractStatus =
   | 'PENDING'     // 제안됨
   | 'ACCEPTED'    // 수락됨 (진행중)
   | 'REJECTED'    // 거절됨
-  | 'COMPLETED';  // 완료됨
+  | 'COMPLETED'   // 완료됨
+  | 'SETTLED';    // 정산 완료
 
 export interface CategoryConfig {
   name: string;
@@ -96,6 +97,12 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         label: '완료',
         bgColor: '#F8F8FF',
         textColor: '#7444E3',
+      };
+    case 'SETTLED':
+      return {
+        label: '정산 완료',
+        bgColor: '#FFF9E5',
+        textColor: '#FFC952',
       };
   }
 }

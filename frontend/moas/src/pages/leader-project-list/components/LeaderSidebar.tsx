@@ -30,7 +30,7 @@ export function LeaderSidebar({
   const navigate = useNavigate();
   const location = useLocation();
   const isContractPage = location.pathname.includes('/contract-list') || location.pathname.includes('/contract/');
-  const isProjectPage = location.pathname.includes('/leader-project');
+  const isProjectPage = location.pathname.includes('/leader-project-list');
 
   return (
     <aside className="w-60 shrink-0 border-r border-moas-gray-2 px-6 py-12">
@@ -42,8 +42,11 @@ export function LeaderSidebar({
       {/* 전체 공고 섹션 */}
       <div className="mb-6">
         <h2
-          onClick={() => onFilterChange('all')}
-          className={`mb-4 cursor-pointer font-pretendard text-xl font-bold leading-none transition-colors ${
+          onClick={() => {
+            navigate('/leader-project-list');
+            onFilterChange('all');
+          }}
+          className={`mb-4 cursor-pointer font-pretendard text-xl font-bold leading-none transition-colors hover:text-moas-main ${
             isProjectPage && activeFilter === 'all' ? 'text-moas-main' : 'text-moas-black'
           }`}
         >
@@ -51,7 +54,10 @@ export function LeaderSidebar({
         </h2>
         <div className="space-y-3">
           <button
-            onClick={() => onFilterChange('recruiting')}
+            onClick={() => {
+              navigate('/leader-project-list');
+              onFilterChange('recruiting');
+            }}
             className={`block font-pretendard text-base font-medium leading-none transition-colors ${
               isProjectPage && activeFilter === 'recruiting' ? 'text-moas-main' : 'text-moas-gray-7 hover:text-moas-black'
             }`}
@@ -59,7 +65,10 @@ export function LeaderSidebar({
             모집 중 공고
           </button>
           <button
-            onClick={() => onFilterChange('closed')}
+            onClick={() => {
+              navigate('/leader-project-list');
+              onFilterChange('closed');
+            }}
             className={`block font-pretendard text-base font-medium leading-none transition-colors ${
               isProjectPage && activeFilter === 'closed' ? 'text-moas-main' : 'text-moas-gray-7 hover:text-moas-black'
             }`}
@@ -85,7 +94,7 @@ export function LeaderSidebar({
             navigate('/contract-list');
             onContractFilterChange?.('all');
           }}
-          className={`mb-4 cursor-pointer font-pretendard text-xl font-bold leading-none transition-colors ${
+          className={`mb-4 cursor-pointer font-pretendard text-xl font-bold leading-none transition-colors hover:text-moas-main ${
             isContractPage && contractFilter === 'all' ? 'text-moas-main' : 'text-moas-black'
           }`}
         >
@@ -116,7 +125,7 @@ export function LeaderSidebar({
                 : 'text-moas-gray-7 hover:text-moas-black'
             }`}
           >
-            완료된 계약
+            정산 대기
           </button>
           <button
             onClick={() => {
