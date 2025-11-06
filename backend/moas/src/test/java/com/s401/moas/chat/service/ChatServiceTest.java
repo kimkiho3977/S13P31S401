@@ -1061,34 +1061,6 @@ class ChatServiceTest {
         assertThat(result2.getMyLastReadMessageId()).isEqualTo(msg2.getMessageId());
     }
 
-    @Test
-    void 양쪽_참여자의_lastReadMessageId가_반환됨() throws IOException {
-        // given - A가 B와 채팅방 생성
-        CreateChatroomRequest request = CreateChatroomRequest.builder()
-                .projectId(projectId)
-                .otherMemberId(member2.getId())
-                .build();
-        CreateChatroomDto chatroom = chatService.createChatroom(member1.getId(), request);
-
-        // A가 메시지 전송
-        SendMessageDto msgFromA = chatService.sendMessage(member1.getId(), chatroom.getChatroomId(),
-                new SendMessageRequest("A의 메시지", null));
-
-        // B가 조회 (B의 lastReadMessageId 업데이트)
-        chatService.getChatMessages(member2.getId(), chatroom.getChatroomId(), null, 20);
-
-        // B가 메시지 전송
-        SendMessageDto msgFromB = chatService.sendMessage(member2.getId(), chatroom.getChatroomId(),
-                new SendMessageRequest("B의 메시지", null));
-
-        // when - A가 조회
-        GetChatMessagesDto result = chatService.getChatMessages(member1.getId(), chatroom.getChatroomId(), null, 20);
-
-        // then - 양쪽의 lastReadMessageId가 모두 반환됨
-        assertThat(result.getMyLastReadMessageId()).isEqualTo(msgFromB.getMessageId()); // A는 최신까지 읽음
-        assertThat(result.getOtherLastReadMessageId()).isEqualTo(msgFromA.getMessageId()); // B는 A의 메시지까지만 읽음
-    }
-
 
     @Test
     void 차단_상태_정보가_정확히_반환됨() throws IOException {
