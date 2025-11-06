@@ -1,7 +1,11 @@
 // src/pages/portfolio/portfolio-editor/PortfolioEditor.tsx
 import { useState } from 'react';
-import { X, Upload, GripVertical, Image as ImageIcon, FileText } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { X, Upload, GripVertical, Image as ImageIcon, FileText, Loader2 } from 'lucide-react';
 import faviconImage from '@/assets/favicon.png';
+import { POSITION_CATEGORIES } from '@/constants/categories';
+import { createPortfolio } from '@/api/portfolio';
+import type { CreatePortfolioRequest } from '@/types/portfolio';
 
 interface PageHeaderProps {
   title: string;
@@ -89,26 +93,6 @@ function CategoryModal({
   );
 }
 
-const SUB_CATEGORIES: Record<number, string> = {
-  1: '댄서',
-  2: '뮤지션',
-  3: 'DJ',
-  4: '가수',
-  5: '기타',
-  6: '포토그래퍼',
-  7: '영상 감독',
-  8: '크리에이터',
-  9: '배우',
-  10: '모델',
-  11: '일러스트레이터',
-  12: '그래픽 디자이너',
-  13: '그래피티 디자이너',
-  14: '타투이스트',
-  15: '3D 아티스트',
-  16: '모션그래픽 디자이너',
-  17: '기타',
-};
-
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
 const MAX_IMAGE_COUNT = 10;
 
@@ -125,6 +109,7 @@ interface OtherFile {
 }
 
 export default function PortfolioEditor() {
+  const navigate = useNavigate();
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [tempCategory, setTempCategory] = useState<number | null>(null);
@@ -133,6 +118,8 @@ export default function PortfolioEditor() {
   const [images, setImages] = useState<ImageFile[]>([]);
   const [otherFiles, setOtherFiles] = useState<OtherFile[]>([]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const getTotalFileSize = () => {
     const imageSize = images.reduce((acc, img) => acc + img.file.size, 0);
@@ -163,7 +150,7 @@ export default function PortfolioEditor() {
 
     Array.from(files).forEach((file) => {
       if (file.type === 'image/jpeg' || file.type === 'image/png') {
-        if (images.length + newImages.length >= 10) {
+        if (images.length + newImages.length >= MAX_IMAGE_COUNT) {
           alert('이미지는 최대 10개까지만 첨부할 수 있습니다.');
           return;
         }
@@ -234,16 +221,68 @@ export default function PortfolioEditor() {
     setDraggedIndex(null);
   };
 
-  const handleSubmit = () => {
-    console.log({
-      category: selectedCategory,
-      title,
-      content,
-      images,
-      otherFiles,
-    });
-    // TODO: API 호출
+  const handleSubmit = async () => {
+    // 유효성 검사
+    if (!selectedCategory) {
+      alert('카테고리를 선택해주세요.');
+      return;
+    }
+    if (!title.trim()) {
+      alert('제목을 입력해주세요.');
+      return;
+    }
+    if (!content.trim()) {
+      alert('내용을 입력해주세요.');
+      return;
+    }
+    if (images.length === 0) {
+      alert('최소 1개 이상의 이미지를 업로드해주세요.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      // 첫 번째 이미지를 썸네일로 사용
+      const thumbnailImage = images[0].file;
+      const additionalImages = images.slice(1).map((img) => img.file);
+
+      const requestData: CreatePortfolioRequest = {
+        positionId: selectedCategory,
+        title: title.trim(),
+        description: content.trim(),
+        thumbnailImage,
+        images: additionalImages.length > 0 ? additionalImages : undefined,
+        files: otherFiles.length > 0 ? otherFiles.map((f) => f.file) : undefined,
+      };
+
+      console.log('📤 포트폴리오 등록 요청:', {
+        positionId: requestData.positionId,
+        title: requestData.title,
+        thumbnailImage: thumbnailImage.name,
+        imagesCount: additionalImages.length,
+        filesCount: otherFiles.length,
+      });
+
+      const response = await createPortfolio(requestData);
+
+      console.log('✅ 포트폴리오 등록 성공:', response);
+
+      // 성공 시 포트폴리오 목록 페이지로 이동
+      alert('포트폴리오가 성공적으로 등록되었습니다!');
+      navigate('/portfolios'); // 실제 라우트에 맞게 수정
+    } catch (error: any) {
+      console.error('❌ 포트폴리오 등록 실패:', error);
+      const errorMessage = error.response?.data?.message || '포트폴리오 등록에 실패했습니다.';
+      setSubmitError(errorMessage);
+      alert(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  const isFormValid = selectedCategory && title.trim() && content.trim() && images.length > 0;
 
   return (
     <div className="max-w-5xl mx-auto p-8 font-pretendard">
@@ -263,7 +302,7 @@ export default function PortfolioEditor() {
             className="w-full px-4 py-3 rounded-lg border-2 border-moas-gray-3 text-left hover:border-moas-main transition-colors"
           >
             {selectedCategory ? (
-              <span className="text-moas-text">{SUB_CATEGORIES[selectedCategory]}</span>
+              <span className="text-moas-text">{POSITION_CATEGORIES[selectedCategory]}</span>
             ) : (
               <span className="text-moas-gray-6">카테고리를 선택해주세요</span>
             )}
@@ -301,8 +340,9 @@ export default function PortfolioEditor() {
         {/* 이미지 첨부 */}
         <div>
           <label className="block text-sm font-semibold text-moas-text mb-2">
-            이미지 첨부 (JPG, PNG)
+            이미지 첨부 (JPG, PNG) <span className="text-red-500">*</span>
           </label>
+          <p className="text-xs text-moas-gray-6 mb-3">첫 번째 이미지가 썸네일로 사용됩니다.</p>
           <div className="space-y-4">
             <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-moas-gray-4 rounded-lg cursor-pointer hover:border-moas-main transition-colors bg-moas-gray-1">
               <div className="flex flex-col items-center">
@@ -338,7 +378,8 @@ export default function PortfolioEditor() {
                       onDragEnd={handleDragEnd}
                       className="relative group cursor-move bg-white rounded-lg border-2 border-moas-gray-3 overflow-hidden"
                     >
-                      <div className="absolute top-2 left-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
+                      <div className="absolute top-2 left-2 bg-black/50 text-white text-xs px-2 py-1 rounded flex items-center gap-1">
+                        {index === 0 && '📌 '}
                         {index + 1}
                       </div>
                       <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -427,14 +468,28 @@ export default function PortfolioEditor() {
           </div>
         </div>
 
+        {/* 에러 메시지 */}
+        {submitError && (
+          <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-sm text-red-600">{submitError}</p>
+          </div>
+        )}
+
         {/* 작성 완료 버튼 */}
         <div className="flex justify-center pt-8">
           <button
             onClick={handleSubmit}
-            disabled={!selectedCategory || !title.trim() || !content.trim()}
-            className="px-12 py-4 bg-moas-main text-moas-text font-semibold text-lg rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={!isFormValid || isSubmitting}
+            className="px-12 py-4 bg-moas-main text-moas-text font-semibold text-lg rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            작성 완료
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                등록 중...
+              </>
+            ) : (
+              '작성 완료'
+            )}
           </button>
         </div>
       </div>
@@ -442,7 +497,7 @@ export default function PortfolioEditor() {
       {showCategoryModal && (
         <CategoryModal
           title="카테고리 선택"
-          options={SUB_CATEGORIES}
+          options={POSITION_CATEGORIES}
           selectedOption={tempCategory}
           onSelect={setTempCategory}
           onClose={() => setShowCategoryModal(false)}
