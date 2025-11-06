@@ -14,6 +14,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 @Entity
 @Table(name = "contract")
@@ -181,5 +183,29 @@ public class Contract extends BaseTimeEntity {
 
         // 2. 상태 변경
         this.status = ContractStatus.COMPLETED;
+    }
+
+    /**
+     * 계약 취소를 요청하고 상태를 'CANCELLATION_REQUESTED'로 변경합니다.
+     */
+    public void requestCancellation() {
+        List<ContractStatus> cancellableStatus = Arrays.asList(
+                ContractStatus.PAYMENT_COMPLETED,
+                ContractStatus.CANCELLATION_REQUESTED // 중복 요청도 허용 (내용 덮어쓰기)
+        );
+        if (!cancellableStatus.contains(this.status)) {
+            throw ContractException.cannotCancelInvalidStatus();
+        }
+        this.status = ContractStatus.CANCELLATION_REQUESTED;
+    }
+
+    /**
+     * 관리자가 계약 취소를 최종 승인하고 상태를 'CANCELED'로 변경합니다.
+     */
+    public void approveCancellation() {
+        if (this.status != ContractStatus.CANCELLATION_REQUESTED) {
+            throw ContractException.cannotApproveCancellationInvalidStatus();
+        }
+        this.status = ContractStatus.CANCELED;
     }
 }

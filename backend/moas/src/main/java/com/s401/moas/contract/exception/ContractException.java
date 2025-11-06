@@ -46,4 +46,12 @@ public class ContractException extends BaseException {
     public static ContractException cannotCompleteInvalidStatus() {
         return new ContractException(ContractErrorCode.CANNOT_COMPLETE_INVALID_STATUS);
     }
+
+    public static ContractException cannotCancelInvalidStatus() {
+        return new ContractException(ContractErrorCode.CANNOT_CANCEL_INVALID_STATUS);
+    }
+
+    public static ContractException cannotApproveCancellationInvalidStatus() {
+        return new ContractException(ContractErrorCode.CANNOT_APPROVE_CANCELLATION_INVALID_STATUS);
+    }
 }

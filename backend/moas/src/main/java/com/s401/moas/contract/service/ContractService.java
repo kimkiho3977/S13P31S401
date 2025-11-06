@@ -49,6 +49,7 @@ public class ContractService {
     // private final ProjectRepository projectRepository;
     private final MemberRepository memberRepository;
     private final OrderRepository orderRepository;
+    private final ActionLogService actionLogService;
     // private final ContractNftRepository contractNftRepository;
 
     @Transactional
@@ -428,6 +429,56 @@ public class ContractService {
         // - (예시) onChainService.updateContractStatusAsync(contract.getId(), "Completed");
 
         log.info("계약 구매 확정 프로세스 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
+        return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * [사용자] 계약 취소를 요청합니다.
+     */
+    @Transactional
+    public ContractStatusUpdateDto requestContractCancellation(Long contractId, Integer memberId, String reason) {
+        log.info("계약 취소 요청 처리 시작: contractId={}, memberId={}", contractId, memberId);
+
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        if (!contract.getLeaderMemberId().equals(memberId) && !contract.getArtistMemberId().equals(memberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+
+        contract.requestCancellation();
+
+        actionLogService.recordAction(
+                contract.getId(), "CONTRACT_CANCELLATION_REQUESTED", memberId, Map.of("reason", reason));
+
+        log.info("계약 취소 요청 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
+        return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * [관리자] 요청된 계약 취소를 승인하고 환불을 진행합니다.
+     */
+    @Transactional
+    public ContractStatusUpdateDto approveContractCancellation(Long contractId, Integer adminMemberId, String adminMemo) {
+        log.info("관리자 계약 취소 승인 처리 시작: contractId={}", contractId);
+
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        Order order = orderRepository.findByContractIdAndStatus(contractId, OrderStatus.PAID)
+                .orElseThrow(PaymentException::relatedOrderNotFound);
+
+        paymentService.refundPayment(order.getId(), adminMemo);
+
+        contract.approveCancellation();
+
+        actionLogService.recordAction(
+                contract.getId(), "CONTRACT_CANCELLATION_APPROVED", adminMemberId, Map.of("adminMemo", adminMemo));
+
+        // TODO: [온체인] 스마트 컨트랙트의 cancelContract() 함수를 호출하여 NFT를 소각하는 비동기 로직 호출
+        log.warn("TODO: 온체인 NFT 소각 로직 호출이 필요합니다. contractId={}", contract.getId());
+
+        log.info("관리자 계약 취소 승인 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
     }
 }
