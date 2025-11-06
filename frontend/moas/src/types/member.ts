@@ -3,8 +3,27 @@
 export interface MemberInfo {
   memberId: number;
   nickname: string;
-  profileImageUrl: string;
-  role: string;
-  averageRating: number;
-  reviewCount: number;
+  walletAddress: string;
+  email: string;
+  role: 'LEADER' | 'ARTIST';
+  profileImageUrl?: string;
+  biography?: string;
+}
+
+export interface MemberMeResponse {
+  profileImageUrl: string | null;
+  nickname: string;
+  biography: string;
+  appliedProjectCount: number;
+  inProgressProjectCount: number;
+  completedProjectCount: number;
+  inProgressProjectThumbnails: string[];
+  interestedProjectThumbnails?: string[];
+}
+
+export interface StoredUserInfo {
+  accessToken: string;
+  nickname: string;
+  role: 'LEADER' | 'ARTIST';
+  profileImageUrl: string | null;
 }
