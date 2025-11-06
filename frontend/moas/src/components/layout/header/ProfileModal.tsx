@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -7,6 +8,10 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ isOpen, onClose, onLogout }: ProfileModalProps) {
+  const { getUserInfoFromStorage } = useAuth();
+  const userInfo = getUserInfoFromStorage();
+  const role = userInfo?.role;
+
   if (!isOpen) return null;
 
   return (
@@ -27,13 +32,16 @@ export function ProfileModal({ isOpen, onClose, onLogout }: ProfileModalProps) {
               마이페이지
             </Link>
 
-            <Link
-              to="/my-portfolio"
-              onClick={onClose}
-              className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-            >
-              내 포트폴리오
-            </Link>
+            {/* 리더가 아닐 때만 내 포트폴리오 표시 */}
+            {role !== 'LEADER' && (
+              <Link
+                to="/my-portfolio"
+                onClick={onClose}
+                className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                내 포트폴리오
+              </Link>
+            )}
 
             <button
               onClick={() => {
