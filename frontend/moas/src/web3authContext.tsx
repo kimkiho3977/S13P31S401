@@ -13,8 +13,7 @@ const web3AuthContextConfig: Web3AuthContextConfig = {
   web3AuthOptions: {
     clientId,
     web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
-  },
-  chainConfig: {
+    chainConfig: {
       chainNamespace: CHAIN_NAMESPACES.EIP155, // EVM 호환 체인이므로 EIP155
       chainId: "0xaa36a7", // Sepolia 체인 ID (11155111의 16진수)
       rpcTarget: "https://rpc.sepolia.org", // Sepolia RPC URL
@@ -23,6 +22,7 @@ const web3AuthContextConfig: Web3AuthContextConfig = {
       ticker: "ETH",
       tickerName: "Sepolia Ether",
     }
+  },
 };
 // IMP END - Config
 
