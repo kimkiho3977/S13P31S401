@@ -1,4 +1,4 @@
-// src/pages/portfolio/portfolio-editor/usePortfolioEditor.ts
+// src/hooks/usePortfolioEditor.ts
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortfolio } from '@/api/portfolio';
@@ -6,6 +6,11 @@ import type { CreatePortfolioRequest } from '@/types/portfolio';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
 const MAX_IMAGE_COUNT = 10;
+
+interface ThumbnailFile {
+  file: File;
+  preview: string;
+}
 
 interface ImageFile {
   id: string;
@@ -28,6 +33,7 @@ export const usePortfolioEditor = () => {
   const [tempCategory, setTempCategory] = useState<number | null>(null);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [thumbnail, setThumbnail] = useState<ThumbnailFile | null>(null);
   const [images, setImages] = useState<ImageFile[]>([]);
   const [otherFiles, setOtherFiles] = useState<OtherFile[]>([]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -36,9 +42,10 @@ export const usePortfolioEditor = () => {
 
   // 유틸리티 함수
   const getTotalFileSize = () => {
+    const thumbnailSize = thumbnail ? thumbnail.file.size : 0;
     const imageSize = images.reduce((acc, img) => acc + img.file.size, 0);
     const otherSize = otherFiles.reduce((acc, file) => acc + file.file.size, 0);
-    return imageSize + otherSize;
+    return thumbnailSize + imageSize + otherSize;
   };
 
   const formatFileSize = (bytes: number) => {
@@ -60,6 +67,34 @@ export const usePortfolioEditor = () => {
     setShowCategoryModal(true);
   };
 
+  // 썸네일 업로드
+  const handleThumbnailUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+      alert('JPG 또는 PNG 파일만 업로드할 수 있습니다.');
+      return;
+    }
+
+    const currentTotalSize = getTotalFileSize();
+    if (currentTotalSize + file.size > MAX_FILE_SIZE) {
+      alert('전체 파일 용량이 100MB를 초과할 수 없습니다.');
+      return;
+    }
+
+    const preview = URL.createObjectURL(file);
+    setThumbnail({ file, preview });
+  };
+
+  // 썸네일 삭제
+  const removeThumbnail = () => {
+    if (thumbnail) {
+      URL.revokeObjectURL(thumbnail.preview);
+      setThumbnail(null);
+    }
+  };
+
   // 이미지 업로드
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -72,7 +107,7 @@ export const usePortfolioEditor = () => {
     Array.from(files).forEach((file) => {
       if (file.type === 'image/jpeg' || file.type === 'image/png') {
         if (images.length + newImages.length >= MAX_IMAGE_COUNT) {
-          alert('이미지는 최대 10개까지만 첨부할 수 있습니다.');
+          alert('추가 이미지는 최대 10개까지만 첨부할 수 있습니다.');
           return;
         }
         if (currentTotalSize + newFilesSize + file.size > MAX_FILE_SIZE) {
@@ -116,6 +151,10 @@ export const usePortfolioEditor = () => {
 
   // 파일 삭제
   const removeImage = (id: string) => {
+    const imageToRemove = images.find((img) => img.id === id);
+    if (imageToRemove) {
+      URL.revokeObjectURL(imageToRemove.preview);
+    }
     setImages(images.filter((img) => img.id !== id));
   };
 
@@ -160,8 +199,8 @@ export const usePortfolioEditor = () => {
       alert('내용을 입력해주세요.');
       return;
     }
-    if (images.length === 0) {
-      alert('최소 1개 이상의 이미지를 업로드해주세요.');
+    if (!thumbnail) {
+      alert('썸네일 이미지를 업로드해주세요.');
       return;
     }
 
@@ -169,24 +208,20 @@ export const usePortfolioEditor = () => {
     setSubmitError(null);
 
     try {
-      // 첫 번째 이미지를 썸네일로 사용
-      const thumbnailImage = images[0].file;
-      const additionalImages = images.slice(1).map((img) => img.file);
-
       const requestData: CreatePortfolioRequest = {
         positionId: selectedCategory,
         title: title.trim(),
         description: content.trim(),
-        thumbnailImage,
-        images: additionalImages.length > 0 ? additionalImages : undefined,
+        thumbnailImage: thumbnail.file,
+        images: images.length > 0 ? images.map((img) => img.file) : undefined,
         files: otherFiles.length > 0 ? otherFiles.map((f) => f.file) : undefined,
       };
 
       console.log('📤 포트폴리오 등록 요청:', {
         positionId: requestData.positionId,
         title: requestData.title,
-        thumbnailImage: thumbnailImage.name,
-        imagesCount: additionalImages.length,
+        thumbnailImage: requestData.thumbnailImage.name,
+        imagesCount: images.length,
         filesCount: otherFiles.length,
       });
 
@@ -194,9 +229,13 @@ export const usePortfolioEditor = () => {
 
       console.log('✅ 포트폴리오 등록 성공:', response);
 
+      // 메모리 정리
+      URL.revokeObjectURL(thumbnail.preview);
+      images.forEach((img) => URL.revokeObjectURL(img.preview));
+
       // 성공 시 포트폴리오 목록 페이지로 이동
       alert('포트폴리오가 성공적으로 등록되었습니다!');
-      navigate('/portfolios'); // 실제 라우트에 맞게 수정
+      navigate('/portfolios');
 
     } catch (error: any) {
       console.error('❌ 포트폴리오 등록 실패:', error);
@@ -209,7 +248,7 @@ export const usePortfolioEditor = () => {
   };
 
   // 폼 유효성 검사
-  const isFormValid = selectedCategory && title.trim() && content.trim() && images.length > 0;
+  const isFormValid = selectedCategory && title.trim() && content.trim() && thumbnail !== null;
 
   return {
     // 상태
@@ -218,6 +257,7 @@ export const usePortfolioEditor = () => {
     tempCategory,
     title,
     content,
+    thumbnail,
     images,
     otherFiles,
     isSubmitting,
@@ -233,6 +273,8 @@ export const usePortfolioEditor = () => {
     // 핸들러
     handleCategoryApply,
     openCategoryModal,
+    handleThumbnailUpload,
+    removeThumbnail,
     handleImageUpload,
     handleOtherFileUpload,
     removeImage,
