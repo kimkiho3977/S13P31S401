@@ -1,0 +1,276 @@
+// src/pages/portfolio/portfolio-editor/PortfolioEditorComponents.tsx
+import { X, Upload, GripVertical, Image as ImageIcon, FileText } from 'lucide-react';
+import faviconImage from '@/assets/favicon.png';
+
+// ==================== PageHeader ====================
+interface PageHeaderProps {
+  title: string;
+  description: string;
+}
+
+export function PageHeader({ title, description }: PageHeaderProps) {
+  return (
+    <div className="w-full flex justify-between items-start font-pretendard">
+      <div className="flex-1">
+        <h1 className="text-3xl font-semibold text-moas-text leading-tight">{title}</h1>
+        <p className="text-lg text-moas-gray-7 leading-snug mt-1">{description}</p>
+      </div>
+      <div className="flex-shrink-0 self-end mb-2">
+        <img src={faviconImage} alt="Favicon" className="h-18 w-18 object-contain" />
+      </div>
+    </div>
+  );
+}
+
+// ==================== CategoryModal ====================
+interface CategoryModalProps {
+  title: string;
+  options: Record<number, string>;
+  selectedOption: number | null;
+  onSelect: (key: number) => void;
+  onClose: () => void;
+  onApply: () => void;
+}
+
+export function CategoryModal({
+  title,
+  options,
+  selectedOption,
+  onSelect,
+  onClose,
+  onApply,
+}: CategoryModalProps) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 font-pretendard">
+      <div className="bg-white rounded-2xl w-[500px] max-h-[600px] flex flex-col shadow-xl">
+        <div className="flex items-center justify-between p-6 border-b border-moas-gray-3">
+          <h2 className="text-xl font-semibold text-moas-text">{title}</h2>
+          <button
+            onClick={onClose}
+            className="text-moas-gray-6 hover:text-moas-text transition-colors"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="grid grid-cols-2 gap-3">
+            {Object.entries(options).map(([key, value]) => (
+              <button
+                key={key}
+                onClick={() => onSelect(Number(key))}
+                className={`px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                  selectedOption === Number(key)
+                    ? 'bg-moas-main text-moas-text border-2 border-moas-main'
+                    : 'bg-moas-gray-1 text-moas-gray-7 border-2 border-transparent hover:border-moas-gray-3'
+                }`}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-6 border-t border-moas-gray-3 flex gap-3">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-3 rounded-lg border border-moas-gray-3 text-moas-gray-7 font-medium hover:bg-moas-gray-1 transition-colors"
+          >
+            취소
+          </button>
+          <button
+            onClick={onApply}
+            className="flex-1 px-4 py-3 rounded-lg bg-moas-main text-moas-text font-medium hover:opacity-90 transition-opacity"
+          >
+            적용하기
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== ImageUploadSection ====================
+interface ImageFile {
+  id: string;
+  file: File;
+  preview: string;
+}
+
+interface ImageUploadSectionProps {
+  images: ImageFile[];
+  maxCount: number;
+  onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onRemove: (id: string) => void;
+  onDragStart: (index: number) => void;
+  onDragOver: (e: React.DragEvent, index: number) => void;
+  onDragEnd: () => void;
+}
+
+export function ImageUploadSection({
+  images,
+  maxCount,
+  onUpload,
+  onRemove,
+  onDragStart,
+  onDragOver,
+  onDragEnd,
+}: ImageUploadSectionProps) {
+  return (
+    <div>
+      <label className="block text-sm font-semibold text-moas-text mb-2">
+        이미지 첨부 (JPG, PNG) <span className="text-red-500">*</span>
+      </label>
+      <p className="text-xs text-moas-gray-6 mb-3">첫 번째 이미지가 썸네일로 사용됩니다.</p>
+      <div className="space-y-4">
+        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-moas-gray-4 rounded-lg cursor-pointer hover:border-moas-main transition-colors bg-moas-gray-1">
+          <div className="flex flex-col items-center">
+            <ImageIcon className="w-8 h-8 text-moas-gray-6 mb-2" />
+            <p className="text-sm text-moas-gray-7">이미지를 선택하거나 드래그하세요</p>
+            <p className="text-xs text-moas-gray-6 mt-1">
+              JPG, PNG 파일만 가능 (최대 {maxCount}개)
+            </p>
+          </div>
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png"
+            onChange={onUpload}
+            className="hidden"
+          />
+        </label>
+
+        {images.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-moas-gray-7">
+                {images.length} / {maxCount}개
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-4">
+              {images.map((image, index) => (
+                <div
+                  key={image.id}
+                  draggable
+                  onDragStart={() => onDragStart(index)}
+                  onDragOver={(e) => onDragOver(e, index)}
+                  onDragEnd={onDragEnd}
+                  className="relative group cursor-move bg-white rounded-lg border-2 border-moas-gray-3 overflow-hidden"
+                >
+                  <div className="absolute top-2 left-2 bg-black/50 text-white text-xs px-2 py-1 rounded flex items-center gap-1">
+                    {index === 0 && '📌 '}
+                    {index + 1}
+                  </div>
+                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <GripVertical className="w-5 h-5 text-white drop-shadow-lg" />
+                  </div>
+                  <img
+                    src={image.preview}
+                    alt={`preview-${index}`}
+                    className="w-full h-32 object-cover"
+                  />
+                  <button
+                    onClick={() => onRemove(image.id)}
+                    className="absolute bottom-2 right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==================== FileUploadSection ====================
+interface OtherFile {
+  id: string;
+  file: File;
+  name: string;
+}
+
+interface FileUploadSectionProps {
+  files: OtherFile[];
+  onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onRemove: (id: string) => void;
+}
+
+export function FileUploadSection({ files, onUpload, onRemove }: FileUploadSectionProps) {
+  return (
+    <div>
+      <label className="block text-sm font-semibold text-moas-text mb-2">기타 파일 첨부</label>
+      <div className="space-y-4">
+        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-moas-gray-4 rounded-lg cursor-pointer hover:border-moas-main transition-colors bg-moas-gray-1">
+          <div className="flex flex-col items-center">
+            <Upload className="w-8 h-8 text-moas-gray-6 mb-2" />
+            <p className="text-sm text-moas-gray-7">파일을 선택하거나 드래그하세요</p>
+            <p className="text-xs text-moas-gray-6 mt-1">모든 파일 형식 가능합니다</p>
+          </div>
+          <input type="file" multiple onChange={onUpload} className="hidden" />
+        </label>
+
+        {files.length > 0 && (
+          <div className="space-y-2">
+            {files.map((file) => (
+              <div
+                key={file.id}
+                className="flex items-center justify-between p-3 bg-moas-gray-1 rounded-lg border border-moas-gray-3"
+              >
+                <div className="flex items-center gap-3">
+                  <FileText className="w-5 h-5 text-moas-gray-6" />
+                  <span className="text-sm text-moas-text">{file.name}</span>
+                </div>
+                <button
+                  onClick={() => onRemove(file.id)}
+                  className="text-moas-gray-6 hover:text-red-500 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==================== FileSizeIndicator ====================
+interface FileSizeIndicatorProps {
+  currentSize: number;
+  maxSize: number;
+  formatSize: (bytes: number) => string;
+}
+
+export function FileSizeIndicator({ currentSize, maxSize, formatSize }: FileSizeIndicatorProps) {
+  const percentage = Math.min((currentSize / maxSize) * 100, 100);
+
+  return (
+    <div className="flex items-center justify-between p-4 bg-moas-gray-1 rounded-lg border border-moas-gray-3">
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-medium text-moas-text">전체 파일 용량</span>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="text-sm font-semibold text-moas-text">
+          {formatSize(currentSize)} / {formatSize(maxSize)}
+        </span>
+        <div className="w-32 h-2 bg-moas-gray-3 rounded-full overflow-hidden">
+          <div
+            className={`h-full transition-all ${
+              currentSize > maxSize * 0.9
+                ? 'bg-red-500'
+                : currentSize > maxSize * 0.7
+                  ? 'bg-yellow-500'
+                  : 'bg-moas-main'
+            }`}
+            style={{ width: `${percentage}%` }}
+          />
+        </div>
+        <span className="text-xs text-moas-gray-6">{Math.round(percentage)}%</span>
+      </div>
+    </div>
+  );
+}
