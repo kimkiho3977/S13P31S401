@@ -2,11 +2,12 @@
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import logoImage from '@/assets/header/logo.png';
+import logoImageColor from '@/assets/header/logo_color.png';
 import { HeaderProfile } from './HeaderProfile';
 import { HeaderIcon } from './HeaderIcon';
 import { ProfileModal } from './ProfileModal';
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   useWeb3Auth,
   useWeb3AuthConnect,
@@ -22,6 +23,7 @@ export function Header() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isWeb3AuthModalOpen, setIsWeb3AuthModalOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // ✅ Web3Auth 인스턴스 접근
   const { web3Auth } = useWeb3Auth();
@@ -31,23 +33,43 @@ export function Header() {
   const { getUserInfo } = useWeb3AuthUser();
   const { address: wagmiAddress, isConnected: isWagmiConnected } = useAccount();
 
-  const { handleWeb3AuthLogin, handleLogout, isAuthenticated } = useAuth();
+  const {
+    handleWeb3AuthLogin,
+    handleTempLeaderLogin,
+    handleTempArtistLogin,
+    handleLogout,
+    isAuthenticated,
+    getUserInfoFromStorage,
+  } = useAuth();
+
   const [backendLoginAttempted, setBackendLoginAttempted] = useState(false);
 
   const hideSearchBar = location.pathname === '/project-post';
 
   // 🎨 노란 박스 커스터마이징 설정
   const floatingBoxConfig = {
-    zIndex: 2147483647, // z-index 조정
-    width: '370px', // 너비 조정
-    height: '250px', // 높이 조정 (auto 또는 '200px' 등)
-    padding: '32px', // 내부 여백 조정
-    xOffset: '8px', // X축 오프셋 (예: '50px', '-50px')
-    yOffset: '90px', // Y축 오프셋 (예: '50px', '-50px')
+    zIndex: 2147483647,
+    width: '370px',
+    height: '250px',
+    padding: '32px',
+    xOffset: '8px',
+    yOffset: '90px',
   };
 
-  const handleLogin = () => {
-    setIsLoggedIn(true);
+  const handleTempLeaderLoginClick = async () => {
+    const result = await handleTempLeaderLogin();
+    if (result.success) {
+      setIsLoggedIn(true);
+      console.log('✅ 임시 리더 로그인 완료');
+    }
+  };
+
+  const handleTempArtistLoginClick = async () => {
+    const result = await handleTempArtistLogin();
+    if (result.success) {
+      setIsLoggedIn(true);
+      console.log('✅ 임시 아티스트 로그인 완료');
+    }
   };
 
   const handleSignUp = async () => {
@@ -62,10 +84,18 @@ export function Header() {
     }
     handleLogout();
     setBackendLoginAttempted(false);
+    navigate('/');
   };
 
   const isActive = (path: string) => location.pathname === path;
   const userLoggedIn = isLoggedIn || isConnected || isAuthenticated;
+
+  // 사용자 정보 가져오기
+  const userInfo = getUserInfoFromStorage();
+  const userRole = userInfo?.role;
+
+  // 내 프로젝트 링크 결정
+  const myProjectLink = userRole === 'LEADER' ? '/leader-project-list' : '/artist-project-list';
 
   // ✅ Web3Auth 모달 열림/닫힘 이벤트 감지
   useEffect(() => {
@@ -130,6 +160,13 @@ export function Header() {
     backendLoginAttempted,
   ]);
 
+  // 로그인 상태 확인 (페이지 로드 시)
+  useEffect(() => {
+    if (isAuthenticated) {
+      setIsLoggedIn(true);
+    }
+  }, [isAuthenticated]);
+
   return (
     <>
       <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b-0 font-pretendard">
@@ -164,9 +201,9 @@ export function Header() {
                 </Link>
                 {userLoggedIn && (
                   <Link
-                    to="/my-project"
+                    to={myProjectLink}
                     className={`hover:text-main transition-colors ${
-                      isActive('/my-project') ? 'text-moas-main' : ''
+                      isActive('/my-project') || isActive(myProjectLink) ? 'text-moas-main' : ''
                     }`}
                   >
                     내 프로젝트
@@ -198,8 +235,17 @@ export function Header() {
                 </div>
               ) : (
                 <nav className="flex gap-6 items-center text-base font-medium">
-                  <button onClick={handleLogin} className="hover:text-primary">
-                    임시로그인
+                  <button
+                    onClick={handleTempLeaderLoginClick}
+                    className="hover:text-primary text-xs"
+                  >
+                    임시로그인(Leader)
+                  </button>
+                  <button
+                    onClick={handleTempArtistLoginClick}
+                    className="hover:text-primary text-xs"
+                  >
+                    임시로그인(Artist)
                   </button>
                   <button
                     onClick={handleSignUp}
@@ -232,8 +278,10 @@ export function Header() {
               padding: floatingBoxConfig.padding,
             }}
           >
-            <img src={logoImage} alt="Moas Logo" className="h-10 w-auto" />
-            <p className="text-lg font-semibold text-gray-800 font-pretendard">test text</p>
+            <img src={logoImageColor} alt="Moas Logo" className="h-10 w-auto" />
+            <p className="text-lg font-semibold text-gray-800 font-pretendard">
+              Authenticate with Web3Auth
+            </p>
           </div>
         </div>
       )}
