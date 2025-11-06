@@ -186,13 +186,11 @@ public class ChatService {
                             .findFirstByChatroomId(chatroomId);
 
                     // 안 읽은 메시지 개수 계산
-                    Integer unreadCount;
-                    if (myChatMember.getLastReadMessageId() == null) {
-                        unreadCount = chatMessageRepository.countByChatroomId(chatroomId);
-                    } else {
-                        unreadCount = chatMessageRepository.countByChatroomIdAndIdGreaterThan(
-                                chatroomId, myChatMember.getLastReadMessageId());
-                    }
+                    Integer unreadCount = chatMessageRepository.countUnreadMessages(
+                            chatroomId,
+                            myMemberId,
+                            myChatMember.getLastReadMessageId()
+                    );
 
                     // 내 지원 정보 조회 (TODO: ProjectApplicationRepository 사용)
                     String myApplicationStatus = null; // 임시
@@ -407,7 +405,11 @@ public class ChatService {
         chatroom.updateLastMessage(message.getId());
         chatroomRepository.save(chatroom);
 
-        // 11. TODO: WebSocket으로 실시간 브로드캐스트
+        // 11. 메시지를 보낸 사람의 lastReadMessageId 업데이트 (자동 읽음 처리)
+        myChatMember.updateLastReadMessage(message.getId());
+        chatMemberRepository.save(myChatMember);
+
+        // 12. TODO: WebSocket으로 실시간 브로드캐스트
 
         log.info("메시지 전송 완료: messageId={}, chatroomId={}, fileCount={}",
                 message.getId(), chatroomId, fileCount);
@@ -608,7 +610,7 @@ public class ChatService {
                 .toList();
 
         // 13. 읽음 처리 (마지막 메시지 ID로 업데이트)
-        if (!actualMessages.isEmpty()) {
+        if (lastMessageId == null && !actualMessages.isEmpty()) {
             Long latestMessageId = actualMessages.get(0).getId(); // DESC 정렬이므로 첫번째가 최신
             myChatMember.updateLastReadMessage(latestMessageId);
             chatMemberRepository.save(myChatMember);

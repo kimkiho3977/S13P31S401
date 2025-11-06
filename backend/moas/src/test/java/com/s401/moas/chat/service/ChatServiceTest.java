@@ -19,6 +19,7 @@ import com.s401.moas.global.service.S3Service;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.OAuthProvider;
 import com.s401.moas.member.repository.MemberRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +46,7 @@ import static org.mockito.Mockito.*;
 @SpringBootTest
 @Transactional
 @ActiveProfiles("test")
+@Slf4j
 class ChatServiceTest {
 
     @Autowired
@@ -1327,12 +1329,12 @@ class ChatServiceTest {
                 .build();
         CreateChatroomDto chatroom3 = chatService.createChatroom(member2.getId(), request3);
 
-//        log.info("=== 3개 채팅방 생성 완료 ===");
-//        log.info("채팅방1: {} (member1 <-> member2)", chatroom1.getChatroomId());
-//        log.info("채팅방2: {} (member1 <-> member3)", chatroom2.getChatroomId());
-//        log.info("채팅방3: {} (member2 <-> member3)", chatroom3.getChatroomId());
+        log.info("=== 3개 채팅방 생성 완료 ===");
+        log.info("채팅방1: {} (member1 <-> member2)", chatroom1.getChatroomId());
+        log.info("채팅방2: {} (member1 <-> member3)", chatroom2.getChatroomId());
+        log.info("채팅방3: {} (member2 <-> member3)", chatroom3.getChatroomId());
 
-        // ============= 2단계: 채팅방1에서 메시지 주고받기 (5개) =============
+        // ============= 2단계: 채팅방1에서 메시지 주고받기 (6개) =============
         SendMessageDto msg1_1 = chatService.sendMessage(member1.getId(), chatroom1.getChatroomId(),
                 new SendMessageRequest("채팅방1: member1 메시지1", null));
         Thread.sleep(10);
@@ -1352,11 +1354,15 @@ class ChatServiceTest {
         SendMessageDto msg1_5 = chatService.sendMessage(member1.getId(), chatroom1.getChatroomId(),
                 new SendMessageRequest("채팅방1: member1 메시지3", null));
 
-//        log.info("=== 채팅방1: 메시지 5개 전송 완료 ===");
+        SendMessageDto msg1_6 = chatService.sendMessage(member2.getId(), chatroom1.getChatroomId(),
+                new SendMessageRequest("채팅방1: member2 메시지3", null));
+        Thread.sleep(10);
+
+        log.info("=== 채팅방1: 메시지 6개 전송 완료 ===");
 
         // 채팅방1의 lastMessageId 확인
         Chatroom room1 = chatroomRepository.findById(chatroom1.getChatroomId()).orElseThrow();
-        assertThat(room1.getLastMessageId()).isEqualTo(msg1_5.getMessageId());
+        assertThat(room1.getLastMessageId()).isEqualTo(msg1_6.getMessageId());
 
         // ============= 3단계: 채팅방2에서 메시지 주고받기 (3개) =============
         SendMessageDto msg2_1 = chatService.sendMessage(member1.getId(), chatroom2.getChatroomId(),
@@ -1370,7 +1376,7 @@ class ChatServiceTest {
         SendMessageDto msg2_3 = chatService.sendMessage(member1.getId(), chatroom2.getChatroomId(),
                 new SendMessageRequest("채팅방2: member1 메시지2", null));
 
-//        log.info("=== 채팅방2: 메시지 3개 전송 완료 ===");
+        log.info("=== 채팅방2: 메시지 3개 전송 완료 ===");
 
         // 채팅방2의 lastMessageId 확인
         Chatroom room2 = chatroomRepository.findById(chatroom2.getChatroomId()).orElseThrow();
@@ -1392,7 +1398,7 @@ class ChatServiceTest {
         SendMessageDto msg3_4 = chatService.sendMessage(member3.getId(), chatroom3.getChatroomId(),
                 new SendMessageRequest("채팅방3: member3 메시지2", null));
 
-//        log.info("=== 채팅방3: 메시지 4개 전송 완료 ===");
+        log.info("=== 채팅방3: 메시지 4개 전송 완료 ===");
 
         // 채팅방3의 lastMessageId 확인
         Chatroom room3 = chatroomRepository.findById(chatroom3.getChatroomId()).orElseThrow();
@@ -1401,7 +1407,7 @@ class ChatServiceTest {
         // ============= 5단계: member1 채팅방 목록 조회 (읽지 않은 상태) =============
         ChatroomListDto member1List1 = chatService.getChatroomList(member1.getId());
 
-//        log.info("=== member1 채팅방 목록 조회 (읽기 전) ===");
+        log.info("=== member1 채팅방 목록 조회 (읽기 전) ===");
         assertThat(member1List1.getChatrooms().size()).isEqualTo(2);
 
         // 채팅방 정렬 확인 (lastMessageAt 최신순)
@@ -1414,73 +1420,73 @@ class ChatServiceTest {
         ChatroomListDto.ChatroomItemDto room1Item = member1List1.getChatrooms().stream()
                 .filter(c -> c.getChatroomId().equals(chatroom1.getChatroomId()))
                 .findFirst().orElseThrow();
-        assertThat(room1Item.getUnreadCount()).isEqualTo(5);
+        assertThat(room1Item.getUnreadCount()).isEqualTo(1);
 
         ChatroomListDto.ChatroomItemDto room2Item = member1List1.getChatrooms().stream()
                 .filter(c -> c.getChatroomId().equals(chatroom2.getChatroomId()))
                 .findFirst().orElseThrow();
-        assertThat(room2Item.getUnreadCount()).isEqualTo(3);
+        assertThat(room2Item.getUnreadCount()).isEqualTo(0);
 
         // ============= 6단계: member1이 채팅방1 메시지 조회 (읽음 처리) =============
         GetChatMessagesDto room1Messages = chatService.getChatMessages(
                 member1.getId(), chatroom1.getChatroomId(), null, 20);
 
-//        log.info("=== member1이 채팅방1 메시지 조회 ===");
-        assertThat(room1Messages.getMessages()).hasSize(5);
-        assertThat(room1Messages.getMyLastReadMessageId()).isEqualTo(msg1_5.getMessageId());
+        log.info("=== member1이 채팅방1 메시지 조회 ===");
+        assertThat(room1Messages.getMessages()).hasSize(6);
+        assertThat(room1Messages.getMyLastReadMessageId()).isEqualTo(msg1_6.getMessageId());
 
         // member1의 lastReadMessageId 확인
         ChatMember member1Room1 = chatMemberRepository.findByChatroomIdAndMemberId(
                 chatroom1.getChatroomId(), member1.getId()).orElseThrow();
-        assertThat(member1Room1.getLastReadMessageId()).isEqualTo(msg1_5.getMessageId());
+        assertThat(member1Room1.getLastReadMessageId()).isEqualTo(msg1_6.getMessageId());
 
         // ============= 7단계: member1 채팅방 목록 재조회 (채팅방1 읽음 처리 반영) =============
         ChatroomListDto member1List2 = chatService.getChatroomList(member1.getId());
 
-//        log.info("=== member1 채팅방 목록 재조회 (채팅방1 읽은 후) ===");
+        log.info("=== member1 채팅방 목록 재조회 (채팅방1 읽은 후) ===");
         ChatroomListDto.ChatroomItemDto room1ItemAfter = member1List2.getChatrooms().stream()
                 .filter(c -> c.getChatroomId().equals(chatroom1.getChatroomId()))
                 .findFirst().orElseThrow();
         assertThat(room1ItemAfter.getUnreadCount()).isEqualTo(0); // 모두 읽음
 
         // ============= 8단계: member2가 채팅방1에 메시지 추가 전송 =============
-        SendMessageDto msg1_6 = chatService.sendMessage(member2.getId(), chatroom1.getChatroomId(),
-                new SendMessageRequest("채팅방1: member2 메시지3", null));
+        SendMessageDto msg1_7 = chatService.sendMessage(member2.getId(), chatroom1.getChatroomId(),
+                new SendMessageRequest("채팅방1: member2 메시지4", null));
 
-//        log.info("=== member2가 채팅방1에 추가 메시지 전송 ===");
+        log.info("=== member2가 채팅방1에 추가 메시지 전송 ===");
 
         // ============= 9단계: member1 채팅방 목록 재조회 (새 메시지 확인) =============
         ChatroomListDto member1List3 = chatService.getChatroomList(member1.getId());
 
-//        log.info("=== member1 채팅방 목록 재조회 (새 메시지 도착 후) ===");
+        log.info("=== member1 채팅방 목록 재조회 (새 메시지 도착 후) ===");
         // 채팅방 정렬 변경 확인 (채팅방1이 최신 메시지로 맨 위로)
         assertThat(member1List3.getChatrooms().get(0).getChatroomId()).isEqualTo(chatroom1.getChatroomId());
 
         // 안 읽은 메시지 1개 증가
         ChatroomListDto.ChatroomItemDto room1ItemNew = member1List3.getChatrooms().get(0);
         assertThat(room1ItemNew.getUnreadCount()).isEqualTo(1);
-        assertThat(room1ItemNew.getLastMessage()).isEqualTo("채팅방1: member2 메시지3");
+        assertThat(room1ItemNew.getLastMessage()).isEqualTo("채팅방1: member2 메시지4");
 
         // ============= 10단계: member2의 관점 확인 =============
         ChatroomListDto member2List = chatService.getChatroomList(member2.getId());
 
-//        log.info("=== member2 채팅방 목록 조회 ===");
+        log.info("=== member2 채팅방 목록 조회 ===");
         assertThat(member2List.getChatrooms()).hasSize(2); // 채팅방1, 채팅방3
 
         // member2는 채팅방1에서 member1의 메시지를 아직 읽지 않음
         ChatroomListDto.ChatroomItemDto member2Room1 = member2List.getChatrooms().stream()
                 .filter(c -> c.getChatroomId().equals(chatroom1.getChatroomId()))
                 .findFirst().orElseThrow();
-        assertThat(member2Room1.getUnreadCount()).isEqualTo(6); // member1이 보낸 메시지 3개
+        assertThat(member2Room1.getUnreadCount()).isEqualTo(0); // member1이 보낸 메시지 3개지만 전송할 때 이미 앞의 메시지를 다 읽음
 
         // ============= 11단계: member2가 채팅방1 메시지 조회 =============
         GetChatMessagesDto member2Room1Messages = chatService.getChatMessages(
                 member2.getId(), chatroom1.getChatroomId(), null, 20);
 
-//        log.info("=== member2가 채팅방1 메시지 조회 ===");
-        assertThat(member2Room1Messages.getMessages()).hasSize(6); // 총 6개 메시지
-        assertThat(member2Room1Messages.getMyLastReadMessageId()).isEqualTo(msg1_6.getMessageId());
-        assertThat(member2Room1Messages.getOtherLastReadMessageId()).isEqualTo(msg1_5.getMessageId()); // member1은 msg1_5까지 읽음
+        log.info("=== member2가 채팅방1 메시지 조회 ===");
+        assertThat(member2Room1Messages.getMessages()).hasSize(7); // 총 7개 메시지
+        assertThat(member2Room1Messages.getMyLastReadMessageId()).isEqualTo(msg1_7.getMessageId());
+        assertThat(member2Room1Messages.getOtherLastReadMessageId()).isEqualTo(msg1_6.getMessageId()); // member1은 msg1_5까지 읽음
 
         // ============= 12단계: 파일 첨부 메시지 전송 (채팅방2) =============
         MockMultipartFile file1 = new MockMultipartFile(
@@ -1491,14 +1497,14 @@ class ChatServiceTest {
         SendMessageDto msg2_4 = chatService.sendMessage(member3.getId(), chatroom2.getChatroomId(),
                 new SendMessageRequest("채팅방2: 파일 첨부 메시지", List.of(file1, file2)));
 
-//        log.info("=== 채팅방2: 파일 첨부 메시지 전송 ===");
+        log.info("=== 채팅방2: 파일 첨부 메시지 전송 ===");
         assertThat(msg2_4.getFileCount()).isEqualTo(2);
 
         // ============= 13단계: member1이 채팅방2 메시지 조회하여 파일 확인 =============
         GetChatMessagesDto room2Messages = chatService.getChatMessages(
                 member1.getId(), chatroom2.getChatroomId(), null, 20);
 
-//        log.info("=== member1이 채팅방2 메시지 조회 (파일 포함) ===");
+        log.info("=== member1이 채팅방2 메시지 조회 (파일 포함) ===");
         assertThat(room2Messages.getMessages()).hasSize(4);
 
         // 파일 첨부 메시지 확인
@@ -1509,7 +1515,7 @@ class ChatServiceTest {
         assertThat(fileMessage.getContent()).isEqualTo("채팅방2: 파일 첨부 메시지");
 
         // ============= 14단계: 전체 상태 최종 검증 =============
-//        log.info("=== 전체 상태 최종 검증 ===");
+        log.info("=== 전체 상태 최종 검증 ===");
 
         // member1 최종 상태
         ChatroomListDto finalMember1List = chatService.getChatroomList(member1.getId());
@@ -1531,7 +1537,7 @@ class ChatServiceTest {
         Chatroom finalRoom2 = chatroomRepository.findById(chatroom2.getChatroomId()).orElseThrow();
         Chatroom finalRoom3 = chatroomRepository.findById(chatroom3.getChatroomId()).orElseThrow();
 
-        assertThat(finalRoom1.getLastMessageId()).isEqualTo(msg1_6.getMessageId());
+        assertThat(finalRoom1.getLastMessageId()).isEqualTo(msg1_7.getMessageId());
         assertThat(finalRoom2.getLastMessageId()).isEqualTo(msg2_4.getMessageId());
         assertThat(finalRoom3.getLastMessageId()).isEqualTo(msg3_4.getMessageId());
 
@@ -1542,7 +1548,7 @@ class ChatServiceTest {
                     return cm != null && cm.getChatroomId().equals(chatroom1.getChatroomId());
                 })
                 .toList();
-        assertThat(room1AllMessages).hasSize(6);
+        assertThat(room1AllMessages).hasSize(7);
 
         List<ChatMessage> room2AllMessages = chatMessageRepository.findAll().stream()
                 .filter(m -> {
@@ -1560,10 +1566,10 @@ class ChatServiceTest {
                 .toList();
         assertThat(room3AllMessages).hasSize(4);
 
-//        log.info("=== ✅ 전체 플로우 검증 완료 ===");
-//        log.info("채팅방1: 6개 메시지, lastMessageId={}", finalRoom1.getLastMessageId());
-//        log.info("채팅방2: 4개 메시지, lastMessageId={}, 파일 포함", finalRoom2.getLastMessageId());
-//        log.info("채팅방3: 4개 메시지, lastMessageId={}", finalRoom3.getLastMessageId());
+        log.info("=== ✅ 전체 플로우 검증 완료 ===");
+        log.info("채팅방1: 7개 메시지, lastMessageId={}", finalRoom1.getLastMessageId());
+        log.info("채팅방2: 4개 메시지, lastMessageId={}, 파일 포함", finalRoom2.getLastMessageId());
+        log.info("채팅방3: 4개 메시지, lastMessageId={}", finalRoom3.getLastMessageId());
     }
 
 }
