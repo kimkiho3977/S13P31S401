@@ -528,22 +528,6 @@ COMMENT = '직무 포지션';
 
 
 -- -----------------------------------------------------
--- Table `moas_db`.`project`
--- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `moas_db`.`project` (
-  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '프로젝트 ID',
-  `recruitment_id` INT UNSIGNED NOT NULL COMMENT '모집공고 ID',
-  `status` ENUM('ONGOING', 'COMPLETED') NOT NULL DEFAULT 'ONGOING' COMMENT '프로젝트 상태',
-  PRIMARY KEY (`id`),
-  UNIQUE INDEX `uk_project_recruitment_id` (`recruitment_id` ASC) VISIBLE,
-  INDEX `idx_project_status` (`status` ASC) VISIBLE)
-ENGINE = InnoDB
-DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci
-COMMENT = '프로젝트';
-
-
--- -----------------------------------------------------
 -- Table `moas_db`.`project_application`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `moas_db`.`project_application` (
@@ -573,10 +557,10 @@ COMMENT = '프로젝트 지원';
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `moas_db`.`project_bookmark` (
   `member_id` INT UNSIGNED NOT NULL COMMENT '회원 ID',
-  `project_recruitment_id` INT UNSIGNED NOT NULL COMMENT '모집공고 ID',
+  `project_id` INT UNSIGNED NOT NULL COMMENT '프로젝트 ID',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '북마크일시',
-  PRIMARY KEY (`member_id`, `project_recruitment_id`),
-  INDEX `idx_bookmark_project_id` (`project_recruitment_id` ASC) VISIBLE)
+  PRIMARY KEY (`member_id`, `project_id`),
+  INDEX `idx_bookmark_project_id` (`project_id` ASC) VISIBLE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
@@ -591,7 +575,6 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`project_position` (
   `project_id` INT UNSIGNED NOT NULL COMMENT '프로젝트 ID',
   `position_id` INT UNSIGNED NOT NULL COMMENT '포지션 ID',
   `budget` INT UNSIGNED NOT NULL COMMENT '예산',
-  `headcount` TINYINT UNSIGNED NOT NULL COMMENT '모집 인원',
     `status` ENUM('RECRUITING', 'COMPLETED') NOT NULL default 'RECRUITING' COMMENT '직무별 모집 상태',
   PRIMARY KEY (`id`),
   INDEX `idx_project_position_project_id` (`project_id` ASC) VISIBLE,
@@ -603,35 +586,35 @@ COMMENT = '프로젝트 포지션별 모집';
 
 
 -- -----------------------------------------------------
--- Table `moas_db`.`project_recruitment`
+-- Table `moas_db`.`project`
 -- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `moas_db`.`project_recruitment` (
-  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '모집공고 ID',
+CREATE TABLE IF NOT EXISTS `moas_db`.`project` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '프로젝트 ID',
   `member_id` INT UNSIGNED NOT NULL COMMENT '작성자 회원 ID',
   `district_id` INT UNSIGNED NOT NULL COMMENT '지역 ID',
   `title` VARCHAR(30) NOT NULL COMMENT '제목',
   `description` TEXT NULL DEFAULT NULL COMMENT '상세 설명',
   `summary` VARCHAR(100) NULL DEFAULT NULL COMMENT '요약',
   `view_count` INT UNSIGNED NOT NULL DEFAULT '0' COMMENT '조회수',
-  `start_at` DATETIME NOT NULL COMMENT '프로젝트 시작일',
-  `end_at` DATETIME NOT NULL COMMENT '프로젝트 종료일',
-  `apply_deadline` DATETIME NOT NULL COMMENT '지원 마감일',
+  `start_at` DATETIME NOT NULL COMMENT '프로젝트 시작일시',
+  `end_at` DATETIME NOT NULL COMMENT '프로젝트 종료일시',
+  `apply_deadline` DATETIME NOT NULL COMMENT '지원 마감일시',
   `thumbnail_url` VARCHAR(512) NULL DEFAULT NULL COMMENT '썸네일 URL',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
   `updated_at` DATETIME NULL DEFAULT NULL COMMENT '수정일시',
   `closed_at` DATETIME NULL DEFAULT NULL COMMENT '마감일시',
   `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '삭제일시',
-  `deleted_by` INT UNSIGNED NULL DEFAULT NULL COMMENT '삭제자 회원 ID',
+  `deleted_by` INT UNSIGNED NULL DEFAULT NULL COMMENT '삭제자 관리자 ID',
   PRIMARY KEY (`id`),
-  INDEX `idx_recruitment_member_id` (`member_id` ASC) VISIBLE,
-  INDEX `idx_recruitment_district_id` (`district_id` ASC) VISIBLE,
-  INDEX `idx_recruitment_dates` (`apply_deadline` ASC, `start_at` ASC, `deleted_at` ASC) VISIBLE,
-  INDEX `idx_recruitment_created_at` (`created_at` DESC) VISIBLE,
-  FULLTEXT INDEX `ft_recruitment_title_desc` (`title`, `description`) VISIBLE)
+  INDEX `idx_project_member_id` (`member_id` ASC) VISIBLE,
+  INDEX `idx_project_district_id` (`district_id` ASC) VISIBLE,
+  INDEX `idx_project_dates` (`apply_deadline` ASC, `start_at` ASC, `deleted_at` ASC) VISIBLE,
+  INDEX `idx_project_created_at` (`created_at` DESC) VISIBLE,
+  FULLTEXT INDEX `ft_project_title_desc` (`title`, `description`) VISIBLE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
-COMMENT = '프로젝트 모집공고';
+COMMENT = '프로젝트';
 
 
 -- -----------------------------------------------------

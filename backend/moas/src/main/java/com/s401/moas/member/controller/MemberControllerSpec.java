@@ -7,10 +7,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.s401.moas.global.exception.ErrorResponse;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
+import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
 import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
+import com.s401.moas.member.controller.response.UpdateMemberRoleResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -86,4 +88,19 @@ public interface MemberControllerSpec {
             @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
     })
     ResponseEntity<?> getMyProfile();
+
+    @Operation(operationId = "6-updateRole", summary = "회원 역할 변경", description = "PENDING 상태의 회원이 LEADER 또는 ARTIST 역할을 선택합니다. "
+            +
+            "PENDING 상태에서만 역할을 변경할 수 있으며, 한 번 설정된 역할은 변경할 수 없습니다. " +
+            "인증이 필요하며, 본인만 변경할 수 있습니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "역할 변경 성공", content = @Content(schema = @Schema(implementation = UpdateMemberRoleResponse.class))),
+            @ApiResponse(responseCode = "400", description = "잘못된 요청 (role이 null이거나 LEADER/ARTIST가 아님) - errorCode: BAD_REQUEST", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "404", description = "회원을 찾을 수 없음 - errorCode: NOT_FOUND", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"요청한 리소스를 찾을 수 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "409", description = "PENDING 상태가 아닌 경우 - errorCode: CONFLICT", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"CONFLICT\",\"message\":\"PENDING 상태에서만 역할을 변경할 수 있습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<UpdateMemberRoleResponse> updateRole(
+            @RequestBody UpdateMemberRoleRequest request);
 }
