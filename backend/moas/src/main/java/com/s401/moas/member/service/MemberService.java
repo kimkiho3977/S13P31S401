@@ -375,6 +375,50 @@ public class MemberService {
     }
 
     /**
+     * 회원 역할 변경
+     * PENDING 상태의 회원만 LEADER 또는 ARTIST로 변경할 수 있습니다.
+     *
+     * @param memberId 회원 ID
+     * @param role     변경할 역할 (LEADER 또는 ARTIST)
+     * @return 업데이트된 회원 정보
+     * @throws MemberException 회원이 없거나 이미 탈퇴한 경우 (404)
+     * @throws MemberException PENDING 상태가 아닌 경우 (409)
+     */
+    @Transactional
+    public Member updateRole(Integer memberId, MemberRole role) {
+        // 1. 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> {
+                    log.debug("존재하지 않는 회원 역할 변경 시도: memberId={}", memberId);
+                    return MemberException.memberNotFound();
+                });
+
+        // 2. 이미 탈퇴한 회원인지 확인
+        if (member.getDeletedAt() != null) {
+            log.debug("이미 탈퇴한 회원 역할 변경 시도: memberId={}", memberId);
+            throw MemberException.memberNotFound();
+        }
+
+        // 3. PENDING 상태가 아닌 경우 에러
+        if (member.getRole() != MemberRole.PENDING) {
+            log.warn("PENDING 상태가 아닌 회원 역할 변경 시도: memberId={}, currentRole={}", memberId, member.getRole());
+            throw MemberException.cannotUpdateRoleNotPending();
+        }
+
+        // 4. 역할 변경
+        try {
+            member.updateRole(role);
+            memberRepository.save(member);
+            log.info("회원 역할 변경 완료: memberId={}, role={}", memberId, role);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            log.warn("회원 역할 변경 실패: memberId={}, role={}, error={}", memberId, role, e.getMessage());
+            throw MemberException.cannotUpdateRoleNotPending();
+        }
+
+        return member;
+    }
+
+    /**
      * 휴대폰 번호 형식 검증
      * 하이픈 포함 형식만 허용합니다:
      * - 010-1234-5678
