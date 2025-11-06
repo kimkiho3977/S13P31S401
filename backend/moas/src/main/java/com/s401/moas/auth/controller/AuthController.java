@@ -49,7 +49,7 @@ public class AuthController implements AuthControllerSpec {
     @Override
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request, HttpServletResponse response) {
         // 1) idToken 파싱→ 우리 서비스에 필요한 최소 정보만 DTO로 획득
-        Web3AuthMemberDto info = web3AuthService.parseIdToken(request.idToken());
+        Web3AuthMemberDto info = web3AuthService.parseIdToken(request.idToken(), request.walletAddress());
 
         // 2) 회원 upsert (Provider + provider_id로 unique 검사)
         MemberUpsertResultDto result = memberService.upsertWeb3AuthMember(info);
@@ -60,7 +60,23 @@ public class AuthController implements AuthControllerSpec {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("회원", memberId));
 
-        // 4) 탈퇴 회원 체크
+        // 4) [중요] 교차 검증 1: DB의 지갑 주소가 요청된 주소와 일치하는가?
+        // (시나리오: providerId로 찾았는데, walletAddress가 다름. 계정 탈취 시도)
+        if (!member.getWalletAddress().equalsIgnoreCase(request.walletAddress())) {
+            log.error("🚨 보안 경고: WalletAddress 불일치. DB: {}, Request: {}",
+                    member.getWalletAddress(), request.walletAddress());
+            throw AuthException.invalidArguments(); // 400 Bad Request
+        }
+
+        // 5) [중요] 교차 검증 2: DB의 providerId가 토큰의 providerId와 일치하는가?
+        // (시나리오: walletAddress로 찾았는데, providerId가 다름. 계정 탈취 시도)
+        if (!member.getProviderId().equals(info.getProviderId())) {
+            log.error("🚨 보안 경고: ProviderID 불일치. DB: {}, Token: {}",
+                    member.getProviderId(), info.getProviderId());
+            throw AuthException.invalidArguments(); // 400 Bad Request
+        }
+
+        // 6) 탈퇴 회원 체크
         if (member.getDeletedAt() != null) {
             log.warn("탈퇴한 회원 로그인 시도: memberId={}, provider={}, providerId={}",
                     memberId, member.getProvider(), member.getProviderId());
@@ -69,29 +85,29 @@ public class AuthController implements AuthControllerSpec {
 
         String role = member.getRole().name();
 
-        // 5) Family ID 및 Session ID 생성
+        // 7) Family ID 및 Session ID 생성
         String familyId = UUID.randomUUID().toString();
         String sessionId = UUID.randomUUID().toString();
 
-        // 6) Family Version 가져오기 (없으면 기본값 1)
+        // 8) Family Version 가져오기 (없으면 기본값 1)
         int familyVersion = refreshTokenService.getFamilyVersion(familyId);
 
-        // 7) JWT ID (JTI) 생성 (Refresh Token 회전/재사용 탐지용)
+        // 9) JWT ID (JTI) 생성 (Refresh Token 회전/재사용 탐지용)
         String jti = UUID.randomUUID().toString();
 
-        // 8) Access Token 생성 (familyId, sessionId, familyVersion 포함)
+        // 10) Access Token 생성 (familyId, sessionId, familyVersion 포함)
         String accessToken = jwtUtil.createAccessToken(memberId, role, familyId, sessionId, familyVersion);
 
-        // 9) Refresh Token 생성 (familyId, sessionId 포함)
+        // 11) Refresh Token 생성 (familyId, sessionId 포함)
         String refreshToken = jwtUtil.createRefreshToken(memberId, familyId, sessionId, jti);
 
-        // 10) Refresh Token을 Redis에 저장 (회전/재사용 탐지용)
+        // 12) Refresh Token을 Redis에 저장 (회전/재사용 탐지용)
         refreshTokenService.saveRefreshToken(jti, memberId);
 
-        // 11) Refresh Token을 HttpOnly 쿠키로 저장
+        // 13) Refresh Token을 HttpOnly 쿠키로 저장
         addRefreshTokenCookie(response, refreshToken);
 
-        // 12) 응답 바디
+        // 14) 응답 바디
         LoginResponse loginResponse = LoginResponse.builder()
                 .accessToken(accessToken)
                 .newUser(isNewUser)

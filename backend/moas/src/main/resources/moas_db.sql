@@ -164,7 +164,7 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`contract` (
       'ARTIST_SIGNED',          -- 아티스트 서명 완료, 리더 서명/결제 대기
       'PAYMENT_PENDING',        -- 리더 결제 진행중
       'PAYMENT_COMPLETED',      -- 결제 완료, NFT 발행 대기
-      'COMPLETED',              -- 모든 절차 완료 (최종 성공)
+      'COMPLETED',              -- 모든 절차 완료 (계약 이행 완료)
       'CANCELLATION_REQUESTED', -- 파기 요청됨
       'CANCELED'                -- 계약 파기됨 (최종 실패)
   ) NOT NULL DEFAULT 'PENDING' COMMENT '계약 상태',
@@ -414,22 +414,19 @@ COMMENT = '온체인 트랜잭션 기록';
 -- -----------------------------------------------------
 -- Table `moas_db`.`payment`
 -- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `moas_db`.`payment` (
-  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '결제 ID',
-  `contract_id` BIGINT UNSIGNED NOT NULL COMMENT '계약 ID',
-  `member_id` INT UNSIGNED NOT NULL COMMENT '회원 ID',
-  `amount` BIGINT UNSIGNED NOT NULL COMMENT '금액',
-  `type` ENUM('PAYMENT', 'SETTLEMENT', 'FEE') NOT NULL COMMENT '결제 유형',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
-  PRIMARY KEY (`id`),
-  INDEX `idx_payment_contract_id` (`contract_id` ASC) VISIBLE,
-  INDEX `idx_payment_member_id` (`member_id` ASC) VISIBLE,
-  INDEX `idx_payment_type` (`type` ASC, `created_at` ASC) VISIBLE,
-  INDEX `idx_payment_created_at` (`created_at` ASC) VISIBLE)
-ENGINE = InnoDB
-DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci
-COMMENT = '결제/정산';
+CREATE TABLE moas_db.payment (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '거래 ID',
+    order_id VARCHAR(64) NOT NULL COMMENT '관련 주문 ID',
+    member_id INT UNSIGNED NOT NULL COMMENT '거래 주체 ID (수익자/지출자)',
+    amount BIGINT NOT NULL COMMENT '금액',
+    type ENUM('PAYMENT', 'SETTLEMENT', 'FEE', 'REFUND') NOT NULL COMMENT '거래 유형',
+    status ENUM('PENDING', 'COMPLETED', 'FAILED') NOT NULL COMMENT '거래 상태 (정산 지급 상태)',
+    completed_at DATETIME NULL COMMENT '거래 완료(지급 완료) 일시',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
+    PRIMARY KEY (id),
+    INDEX idx_payment_order_id (order_id ASC),
+    INDEX idx_payment_member_status (member_id ASC, status ASC)
+) COMMENT '거래 원장';
 
 
 -- -----------------------------------------------------
@@ -554,7 +551,8 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`project_application` (
   `project_position_id` INT UNSIGNED NOT NULL COMMENT '프로젝트 직무 ID',
   `member_id` INT UNSIGNED NOT NULL COMMENT '지원자 회원 ID',
   `portfolio_id` BIGINT UNSIGNED NOT NULL COMMENT '포트폴리오 ID',
-  `status` ENUM('PENDING', 'REJECTED', 'OFFERED') NOT NULL DEFAULT 'PENDING' COMMENT '지원 상태',
+  `contract_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '계약 ID',
+  `status` ENUM('PENDING', 'REJECTED', 'OFFERED', 'COMPLETED') NOT NULL DEFAULT 'PENDING' COMMENT '지원 상태',
   `message` VARCHAR(100) NULL DEFAULT NULL COMMENT '지원 메시지',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '지원일시',
   `updated_at` DATETIME NULL DEFAULT NULL COMMENT '수정일시',

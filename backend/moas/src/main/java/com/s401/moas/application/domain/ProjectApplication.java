@@ -29,6 +29,9 @@ public class ProjectApplication extends BaseTimeEntity {
     @Column(name = "portfolio_id", nullable = false)
     private Long portfolioId; // BIGINT UNSIGNED -> Long
 
+    @Column(name = "contract_id")
+    private Long contractId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ApplicationStatus status;
@@ -81,11 +84,30 @@ public class ProjectApplication extends BaseTimeEntity {
      * 프로젝트 리더가 채용을 제안합니다.
      * 지원서의 상태가 PENDING일 때만 제안할 수 있습니다.
      */
-    public void offer() {
+    public void offer(Long contractId) {
         // 409 Conflict 조건: PENDING 상태가 아니면 처리 불가
         if (this.status != ApplicationStatus.PENDING) {
             throw ApplicationException.cannotProcessNotPending();
         }
+
+        // 400 Bad Request 조건: 제안 시 contractId는 필수
+        if (contractId == null) {
+            throw ApplicationException.contractIdMustNotBeNullForOffer();
+        }
+
         this.status = ApplicationStatus.OFFERED;
+        this.contractId = contractId;
+    }
+
+    /**
+     * 계약이 최종 성사되어 지원을 완료 처리합니다.
+     * 지원서의 상태가 OFFERED일 때만 완료할 수 있습니다.
+     */
+    public void complete() {
+        // 409 Conflict 조건: OFFERED 상태가 아니면 완료 불가
+        if (this.status != ApplicationStatus.OFFERED) {
+            throw ApplicationException.cannotCompleteNotOffered();
+        }
+        this.status = ApplicationStatus.COMPLETED;
     }
 }

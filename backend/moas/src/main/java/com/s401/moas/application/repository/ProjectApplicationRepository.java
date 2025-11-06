@@ -28,6 +28,14 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
     Optional<ProjectApplication> findByIdAndDeletedAtIsNull(Long applicationId);
 
     /**
+     * 계약서 ID로 지원서를 조회합니다.
+     * 계약 상태에 따른 지원서 상태를 변경하는 로직에서 사용합니다.
+     * @param contractId 계약서 ID
+     * @return Optional<ProjectApplication>
+     */
+    Optional<ProjectApplication> findByContractId(Long contractId);
+
+    /**
      * 특정 회원이 채용 제안을 받은 지원서가 있는지 확인합니다.
      * 탈퇴 시 제한 조건 확인에 사용됩니다.
      *

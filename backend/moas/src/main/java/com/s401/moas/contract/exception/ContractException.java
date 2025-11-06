@@ -38,4 +38,12 @@ public class ContractException extends BaseException {
     public static ContractException invalidStatusTransition() {
         return new ContractException(ContractErrorCode.INVALID_STATUS_TRANSITION);
     }
+
+    public static ContractException cannotConfirmInvalidStatus() {
+        return new ContractException(ContractErrorCode.CANNOT_CONFIRM_INVALID_STATUS);
+    }
+
+    public static ContractException cannotCompleteInvalidStatus() {
+        return new ContractException(ContractErrorCode.CANNOT_COMPLETE_INVALID_STATUS);
+    }
 }

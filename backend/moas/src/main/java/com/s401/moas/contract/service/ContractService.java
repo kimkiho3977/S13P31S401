@@ -19,8 +19,12 @@ import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.repository.MemberRepository;
 import com.s401.moas.payment.domain.Order;
+import com.s401.moas.payment.domain.OrderStatus;
+import com.s401.moas.payment.exception.PaymentException;
+import com.s401.moas.payment.repository.OrderRepository;
 import com.s401.moas.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,8 +33,8 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -43,7 +47,8 @@ public class ContractService {
     private final PaymentService paymentService;
     // TODO: Project, ProjectPosition 도메인의 Repository 주입이 필요합니다.
     // private final ProjectRepository projectRepository;
-     private final MemberRepository memberRepository;
+    private final MemberRepository memberRepository;
+    private final OrderRepository orderRepository;
     // private final ContractNftRepository contractNftRepository;
 
     @Transactional
@@ -61,10 +66,7 @@ public class ContractService {
         //     throw ApplicationException.notProjectLeader();
         // }
 
-        // 3. 지원서 상태를 OFFERED로 변경 (내부적으로 409 Conflict 검증 포함)
-        application.offer();
-
-        // 4. 계약서 엔티티 생성
+        // 3. 계약서 엔티티 생성
         // TODO: 수수료율은 DB나 설정 파일에서 가져오는 로직으로 변경 필요
         BigDecimal feeRate = new BigDecimal("3.5");
 
@@ -83,8 +85,11 @@ public class ContractService {
                 .appliedFeeRate(feeRate)
                 .build();
 
-        // 5. 계약서 저장
+        // 4. 계약서 저장
         Contract savedContract = contractRepository.save(newContract);
+
+        // 5. 지원서 상태를 OFFERED로 변경 (내부적으로 409 Conflict 검증)
+        application.offer(savedContract.getId());
 
         // 6. 결과 DTO 생성 및 반환
         return ContractOfferResponseDto.of(savedContract, application.getId(), application.getStatus());
@@ -381,5 +386,48 @@ public class ContractService {
                 .status(contract.getStatus())
                 .paymentInfo(paymentInfo)
                 .build();
+    }
+
+    /**
+     * 리더의 구매 확정 요청을 처리합니다. (정산)
+     * @param contractId     구매 확정할 계약 ID
+     * @param leaderMemberId 요청한 리더의 ID
+     * @return 상태가 변경된 계약 정보 DTO
+     */
+    @Transactional
+    public ContractStatusUpdateDto confirmPaymentAndTriggerSettlement(Long contractId, Integer leaderMemberId) {
+        // --- 1. 검증 절차 ---
+        log.info("계약 구매 확정 프로세스 시작: contractId={}, leaderId={}", contractId, leaderMemberId);
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // a. 요청자가 리더인지 확인
+        if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
+            throw ContractException.contractAccessDenied();
+        }
+        // b. 계약이 '결제 완료' 상태인지 확인 (우리 시스템 내부 상태 기준)
+        if (contract.getStatus() != ContractStatus.PAYMENT_COMPLETED) {
+            throw ContractException.cannotConfirmInvalidStatus();
+        }
+
+        // --- 2. DB 작업 및 PG사 요청 ---
+        // a. 관련 주문(Order) 정보 조회
+        Order order = orderRepository.findByContractIdAndStatus(contractId, OrderStatus.PAID)
+                .orElseThrow(PaymentException::orderNotFound);
+
+        // b. PaymentService를 통해 PG사 구매 확정 요청 및 내부 정산 처리
+        //    (이 메서드 내부에서 실패 시 예외가 발생하여 롤백됨)
+        paymentService.processPurchaseConfirmation(order.getId());
+
+        // c. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
+        contract.complete(); // Contract 엔티티의 상태 변경 메서드 호출
+
+        // --- 3. 온체인 데이터 변경 (TODO) ---
+        // TODO: [온체인] 스마트 컨트랙트의 계약 상태를 'Completed'로 변경하는 비동기 로직 호출 필요
+        // - 가스비 추정 및 트랜잭션 전송 모듈을 사용하여 처리
+        // - (예시) onChainService.updateContractStatusAsync(contract.getId(), "Completed");
+
+        log.info("계약 구매 확정 프로세스 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
+        return ContractStatusUpdateDto.from(contract);
     }
 }
