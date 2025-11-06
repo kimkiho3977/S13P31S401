@@ -1,9 +1,6 @@
 package com.s401.moas.contract.controller;
 
-import com.s401.moas.contract.controller.request.ContractAcceptRequest;
-import com.s401.moas.contract.controller.request.ContractCancelRequest;
-import com.s401.moas.contract.controller.request.ContractFinalizeRequest;
-import com.s401.moas.contract.controller.request.ContractUpdateRequest;
+import com.s401.moas.contract.controller.request.*;
 import com.s401.moas.contract.controller.response.*;
 import com.s401.moas.contract.service.ContractService;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
@@ -287,15 +284,18 @@ public class ContractController {
             @ApiResponse(responseCode = "409", description = "계약이 취소 승인 가능한 상태(CANCELLATION_REQUESTED)가 아님", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/{contractId}/approve-cancellation-temp")
-    public ResponseEntity<ContractCancelResponse> approveContractCancellationTemp(
-            @PathVariable Long contractId) {
+    public ResponseEntity<ContractCancelResponse> approveContractCancellation(
+            @PathVariable Long contractId,
+            @RequestBody @Valid AdminCancelApproveRequest request) { // @Valid 추가 가능
 
-        Integer adminMemberId = SecurityUtil.getCurrentMemberId(); // 임시로 현재 로그인 사용자를 관리자로 간주
-        log.warn("임시 관리자 API 호출됨: approve-cancellation-temp, contractId={}, actorId={}", contractId, adminMemberId);
+        Integer adminMemberId = SecurityUtil.getCurrentMemberId();
 
-        String adminMemo = "임시 API를 통해 취소 승인됨.";
-
-        ContractStatusUpdateDto updatedDto = contractService.approveContractCancellation(contractId, adminMemberId, adminMemo);
+        ContractStatusUpdateDto updatedDto = contractService.approveContractCancellation(
+                contractId,
+                adminMemberId,
+                request.getAdminMemo(),
+                request.getSettlementAmountToArtist()
+        );
 
         ContractCancelResponse response = ContractCancelResponse.from(updatedDto);
 

@@ -457,9 +457,10 @@ public class ContractService {
 
     /**
      * [관리자] 요청된 계약 취소를 승인하고 환불을 진행합니다.
+     * 프로젝트 시작일 전/후에 따라 전액/부분 환불 로직을 분기합니다.
      */
     @Transactional
-    public ContractStatusUpdateDto approveContractCancellation(Long contractId, Integer adminMemberId, String adminMemo) {
+    public ContractStatusUpdateDto approveContractCancellation(Long contractId, Integer adminMemberId, String adminMemo, Long settlementAmountToArtist) {
         log.info("관리자 계약 취소 승인 처리 시작: contractId={}", contractId);
 
         Contract contract = contractRepository.findById(contractId)
@@ -468,15 +469,47 @@ public class ContractService {
         Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
                 .orElseThrow(PaymentException::relatedOrderNotFound);
 
-        paymentService.refundPayment(order.getId(), adminMemo);
+        // --- 👇 핵심 분기 로직 ---
+        boolean isBeforeProjectStart = LocalDateTime.now().isBefore(contract.getStartAt());
 
-        contract.approveCancellation();
+        if (isBeforeProjectStart) {
+            // 시나리오 A: 프로젝트 시작 전 -> 전액 환불
+            log.info("프로젝트 시작 전 취소 요청. 전액 환불을 진행합니다. contractId={}", contractId);
+            paymentService.refundFullAmount(order.getId(), adminMemo);
+        } else {
+            // 시나리오 B: 프로젝트 진행 중 -> 관리자가 결정한 금액으로 부분 환불 및 내부 정산
+            log.info("프로젝트 진행 중 취소 요청. 부분 환불 및 내부 정산을 진행합니다. contractId={}", contractId);
+
+            if (settlementAmountToArtist == null || settlementAmountToArtist < 0) {
+                // 관리자가 아티스트 지급액을 입력하지 않은 경우 (Validation)
+                throw new IllegalArgumentException("프로젝트 진행 중 취소 시에는 아티스트 정산 금액을 반드시 지정해야 합니다.");
+            }
+
+            long totalAmount = order.getAmount();
+            long refundAmountToLeader = totalAmount - settlementAmountToArtist;
+
+            if (refundAmountToLeader < 0) {
+                throw new IllegalArgumentException("환불 금액이 0보다 작을 수 없습니다.");
+            }
+
+            // 1. 리더에게 부분 환불 요청
+            if (refundAmountToLeader > 0) {
+                paymentService.refundPartialAmount(order.getId(), adminMemo, refundAmountToLeader);
+            }
+
+            // 2. 아티스트에게 지급할 금액을 '정산 예정(PENDING)'으로 기록
+            if (settlementAmountToArtist > 0) {
+                paymentService.createSettlementRecordForArtist(order, settlementAmountToArtist); // ✅ 새로운 메서드 필요
+            }
+        }
+
+        contract.approveCancellation(); // 계약 상태 CANCELED로 변경
 
         actionLogService.recordAction(
-                contract.getId(), "CONTRACT_CANCELLATION_APPROVED", adminMemberId, Map.of("adminMemo", adminMemo));
+                contract.getId(), "CONTRACT_CANCELLATION_APPROVED", adminMemberId,
+                Map.of("adminMemo", adminMemo, "settlementAmountToArtist", settlementAmountToArtist));
 
-        // TODO: [온체인] 스마트 컨트랙트의 cancelContract() 함수를 호출하여 NFT를 소각하는 비동기 로직 호출
-        log.warn("TODO: 온체인 NFT 소각 로직 호출이 필요합니다. contractId={}", contract.getId());
+        // TODO: [온체인] NFT 소각 로직
 
         log.info("관리자 계약 취소 승인 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
