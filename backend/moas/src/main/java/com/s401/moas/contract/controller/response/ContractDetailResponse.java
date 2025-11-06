@@ -1,5 +1,6 @@
 package com.s401.moas.contract.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
 import lombok.Builder;
@@ -13,11 +14,18 @@ public class ContractDetailResponse {
     private Long contractId;
     private String title;
     private String description;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime startAt;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime endAt;
     private Long totalAmount;
     private String status;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
+
     private ProjectInfo project;
     private ParticipantInfo leader;
     private ParticipantInfo artist;

@@ -1,5 +1,6 @@
 package com.s401.moas.application.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Builder;
 import lombok.Getter;
 import java.time.LocalDateTime;
@@ -10,6 +11,8 @@ import java.util.List;
 public class ApplicantDetailResponse {
     private Long applicationId;
     private String applicationStatus;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
     private String message;
     private ApplicantListResponse.ApplicantInfo applicant; // 목록 DTO 재사용
