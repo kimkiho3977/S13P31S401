@@ -17,6 +17,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
@@ -39,7 +40,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final PaymentFailureLogger failureLogger;
     private final ProjectApplicationRepository applicationRepository;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
 
     @Value("${toss.payments.secret-key}")
     private String secretKey;
@@ -132,7 +133,6 @@ public class PaymentService {
             } else {
                 throw PaymentException.tossApiError();
             }
-
         } catch (Exception e) {
             log.error("토스페이먼츠 API 호출 중 예외 발생: {}", e.getMessage());
             failureLogger.recordFailure(order.getId());
@@ -260,5 +260,52 @@ public class PaymentService {
         headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
         headers.set("Idempotency-Key", UUID.randomUUID().toString());
         return headers;
+    }
+
+    /**
+     * PG사에 결제 취소(환불)를 요청하고, 관련 DB 상태를 업데이트합니다.
+     * @param orderId 환불할 주문 ID
+     * @param reason  환불 사유
+     */
+    @Transactional
+    public void refundPayment(String orderId, String reason) {
+        log.info("PG사 결제 취소(환불) 요청 시작: orderId={}", orderId);
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(PaymentException::orderNotFound);
+
+        if (order.getStatus() != OrderStatus.PAID) {
+            throw PaymentException.alreadyProcessedOrder(); // PAID 상태가 아니면 환불 불가
+        }
+
+        // 1. 토스페이먼츠 '결제 취소 API' 호출
+        String url = tossApiUrl + "/" + order.getPaymentKey() + "/cancel";
+        HttpHeaders headers = createTossApiHeaders();
+        Map<String, String> requestBody = Map.of("cancelReason", reason);
+        HttpEntity<Map<String, String>> requestEntity = new HttpEntity<>(requestBody, headers);
+
+        try {
+            restTemplate.postForEntity(url, requestEntity, Map.class);
+            log.info("PG사 환불 API 호출 성공: orderId={}", orderId);
+        } catch (HttpStatusCodeException e) {
+            log.error("PG사 환불 API 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
+            throw PaymentException.tossApiError();
+        }
+
+        // 2. 주문(Order) 상태 CANCELED로 변경
+        order.cancel();
+
+        // 3. 거래 원장(Payment)에 환불 내역 기록
+        Payment refundRecord = Payment.builder()
+                .orderId(order.getId())
+                .memberId(order.getMemberId()) // 리더에게 환불됨
+                .amount(order.getAmount()) // 전체 환불 금액
+                .type(PaymentType.REFUND)
+                .status(PaymentStatus.COMPLETED) // 환불 요청 성공 시 즉시 완료
+                .completedAt(LocalDateTime.now())
+                .build();
+        paymentRepository.save(refundRecord);
+
+        log.info("환불 처리 완료: Order 상태 CANCELED로 변경, Payment에 환불 내역 기록. orderId={}", orderId);
     }
 }

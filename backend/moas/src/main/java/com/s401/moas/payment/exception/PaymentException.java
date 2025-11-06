@@ -23,6 +23,10 @@ public class PaymentException extends BaseException {
         return new PaymentException(PaymentErrorCode.ALREADY_PROCESSED_ORDER);
     }
 
+    public static PaymentException cannotCancelInvalidOrderStatus() {
+        return new PaymentException(PaymentErrorCode.CANNOT_CANCEL_INVALID_ORDER_STATUS);
+    }
+
     // Server Errors
     public static PaymentException relatedContractNotFound() {
         return new PaymentException(PaymentErrorCode.RELATED_CONTRACT_NOT_FOUND);
@@ -45,5 +49,9 @@ public class PaymentException extends BaseException {
 
     public static PaymentException cannotCompleteAlreadyProcessedPayment() {
         return new PaymentException(PaymentErrorCode.CANNOT_COMPLETE_ALREADY_PROCESSED_PAYMENT);
+    }
+
+    public static PaymentException relatedOrderNotFound() {
+        return new PaymentException(PaymentErrorCode.RELATED_ORDER_NOT_FOUND);
     }
 }
