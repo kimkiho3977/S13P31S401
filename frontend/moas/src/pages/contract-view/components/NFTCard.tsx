@@ -11,6 +11,7 @@ import { useState } from 'react';
 import type { Contract } from '@/types/contract';
 import { getStatusBadgeStyle, CATEGORY_CONFIG } from '@/types/contract';
 import { ExternalLink } from 'lucide-react';
+import projectThumbnail from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
 
 interface NFTCardProps {
   contract: Contract;
@@ -96,12 +97,12 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
           }}
         >
           {/* 패턴 오버레이 */}
-          <div
+          {/* <div
             className="pointer-events-none absolute inset-0 opacity-5"
             style={{
               backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
             }}
-          />
+          /> */}
 
           {/* 강력한 홀로그램 효과 */}
           <div
@@ -120,42 +121,29 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
           <div className="pointer-events-none absolute right-[15%] top-[75%] h-2 w-2 animate-[sparkle_2s_ease-in-out_infinite_0.9s] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
 
           {/* 카드 내용 */}
-          <div className="relative z-10 flex h-full flex-col p-8 text-white">
+          <div className="relative z-10 flex h-full flex-col p-8 text-moas-black">
             {/* 헤더 */}
-            <div className="mb-8 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-moas-main text-2xl font-black text-moas-navy">
-                  M
-                </div>
-                <div className="text-sm">
-                  <div className="text-xs opacity-70">MOAS</div>
-                  <div className="font-bold">Contract NFT</div>
-                </div>
-              </div>
-              <div
-                className="rounded-full px-4 py-2 text-xs font-semibold"
-                style={{
-                  background: statusStyle.bgColor,
-                  color: statusStyle.textColor,
-                }}
-              >
-                {statusStyle.label}
-              </div>
-            </div>
-
             {/* 카테고리 배지 */}
             <div
-              className="mb-6 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+              className="mb-2 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
               style={{ background: categoryConfig.color }}
             >
-              <span>{categoryConfig.icon}</span>
               {categoryConfig.name}
             </div>
 
             {/* 프로젝트명 */}
-            <h3 className="mb-8 text-3xl font-extrabold leading-tight">
+            <h3 className="mb-4 text-3xl font-extrabold leading-tight">
               {contract.project.title}
             </h3>
+
+            {/* 프로젝트 이미지 */}
+            <div className="mb-8">
+              <img
+                src={projectThumbnail}
+                alt="프로젝트 썸네일"
+                className="h-48 w-full rounded-xl object-cover shadow-lg"
+              />
+            </div>
 
             {/* 참여자 정보 */}
             <div className="mb-8 space-y-3 text-sm">
@@ -230,13 +218,13 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
           <div className="relative z-10 flex h-full flex-col p-8 text-white">
             {/* 뒷면 헤더 */}
             <div className="mb-8 text-center">
-              <div className="mb-2 text-5xl">📋</div>
+              <div className="mb-2 text-5xl"></div>
               <h3 className="mb-1 text-2xl font-bold">계약 상세 정보</h3>
               <p className="text-xs opacity-70">Contract Details</p>
             </div>
-
+             
             {/* 계약 설명 */}
-            <div className="mb-6">
+            {/* <div className="mb-6">
               <div className="mb-3 flex items-center gap-2 text-base font-semibold">
                 <span>📝</span>
                 <span>계약 내용</span>
@@ -244,7 +232,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
               <div className="rounded-2xl bg-white/5 p-4">
                 <p className="text-sm leading-relaxed opacity-90">{contract.description}</p>
               </div>
-            </div>
+            </div> */}
 
             {/* 블록체인 인증 정보 */}
             {contract.nftInfo && (
@@ -281,7 +269,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             )}
 
             {/* 액션 버튼 */}
-            <div className="mt-auto flex flex-col gap-3">
+            <div className="mt-4 flex flex-col gap-3">
               {contract.nftInfo && (
                 <button
                   onClick={handleExplorerClick}
