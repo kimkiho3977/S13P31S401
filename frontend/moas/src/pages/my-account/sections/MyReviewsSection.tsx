@@ -1,26 +1,35 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import type { ReviewsResponse } from '@/types/review';
 import { Pagination, ReviewCard, StarRating } from '../components';
 
 const MyReviewsSection = () => {
-  const [activeTab, setActiveTab] = useState<'received' | 'given'>('received');
-  const [reviewsData, setReviewsData] = useState<ReviewsResponse['data'] | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Read query params
+  const tabParam = (searchParams.get('tab') as 'received' | 'given') || 'received';
+  const pageParam = Number(searchParams.get('page')) || 0;
+
+  const [activeTab, setActiveTab] = useState<'received' | 'given'>(tabParam);
+  const [reviews, setReviews] = useState<ReviewsResponse['data'] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(0);
+  const [currentPage, setCurrentPage] = useState(pageParam);
 
   const pageSize = 10;
 
-  const fetchReviews = async (page: number) => {
+  const fetchReviews = async (tab: 'received' | 'given', page: number) => {
     setLoading(true);
     try {
       // TODO: Mock data를 실제 API로 대체하기
-      const mockData: ReviewsResponse = {
+      // Simulate API delay
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      const mockReceivedData: ReviewsResponse = {
         success: true,
         message: '사용자 리뷰 목록 조회를 성공했습니다.',
         data: {
-          averageRating: 4.0,
-          totalReviews: 10000,
+          averageRating: 4.3,
+          totalReviews: 3,
           reviews: [
             {
               reviewId: 1,
@@ -63,8 +72,47 @@ const MyReviewsSection = () => {
           pageInfo: {
             page: page,
             size: pageSize,
-            totalElements: 10000,
-            totalPages: 1000,
+            totalElements: 3,
+            totalPages: 1,
+          },
+        },
+      };
+
+      const mockGivenData: ReviewsResponse = {
+        success: true,
+        message: '작성한 리뷰 조회 성공',
+        data: {
+          averageRating: 4.5,
+          totalReviews: 2,
+          reviews: [
+            {
+              reviewId: 101,
+              rating: 5,
+              comment: '리더님이 정말 리더십이 강하셨습니다!',
+              createdAt: '2023-09-10T10:00:00Z',
+              reviewee: {
+                userId: 77,
+                nickname: '아티스트김',
+                profileImageUrl: 'https://picsum.photos/400',
+              },
+            },
+            {
+              reviewId: 102,
+              rating: 4,
+              comment: '다음에 또 참여하고 싶어요!',
+              createdAt: '2023-08-25T18:30:00Z',
+              reviewee: {
+                userId: 45,
+                nickname: '디자이너박',
+                profileImageUrl: '',
+              },
+            },
+          ],
+          pageInfo: {
+            page,
+            size: pageSize,
+            totalElements: 2,
+            totalPages: 1,
           },
         },
       };
@@ -75,7 +123,8 @@ const MyReviewsSection = () => {
       // );
       // const data = await response.json();
 
-      setReviewsData(mockData.data);
+      const data = tab === 'received' ? mockReceivedData.data : mockGivenData.data;
+      setReviews(data);
     } catch (error) {
       console.error('Failed to fetch reviews:', error);
     } finally {
@@ -84,8 +133,13 @@ const MyReviewsSection = () => {
   };
 
   useEffect(() => {
-    fetchReviews(currentPage);
-  }, [currentPage, activeTab]);
+    fetchReviews(activeTab, currentPage);
+  }, [activeTab, currentPage]);
+
+  // Keep state in sync with URL
+  useEffect(() => {
+    setSearchParams({ tab: activeTab, page: currentPage.toString() });
+  }, [activeTab, currentPage, setSearchParams]);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -109,7 +163,7 @@ const MyReviewsSection = () => {
             <div className="text-sm text-gray-600 mb-1">총 리뷰수</div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold">
-                {reviewsData?.totalReviews.toLocaleString() || '0'}
+                {reviews?.totalReviews.toLocaleString() || '0'}
               </span>
               <span className="text-sm text-green-600 font-medium">21% ↑</span>
             </div>
@@ -119,8 +173,10 @@ const MyReviewsSection = () => {
           <div>
             <div className="text-sm text-gray-600 mb-1">평균 평점</div>
             <div className="flex items-center gap-2">
-              <span className="text-3xl font-bold">{reviewsData?.averageRating || '0.0'}</span>
-              <StarRating rating={Math.round(reviewsData?.averageRating || 0)} />
+              <span className="text-3xl font-bold">
+                {reviews?.averageRating.toFixed(1) || '0.0'}
+              </span>
+              <StarRating rating={reviews?.averageRating || 0} />
             </div>
             <div className="text-xs text-gray-500 mt-1">전체 평균 평점</div>
           </div>
@@ -154,10 +210,10 @@ const MyReviewsSection = () => {
       {/* 리뷰 목록 */}
       {loading ? (
         <div className="text-center py-12">로딩 중...</div>
-      ) : (
+      ) : reviews?.reviews.length ? (
         <>
-          <div>
-            {reviewsData?.reviews.map((review) => (
+          <div className="divide-y divide-gray-200">
+            {reviews?.reviews.map((review) => (
               <ReviewCard
                 key={review.reviewId}
                 review={review}
@@ -167,14 +223,16 @@ const MyReviewsSection = () => {
           </div>
 
           {/* Pagination */}
-          {reviewsData && reviewsData.pageInfo.totalPages > 1 && (
+          {reviews && reviews.pageInfo.totalPages > 1 && (
             <Pagination
-              currentPage={reviewsData.pageInfo.page}
-              totalPages={reviewsData.pageInfo.totalPages}
+              currentPage={reviews.pageInfo.page}
+              totalPages={reviews.pageInfo.totalPages}
               onPageChange={handlePageChange}
             />
           )}
         </>
+      ) : (
+        <div className="text-center py-20 text-gray-500">리뷰가 없습니다.</div>
       )}
     </div>
   );
