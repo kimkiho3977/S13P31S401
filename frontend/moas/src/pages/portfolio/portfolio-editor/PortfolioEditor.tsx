@@ -5,6 +5,7 @@ import { usePortfolioEditor } from '../../../hooks/usePortfolioEditor';
 import {
   PageHeader,
   CategoryModal,
+  ThumbnailUploadSection,
   ImageUploadSection,
   FileUploadSection,
   FileSizeIndicator,
@@ -18,6 +19,7 @@ export default function PortfolioEditor() {
     tempCategory,
     title,
     content,
+    thumbnail,
     images,
     otherFiles,
     isSubmitting,
@@ -33,6 +35,8 @@ export default function PortfolioEditor() {
     // 핸들러
     handleCategoryApply,
     openCategoryModal,
+    handleThumbnailUpload,
+    removeThumbnail,
     handleImageUpload,
     handleOtherFileUpload,
     removeImage,
@@ -99,7 +103,14 @@ export default function PortfolioEditor() {
           />
         </div>
 
-        {/* 이미지 첨부 */}
+        {/* 썸네일 이미지 첨부 */}
+        <ThumbnailUploadSection
+          thumbnail={thumbnail}
+          onUpload={handleThumbnailUpload}
+          onRemove={removeThumbnail}
+        />
+
+        {/* 추가 이미지 첨부 */}
         <ImageUploadSection
           images={images}
           maxCount={MAX_IMAGE_COUNT}

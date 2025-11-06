@@ -90,6 +90,64 @@ export function CategoryModal({
   );
 }
 
+// ==================== ThumbnailUploadSection ====================
+interface ThumbnailFile {
+  file: File;
+  preview: string;
+}
+
+interface ThumbnailUploadSectionProps {
+  thumbnail: ThumbnailFile | null;
+  onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onRemove: () => void;
+}
+
+export function ThumbnailUploadSection({
+  thumbnail,
+  onUpload,
+  onRemove,
+}: ThumbnailUploadSectionProps) {
+  return (
+    <div>
+      <label className="block text-sm font-semibold text-moas-text mb-2">
+        썸네일 이미지 (JPG, PNG) <span className="text-red-500">*</span>
+      </label>
+      <p className="text-xs text-moas-gray-6 mb-3">포트폴리오 목록에서 표시될 대표 이미지입니다.</p>
+
+      {!thumbnail ? (
+        <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-moas-gray-4 rounded-lg cursor-pointer hover:border-moas-main transition-colors bg-moas-gray-1">
+          <div className="flex flex-col items-center">
+            <ImageIcon className="w-10 h-10 text-moas-gray-6 mb-3" />
+            <p className="text-sm text-moas-gray-7 font-medium">썸네일 이미지를 선택하세요</p>
+            <p className="text-xs text-moas-gray-6 mt-1">JPG, PNG 파일만 가능</p>
+          </div>
+          <input type="file" accept="image/jpeg,image/png" onChange={onUpload} className="hidden" />
+        </label>
+      ) : (
+        <div className="relative group w-full h-48 rounded-lg border-2 border-moas-main overflow-hidden">
+          <img
+            src={thumbnail.preview}
+            alt="thumbnail-preview"
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <button
+              onClick={onRemove}
+              className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors flex items-center gap-2"
+            >
+              <X className="w-4 h-4" />
+              삭제
+            </button>
+          </div>
+          <div className="absolute top-2 left-2 bg-moas-main text-moas-text text-xs px-3 py-1 rounded-full font-semibold">
+            썸네일
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ==================== ImageUploadSection ====================
 interface ImageFile {
   id: string;
@@ -119,9 +177,11 @@ export function ImageUploadSection({
   return (
     <div>
       <label className="block text-sm font-semibold text-moas-text mb-2">
-        이미지 첨부 (JPG, PNG) <span className="text-red-500">*</span>
+        추가 이미지 (JPG, PNG)
       </label>
-      <p className="text-xs text-moas-gray-6 mb-3">첫 번째 이미지가 썸네일로 사용됩니다.</p>
+      <p className="text-xs text-moas-gray-6 mb-3">
+        포트폴리오 상세 페이지에 표시될 이미지들입니다. (선택사항)
+      </p>
       <div className="space-y-4">
         <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-moas-gray-4 rounded-lg cursor-pointer hover:border-moas-main transition-colors bg-moas-gray-1">
           <div className="flex flex-col items-center">
@@ -158,7 +218,6 @@ export function ImageUploadSection({
                   className="relative group cursor-move bg-white rounded-lg border-2 border-moas-gray-3 overflow-hidden"
                 >
                   <div className="absolute top-2 left-2 bg-black/50 text-white text-xs px-2 py-1 rounded flex items-center gap-1">
-                    {index === 0 && '📌 '}
                     {index + 1}
                   </div>
                   <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
