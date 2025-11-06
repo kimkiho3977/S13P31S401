@@ -11,7 +11,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, MessageCircle, AlertCircle, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Download, MessageCircle, AlertCircle } from 'lucide-react';
 import type { Contract } from '@/types/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
@@ -249,11 +249,6 @@ export default function ContractViewPage() {
   // 금액 포맷팅
   const formatAmount = (amount: number) => {
     return amount.toLocaleString('ko-KR');
-  };
-
-  // 정산액 계산 (5% 수수료)
-  const calculateSettlement = (amount: number) => {
-    return Math.floor(amount * 0.95);
   };
 
   // 로딩 상태

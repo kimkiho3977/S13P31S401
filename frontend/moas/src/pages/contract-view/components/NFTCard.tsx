@@ -9,7 +9,7 @@
 
 import { useState } from 'react';
 import type { Contract } from '@/types/contract';
-import { getStatusBadgeStyle, CATEGORY_CONFIG } from '@/types/contract';
+import { CATEGORY_CONFIG } from '@/types/contract';
 import { ExternalLink } from 'lucide-react';
 import projectThumbnail from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
 
@@ -21,7 +21,6 @@ interface NFTCardProps {
 export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
   const [rotateStyle, setRotateStyle] = useState('');
   const [isFlipped, setIsFlipped] = useState(false);
-  const statusStyle = getStatusBadgeStyle(contract.status);
   const categoryConfig = CATEGORY_CONFIG[category] || CATEGORY_CONFIG['디자인'];
 
   // 날짜 포맷팅
