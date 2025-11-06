@@ -15,12 +15,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
+import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.ArtistMyProfileResponse;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
 import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
+import com.s401.moas.member.controller.response.UpdateMemberRoleResponse;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.service.MemberService;
@@ -187,5 +189,34 @@ public class MemberController implements MemberControllerSpec {
         } else {
             throw MemberException.invalidMemberRole();
         }
+    }
+
+    /**
+     * 회원 역할 변경
+     * PENDING 상태의 회원이 LEADER 또는 ARTIST 역할을 선택합니다.
+     * 인증이 필요하며, 본인만 변경할 수 있습니다.
+     *
+     * @param request 역할 변경 요청 DTO
+     * @return 변경된 역할 정보
+     */
+    @PatchMapping("/me/role")
+    @Override
+    public ResponseEntity<UpdateMemberRoleResponse> updateRole(
+            @Valid @RequestBody UpdateMemberRoleRequest request) {
+        log.info("회원 역할 변경 요청");
+
+        // 인증된 사용자의 memberId 추출
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        Member member = memberService.updateRole(memberId, request.getRole());
+
+        UpdateMemberRoleResponse response = UpdateMemberRoleResponse.builder()
+                .memberId(member.getId())
+                .role(member.getRole().name())
+                .build();
+
+        log.info("회원 역할 변경 성공: memberId={}, role={}", memberId, member.getRole());
+
+        return ResponseEntity.ok(response);
     }
 }
