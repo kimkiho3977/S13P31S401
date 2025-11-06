@@ -42,22 +42,6 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
     Integer countByChatroomId(@Param("chatroomId") Long chatroomId);
 
     /**
-     * 특정 메시지 ID 이후의 메시지 개수 조회
-     */
-    @Query("""
-    SELECT COUNT(cm)
-    FROM ChatMessage cm
-    WHERE cm.chatMemberId IN (
-        SELECT c.id FROM ChatMember c WHERE c.chatroomId = :chatroomId
-    )
-    AND cm.id > :messageId
-    """)
-    Integer countByChatroomIdAndIdGreaterThan(
-            @Param("chatroomId") Long chatroomId,
-            @Param("messageId") Long messageId
-    );
-
-    /**
      * 채팅방의 메시지 목록 조회 (커서 기반 페이징)
      */
     @Query("""
@@ -74,5 +58,25 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             @Param("chatroomId") Long chatroomId,
             @Param("lastMessageId") Long lastMessageId,
             Pageable pageable
+    );
+
+    /**
+     * ⭐ 특정 회원이 읽지 않은 메시지 개수 조회 (상대방이 보낸 메시지만)
+     */
+    @Query("""
+SELECT COUNT(cm)
+FROM ChatMessage cm
+WHERE cm.chatMemberId IN (
+    SELECT c.id FROM ChatMember c 
+    WHERE c.chatroomId = :chatroomId 
+    AND c.memberId != :myMemberId
+)
+AND cm.deletedAt IS NULL
+AND (:lastReadMessageId IS NULL OR cm.id > :lastReadMessageId)
+""")
+    Integer countUnreadMessages(
+            @Param("chatroomId") Long chatroomId,
+            @Param("myMemberId") Integer myMemberId,
+            @Param("lastReadMessageId") Long lastReadMessageId
     );
 }
