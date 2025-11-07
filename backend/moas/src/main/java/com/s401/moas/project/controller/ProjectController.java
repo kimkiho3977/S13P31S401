@@ -112,11 +112,9 @@ public class ProjectController {
                 .body(response);
     }
 
-    @Operation(summary = "포지션 삭제 가능 여부 확인", 
-               description = "특정 프로젝트 포지션에 지원자가 있는지 확인하여 삭제 가능 여부를 반환합니다.")
+    @Operation(summary = "포지션 삭제 가능 여부 확인", description = "특정 프로젝트 포지션에 지원자가 있는지 확인하여 삭제 가능 여부를 반환합니다.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "삭제 가능 여부 확인 성공", 
-                        content = @Content(schema = @Schema(implementation = PositionDeletableResponse.class))),
+            @ApiResponse(responseCode = "200", description = "삭제 가능 여부 확인 성공", content = @Content(schema = @Schema(implementation = PositionDeletableResponse.class))),
             @ApiResponse(responseCode = "400", description = "잘못된 요청 (프로젝트 소유자가 아님)"),
             @ApiResponse(responseCode = "404", description = "프로젝트 또는 포지션을 찾을 수 없음")
     })
@@ -125,15 +123,28 @@ public class ProjectController {
             @PathVariable Long projectId,
             @PathVariable Long positionId) {
         log.info("포지션 삭제 가능 여부 확인 요청 - projectId: {}, positionId: {}", projectId, positionId);
-        
-        Integer memberId = SecurityUtil.getCurrentMemberId();
-        boolean deletable = projectService.isPositionDeletable(projectId, positionId, memberId);
-        
-        PositionDeletableResponse response = PositionDeletableResponse.builder()
-                .deletable(deletable)
-                .message(deletable ? null : "해당 포지션에 지원자가 있어 삭제할 수 없습니다.")
-                .build();
-        
-        return ResponseEntity.ok(response);
+
+        try {
+            Integer memberId = SecurityUtil.getCurrentMemberId();
+            boolean deletable = projectService.isPositionDeletable(projectId, positionId, memberId);
+
+            PositionDeletableResponse response = PositionDeletableResponse.builder()
+                    .deletable(deletable)
+                    .message(deletable ? null : "해당 포지션에 지원자가 있어 삭제할 수 없습니다.")
+                    .build();
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            // 인증 실패 등 예외 발생 시에도 200 OK로 응답하고 deletable: false 반환
+            log.warn("포지션 삭제 가능 여부 확인 중 오류 발생 - projectId: {}, positionId: {}, error: {}",
+                    projectId, positionId, e.getMessage());
+
+            PositionDeletableResponse response = PositionDeletableResponse.builder()
+                    .deletable(false)
+                    .message("삭제할 수 없습니다.")
+                    .build();
+
+            return ResponseEntity.ok(response);
+        }
     }
 }
