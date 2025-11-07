@@ -28,6 +28,3 @@ scrape_configs:
       - timestamp:
           source: timestamp
           format: RFC3339
-      - labels:
-          level:
-          job:
