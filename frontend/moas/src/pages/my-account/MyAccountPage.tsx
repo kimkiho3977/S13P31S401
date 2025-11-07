@@ -22,13 +22,9 @@ const MyAccountPage = () => {
   const role = userInfo?.role ?? 'ARTIST';
   const isArtist = role === 'ARTIST';
 
-  const {
-    profileImageUrl: rawProfileImageUrl,
-    nickname = '사용자',
-    biography = '사용자 소개가 없습니다.',
-  } = memberInfo ?? {};
-
-  const profileImageUrl = rawProfileImageUrl || DefaultProfileImage1;
+  const profileImageUrl = memberInfo?.profileImageUrl || DefaultProfileImage1;
+  const nickname = memberInfo?.nickname || '사용자';
+  const biography = memberInfo?.biography || '사용자 소개가 없습니다.';
 
   useEffect(() => {
     loadUserProfile();

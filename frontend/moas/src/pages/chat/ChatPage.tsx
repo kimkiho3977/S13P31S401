@@ -41,15 +41,15 @@ const ChatPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [canSendMessage, setCanSendMessage] = useState<boolean>(true);
 
-  console.log('projectId: ', projectId);
-  console.log('otherMemberId: ', otherMemberId);
-  console.log('chatRooms.length: ', chatRooms.length);
-  console.log('chatRooms: ', JSON.stringify(chatRooms, null, 2));
-  console.log('selectedRoom?.chatroomId: ', selectedRoom?.chatroomId);
-  console.log('messages: ', JSON.stringify(messages, null, 2));
-  console.log('inputMessage: ', inputMessage);
-  console.log('canSendMessage: ', canSendMessage);
-  console.log('===================================');
+  // console.log('projectId: ', projectId);
+  // console.log('otherMemberId: ', otherMemberId);
+  // console.log('chatRooms.length: ', chatRooms.length);
+  // console.log('chatRooms: ', JSON.stringify(chatRooms, null, 2));
+  // console.log('selectedRoom?.chatroomId: ', selectedRoom?.chatroomId);
+  // console.log('messages: ', JSON.stringify(messages, null, 2));
+  // console.log('inputMessage: ', inputMessage);
+  // console.log('canSendMessage: ', canSendMessage);
+  // console.log('===================================');
   // console.log('inputMessage: ', inputMessage);
   // console.log('inputMessage: ', inputMessage);
   // console.log('inputMessage: ', inputMessage);
@@ -60,6 +60,10 @@ const ChatPage: React.FC = () => {
   // Initialize - create or get chatroom if coming from project page
   useEffect(() => {
     const initializeChat = async () => {
+      // console.log(
+      //   '⭐⭐⭐ initializeChat projectId: ' + projectId + ', otherMemberId: ' + otherMemberId,
+      // );
+      // 프로젝트 공고 페이지에서 온 경우, 채팅방 생성 또는 기존 채팅방 불러오기
       if (projectId && otherMemberId) {
         try {
           const response = await apiClient.post<CreateChatRoomResponse>('/chat/rooms', {
@@ -81,6 +85,7 @@ const ChatPage: React.FC = () => {
           setError(err.response?.data?.message || '채팅방을 생성할 수 없습니다.');
         }
       } else {
+        // 일반적으로 채팅 페이지에 접근한 경우, 채팅방 목록 불러오기
         await loadChatRooms();
       }
     };
@@ -88,7 +93,30 @@ const ChatPage: React.FC = () => {
     initializeChat();
   }, []);
 
-  // Load chat rooms
+  // 채팅 방 선택 시 메시지 불러오기
+  useEffect(() => {
+    if (selectedRoom) {
+      loadMessages(selectedRoom.chatroomId);
+    }
+  }, [selectedRoom]);
+
+  // 메시지 변경 시 스크롤 맨 아래로 이동
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  // 화면 사이즈 관련
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobileView(window.innerWidth < 768);
+      setShowRoomList(window.innerWidth >= 768);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // 채팅 방 목록 불러오기
   const loadChatRooms = async () => {
     try {
       setLoading(true);
@@ -102,13 +130,15 @@ const ChatPage: React.FC = () => {
     }
   };
 
-  // Load messages when room is selected
+  // 채팅 방 메시지 불러오기
   const loadMessages = async (chatroomId: number) => {
     try {
       const response = await apiClient.get<ChatMessagesResponse>(
         `/chat/rooms/${chatroomId}/messages`,
         { params: { size: 20 } },
       );
+
+      // console.log('🔥🔥🔥response: ', JSON.stringify(response.data, null, 2));
 
       setMessages(response.data.data.messages.reverse());
       setCanSendMessage(response.data.data.canSendMessage);
@@ -117,26 +147,6 @@ const ChatPage: React.FC = () => {
       setError(err.response?.data?.message || '메시지를 불러올 수 없습니다.');
     }
   };
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobileView(window.innerWidth < 768);
-      setShowRoomList(window.innerWidth >= 768);
-    };
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  useEffect(() => {
-    if (selectedRoom) {
-      loadMessages(selectedRoom.chatroomId);
-    }
-  }, [selectedRoom]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -365,7 +375,7 @@ const ChatPage: React.FC = () => {
     <div className="flex h-screen bg-gray-50">
       {/* Chat Room List */}
       <div
-        className={`${showRoomList ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-96 bg-white border-r border-gray-200`}
+        className={`${showRoomList ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-80 bg-white border-r border-gray-200`}
       >
         <div className="p-4 border-b border-gray-200">
           <h1 className="text-2xl font-bold text-gray-900">채팅</h1>

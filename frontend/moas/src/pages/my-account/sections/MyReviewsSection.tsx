@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import type { ReviewsResponse } from '@/types/review';
+
 import { Pagination, ReviewCard, StarRating } from '../components';
 
 const MyReviewsSection = () => {
@@ -20,6 +21,7 @@ const MyReviewsSection = () => {
   const fetchReviews = async (tab: 'received' | 'given', page: number) => {
     setLoading(true);
     try {
+      // const res = await userAPI.getMyReviews(page, pageSize);
       // TODO: Mock data를 실제 API로 대체하기
       // Simulate API delay
       await new Promise((resolve) => setTimeout(resolve, 1000));
