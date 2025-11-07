@@ -10,4 +10,9 @@ import java.util.List;
 public interface ChatMessageFileRepository extends JpaRepository<ChatMessageFile, Long> {
     List<ChatMessageFile> findByMessageId(Long messageId);
 
+    /**
+     * 여러 메시지의 파일 목록 조회
+     */
+    List<ChatMessageFile> findByMessageIdInOrderByIdAsc(List<Long> messageIds);
+
 }
