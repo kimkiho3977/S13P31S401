@@ -27,6 +27,7 @@ interface Position {
   category: string;
   position: string;
   budget: string;
+  headcount?: string;
 }
 
 interface ValidationErrors {
