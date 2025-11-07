@@ -73,6 +73,9 @@ export function PositionCard({ position, isExpanded, onToggle, onCloseRecruit, c
           >
             {position.status === 'recruiting' ? '모집중' : '모집 마감'}
           </Badge>
+          <span className="text-[16px] font-medium text-moas-gray-6">
+            지원자 {position.applicants.length}명
+          </span>
         </div>
 
         <div className="flex items-center gap-3">

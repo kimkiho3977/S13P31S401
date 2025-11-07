@@ -441,7 +441,7 @@ function ApplicantListPage() {
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
 
   // 필터 옵션
-  const STATUS_OPTIONS = ['미결정', '응답 대기', '거절 완료', '계약 완료'] as const;
+  const STATUS_OPTIONS = ['전체', '미결정', '협의중', '거절 완료', '계약 완료'] as const;
 
   // 프로젝트 찾기 및 필터링
   const project = DUMMY_PROJECTS.find((p) => p.id.toString() === projectId) || DUMMY_PROJECTS[0];
@@ -458,7 +458,8 @@ function ApplicantListPage() {
   const filteredPositions = project.positions.map((position) => ({
     ...position,
     applicants: position.applicants.filter((applicant) => {
-      if (selectedStatuses.length === 0) return true;
+      // "전체" 선택 또는 아무것도 선택 안 했을 때
+      if (selectedStatuses.length === 0 || selectedStatuses.includes('전체')) return true;
       const statusLabel = STATUS_LABEL_MAP[applicant.status];
       return selectedStatuses.includes(statusLabel);
     }),
@@ -529,7 +530,7 @@ function ApplicantListPage() {
       </div>
 
       {/* 통계 카드 */}
-      <div className="mb-6 flex items-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
+      <div className="mb-6 flex items-center justify-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
         <StatsCard
           label="미결정"
           count={stats.pending}

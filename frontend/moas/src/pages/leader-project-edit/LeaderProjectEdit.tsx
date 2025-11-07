@@ -53,7 +53,7 @@ function LeaderProjectEdit() {
       category: string;
       position: string;
       budget: string;
-      headcount: string;
+      headcount?: string;
     }>;
     thumbnail: File | null;
   }) => {
