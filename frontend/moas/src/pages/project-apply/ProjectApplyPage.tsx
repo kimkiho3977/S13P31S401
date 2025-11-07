@@ -41,10 +41,10 @@ export function ProjectApplyPage() {
     navigate(-1);
   };
 
-  const handleChat = () => {
-    // TODO: 채팅 페이지로 이동
-    navigate('/chat');
-  };
+  // const handleChat = () => {
+  //   // TODO: 채팅 페이지로 이동
+  //   navigate('/chat');
+  // };
 
   const handleCancel = () => {
     navigate(-1);

@@ -47,7 +47,6 @@ interface NotificationModalProps {
   notifications: Notification[];
   onNotificationClick: (notification: Notification) => void;
   onMarkAsRead: (id: number) => void;
-  type: 'general' | 'chat';
 }
 
 interface ChatNotificationModalProps {
@@ -64,7 +63,6 @@ export function NotificationModal({
   notifications,
   onNotificationClick,
   onMarkAsRead,
-  type,
 }: NotificationModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
 

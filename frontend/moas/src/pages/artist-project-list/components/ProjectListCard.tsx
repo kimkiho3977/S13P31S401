@@ -1,6 +1,6 @@
 // src/pages/artist-project-list/components/ProjectListCard.tsx
 
-import { useNavigate } from 'react-router-dom';
+// import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,7 +33,7 @@ const STATUS_OVERLAY: Record<string, string> = {
 };
 
 export function ProjectListCard({ project, section, onDelete }: ProjectListCardProps) {
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
 
   const getCategoryStyle = (category: string) => {
     return CATEGORY_STYLES[category] || '';

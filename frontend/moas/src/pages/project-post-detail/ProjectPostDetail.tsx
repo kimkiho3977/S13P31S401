@@ -65,11 +65,6 @@ function ProjectPostDetail() {
     // TODO: 채팅 페이지로 이동
   };
 
-  const handleApply = () => {
-    console.log('프로젝트 지원하기');
-    // TODO: 지원 페이지로 이동 또는 모달
-  };
-
   return (
     <div className="min-h-screen font-pretendard">
       <PageBanner />
@@ -85,7 +80,7 @@ function ProjectPostDetail() {
         <div className="h-12" />
 
         {/* 하단 컴포넌트 */}
-        <ProjectPostDetailBottom project={DUMMY_PROJECT_DETAIL} onApply={handleApply} />
+        <ProjectPostDetailBottom project={DUMMY_PROJECT_DETAIL} />
       </div>
     </div>
   );

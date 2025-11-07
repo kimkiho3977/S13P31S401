@@ -9,6 +9,7 @@ interface RecruitArtist {
 
 interface ProjectBottomProps {
   project: {
+    id: string | number;
     description: string;
     recruitArtists: RecruitArtist[];
     startDate: string;
@@ -17,10 +18,9 @@ interface ProjectBottomProps {
     location: string;
     isOnline: boolean;
   };
-  onApply: () => void;
 }
 
-export function ProjectPostDetailBottom({ project, onApply }: ProjectBottomProps) {
+export function ProjectPostDetailBottom({ project }: ProjectBottomProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* 좌측: 프로젝트 소개 (2/3 width) */}
@@ -34,12 +34,12 @@ export function ProjectPostDetailBottom({ project, onApply }: ProjectBottomProps
       {/* 우측: 프로젝트 지원 (1/3 width) */}
       <div className="lg:col-span-1">
         <ProjectPostApply
+          projectId={project.id}
           startDate={project.startDate}
           endDate={project.endDate}
           price={project.price}
           location={project.location}
           isOnline={project.isOnline}
-          onApply={onApply}
         />
       </div>
     </div>

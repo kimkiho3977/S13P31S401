@@ -187,7 +187,7 @@ export function HeaderIcon() {
           notifications={notifications}
           onNotificationClick={handleNotificationClick}
           onMarkAsRead={handleNotificationRead}
-          type="general"
+          // type="general"
         />
       </div>
 
