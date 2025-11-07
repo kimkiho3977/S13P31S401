@@ -1,7 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
-import ContractViewPage from '@/pages/contract-view/ContractViewPage';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
 import ContractList from '@/pages/contract-list/ContractList';
 import Help from '@/pages/help/HelpPage';
@@ -18,6 +17,7 @@ import NotFound from '@/pages/NotFound.tsx';
 import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
 import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
+import { ProjectApplyPage } from '@/pages/project-apply/ProjectApplyPage';
 
 export const router = createBrowserRouter([
   {
@@ -45,11 +45,10 @@ export const router = createBrowserRouter([
         ],
       },
       { path: 'help', element: <Help /> },
-      { path: 'applicant-list', element: <ApplicantListPage />},
-      { path: 'contract/:contractId', element: <ContractViewPage /> },
       { path: 'applicant-list', element: <ApplicantListPage /> },
       { path: 'contract-draft', element: <ContractDraftPage /> },
       { path: 'contract-list', element: <ContractList /> },
+      { path: 'project-apply', element: <ProjectApplyPage /> },
     ],
   },
 ]);
