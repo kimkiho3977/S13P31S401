@@ -37,7 +37,7 @@ public class S3Service {
     public String upload(MultipartFile file, String dirName) throws IOException {
         String originalFileName = file.getOriginalFilename();
 
-        // 파일명에서 공백 제거 또는 언더스코어로 변경
+        // 파일명에서 공백 제거 또는 언더스코어로 변경s
         String sanitizedFileName = originalFileName.replaceAll("\\s+", "_");
 
         String fileName = dirName + "/" + UUID.randomUUID() + "_" + sanitizedFileName;
