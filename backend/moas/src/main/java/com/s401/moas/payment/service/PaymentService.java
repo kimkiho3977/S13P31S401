@@ -17,8 +17,10 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +41,8 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final PaymentFailureLogger failureLogger;
     private final ProjectApplicationRepository applicationRepository;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
+    private final ObjectMapper objectMapper;
 
     @Value("${toss.payments.secret-key}")
     private String secretKey;
@@ -63,24 +66,32 @@ public class PaymentService {
     public void processWebhook(TossWebhookPayload payload) {
         if ("PAYMENT_STATUS_CHANGED".equals(payload.getEventType())) {
             TossWebhookPayload.Data data = payload.getData();
+            String orderId = data.getOrderId();
+            String status = data.getStatus();
 
-            if ("DONE".equals(data.getStatus())) {
-                log.info("웹훅: 결제 완료(DONE) 상태 확인. orderId={}", data.getOrderId());
+            log.info("웹훅 수신: PAYMENT_STATUS_CHANGED, orderId={}, status={}", orderId, status);
 
-                Long amount = data.getAmount();
+            switch(status){
+                case "DONE":
+                    log.info("웹훅: 결제 완료(DONE) 상태 확인. orderId={}", data.getOrderId());
+                    Long amount = data.getAmount();
 
-                if (amount == null) {
-                    log.error("웹훅 처리 실패: 결제 금액을 찾을 수 없습니다. orderId={}", data.getOrderId());
-                    return;
-                }
-                // ---------------------------------
-
-                // approvePayment를 호출하여 공통 로직 실행
-                this.approvePayment(data.getPaymentKey(), data.getOrderId(), amount);
-            } else {
-                log.warn("웹훅: 처리 대상이 아닌 결제 상태 수신. status={}, orderId={}", data.getOrderId(), data.getStatus());
-                // TODO: FAILED, CANCELED 등 다른 상태에 대한 처리
+                    if(amount == null){
+                        log.error("웹훅 처리 실패: 결제 금액을 찾을 수 없습니다. orderId={}", data.getOrderId());
+                        return;
+                    }
+                    this.approvePayment(data.getPaymentKey(), data.getOrderId(), amount);
+                    break;
+                case "CANCELED":
+                    log.info("웹훅: 결제 취소(CANCELED) 상태 확인. orderId={}", data.getOrderId());
+                    break;
+                default:
+                    log.warn("웹훅: 처리 대상이 아닌 결제 상태 수신. orderId={}, status={}", orderId, status);
+                    break;
             }
+        }else {
+            // TODO: 추후 다른 웹훅을 처리할 로직
+            log.info("웹훅 수신: Event Type={}", payload.getEventType());
         }
     }
 
@@ -132,7 +143,6 @@ public class PaymentService {
             } else {
                 throw PaymentException.tossApiError();
             }
-
         } catch (Exception e) {
             log.error("토스페이먼츠 API 호출 중 예외 발생: {}", e.getMessage());
             failureLogger.recordFailure(order.getId());
@@ -260,5 +270,127 @@ public class PaymentService {
         headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
         headers.set("Idempotency-Key", UUID.randomUUID().toString());
         return headers;
+    }
+
+    /**
+     * [시나리오 B] PG사에 부분 환불을 요청합니다.
+     * @param orderId      환불할 주문 ID
+     * @param reason       환불 사유
+     * @param cancelAmount 리더에게 부분 환불할 금액
+     */
+    @Transactional
+    public void refundPartialAmount(String orderId, String reason, Long cancelAmount) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(PaymentException::orderNotFound);
+        // 부분 환불할 금액을 파라미터로 전달
+        refundPayment(order, reason, cancelAmount);
+    }
+
+    /**
+     * [private] PG사에 결제 취소(환불)를 요청하는 핵심 로직입니다.
+     * @param order        환불할 주문 객체
+     * @param reason       환불 사유
+     * @param cancelAmount 환불할 금액 (전액 또는 부분)
+     */
+    private void refundPayment(Order order, String reason, Long cancelAmount) {
+        log.info("PG사 결제 취소(환불) 요청 시작: orderId={}, cancelAmount={}", order.getId(), cancelAmount);
+
+        if (order.getStatus() != OrderStatus.PAID) {
+            throw PaymentException.cannotCancelInvalidOrderStatus();
+        }
+
+        // 1. 토스페이먼츠 '결제 취소 API' 호출
+        String url = tossApiUrl + "/" + order.getPaymentKey() + "/cancel";
+        HttpHeaders headers = createTossApiHeaders();
+        // Body에 'cancelAmount' 추가 (토스 API는 이 필드가 있으면 부분 취소, 없으면 전액 취소로 동작)
+        Map<String, Object> requestBody = Map.of(
+                "cancelReason", reason,
+                "cancelAmount", cancelAmount
+        );
+        HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(requestBody, headers);
+
+        try {
+            restTemplate.postForEntity(url, requestEntity, Map.class);
+            log.info("PG사 환불 API 호출 성공: orderId={}", order.getId());
+        } catch (HttpStatusCodeException e) {
+            handleRefundApiError(e, order); // 에러 처리 로직 분리
+            return; // 상태 동기화 후 종료
+        } catch (Exception e) {
+            log.error("PG사 환불 API 호출 중 알 수 없는 오류 발생", e);
+            throw PaymentException.tossApiError();
+        }
+
+        // 2. 주문(Order) 상태 변경
+        // 전액 환불이면 CANCELED, 부분 환불이면 PARTIAL_CANCELED
+        if (cancelAmount.equals(order.getAmount())) {
+            order.cancel(); // 전액 취소
+        } else {
+            order.partialCancel();
+        }
+
+        // 3. 거래 원장(Payment)에 환불 내역 기록
+        Payment refundRecord = Payment.builder()
+                .orderId(order.getId())
+                .memberId(order.getMemberId()) // 리더에게 환불됨
+                .amount(cancelAmount)
+                .type(PaymentType.REFUND)
+                .status(PaymentStatus.COMPLETED)
+                .completedAt(LocalDateTime.now())
+                .build();
+        paymentRepository.save(refundRecord);
+
+        log.info("환불 처리 완료: Order 상태={}, Payment에 환불 내역 기록. orderId={}", order.getStatus(), order.getId());
+    }
+
+    private void handleRefundApiError(HttpStatusCodeException e, Order order) {
+        log.error("PG사 환불 API 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
+        try {
+            Map<String, String> errorBody = objectMapper.readValue(e.getResponseBodyAsString(), Map.class);
+            String errorCode = errorBody.get("code");
+
+            if ("ALREADY_CANCELED_PAYMENT".equals(errorCode)) {
+                log.warn("PG사에서는 이미 취소된 결제입니다. 우리 DB 상태를 CANCELED로 동기화합니다. orderId={}", order.getId());
+                if(order.getStatus() != OrderStatus.CANCELED) {
+                    order.cancel();
+                }
+                return;
+            }
+        } catch (Exception parseException) {
+            log.error("PG사 에러 응답 파싱 실패", parseException);
+        }
+        throw PaymentException.tossApiError();
+    }
+
+    /**
+     * [관리자 중재용] 아티스트에게 지급할 정산 예정 레코드를 생성합니다. (수수료 없음)
+     */
+    @Transactional
+    public void createSettlementRecordForArtist(Order order, Long settlementAmount) {
+        Contract contract = contractRepository.findById(order.getContractId())
+                .orElseThrow(PaymentException::relatedContractNotFound);
+
+        Payment settlementRecord = Payment.builder()
+                .orderId(order.getId())
+                .memberId(contract.getArtistMemberId())
+                .amount(settlementAmount)
+                .type(PaymentType.SETTLEMENT)
+                .status(PaymentStatus.PENDING)
+                .build();
+        paymentRepository.save(settlementRecord);
+        log.info("관리자 중재: 아티스트(ID: {}) 정산 예정 내역(금액: {}) 생성 완료.", contract.getArtistMemberId(), settlementAmount);
+    }
+
+    @Transactional
+    public void createFeeRecord(Order order, long feeAmount, String reason) {
+        Payment feeRecord = Payment.builder()
+                .orderId(order.getId())
+                .memberId(0) // TODO: 관리자 ID 정의 필요
+                .amount(feeAmount)
+                .type(PaymentType.FEE)
+                .status(PaymentStatus.COMPLETED)
+                .completedAt(LocalDateTime.now())
+                .build();
+        paymentRepository.save(feeRecord);
+        log.info("서비스 수수료(금액: {}) 기록 완료. 사유: {}", feeAmount, reason);
     }
 }

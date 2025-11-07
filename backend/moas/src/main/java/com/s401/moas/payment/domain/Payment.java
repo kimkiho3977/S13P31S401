@@ -38,8 +38,6 @@ public class Payment {
     @Column(name = "completed_at")
     private LocalDateTime completedAt; // 거래 완료(지급 완료) 일시
 
-    // ----------------------
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

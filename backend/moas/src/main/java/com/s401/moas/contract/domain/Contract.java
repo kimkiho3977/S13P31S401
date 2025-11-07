@@ -4,16 +4,15 @@ import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 @Entity
 @Table(name = "contract")
@@ -48,6 +47,7 @@ public class Contract extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Setter
     private ContractStatus status;
 
     @Column(name = "total_amount", nullable = false)
@@ -74,6 +74,21 @@ public class Contract extends BaseTimeEntity {
         this.totalAmount = totalAmount;
         this.appliedFeeRate = appliedFeeRate;
         this.status = ContractStatus.PENDING; // 초기 상태는 PENDING
+    }
+
+    @Builder(builderMethodName = "testBuilder")
+    public Contract(Long id, ContractStatus status, Integer projectId, Integer leaderMemberId, Integer artistMemberId, String title, String description, LocalDateTime startAt, LocalDateTime endAt, Long totalAmount, BigDecimal appliedFeeRate) {
+        this.id = id; // 테스트 용
+        this.status = status; // 테스트 용
+        this.projectId = projectId;
+        this.leaderMemberId = leaderMemberId;
+        this.artistMemberId = artistMemberId;
+        this.title = title;
+        this.description = description;
+        this.startAt = startAt;
+        this.endAt = endAt;
+        this.totalAmount = totalAmount;
+        this.appliedFeeRate = appliedFeeRate;
     }
 
     /**
@@ -181,5 +196,29 @@ public class Contract extends BaseTimeEntity {
 
         // 2. 상태 변경
         this.status = ContractStatus.COMPLETED;
+    }
+
+    /**
+     * 계약 취소를 요청하고 상태를 'CANCELLATION_REQUESTED'로 변경합니다.
+     */
+    public void requestCancellation() {
+        List<ContractStatus> cancellableStatus = Arrays.asList(
+                ContractStatus.PAYMENT_COMPLETED,
+                ContractStatus.CANCELLATION_REQUESTED // 중복 요청도 허용 (내용 덮어쓰기)
+        );
+        if (!cancellableStatus.contains(this.status)) {
+            throw ContractException.cannotCancelInvalidStatus();
+        }
+        this.status = ContractStatus.CANCELLATION_REQUESTED;
+    }
+
+    /**
+     * 관리자가 계약 취소를 최종 승인하고 상태를 'CANCELED'로 변경합니다.
+     */
+    public void approveCancellation() {
+        if (this.status != ContractStatus.CANCELLATION_REQUESTED) {
+            throw ContractException.cannotApproveCancellationInvalidStatus();
+        }
+        this.status = ContractStatus.CANCELED;
     }
 }

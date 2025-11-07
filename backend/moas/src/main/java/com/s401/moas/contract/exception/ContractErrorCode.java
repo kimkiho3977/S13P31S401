@@ -17,8 +17,10 @@ public enum ContractErrorCode implements BaseErrorCode {
     SIGNATURE_INVALID("CON_C007", "유효하지 않은 서명입니다.", HttpStatus.BAD_REQUEST),
     CANNOT_CONFIRM_INVALID_STATUS("CON_C008", "결제가 완료된 상태의 계약만 구매 확정할 수 있습니다.", HttpStatus.CONFLICT),
     CANNOT_COMPLETE_INVALID_STATUS("CON_C009", "결제가 완료된 상태의 계약만 최종 완료 처리할 수 있습니다.", HttpStatus.CONFLICT),
-
-    INVALID_STATUS_TRANSITION("CON_S001", "잘못된 계약 상태 변경 시도입니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+    CANNOT_CANCEL_INVALID_STATUS("CON_C010", "결제가 완료되었거나 취소 요청 중인 계약만 취소를 요청할 수 있습니다.", HttpStatus.CONFLICT),
+    CANNOT_APPROVE_CANCELLATION_INVALID_STATUS("CON_C011", "취소 요청 상태의 계약만 승인할 수 있습니다.", HttpStatus.CONFLICT),
+    INVALID_STATUS_TRANSITION("CON_S001", "잘못된 계약 상태 변경 시도입니다.", HttpStatus.INTERNAL_SERVER_ERROR),
+    ACTION_LOG_NOT_FOUND("CON_S002", "필수 활동 기록(ActionLog)을 찾을 수 없습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;
     private final String message;
