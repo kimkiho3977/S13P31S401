@@ -273,19 +273,6 @@ public class PaymentService {
     }
 
     /**
-     * [시나리오 A] PG사에 전액 환불을 요청합니다.
-     * @param orderId 환불할 주문 ID
-     * @param reason  환불 사유
-     */
-    @Transactional
-    public void refundFullAmount(String orderId, String reason) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(PaymentException::orderNotFound);
-        // 전액 환불을 위해 전체 금액을 파라미터로 전달
-        refundPayment(order, reason, order.getAmount());
-    }
-
-    /**
      * [시나리오 B] PG사에 부분 환불을 요청합니다.
      * @param orderId      환불할 주문 ID
      * @param reason       환불 사유
@@ -338,14 +325,14 @@ public class PaymentService {
         if (cancelAmount.equals(order.getAmount())) {
             order.cancel(); // 전액 취소
         } else {
-            order.partialCancel(); // ✅ 부분 취소 메서드 추가 필요
+            order.partialCancel();
         }
 
         // 3. 거래 원장(Payment)에 환불 내역 기록
         Payment refundRecord = Payment.builder()
                 .orderId(order.getId())
                 .memberId(order.getMemberId()) // 리더에게 환불됨
-                .amount(cancelAmount) // ✅ 실제 환불된 금액 기록
+                .amount(cancelAmount)
                 .type(PaymentType.REFUND)
                 .status(PaymentStatus.COMPLETED)
                 .completedAt(LocalDateTime.now())
@@ -391,5 +378,19 @@ public class PaymentService {
                 .build();
         paymentRepository.save(settlementRecord);
         log.info("관리자 중재: 아티스트(ID: {}) 정산 예정 내역(금액: {}) 생성 완료.", contract.getArtistMemberId(), settlementAmount);
+    }
+
+    @Transactional
+    public void createFeeRecord(Order order, long feeAmount, String reason) {
+        Payment feeRecord = Payment.builder()
+                .orderId(order.getId())
+                .memberId(0) // TODO: 관리자 ID 정의 필요
+                .amount(feeAmount)
+                .type(PaymentType.FEE)
+                .status(PaymentStatus.COMPLETED)
+                .completedAt(LocalDateTime.now())
+                .build();
+        paymentRepository.save(feeRecord);
+        log.info("서비스 수수료(금액: {}) 기록 완료. 사유: {}", feeAmount, reason);
     }
 }

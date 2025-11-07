@@ -6,9 +6,11 @@ import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.contract.blockchain.config.Eip712Properties;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.controller.response.TypedDataResponse;
+import com.s401.moas.contract.domain.ActionLog;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.exception.ContractException;
+import com.s401.moas.contract.repository.ActionLogRepository;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
 import com.s401.moas.contract.service.dto.ContractFinalizeResponseDto;
@@ -29,7 +31,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +54,7 @@ public class ContractService {
     private final MemberRepository memberRepository;
     private final OrderRepository orderRepository;
     private final ActionLogService actionLogService;
+    private final ActionLogRepository actionLogRepository;
     // private final ContractNftRepository contractNftRepository;
 
     @Transactional
@@ -456,11 +461,10 @@ public class ContractService {
     }
 
     /**
-     * [관리자] 요청된 계약 취소를 승인하고 환불을 진행합니다.
-     * 프로젝트 시작일 전/후에 따라 전액/부분 환불 로직을 분기합니다.
+     * [관리자] 요청된 계약 취소를 승인하고 환불/정산을 진행합니다.
      */
     @Transactional
-    public ContractStatusUpdateDto approveContractCancellation(Long contractId, Integer adminMemberId, String adminMemo, Long settlementAmountToArtist) {
+    public ContractStatusUpdateDto approveContractCancellation(Long contractId, Integer adminMemberId, String adminMemo, BigDecimal forcedWorkingRatio) {
         log.info("관리자 계약 취소 승인 처리 시작: contractId={}", contractId);
 
         Contract contract = contractRepository.findById(contractId)
@@ -469,49 +473,112 @@ public class ContractService {
         Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
                 .orElseThrow(PaymentException::relatedOrderNotFound);
 
-        // --- 👇 핵심 분기 로직 ---
+        // --- 1. 수수료 계산 ---
+        long totalAmount = order.getAmount();
+        BigDecimal feeRate = contract.getAppliedFeeRate().movePointLeft(2); // 3.5 -> 0.035
+        long serviceFee = new BigDecimal(totalAmount).multiply(feeRate).setScale(0, RoundingMode.DOWN).longValue();
+        long amountAfterFee = totalAmount - serviceFee; // 수수료를 제외하고 분배할 실제 금액
+
+        log.info("취소 처리 금액 계산: 총액={}, 수수료={}, 분배 대상액={}", totalAmount, serviceFee, amountAfterFee);
+
+        long settlementAmountToArtist;
+        long refundAmountToLeader;
+
+        // --- 2. 아티스트 정산액 & 리더 환불액 계산 ---
         boolean isBeforeProjectStart = LocalDateTime.now().isBefore(contract.getStartAt());
 
         if (isBeforeProjectStart) {
-            // 시나리오 A: 프로젝트 시작 전 -> 전액 환불
-            log.info("프로젝트 시작 전 취소 요청. 전액 환불을 진행합니다. contractId={}", contractId);
-            paymentService.refundFullAmount(order.getId(), adminMemo);
+            // 시나리오 A: 프로젝트 시작 전 취소 -> 아티스트 정산액 0, 리더에게 전액(수수료 제외) 환불
+            log.info("프로젝트 시작 전 취소. 아티스트 정산액은 0입니다.");
+            settlementAmountToArtist = 0L;
+            refundAmountToLeader = amountAfterFee;
         } else {
-            // 시나리오 B: 프로젝트 진행 중 -> 관리자가 결정한 금액으로 부분 환불 및 내부 정산
-            log.info("프로젝트 진행 중 취소 요청. 부분 환불 및 내부 정산을 진행합니다. contractId={}", contractId);
+            // 시나리오 B: 프로젝트 진행 중 취소 -> 일할 계산 또는 관리자 지정 비율로 분배
+            BigDecimal workingRatio;
 
-            if (settlementAmountToArtist == null || settlementAmountToArtist < 0) {
-                // 관리자가 아티스트 지급액을 입력하지 않은 경우 (Validation)
-                throw new IllegalArgumentException("프로젝트 진행 중 취소 시에는 아티스트 정산 금액을 반드시 지정해야 합니다.");
+            if (forcedWorkingRatio != null) {
+                // 관리자가 비율을 강제로 지정한 경우
+                log.info("관리자가 작업 진행률을 {}%로 강제 지정했습니다.", forcedWorkingRatio.movePointRight(2));
+                workingRatio = forcedWorkingRatio;
+            } else {
+                // 관리자 지정이 없으면 자동으로 일할 계산
+                workingRatio = calculateDailyWorkingRatio(contract);
             }
 
-            long totalAmount = order.getAmount();
-            long refundAmountToLeader = totalAmount - settlementAmountToArtist;
-
-            if (refundAmountToLeader < 0) {
-                throw new IllegalArgumentException("환불 금액이 0보다 작을 수 없습니다.");
-            }
-
-            // 1. 리더에게 부분 환불 요청
-            if (refundAmountToLeader > 0) {
-                paymentService.refundPartialAmount(order.getId(), adminMemo, refundAmountToLeader);
-            }
-
-            // 2. 아티스트에게 지급할 금액을 '정산 예정(PENDING)'으로 기록
-            if (settlementAmountToArtist > 0) {
-                paymentService.createSettlementRecordForArtist(order, settlementAmountToArtist); // ✅ 새로운 메서드 필요
-            }
+            settlementAmountToArtist = new BigDecimal(amountAfterFee).multiply(workingRatio).setScale(0, RoundingMode.DOWN).longValue();
+            refundAmountToLeader = amountAfterFee - settlementAmountToArtist;
         }
 
-        contract.approveCancellation(); // 계약 상태 CANCELED로 변경
+        log.info("최종 분배 결정: 아티스트 정산액={}, 리더 환불액={}", settlementAmountToArtist, refundAmountToLeader);
 
+        // --- 3. 실제 환불 및 정산 처리 ---
+        // a. 리더에게 (부분)환불 요청
+        if (refundAmountToLeader > 0) {
+            paymentService.refundPartialAmount(order.getId(), adminMemo, refundAmountToLeader);
+        }
+
+        // b. 아티스트에게 지급할 금액을 '정산 예정(PENDING)'으로 기록
+        if (settlementAmountToArtist > 0) {
+            paymentService.createSettlementRecordForArtist(order, settlementAmountToArtist);
+        }
+
+        // c. 서비스 수수료(FEE) 기록
+        if (serviceFee > 0) {
+            // 이 메서드는 PaymentService에 새로 만들어야 합니다.
+            paymentService.createFeeRecord(order, serviceFee, "계약 취소에 따른 수수료");
+        }
+
+        // d. 계약 상태 CANCELED로 변경
+        contract.approveCancellation();
+
+        // e. 액션 로그 기록
         actionLogService.recordAction(
                 contract.getId(), "CONTRACT_CANCELLATION_APPROVED", adminMemberId,
-                Map.of("adminMemo", adminMemo, "settlementAmountToArtist", settlementAmountToArtist));
+                Map.of("adminMemo", adminMemo,
+                        "serviceFee", serviceFee,
+                        "settlementAmountToArtist", settlementAmountToArtist,
+                        "refundAmountToLeader", refundAmountToLeader)
+        );
 
         // TODO: [온체인] NFT 소각 로직
 
         log.info("관리자 계약 취소 승인 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
+    }
+
+    /**
+     * 계약 취소 요청 시점을 기준으로, 전체 계약 기간 대비 실제 경과된 기간의 비율(일할)을 계산합니다.
+     */
+    BigDecimal calculateDailyWorkingRatio(Contract contract) {
+        // "CONTRACT_CANCELLATION_REQUESTED" 타입의 가장 최신 actionLog를 찾아서 취소 요청 시점을 가져옴
+        ActionLog cancelRequestLog = actionLogRepository
+                .findTopByRelatedIdAndActionTypeOrderByCreatedAtDesc(contract.getId(), "CONTRACT_CANCELLATION_REQUESTED")
+                .orElseThrow(() -> ContractException.actionLogNotFound(
+                        String.format("contractId: %d, actionType: %s", contract.getId(), "CONTRACT_CANCELLATION_REQUESTED")
+                ));
+        LocalDateTime cancellationRequestTime = cancelRequestLog.getCreatedAt();
+        LocalDateTime projectStartTime = contract.getStartAt();
+        LocalDateTime projectEndTime = contract.getEndAt();
+
+        log.info("일할 계산 시작: 프로젝트 시작일={}, 종료일={}, 취소 요청일={}", projectStartTime, projectEndTime, cancellationRequestTime);
+
+        if (cancellationRequestTime.isBefore(projectStartTime)) {
+            return BigDecimal.ZERO; // 시작 전 취소는 0%
+        }
+        if (cancellationRequestTime.isAfter(projectEndTime) || cancellationRequestTime.isEqual(projectEndTime)) {
+            return BigDecimal.ONE; // 종료 후 취소는 100% (정산 대상)
+        }
+
+        long totalDurationDays = ChronoUnit.DAYS.between(projectStartTime, projectEndTime);
+        long workedDurationDays = ChronoUnit.DAYS.between(projectStartTime, cancellationRequestTime);
+
+        if (totalDurationDays <= 0) {
+            return BigDecimal.ONE; // 계약 기간이 하루거나 잘못된 경우, 100%로 간주
+        }
+
+        BigDecimal ratio = new BigDecimal(workedDurationDays).divide(new BigDecimal(totalDurationDays), 4, RoundingMode.HALF_UP);
+        log.info("일할 계산 결과: 총 기간={}일, 작업 기간={}일, 진행률={}%", totalDurationDays, workedDurationDays, ratio.movePointRight(2));
+
+        return ratio;
     }
 }

@@ -294,7 +294,7 @@ public class ContractController {
                 contractId,
                 adminMemberId,
                 request.getAdminMemo(),
-                request.getSettlementAmountToArtist()
+                request.getArtistWorkingRatio()
         );
 
         ContractCancelResponse response = ContractCancelResponse.from(updatedDto);

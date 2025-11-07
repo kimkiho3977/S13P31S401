@@ -7,6 +7,10 @@ public class ContractException extends BaseException {
         super(errorCode);
     }
 
+    public ContractException(ContractErrorCode errorCode, Object... args) {
+        super(errorCode, args);
+    }
+
     public static ContractException contractNotFound() {
         return new ContractException(ContractErrorCode.CONTRACT_NOT_FOUND);
     }
@@ -53,5 +57,10 @@ public class ContractException extends BaseException {
 
     public static ContractException cannotApproveCancellationInvalidStatus() {
         return new ContractException(ContractErrorCode.CANNOT_APPROVE_CANCELLATION_INVALID_STATUS);
+    }
+
+    public static ContractException actionLogNotFound(String details) {
+        String formattedMessage = String.format("필수 활동 기록을 찾을 수 없습니다. (%s)", details);
+        return new ContractException(ContractErrorCode.ACTION_LOG_NOT_FOUND, formattedMessage);
     }
 }
