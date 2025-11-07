@@ -11,6 +11,8 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 @Slf4j
@@ -34,7 +36,11 @@ public class S3Service {
      */
     public String upload(MultipartFile file, String dirName) throws IOException {
         String originalFileName = file.getOriginalFilename();
-        String fileName = dirName + "/" + UUID.randomUUID() + "_" + originalFileName;
+
+        // 파일명에서 공백 제거 또는 언더스코어로 변경
+        String sanitizedFileName = originalFileName.replaceAll("\\s+", "_");
+
+        String fileName = dirName + "/" + UUID.randomUUID() + "_" + sanitizedFileName;
 
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                 .bucket(bucket)
@@ -45,7 +51,11 @@ public class S3Service {
 
         s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
 
-        String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, fileName);
+        // URL 생성 시 파일명을 URL 인코딩
+        String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8)
+                .replaceAll("\\+", "%20");  // '+' 를 공백(%20)으로 변경
+
+        String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, encodedFileName);
         log.info("S3 파일 업로드 완료: {}", fileUrl);
 
         return fileUrl;
@@ -76,6 +86,13 @@ public class S3Service {
      * URL에서 파일명 추출
      */
     private String extractFileNameFromUrl(String fileUrl) {
-        return fileUrl.substring(fileUrl.indexOf(bucket) + bucket.length() + 1);
+        try {
+            // URL 디코딩을 통해 원래 파일명 추출
+            String encoded = fileUrl.substring(fileUrl.indexOf(bucket) + bucket.length() + 1);
+            return java.net.URLDecoder.decode(encoded, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            log.error("파일명 추출 실패: {}", fileUrl, e);
+            return fileUrl.substring(fileUrl.indexOf(bucket) + bucket.length() + 1);
+        }
     }
 }
