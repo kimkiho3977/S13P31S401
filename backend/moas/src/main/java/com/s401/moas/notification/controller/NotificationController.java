@@ -54,16 +54,4 @@ public class NotificationController implements NotificationControllerSpec {
 
         return ResponseEntity.ok(MarkAllAsReadResponse.create());
     }
-
-    @Override
-    @DeleteMapping("/{notificationId}")
-    public ResponseEntity<DeleteNotificationResponse> deleteNotification(
-            @PathVariable Long notificationId
-    ) {
-        Integer myMemberId = SecurityUtil.getCurrentMemberId();
-
-        notificationService.deleteNotification(myMemberId, notificationId);
-
-        return ResponseEntity.ok(DeleteNotificationResponse.from(notificationId));
-    }
 }

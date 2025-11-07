@@ -35,4 +35,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * 특정 회원의 안 읽은 알림 개수 조회
      */
     int countByMemberIdAndIsReadFalse(Integer memberId);
+
+
 }
