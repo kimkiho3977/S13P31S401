@@ -35,6 +35,8 @@ interface Applicant {
   statusLabel: string;
   introduction: string;
   unreadMessageCount?: number;
+  contractStatus?: 'PENDING' | 'DECLINED' | 'WITHDRAWN' | 'ARTIST_SIGNED'; // 계약 상태
+  contractId?: number; // 계약서 ID
 }
 
 interface Position {
@@ -89,6 +91,8 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '최신 프로젝트도 가능 스펙에 능숙하며, 특히 성능 최적화와 사용자 경험 개선에 관심이 많습니다.',
             unreadMessageCount: 1,
+            contractStatus: 'PENDING', // 아티스트 응답 대기중
+            contractId: 201,
           },
           {
             id: 3,
@@ -141,6 +145,8 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '뮤지컬 배우 출신으로 라이브 공연 경험이 풍부합니다. 프로젝트에 열정을 다하겠습니다.',
             unreadMessageCount: 7,
+            contractStatus: 'DECLINED', // 아티스트가 계약을 거절함
+            contractId: 202,
           },
         ],
       },
@@ -171,11 +177,13 @@ const DUMMY_PROJECTS: Project[] = [
             rating: 4.6,
             reviewCount: 10,
             appliedDate: '2025.10.27',
-            status: 'waiting',
-            statusLabel: '응답 대기 중',
+            status: 'rejected',
+            statusLabel: '거절 완료',
             introduction:
               '하우스와 테크노 전문 DJ로 5년간 활동했습니다. 새로운 프로젝트에 도전하고 싶습니다.',
             unreadMessageCount: 0,
+            contractStatus: 'WITHDRAWN', // 리더가 계약을 철회함 (거절로 분류)
+            contractId: 203,
           },
           {
             id: 9,
@@ -307,6 +315,8 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '유튜브 영상과 광고 편집 경험이 많습니다. 트렌디한 감각으로 시청자를 사로잡는 영상을 만듭니다.',
             unreadMessageCount: 1,
+            contractStatus: 'ARTIST_SIGNED', // 아티스트가 서명 완료
+            contractId: 204,
           },
           {
             id: 17,
@@ -500,6 +510,11 @@ function ApplicantListPage() {
     setIsFilterModalOpen(false);
   };
 
+  const handleCloseRecruit = (positionId: number) => {
+    // TODO: API 호출하여 포지션 모집 마감 처리
+    console.log('모집 마감:', positionId);
+  };
+
   return (
     <div className="mx-auto min-h-screen max-w-[1200px] px-8 font-pretendard">
       {/* 헤더 */}
@@ -526,7 +541,7 @@ function ApplicantListPage() {
         <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
 
         <StatsCard
-          label="응답 대기"
+          label="협의중"
           count={stats.waiting}
           iconType="image"
           iconSrc={hourglassIcon}
@@ -578,6 +593,7 @@ function ApplicantListPage() {
             position={position}
             isExpanded={expandedPositions.includes(position.id)}
             onToggle={() => handleTogglePosition(position.id)}
+            onCloseRecruit={handleCloseRecruit}
           >
             {position.applicants.map((applicant) => (
               <ApplicantCard key={applicant.id} applicant={applicant} />

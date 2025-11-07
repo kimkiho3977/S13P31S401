@@ -158,17 +158,18 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
 
           {/* 하단 버튼 */}
           <div className="mt-4 flex gap-2">
+            
+            {project.status === 'recruiting' && (
+              <Button className="h-9 flex-1 rounded-lg bg-white font-pretendard text-sm font-bold text-moas-black hover:bg-moas-gray-1">
+                공고 마감하기
+              </Button>
+            )}
             <Button
               onClick={handleViewApplicants}
               className="h-9 flex-1 rounded-lg bg-moas-main font-pretendard text-sm font-bold text-moas-black hover:bg-moas-main/90"
             >
               지원서 보기
             </Button>
-            {project.status === 'recruiting' && (
-              <Button className="h-9 flex-1 rounded-lg bg-white font-pretendard text-sm font-bold text-moas-black hover:bg-moas-gray-1">
-                공고 마감하기
-              </Button>
-            )}
           </div>
         </div>
       </div>

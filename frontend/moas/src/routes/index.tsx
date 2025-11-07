@@ -1,7 +1,10 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
+import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
+import ContractList from '@/pages/contract-list/ContractList';
+import ContractViewPage from '@/pages/contract-view/ContractViewPage';
 import Help from '@/pages/help/HelpPage';
 import Home from '@/pages/Home';
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
@@ -32,6 +35,7 @@ export const router = createBrowserRouter([
       { path: 'artist-project-list', element: <ArtistProjectList /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
+      { path: 'chat', element: <ChatPage /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
@@ -47,7 +51,9 @@ export const router = createBrowserRouter([
       },
       { path: 'help', element: <Help /> },
       { path: 'applicant-list', element: <ApplicantListPage /> },
+      { path: 'contract/:contractId', element: <ContractViewPage /> },
       { path: 'contract-draft', element: <ContractDraftPage /> },
+      { path: 'contract-list', element: <ContractList /> },
       { path: 'project-apply', element: <ProjectApplyPage /> },
     ],
   },

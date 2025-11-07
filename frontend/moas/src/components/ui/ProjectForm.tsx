@@ -9,10 +9,12 @@
  */
 
 import { useState, useMemo } from 'react';
-import { CheckCircle, XCircle, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { CheckCircle, XCircle, Trash2, ArrowLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ImageCropModal } from '@/components/ui/ImageCropModal';
 
 import imageIcon from '@/assets/icons/image-icon.svg';
 
@@ -25,7 +27,6 @@ interface Position {
   category: string;
   position: string;
   budget: string;
-  headcount: string;
 }
 
 interface ValidationErrors {
@@ -66,6 +67,8 @@ interface ProjectFormProps {
 }
 
 export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFormProps) {
+  const navigate = useNavigate();
+
   // 상태 관리
   const [title, setTitle] = useState(initialData?.title || '');
   const [summary, setSummary] = useState(initialData?.summary || '');
@@ -79,8 +82,11 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const [province, setProvince] = useState(initialData?.province || '');
   const [district, setDistrict] = useState(initialData?.district || '');
   const [thumbnail, setThumbnail] = useState<File | null>(initialData?.thumbnail || null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+  const [originalImageSrc, setOriginalImageSrc] = useState<string | null>(null);
+  const [showCropModal, setShowCropModal] = useState(false);
   const [positions, setPositions] = useState<Position[]>(
-    initialData?.positions || [{ id: 1, category: '', position: '', budget: '', headcount: '' }],
+    initialData?.positions || [{ id: 1, category: '', position: '', budget: '' }],
   );
   const [submitted, setSubmitted] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
@@ -105,7 +111,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const handleAddPosition = () => {
     setPositions([
       ...positions,
-      { id: Date.now(), category: '', position: '', budget: '', headcount: '' },
+      { id: Date.now(), category: '', position: '', budget: '' },
     ]);
   };
 
@@ -148,16 +154,52 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     handlePositionChange(id, 'budget', formatted);
   };
 
-  // 모집 인원 변경 핸들러 (숫자만)
-  const handleHeadcountChange = (id: number, value: string) => {
-    const numbers = value.replace(/[^\d]/g, '');
-    handlePositionChange(id, 'headcount', numbers);
-  };
-
-  // 썸네일 변경
+  // 썸네일 파일 선택 (크롭 모달 열기)
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setThumbnail(e.target.files[0]);
+      const file = e.target.files[0];
+
+      // 원본 이미지를 읽어서 크롭 모달에 표시
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setOriginalImageSrc(reader.result as string);
+        setShowCropModal(true);
+      };
+      reader.readAsDataURL(file);
+    }
+    // input 값 초기화 (같은 파일을 다시 선택할 수 있도록)
+    e.target.value = '';
+  };
+
+  // 크롭 완료
+  const handleCropComplete = (croppedImage: Blob) => {
+    // Blob을 File로 변환
+    const file = new File([croppedImage], 'thumbnail.jpg', { type: 'image/jpeg' });
+    setThumbnail(file);
+
+    // 미리보기 생성
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setThumbnailPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    setShowCropModal(false);
+    setOriginalImageSrc(null);
+  };
+
+  // 크롭 취소
+  const handleCropCancel = () => {
+    setShowCropModal(false);
+    setOriginalImageSrc(null);
+  };
+
+  // 뒤로가기 핸들러
+  const handleBack = () => {
+    if (mode === 'edit' && onCancel) {
+      onCancel();
+    } else {
+      navigate(-1);
     }
   };
 
@@ -211,7 +253,6 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       if (!position.category) errors[`position-${index}-category`] = true;
       if (!position.position) errors[`position-${index}-position`] = true;
       if (!position.budget) errors[`position-${index}-budget`] = true;
-      if (!position.headcount) errors[`position-${index}-headcount`] = true;
     });
 
     // 제목 검사
@@ -283,29 +324,37 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const getDescriptionError = () => submitted && !isDescriptionValid;
 
   return (
-    <div className="mx-auto min-h-screen max-w-[800px] px-8 py-16 font-pretendard">
+    <div className="mx-auto min-h-screen max-w-[1200px] px-8 font-pretendard">
       {/* 헤더 */}
-      <div className="mb-12">
-        <h1 className="mb-3 text-[48px] font-bold leading-none text-moas-text">
-          {mode === 'create' ? '프로젝트 등록' : '프로젝트 수정'}
-        </h1>
-        <p className="text-[18px] font-medium leading-relaxed text-moas-gray-6">
-          {mode === 'create'
-            ? '새로운 프로젝트를 등록하고 함께할 아티스트를 찾아보세요.'
-            : '프로젝트 정보를 수정하세요.'}
-        </p>
+      <div className="mb-8 flex items-start gap-4">
+        <button
+          onClick={handleBack}
+          className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1"
+        >
+          <ArrowLeft className="h-6 w-6 text-moas-text" />
+        </button>
+        <div>
+          <h1 className="mb-2 text-[32px] font-bold leading-none text-moas-text">
+            {mode === 'create' ? '프로젝트 등록' : '프로젝트 수정'}
+          </h1>
+          <p className="text-[16px] font-medium text-moas-gray-6">
+            {mode === 'create'
+              ? '새로운 프로젝트를 등록하고 함께할 아티스트를 찾아보세요.'
+              : '프로젝트 정보를 수정하세요.'}
+          </p>
+        </div>
       </div>
 
       {/* 모집 포지션 */}
-      <section className="mb-12">
-        <h2 className="mb-2 text-[32px] font-bold leading-none text-moas-text">모집 포지션</h2>
+      <section className="mb-8">
+        <label className="mb-2 block text-[24px] font-bold text-moas-text">모집 포지션</label>
         <p className="mb-6 text-[16px] font-medium text-moas-gray-6">
           최소 1개 이상의 포지션을 등록해야 합니다.
         </p>
 
         {positions.map((position, index) => (
           <div key={position.id} className="mb-6">
-            <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-4">
+            <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-4">
               {/* 분야 */}
               <div id={`position-${index}-category`}>
                 <label className="mb-2 block text-[16px] font-semibold text-moas-text">분야</label>
@@ -366,34 +415,6 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
                     <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
                   )}
                   {submitted && !position.budget && (
-                    <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
-                  )}
-                </div>
-              </div>
-
-              {/* 모집 인원 */}
-              <div id={`position-${index}-headcount`}>
-                <label className="mb-2 block text-[16px] font-semibold text-moas-text">
-                  모집 인원
-                </label>
-                <div className="relative">
-                  <Input
-                    type="text"
-                    placeholder="모집 인원 (명)"
-                    value={position.headcount}
-                    onChange={(e) => handleHeadcountChange(position.id, e.target.value)}
-                    className={`h-[48px] ${
-                      submitted && !position.headcount
-                        ? 'animate-shake border-2 border-moas-error'
-                        : submitted && position.headcount
-                          ? 'border-2 border-moas-state-1'
-                          : ''
-                    }`}
-                  />
-                  {submitted && position.headcount && (
-                    <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
-                  )}
-                  {submitted && !position.headcount && (
                     <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
                   )}
                 </div>
@@ -663,34 +684,58 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       )}
 
       {/* 대표 이미지 */}
-      <section className="mb-12" id="thumbnail">
+      <section className="mb-8" id="thumbnail">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">대표 이미지</label>
-        <div
-          className={`flex h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-colors hover:border-moas-gray-4 ${
-            submitted && !thumbnail
-              ? 'animate-shake border-moas-error'
-              : submitted && thumbnail
-                ? 'border-moas-state-1'
-                : 'border-moas-gray-3'
-          }`}
-          onClick={() => document.getElementById('thumbnail-upload')?.click()}
-        >
-          <img src={imageIcon} alt="이미지 업로드" className="mb-4 h-16 w-16 opacity-40" />
-          <p className="mb-2 text-[16px] font-medium text-moas-gray-6">
-            클릭하거나 파일을 드래그해서 업로드하세요
-          </p>
-          <p className="text-[14px] text-moas-gray-5">JPG, PNG 파일만 업로드 가능 (최대 10MB)</p>
-          <input
-            id="thumbnail-upload"
-            type="file"
-            accept="image/jpeg,image/png"
-            onChange={handleThumbnailChange}
-            className="hidden"
-          />
-          {thumbnail && (
-            <p className="mt-3 text-[14px] font-medium text-moas-main">{thumbnail.name}</p>
-          )}
-        </div>
+        <p className="mb-4 text-[14px] text-moas-gray-6">
+          이미지는 4:3 비율로 크롭됩니다.
+        </p>
+        {thumbnailPreview ? (
+          <div className="space-y-4">
+            <div
+              className="relative mx-auto max-w-[600px] overflow-hidden rounded-xl"
+              style={{ aspectRatio: '4/3' }}
+            >
+              <img
+                src={thumbnailPreview}
+                alt="썸네일 미리보기"
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="mx-auto flex max-w-[600px] items-center justify-between rounded-xl border border-moas-gray-3 bg-white px-4 py-3">
+              <p className="text-[14px] font-medium text-moas-text">{thumbnail?.name}</p>
+              <Button
+                onClick={() => document.getElementById('thumbnail-upload')?.click()}
+                className="h-[36px] rounded-lg bg-moas-gray-3 px-4 text-[14px] font-medium text-moas-text hover:bg-moas-gray-4"
+              >
+                변경하기
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`flex h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-colors hover:border-moas-gray-4 ${
+              submitted && !thumbnail
+                ? 'animate-shake border-moas-error'
+                : submitted && thumbnail
+                  ? 'border-moas-state-1'
+                  : 'border-moas-gray-3'
+            }`}
+            onClick={() => document.getElementById('thumbnail-upload')?.click()}
+          >
+            <img src={imageIcon} alt="이미지 업로드" className="mb-4 h-16 w-16 opacity-40" />
+            <p className="mb-2 text-[16px] font-medium text-moas-gray-6">
+              클릭하거나 파일을 드래그해서 업로드하세요
+            </p>
+            <p className="text-[14px] text-moas-gray-5">JPG, PNG 파일만 업로드 가능 (최대 10MB)</p>
+          </div>
+        )}
+        <input
+          id="thumbnail-upload"
+          type="file"
+          accept="image/jpeg,image/png"
+          onChange={handleThumbnailChange}
+          className="hidden"
+        />
       </section>
 
       {/* 버튼 영역 */}
@@ -751,6 +796,15 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           selectedValue={district}
           onSelect={handleModalSelect}
           onClose={() => setOpenModal(null)}
+        />
+      )}
+
+      {/* Image Crop Modal */}
+      {showCropModal && originalImageSrc && (
+        <ImageCropModal
+          imageSrc={originalImageSrc}
+          onComplete={handleCropComplete}
+          onCancel={handleCropCancel}
         />
       )}
     </div>
