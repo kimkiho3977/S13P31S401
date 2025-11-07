@@ -80,15 +80,14 @@ pipeline {
                     # 디렉토리로 생성된 경우만 제거
                     [ -d promtail-config.yml ] && rm -rf promtail-config.yml
                     
-                    # Git에 있는 파일 그대로 사용 (체크아웃 확인)
+                    # promtail-config.yml 파일 존재 확인
                     if [ ! -f promtail-config.yml ]; then
                         echo "❌ promtail-config.yml 파일이 없습니다!"
                         exit 1
                     fi
                     
-                    echo "📋 현재 파일:"
+                    echo "📋 Promtail 설정 파일:"
                     ls -lh promtail-config.yml
-                    cat promtail-config.yml
                     mkdir -p backend-logs
                 '''
                 
@@ -96,19 +95,30 @@ pipeline {
                     string(credentialsId: 'GRAFANA_ADMIN_PASSWORD', variable: 'GRAFANA_ADMIN_PASSWORD')
                 ]) {
                     sh '''
-                        docker stop moas-promtail 2>/dev/null || true
-                        docker rm moas-promtail 2>/dev/null || true
-                        docker-compose up -d loki grafana promtail
+                        # Loki & Grafana만 시작
+                        docker-compose up -d loki grafana 2>/dev/null || echo "Loki/Grafana already running"
+                        
+                        # Promtail이 없을 때만 시작 (있으면 그냥 놔둠)
+                        if ! docker ps | grep -q moas-promtail; then
+                            echo "🚀 Promtail 시작"
+                            docker run -d \
+                            --name moas-promtail \
+                            --network moas_release_moas-network \
+                            --restart unless-stopped \
+                            -v /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro \
+                            -v /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro \
+                            grafana/promtail:latest \
+                            -config.file=/tmp/promtail-config.yml
+                        else
+                            echo "✅ Promtail 이미 실행 중 - 재시작 건너뜀"
+                        fi
                     '''
                 }
                 
                 sh '''
-                    sleep 5
-                    echo "🔍 Promtail 상태:"
-                    docker ps | grep promtail
-                    echo ""
-                    echo "📋 Promtail 로그:"
-                    docker logs moas-promtail --tail 30
+                    sleep 3
+                    echo "🔍 모니터링 스택 상태:"
+                    docker ps | grep -E "promtail|loki|grafana"
                 '''
                 
                 echo '✅ 모니터링 스택 배포 완료'
