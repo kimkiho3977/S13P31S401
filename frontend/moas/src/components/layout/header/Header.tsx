@@ -270,20 +270,7 @@ export function Header() {
             transform: `translate(${floatingBoxConfig.xOffset}, ${floatingBoxConfig.yOffset})`,
           }}
         >
-          <div
-            className="bg-white rounded-lg pointer-events-auto animate-slide-up flex flex-col items-center justify-center gap-4"
-            style={{
-              animation: 'slideUp 0.6s ease-in-out',
-              width: floatingBoxConfig.width,
-              height: floatingBoxConfig.height,
-              padding: floatingBoxConfig.padding,
-            }}
-          >
-            <img src={logoImageColor} alt="Moas Logo" className="h-10 w-auto" />
-            <p className="text-lg font-semibold text-gray-800 font-pretendard">
-              Authenticate with Web3Auth
-            </p>
-          </div>
+         
         </div>
       )}
 
