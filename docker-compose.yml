@@ -75,7 +75,7 @@ services:
     volumes:
       - /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro
       - /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro
-    command: ["-config.file=/tmp/promtail-config.yml"]
+    command: ["-config.file=/tmp/promtail-config.yml", "-config.expand-env=true"]
     depends_on:
       - loki
       - backend
