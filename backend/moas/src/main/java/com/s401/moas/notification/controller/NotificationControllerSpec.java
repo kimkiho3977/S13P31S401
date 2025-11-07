@@ -132,47 +132,4 @@ public interface NotificationControllerSpec {
     })
     ResponseEntity<MarkAllAsReadResponse> markAllAsRead();
 
-    @Operation(
-            operationId = "4-deleteNotification",
-            summary = "알림 삭제",
-            description = "특정 알림을 삭제합니다."
-    )
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "알림 삭제 성공",
-                    content = @Content(schema = @Schema(implementation = DeleteNotificationResponse.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
-                    content = @Content(
-                            schema = @Schema(implementation = ErrorResponse.class),
-                            examples = @ExampleObject(
-                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
-                            )
-                    )
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "알림을 찾을 수 없음 - errorCode: NOT_FOUND",
-                    content = @Content(
-                            schema = @Schema(implementation = ErrorResponse.class),
-                            examples = @ExampleObject(
-                                    value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"요청한 리소스를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
-                            )
-                    )
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
-                    content = @Content(
-                            schema = @Schema(implementation = ErrorResponse.class),
-                            examples = @ExampleObject(
-                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
-                            )
-                    )
-            )
-    })
-    ResponseEntity<DeleteNotificationResponse> deleteNotification(@PathVariable Long notificationId);
 }
