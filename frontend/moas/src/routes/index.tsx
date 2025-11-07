@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
 import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
+import ContractList from '@/pages/contract-list/ContractList';
 import ContractViewPage from '@/pages/contract-view/ContractViewPage';
 import Help from '@/pages/help/HelpPage';
 import Home from '@/pages/Home';
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
       { path: 'applicant-list', element: <ApplicantListPage /> },
       { path: 'contract/:contractId', element: <ContractViewPage /> },
       { path: 'contract-draft', element: <ContractDraftPage /> },
+      { path: 'contract-list', element: <ContractList /> },
       { path: 'project-apply', element: <ProjectApplyPage /> },
     ],
   },
