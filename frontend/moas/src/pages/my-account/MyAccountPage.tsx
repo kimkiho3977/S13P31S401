@@ -30,8 +30,6 @@ const MyAccountPage = () => {
 
   const profileImageUrl = rawProfileImageUrl || DefaultProfileImage1;
 
-  console.log('MyAccountPage memberInfo: ', memberInfo);
-
   useEffect(() => {
     loadUserProfile();
   }, []);
