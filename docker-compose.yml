@@ -73,9 +73,9 @@ services:
     image: grafana/promtail:latest
     container_name: moas-promtail
     volumes:
-      - ./promtail-config.yml:/tmp/promtail-config.yml:ro  # /tmp 사용!
-      - ./backend-logs:/logs:ro
-    command: ["-config.file=/tmp/promtail-config.yml"]  # /tmp 사용!
+      - /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro
+      - /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro
+    command: ["-config.file=/tmp/promtail-config.yml"]
     depends_on:
       - loki
       - backend

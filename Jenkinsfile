@@ -70,49 +70,25 @@ pipeline {
                 echo '✅ 프론트엔드 배포 완료'
             }
         }
+
         
         stage('Deploy Monitoring') {
             steps {
                 echo '🔨 모니터링 스택 배포'
                 
                 sh '''
-                    rm -rf promtail-config.yml
+                    # 디렉토리로 생성된 경우만 제거
+                    [ -d promtail-config.yml ] && rm -rf promtail-config.yml
                     
-                    cat > promtail-config.yml << 'PROMTAILEOF'
-server:
-  http_listen_port: 9080
-  grpc_listen_port: 0
-
-positions:
-  filename: /tmp/positions.yaml
-
-clients:
-  - url: http://moas-loki:3100/loki/api/v1/push
-
-scrape_configs:
-  - job_name: moas-backend-logs
-    static_configs:
-      - targets:
-          - localhost
-        labels:
-          job: moas-backend
-          environment: dev
-          __path__: /logs/spring*.log
-    pipeline_stages:
-      - json:
-          expressions:
-            level: level
-            thread: thread
-            logger: logger
-            message: message
-            stack_trace: stack_trace
-      - timestamp:
-          source: '@timestamp'
-          format: RFC3339
-PROMTAILEOF
+                    # Git에 있는 파일 그대로 사용 (체크아웃 확인)
+                    if [ ! -f promtail-config.yml ]; then
+                        echo "❌ promtail-config.yml 파일이 없습니다!"
+                        exit 1
+                    fi
                     
-                    echo "📋 생성된 파일:"
+                    echo "📋 현재 파일:"
                     ls -lh promtail-config.yml
+                    cat promtail-config.yml
                     mkdir -p backend-logs
                 '''
                 
