@@ -81,6 +81,30 @@ public class Member {
         this.role = role != null ? role : MemberRole.PENDING;
     }
 
+    /**
+     * 테스트 코드에서만 사용하기 위한 빌더입니다.
+     * id, createdAt 등 자동 생성 필드를 포함한 모든 필드를 설정할 수 있습니다.
+     */
+    @Builder(builderMethodName = "testBuilder")
+    public Member(Integer id, String nickname, String biography, String email, OAuthProvider provider,
+                  String providerId, String phoneNumber, String profileImageUrl,
+                  String walletAddress, MemberRole role, LocalDateTime createdAt,
+                  LocalDateTime updatedAt, LocalDateTime deletedAt) {
+        this.id = id;
+        this.nickname = nickname;
+        this.biography = biography;
+        this.email = email;
+        this.provider = provider;
+        this.providerId = providerId;
+        this.phoneNumber = phoneNumber;
+        this.profileImageUrl = profileImageUrl;
+        this.walletAddress = walletAddress;
+        this.role = role;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.deletedAt = deletedAt;
+    }
+
     @PrePersist
     void onCreate() {
         LocalDateTime now = LocalDateTime.now();

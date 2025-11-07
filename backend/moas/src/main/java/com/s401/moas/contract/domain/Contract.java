@@ -4,10 +4,7 @@ import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -50,6 +47,7 @@ public class Contract extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Setter
     private ContractStatus status;
 
     @Column(name = "total_amount", nullable = false)
@@ -76,6 +74,21 @@ public class Contract extends BaseTimeEntity {
         this.totalAmount = totalAmount;
         this.appliedFeeRate = appliedFeeRate;
         this.status = ContractStatus.PENDING; // 초기 상태는 PENDING
+    }
+
+    @Builder(builderMethodName = "testBuilder")
+    public Contract(Long id, ContractStatus status, Integer projectId, Integer leaderMemberId, Integer artistMemberId, String title, String description, LocalDateTime startAt, LocalDateTime endAt, Long totalAmount, BigDecimal appliedFeeRate) {
+        this.id = id; // 테스트 용
+        this.status = status; // 테스트 용
+        this.projectId = projectId;
+        this.leaderMemberId = leaderMemberId;
+        this.artistMemberId = artistMemberId;
+        this.title = title;
+        this.description = description;
+        this.startAt = startAt;
+        this.endAt = endAt;
+        this.totalAmount = totalAmount;
+        this.appliedFeeRate = appliedFeeRate;
     }
 
     /**

@@ -35,11 +35,21 @@ public class Order extends BaseTimeEntity {
 
     @Builder
     public Order(String id, Long contractId, Integer memberId, Long amount) {
-        this.id = id;
+        this.id = id; // 테스트용
         this.contractId = contractId;
         this.memberId = memberId;
         this.amount = amount;
         this.status = OrderStatus.PENDING;
+    }
+
+    @Builder(builderMethodName = "testBuilder")
+    public Order(String id, Long contractId, Integer memberId, Long amount, OrderStatus status, String paymentKey) {
+        this.id = id;
+        this.contractId = contractId;
+        this.memberId = memberId;
+        this.amount = amount;
+        this.status = status;
+        this.paymentKey = paymentKey;
     }
 
     public void setPaymentSuccess(String paymentKey) {

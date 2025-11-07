@@ -1,10 +1,8 @@
 package com.s401.moas.contract.domain;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
+
 import java.time.LocalDateTime;
 
 /**
@@ -35,6 +33,7 @@ public class ActionLog {
     @Column(columnDefinition = "JSON")
     private String details;
 
+    @Setter
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -45,6 +44,14 @@ public class ActionLog {
 
     @Builder
     public ActionLog(Long relatedId, String actionType, Integer actorMemberId, String details) {
+        this.relatedId = relatedId;
+        this.actionType = actionType;
+        this.actorMemberId = actorMemberId;
+        this.details = details;
+    }
+
+    @Builder(builderMethodName = "testBuilder")
+    public ActionLog(Long relatedId, String actionType, Integer actorMemberId, String details, LocalDateTime createdAt) {
         this.relatedId = relatedId;
         this.actionType = actionType;
         this.actorMemberId = actorMemberId;
