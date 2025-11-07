@@ -219,6 +219,13 @@ public class ContractService {
         // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
         contract.withdraw();
 
+        // 4. 계약 철회 시, 관련된 원본 지원서의 상태를 변경
+        ProjectApplication application = applicationRepository.findByContractId(contractId)
+                .orElseThrow(() -> PaymentException.relatedApplicationNotFound(contractId));
+        application.complete(); // 지원서 상태를 COMPLETED로 변경
+
+        log.info("계약(ID: {}) 철회에 따라 지원서(ID: {}) 상태를 COMPLETED로 변경했습니다.", contract.getId(), application.getId());
+
         return ContractStatusUpdateDto.from(contract);
     }
 
