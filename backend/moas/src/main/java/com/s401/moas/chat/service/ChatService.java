@@ -16,16 +16,17 @@ import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.s401.moas.chat.domain.ChatMessage;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.Comparator;
+import java.util.*;
 import java.util.Optional;
-import java.util.List;
-import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -185,13 +186,11 @@ public class ChatService {
                             .findFirstByChatroomId(chatroomId);
 
                     // 안 읽은 메시지 개수 계산
-                    Integer unreadCount;
-                    if (myChatMember.getLastReadMessageId() == null) {
-                        unreadCount = chatMessageRepository.countByChatroomId(chatroomId);
-                    } else {
-                        unreadCount = chatMessageRepository.countByChatroomIdAndIdGreaterThan(
-                                chatroomId, myChatMember.getLastReadMessageId());
-                    }
+                    Integer unreadCount = chatMessageRepository.countUnreadMessages(
+                            chatroomId,
+                            myMemberId,
+                            myChatMember.getLastReadMessageId()
+                    );
 
                     // 내 지원 정보 조회 (TODO: ProjectApplicationRepository 사용)
                     String myApplicationStatus = null; // 임시
@@ -406,7 +405,11 @@ public class ChatService {
         chatroom.updateLastMessage(message.getId());
         chatroomRepository.save(chatroom);
 
-        // 11. TODO: WebSocket으로 실시간 브로드캐스트
+        // 11. 메시지를 보낸 사람의 lastReadMessageId 업데이트 (자동 읽음 처리)
+        myChatMember.updateLastReadMessage(message.getId());
+        chatMemberRepository.save(myChatMember);
+
+        // 12. TODO: WebSocket으로 실시간 브로드캐스트
 
         log.info("메시지 전송 완료: messageId={}, chatroomId={}, fileCount={}",
                 message.getId(), chatroomId, fileCount);
@@ -504,5 +507,142 @@ public class ChatService {
                 throw ChatException.fileUploadFailed();
             }
         }
+    }
+
+    @Transactional
+    public GetChatMessagesDto getChatMessages(Integer myMemberId, Long chatroomId, Long lastMessageId, Integer size) {
+        log.info("채팅방 메시지 조회: myMemberId={}, chatroomId={}, lastMessageId={}, size={}",
+                myMemberId, chatroomId, lastMessageId, size);
+
+        // 1. 채팅방 존재 여부 확인
+        Chatroom chatroom = chatroomRepository.findById(chatroomId)
+                .orElseThrow(() -> ChatException.chatroomNotFound(chatroomId));
+
+        // 2. 내가 해당 채팅방의 참여자인지 확인
+        ChatMember myChatMember = chatMemberRepository.findByChatroomIdAndMemberId(chatroomId, myMemberId)
+                .orElseThrow(() -> ChatException.chatAccessDenied());
+
+        // 3. 퇴장한 상태인지 확인
+        if (myChatMember.getLeftAt() != null) {
+            log.warn("퇴장한 채팅방 메시지 조회 시도: chatroomId={}, memberId={}", chatroomId, myMemberId);
+            throw ChatException.chatAccessDenied();
+        }
+
+        // 4. 상대방 정보 조회
+        ChatMember otherChatMember = chatMemberRepository.findByChatroomId(chatroomId).stream()
+                .filter(cm -> !cm.getMemberId().equals(myMemberId))
+                .findFirst()
+                .orElseThrow(() -> ChatException.chatMemberNotFound());
+
+        Member otherMember = memberRepository.findById(otherChatMember.getMemberId())
+                .orElseThrow(() -> ChatException.memberNotFound(otherChatMember.getMemberId()));
+
+        // 5. 메시지 조회 (size + 1개 조회하여 hasNext 판단)
+        Pageable pageable = PageRequest.of(0, size + 1);
+        List<ChatMessage> messages = chatMessageRepository.findByChatroomIdWithCursor(
+                chatroomId, lastMessageId, pageable);
+
+        // 6. hasNext 판단 및 실제 반환할 메시지 목록
+        boolean hasNext = messages.size() > size;
+        List<ChatMessage> actualMessages = hasNext ? messages.subList(0, size) : messages;
+
+        // 7. 메시지 ID 목록 추출
+        List<Long> messageIds = actualMessages.stream()
+                .map(ChatMessage::getId)
+                .toList();
+
+        // 8. 파일 목록 조회 (한번에)
+        List<ChatMessageFile> allFiles = messageIds.isEmpty()
+                ? List.of()
+                : chatMessageFileRepository.findByMessageIdInOrderByIdAsc(messageIds);
+
+        // 9. 메시지별 파일 그룹핑
+        Map<Long, List<ChatMessageFile>> filesByMessageId = allFiles.stream()
+                .collect(Collectors.groupingBy(ChatMessageFile::getMessageId));
+
+        // 10. ChatMember로 발신자 정보 조회
+        List<Long> chatMemberIds = actualMessages.stream()
+                .map(ChatMessage::getChatMemberId)
+                .distinct()
+                .toList();
+
+        List<ChatMember> chatMembers = chatMemberRepository.findAllById(chatMemberIds);
+        Map<Long, ChatMember> chatMemberMap = chatMembers.stream()
+                .collect(Collectors.toMap(ChatMember::getId, cm -> cm));
+
+        // 11. 발신자 Member 정보 조회
+        List<Integer> senderIds = chatMembers.stream()
+                .map(ChatMember::getMemberId)
+                .distinct()
+                .toList();
+
+        List<Member> senders = memberRepository.findAllById(senderIds);
+        Map<Integer, Member> senderMap = senders.stream()
+                .collect(Collectors.toMap(Member::getId, m -> m));
+
+        // 12. 메시지 DTO 변환
+        List<GetChatMessagesDto.MessageDto> messageDtos = actualMessages.stream()
+                .map(message -> {
+                    ChatMember sender = chatMemberMap.get(message.getChatMemberId());
+                    Member senderMember = senderMap.get(sender.getMemberId());
+
+                    List<GetChatMessagesDto.FileDto> fileDtos = filesByMessageId.getOrDefault(message.getId(), List.of())
+                            .stream()
+                            .map(file -> GetChatMessagesDto.FileDto.builder()
+                                    .fileId(file.getId())
+                                    .originalFileName(file.getOriginalFileName())
+                                    .fileUrl(file.getFileUrl())
+                                    .fileType(file.getFileType())
+                                    .fileSize(Long.valueOf(file.getFileSize()))
+                                    .build())
+                            .toList();
+
+                    return GetChatMessagesDto.MessageDto.builder()
+                            .messageId(message.getId())
+                            .senderId(senderMember.getId())
+                            .senderName(senderMember.getNickname())
+                            .senderProfileUrl(senderMember.getProfileImageUrl())
+                            .content(message.getContent())
+                            .createdAt(message.getCreatedAt())
+                            .files(fileDtos)
+                            .build();
+                })
+                .toList();
+
+        // 13. 읽음 처리 (마지막 메시지 ID로 업데이트)
+        if (lastMessageId == null && !actualMessages.isEmpty()) {
+            Long latestMessageId = actualMessages.get(0).getId(); // DESC 정렬이므로 첫번째가 최신
+            myChatMember.updateLastReadMessage(latestMessageId);
+            chatMemberRepository.save(myChatMember);
+            log.info("읽음 처리 완료: chatroomId={}, memberId={}, lastReadMessageId={}",
+                    chatroomId, myMemberId, latestMessageId);
+        }
+
+        // 14. 메시지 전송 가능 여부 판단
+        boolean canSendMessage = !myChatMember.getIsBlocked() && !otherChatMember.getIsBlocked();
+
+        // 15. 프로젝트 정보 (TODO: ProjectRepository 사용)
+        Long projectId = chatroom.getProjectId().longValue();
+        String projectTitle = "알파 프로젝트"; // 임시
+
+        log.info("채팅방 메시지 조회 완료: chatroomId={}, messageCount={}, hasNext={}",
+                chatroomId, messageDtos.size(), hasNext);
+
+        return GetChatMessagesDto.builder()
+                .chatroomId(chatroomId)
+                .projectId(projectId)
+                .projectTitle(projectTitle)
+                .otherMemberId(otherMember.getId())
+                .otherMemberName(otherMember.getNickname())
+                .otherMemberProfileUrl(otherMember.getProfileImageUrl())
+                .isBlockedByMe(myChatMember.getIsBlocked())
+                .isBlockedByOther(otherChatMember.getIsBlocked())
+                .myLeftAt(myChatMember.getLeftAt())
+                .canSendMessage(canSendMessage)
+                .myLastReadMessageId(myChatMember.getLastReadMessageId())
+                .otherLastReadMessageId(otherChatMember.getLastReadMessageId())
+                .messages(messageDtos)
+                .hasNext(hasNext)
+                .build();
     }
 }

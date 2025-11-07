@@ -60,6 +60,13 @@ dependencies {
 
 	// ===== Refresh Token Redis 설정 =====
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+	testImplementation 'com.h2database:h2'
+	testImplementation 'me.paulschwarz:spring-dotenv:4.0.0'
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+
+
+
 
 }
 

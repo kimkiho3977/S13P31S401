@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom';
 import apiClient from '../services/apiClient';
 import { 
     ContractDetailResponse, 
-    ContractFinalizeResponseData 
+    ContractFinalizeResponse
 } from '../types/api';
 import Eip712Signer from '../components/Eip712Signer';
 import { loadTossPayments } from '@tosspayments/tosspayments-sdk';
@@ -13,8 +13,8 @@ import { loadTossPayments } from '@tosspayments/tosspayments-sdk';
 
 // TODO: 실제 로그인 유저 정보를 가져오는 로직으로 교체
 const useCurrentUser = () => ({
-    id: 2, 
-    role: 'LEADER'
+    id: 328, 
+    role: 'ARTIST'
     // id: 1, 
     // role: 'ARTIST'
 });
@@ -72,7 +72,7 @@ const ContractDetailPage: React.FC = () => {
 
         setIsSubmitting(true);
         try {
-            const response = await apiClient.post<ContractFinalizeResponseData>(
+            const response = await apiClient.post<ContractFinalizeResponse>(
                 `/contracts/${contractData.contractId}/finalize`,
                 { leaderSignature: signature }
             );
@@ -97,7 +97,6 @@ const ContractDetailPage: React.FC = () => {
                 customerName: finalizeData.paymentInfo.customerName,
                 successUrl: `${window.location.origin}/payment-success`,
                 failUrl: `${window.location.origin}/payment-fail`,
-                useEscrow: true, // 에스크로 사용 여부는 정책에 따라 결정
             });
             // ------------------------------------
 
