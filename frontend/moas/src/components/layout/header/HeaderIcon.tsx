@@ -135,10 +135,10 @@ export function HeaderIcon() {
   };
 
   // 채팅 알림 핸들러
-  const handleChatToggle = () => {
-    setIsChatNotificationOpen(!isChatNotificationOpen);
-    setIsNotificationOpen(false); // 다른 모달 닫기
-  };
+  // const handleChatToggle = () => {
+  //   setIsChatNotificationOpen(!isChatNotificationOpen);
+  //   setIsNotificationOpen(false); // 다른 모달 닫기
+  // };
 
   const handleChatNotificationClick = (notification: ChatNotification) => {
     console.log('채팅 알림 클릭:', notification);
@@ -155,7 +155,6 @@ export function HeaderIcon() {
 
   // 토글 핸들러
   const handleChatClick = () => {
-    // handleChatToggle();
     navigate('/chat');
   };
   const handleBookmarkClick = () => {
@@ -190,21 +189,11 @@ export function HeaderIcon() {
           onMarkAsRead={handleNotificationRead}
           type="general"
         />
-
-        {/* 채팅 이모티콘 */}
-        {/* <button onClick={handleChatClick} className="flex items-center focus:outline-none">
-        <img
-          src={isChatOn ? ChatOn : ChatOff}
-          alt="chat icon"
-          className="h-6 w-auto transition-opacity duration-200" /> */}
       </div>
 
       {/* 채팅 알림 아이콘 */}
       <div className="relative">
-        <button
-          onClick={handleChatToggle}
-          className="flex items-center focus:outline-none relative"
-        >
+        <button onClick={handleChatClick} className="flex items-center focus:outline-none relative">
           <img
             src={unreadChatCount > 0 ? ChatOn : ChatOff}
             alt="chat icon"

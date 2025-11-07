@@ -1,17 +1,52 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 
 import { Badge, Button } from '@/components/ui';
+import { useAuth } from '@/hooks/useAuth';
+import { useMemberStore } from '@/store/memberStore';
 
 import { ProfileEditModal } from './components';
+
+import DefaultProfileImage1 from '@/assets/header/default_profile/default_profile_1.png';
 
 const MyAccountPage = () => {
   // STATE
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // const [loading, setLoading] = useState<boolean>(true);
+  // const [error, setError] = useState<string | null>(null);
 
-  // TODO: localStorage에 있는 user role로 변경 필요
-  const userRole = 'artist'; // 'artist' | 'leader'
-  const isArtist = userRole === 'artist';
+  const { fetchMemberInfo, memberInfo } = useMemberStore();
+  const { getUserInfoFromStorage } = useAuth();
+
+  const userInfo = getUserInfoFromStorage();
+  const role = userInfo?.role ?? 'ARTIST';
+  const isArtist = role === 'ARTIST';
+
+  const {
+    profileImageUrl: rawProfileImageUrl,
+    nickname = '사용자',
+    biography = '사용자 소개가 없습니다.',
+  } = memberInfo ?? {};
+
+  const profileImageUrl = rawProfileImageUrl || DefaultProfileImage1;
+
+  console.log('MyAccountPage memberInfo: ', memberInfo);
+
+  useEffect(() => {
+    loadUserProfile();
+  }, []);
+
+  const loadUserProfile = async () => {
+    try {
+      // setLoading(true);
+      fetchMemberInfo();
+    } catch (err: any) {
+      console.error('Failed to load user profile:', err);
+      // setError(err.response?.data?.message || '채팅방 목록을 불러올 수 없습니다.');
+    } finally {
+      // setLoading(false);
+    }
+  };
 
   // FUNCTIONS
   const openModal = () => setIsModalOpen(true);
@@ -28,7 +63,7 @@ const MyAccountPage = () => {
         {/* Profile */}
         <div className="flex flex-col items-center space-y-4">
           <div className="relative">
-            <img src="https://picsum.photos/200" alt="profile" className="rounded-full w-24 h-24" />
+            <img src={profileImageUrl} alt="profile" className="rounded-full w-24 h-24" />
             <Badge
               className="absolute top-0 right-0 translate-x-1/3 translate-y-1/3"
               variant="outline"
@@ -36,7 +71,8 @@ const MyAccountPage = () => {
               {isArtist ? '아티스트' : '프로젝트 리더'}
             </Badge>
           </div>
-          <h2 className="text-xl font-semibold text-center">홍길동</h2>
+          <h2 className="text-xl font-semibold text-center">{nickname}</h2>
+          <p className="text-sm text-center">{biography}</p>
           <Button variant="outline" size="sm" onClick={openModal}>
             프로필 수정
           </Button>
@@ -48,8 +84,8 @@ const MyAccountPage = () => {
             onClose={closeModal}
             onSave={handleSaveProfile}
             initialData={{
-              profileImageUrl: 'https://picsum.photos/200',
-              nickname: '홍길동',
+              profileImageUrl,
+              nickname,
               bio: '안녕하세요!',
             }}
           />
