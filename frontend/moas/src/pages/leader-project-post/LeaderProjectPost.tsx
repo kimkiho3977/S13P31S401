@@ -26,7 +26,6 @@ function LeaderProjectPost() {
       category: string;
       position: string;
       budget: string;
-      headcount: string;
     }>;
     thumbnail: File | null;
   }) => {

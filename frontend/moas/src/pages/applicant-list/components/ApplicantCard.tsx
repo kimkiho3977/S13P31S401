@@ -28,6 +28,8 @@ interface Applicant {
   statusLabel: string;
   introduction: string;
   unreadMessageCount?: number; // 읽지 않은 메시지 수
+  contractStatus?: 'PENDING' | 'DECLINED' | 'WITHDRAWN' | 'ARTIST_SIGNED'; // 계약 상태
+  contractId?: number; // 계약서 ID
 }
 
 interface ApplicantCardProps {
@@ -37,19 +39,19 @@ interface ApplicantCardProps {
 const STATUS_STYLES = {
   pending: {
     badgeLabel: '미결정',
-    badgeClass: 'bg-moas-gray-2 text-moas-gray-9 border-moas-gray-2',
+    badgeClass: 'bg-[#F5F5F5] text-[#666666] border-[#CCCCCC] font-semibold',
   },
   waiting: {
-    badgeLabel: '응답 대기',
-    badgeClass: 'bg-[#E5F8FF] text-moas-leader border-[#E5F8FF]',
+    badgeLabel: '협의중',
+    badgeClass: 'bg-[#0091FF] text-white border-[#0091FF] font-semibold',
   },
   rejected: {
-    badgeLabel: '거절 완료',
-    badgeClass: 'bg-moas-error-bg text-moas-artist border-moas-error-bg',
+    badgeLabel: '거절',
+    badgeClass: 'bg-[#FF4D4F] text-white border-[#FF4D4F] font-semibold',
   },
   contracted: {
-    badgeLabel: '계약 완료',
-    badgeClass: 'bg-[#FFF9E6] text-[#FEC713] border-[#FFF9E6]',
+    badgeLabel: '계약완료',
+    badgeClass: 'bg-[#52C41A] text-white border-[#52C41A] font-semibold',
   },
 };
 
@@ -92,6 +94,23 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
     navigate(`/contract-draft?applicationId=${applicant.id}`);
   };
 
+  const handleModifyContract = () => {
+    // 계약서 수정 페이지로 이동
+    if (applicant.contractId) {
+      navigate(`/contract-draft?applicationId=${applicant.id}&contractId=${applicant.contractId}`);
+    }
+  };
+
+  const handleFinalAccept = () => {
+    // TODO: 최종 수락 API 호출 및 결제 처리
+    console.log('최종 수락:', applicant.id);
+  };
+
+  const handleCancelContract = () => {
+    // TODO: 계약 취소 API 호출 (거절 상태로 변경)
+    console.log('계약 취소:', applicant.id);
+  };
+
   // 상태별 버튼 렌더링
   const renderStatusButtons = () => {
     switch (applicant.status) {
@@ -113,16 +132,61 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
           </>
         );
       case 'waiting':
-        return (
-          <button className="flex h-10 items-center gap-2 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-gray-9 transition-colors">
-            <img
-              src={hourglassIcon}
-              alt="응답 대기"
-              className="h-4 w-4 object-contain brightness-0 saturate-0 opacity-80 text-moas-gray-9"
-            />
-            응답 대기 중
-          </button>
-        );
+        // contract.status에 따라 세부 UI 분기
+        switch (applicant.contractStatus) {
+          case 'PENDING':
+            return (
+              <button className="flex h-10 items-center gap-2 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-gray-9 cursor-not-allowed">
+                <img
+                  src={hourglassIcon}
+                  alt="응답 대기"
+                  className="h-4 w-4 object-contain brightness-0 saturate-0 opacity-80 text-moas-gray-9"
+                />
+                아티스트 응답 대기중
+              </button>
+            );
+          case 'DECLINED':
+            return (
+              <>
+                <button
+                  onClick={handleCancelContract}
+                  className="h-10 rounded-lg border-2 border-moas-gray-2 bg-white px-6 text-[14px] font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                >
+                  계약 취소
+                </button>
+                <button
+                  onClick={handleModifyContract}
+                  className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+                >
+                  수정 제안하기
+                </button>
+              </>
+            );
+          case 'WITHDRAWN':
+            // WITHDRAWN은 rejected 상태로 표시 (거절 완료)
+            return null;
+          case 'ARTIST_SIGNED':
+            return (
+              <button
+                onClick={handleFinalAccept}
+                className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+              >
+                최종 수락
+              </button>
+            );
+          default:
+            // contractStatus가 없는 경우 기본 UI
+            return (
+              <button className="flex h-10 items-center gap-2 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-gray-9">
+                <img
+                  src={hourglassIcon}
+                  alt="응답 대기"
+                  className="h-4 w-4 object-contain brightness-0 saturate-0 opacity-80 text-moas-gray-9"
+                />
+                응답 대기 중
+              </button>
+            );
+        }
       case 'rejected':
         return (
           <button className="h-10 rounded-lg bg-moas-gray-1 px-6 text-[14px] font-bold text-moas-gray-8 transition-color">
@@ -157,7 +221,30 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
           <div>
             <div className="flex items-center gap-2">
               <h4 className="text-[18px] font-bold text-moas-text">{applicant.name}</h4>
-              <Badge className={statusStyle.badgeClass}>{statusStyle.badgeLabel}</Badge>
+
+              {/* 계약 상태 정보 */}
+              {applicant.status === 'waiting' && applicant.contractStatus && (
+                <>
+                  {applicant.contractStatus === 'PENDING' && (
+                    <>
+                      <div className="h-2 w-2 rounded-full bg-[#FFA940] animate-pulse"></div>
+                      <span className="text-[13px] font-medium text-[#FFA940]">아티스트 응답 대기중</span>
+                    </>
+                  )}
+                  {applicant.contractStatus === 'DECLINED' && (
+                    <>
+                      <div className="h-2 w-2 rounded-full bg-[#FF4D4F]"></div>
+                      <span className="text-[13px] font-medium text-[#FF4D4F]">아티스트가 계약을 거절함</span>
+                    </>
+                  )}
+                  {applicant.contractStatus === 'ARTIST_SIGNED' && (
+                    <>
+                      <div className="h-2 w-2 rounded-full bg-[#52C41A]"></div>
+                      <span className="text-[13px] font-medium text-[#52C41A]">아티스트 서명 완료</span>
+                    </>
+                  )}
+                </>
+              )}
             </div>
             <div className="flex items-center gap-2 text-[14px] text-moas-gray-6">
               <span>⭐ {applicant.rating}</span>
@@ -165,13 +252,26 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
               <span>리뷰 {applicant.reviewCount}개</span>
               <span className="text-moas-gray-4">|</span>
               <span>{applicant.appliedDate} 지원</span>
+              <span className="text-moas-gray-4">|</span>
+              <Badge className={`${statusStyle.badgeClass} text-[11px] px-2 py-0.5`}>
+                {statusStyle.badgeLabel}
+              </Badge>
             </div>
           </div>
         </div>
 
-        {/* 우측 버튼 그룹 */}
-        <div className="flex items-center gap-3">
-          {/* 채팅 버튼 */}
+        
+      </div>
+
+      {/* 지원 소개 */}
+      <p className="mb-4 text-[15px] leading-relaxed text-moas-gray-8">" {applicant.introduction} "</p>
+
+      {/* 구분선 */}
+      <div className="mb-4 border-t border-moas-gray-3"></div>
+
+      {/* 하단 영역: 상태별 버튼 그룹 (우측 정렬) */}
+      <div className="flex items-center justify-end gap-3">
+        {/* 채팅 버튼 */}
           <button className="relative flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
             <img src={chatIcon} alt="채팅" className="h-4.5 w-4.5 object-contain" />
             {applicant.unreadMessageCount !== undefined && applicant.unreadMessageCount > 0 && (
@@ -186,13 +286,8 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
             <img src={documentIcon} alt="포트폴리오" className="h-6 w-6 object-contain" />
           </button>
 
-          {/* 상태별 버튼 */}
-          {renderStatusButtons()}
-        </div>
+        {renderStatusButtons()}
       </div>
-
-      {/* 지원 소개 */}
-      <p className="text-[15px] leading-relaxed text-moas-gray-8">" {applicant.introduction} "</p>
 
       {/* 거절 확인 모달 */}
       {showRejectModal && (

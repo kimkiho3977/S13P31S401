@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { BookmarkConfirmationModal, ProjectList } from '@/pages/project-post/components';
 import { Button } from '@/components/ui';
 import type { Project } from '@/types/project';
+import { useMemberStore } from '@/store/memberStore';
+import { useAuth } from '@/hooks/useAuth';
 
 const DUMMY_DATA_ONGOING = [
   {
@@ -106,16 +108,30 @@ const MainAccountSection = () => {
 
   const navigate = useNavigate();
 
-  // TODO: localStorage에 있는 user role로 변경 필요
-  const userRole = 'artist'; // 'artist' | 'leader'
-  const isArtist = userRole === 'artist';
+  const { memberInfo } = useMemberStore();
+  const { getUserInfoFromStorage } = useAuth();
+
+  const userInfo = getUserInfoFromStorage();
+  const role = userInfo?.role ?? 'ARTIST';
+  const isArtist = role === 'ARTIST';
+
+  const {
+    appliedProjectCount = 0,
+    inProgressProjectCount = 0,
+    completedProjectCount = 0,
+  } = memberInfo ?? {};
+
+  // TODO: 모집 카운트 필드 추가 필요
+  const projectStats = [
+    { title: isArtist ? '지원' : '모집', count: appliedProjectCount },
+    { title: '진행 중', count: inProgressProjectCount },
+    { title: '완료', count: completedProjectCount },
+  ];
 
   useEffect(() => {
     setOngoingProjects(DUMMY_DATA_ONGOING);
     setBookmarkedProjects(DUMMY_DATA_BOOKMARKED);
   }, []);
-
-
 
   const handleSeeProjects = () => navigate(`/${isArtist ? 'artist' : 'leader'}-project-list`);
   const handleSeeAllOngoing = () => navigate(`/${isArtist ? 'artist' : 'leader'}-project-list`);
@@ -172,14 +188,14 @@ const MainAccountSection = () => {
       <div>
         <h3 className="text-lg font-semibold mb-4">프로젝트</h3>
         <div className="flex gap-4">
-          {[isArtist ? '지원' : '모집', '진행 중', '완료'].map((title) => (
+          {projectStats.map(({ title, count }) => (
             <div
               key={title}
               className="flex flex-col items-start w-40 p-6 bg-moas-white rounded-2xl space-y-6 shadow-sm"
               onClick={handleSeeProjects}
             >
               <p className="text-sm text-gray-500">{title}</p>
-              <p className="text-xl font-bold">34</p>
+              <p className="text-xl font-bold">{count}</p>
             </div>
           ))}
         </div>
