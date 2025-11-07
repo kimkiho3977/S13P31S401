@@ -12,7 +12,7 @@ services:
       - SPRING_DATA_REDIS_HOST=moas-redis
       - SPRING_DATA_REDIS_PORT=6379
     volumes:
-      - ./backend-logs:/logs
+      - /var/jenkins_home/workspace/moas_release/backend-logs:/logs  # 절대 경로로 변경!
     depends_on:
       - redis
     networks:
