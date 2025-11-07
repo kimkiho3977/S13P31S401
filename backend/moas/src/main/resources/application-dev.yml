@@ -80,8 +80,6 @@ toss:
 
 # 로깅
 logging:
-  file:
-    path: /logs
   level:
     root: info
     com.s401.moas: debug

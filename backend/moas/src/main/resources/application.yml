@@ -1,3 +1,6 @@
+log:
+  path: /logs
+
 app:
   cors:
     allowed-origins:
