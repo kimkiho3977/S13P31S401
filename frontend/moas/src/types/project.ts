@@ -46,3 +46,25 @@ export interface ProjectPosition {
   positionName: string;
   budget: number;
 }
+
+// 프로젝트 등록 요청 타입
+export interface CreateProjectRequest {
+  districtCode: string;
+  title: string;
+  summary: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  deadline: string;
+  positions: Array<{
+    positionId: number;
+    budget: string;
+  }>;
+  thumbnail: File;
+}
+
+// 프로젝트 등록 응답 타입
+export interface CreateProjectResponse {
+  projectId: number;
+  message: string;
+}
