@@ -3,6 +3,7 @@ package com.s401.moas.project.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -14,6 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
+import com.s401.moas.project.controller.response.PositionDeletableResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
 import com.s401.moas.project.service.ProjectService;
 import com.s401.moas.project.service.dto.ProjectDto;
@@ -108,5 +110,30 @@ public class ProjectController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @Operation(summary = "포지션 삭제 가능 여부 확인", 
+               description = "특정 프로젝트 포지션에 지원자가 있는지 확인하여 삭제 가능 여부를 반환합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "삭제 가능 여부 확인 성공", 
+                        content = @Content(schema = @Schema(implementation = PositionDeletableResponse.class))),
+            @ApiResponse(responseCode = "400", description = "잘못된 요청 (프로젝트 소유자가 아님)"),
+            @ApiResponse(responseCode = "404", description = "프로젝트 또는 포지션을 찾을 수 없음")
+    })
+    @GetMapping("/projects/{projectId}/positions/{positionId}/deletable")
+    public ResponseEntity<PositionDeletableResponse> checkPositionDeletable(
+            @PathVariable Long projectId,
+            @PathVariable Long positionId) {
+        log.info("포지션 삭제 가능 여부 확인 요청 - projectId: {}, positionId: {}", projectId, positionId);
+        
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+        boolean deletable = projectService.isPositionDeletable(projectId, positionId, memberId);
+        
+        PositionDeletableResponse response = PositionDeletableResponse.builder()
+                .deletable(deletable)
+                .message(deletable ? null : "해당 포지션에 지원자가 있어 삭제할 수 없습니다.")
+                .build();
+        
+        return ResponseEntity.ok(response);
     }
 }
