@@ -65,7 +65,7 @@ const Home = () => {
 
             {/* 페이지 인디케이터 */}
             <div className="px-3">
-              <span className="inline-block text-sm font-medium text-gray-500 text-center min-w-[40px]">
+              <span className="inline-block text-sm font-medium text-gray-500 text-center min-w-[20px]">
                 {currentSlide + 1} / {totalSlides}
               </span>
             </div>
@@ -80,6 +80,18 @@ const Home = () => {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* 히어로 카드 밑 정사각형 카드 섹션 */}
+      <div className="flex justify-center gap-6 mt-10">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div
+            key={i}
+            className="w-30 h-30 rounded-2xl bg-gray-100 transition-colors  flex items-center justify-center"
+          >
+            <span className="text-gray-500 text-sm font-pretendard"></span>
+          </div>
+        ))}
       </div>
 
       {/* 4열 그리드 카드 섹션 */}

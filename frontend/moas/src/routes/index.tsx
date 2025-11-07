@@ -17,6 +17,7 @@ import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor'
 import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
 import { ProjectApplyPage } from '@/pages/project-apply/ProjectApplyPage';
+import ArtistProjectList from '@/pages/artist-project-list/ArtistProjectList';
 
 export const router = createBrowserRouter([
   {
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
       { path: 'project-post', element: <ProjectPostMain /> },
       { path: 'project-post/:id', element: <ProjectPostDetail /> },
       { path: 'leader-project-list', element: <LeaderProjectList /> },
+      { path: 'artist-project-list', element: <ArtistProjectList /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
       { path: 'my-bookmark', element: <MyBookmark /> },

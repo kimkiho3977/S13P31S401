@@ -237,15 +237,16 @@ export function Header() {
                 <nav className="flex gap-6 items-center text-base font-medium">
                   <button
                     onClick={handleTempLeaderLoginClick}
-                    className="hover:text-primary text-xs"
+                    className="hover:text-primary text-xs text-black"
                   >
-                    임시로그인(Leader)
+                    임시로그인(<span className="text-moas-leader">Leader</span>)
                   </button>
+
                   <button
                     onClick={handleTempArtistLoginClick}
-                    className="hover:text-primary text-xs"
+                    className="hover:text-primary text-xs text-black"
                   >
-                    임시로그인(Artist)
+                    임시로그인(<span className="text-moas-artist">Artist</span>)
                   </button>
                   <button
                     onClick={handleSignUp}
