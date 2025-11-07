@@ -1,6 +1,7 @@
 package com.s401.moas.chat.controller;
 
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
+import com.s401.moas.chat.controller.request.GetChatMessagesRequest;
 import com.s401.moas.chat.controller.request.SendMessageRequest;
 import com.s401.moas.chat.controller.response.*;
 import com.s401.moas.global.exception.ErrorResponse;
@@ -416,5 +417,62 @@ public interface ChatControllerSpec {
     ResponseEntity<SendMessageResponse> sendMessage(
             @PathVariable Long chatroomId,
             @Valid @ModelAttribute SendMessageRequest request
+    );
+
+    @Operation(
+            operationId = "7-getChatMessages",
+            summary = "채팅방 메시지 조회",
+            description = "채팅방의 메시지 목록을 커서 기반 페이징으로 조회합니다. 조회 시 자동으로 읽음 처리됩니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "메시지 조회 성공",
+                    content = @Content(schema = @Schema(implementation = GetChatMessagesResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "채팅방 참여자가 아니거나 퇴장한 상태 - errorCode: CHAT_ACCESS_DENIED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"CHAT_ACCESS_DENIED\",\"message\":\"채팅방에 접근할 권한이 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "채팅방을 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"요청한 리소스를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<GetChatMessagesResponse> getChatMessages(
+            @PathVariable Long chatroomId,
+            @Valid @ModelAttribute GetChatMessagesRequest request
     );
 }

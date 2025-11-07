@@ -18,6 +18,7 @@ import NotFound from '@/pages/NotFound.tsx';
 import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
 import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
+import { ProjectApplyPage } from '@/pages/project-apply/ProjectApplyPage';
 
 export const router = createBrowserRouter([
   {
@@ -48,8 +49,8 @@ export const router = createBrowserRouter([
       { path: 'help', element: <Help /> },
       { path: 'applicant-list', element: <ApplicantListPage /> },
       { path: 'contract/:contractId', element: <ContractViewPage /> },
-      { path: 'applicant-list', element: <ApplicantListPage /> },
       { path: 'contract-draft', element: <ContractDraftPage /> },
+      { path: 'project-apply', element: <ProjectApplyPage /> },
     ],
   },
 ]);
