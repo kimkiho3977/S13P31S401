@@ -11,7 +11,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Calendar, MapPin, Coins, User } from 'lucide-react';
+import { Calendar, Coins, User } from 'lucide-react';
 import type { Contract } from '@/types/contract';
 
 interface ContractCardProps {
