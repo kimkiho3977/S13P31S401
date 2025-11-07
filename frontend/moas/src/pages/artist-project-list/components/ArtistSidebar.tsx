@@ -1,0 +1,38 @@
+// src/pages/artist-project-list/components/ArtistSidebar.tsx
+
+import type { Section } from '../types';
+
+interface ArtistSidebarProps {
+  activeSection: Section;
+  onSectionChange: (section: Section) => void;
+}
+
+export function ArtistSidebar({ activeSection, onSectionChange }: ArtistSidebarProps) {
+  return (
+    <aside className="w-56 shrink-0 px-0 py-20">
+      {/* 지원한 프로젝트 섹션 */}
+      <div className="mb-6">
+        <h2
+          onClick={() => onSectionChange('applications')}
+          className={`mb-4 cursor-pointer font-pretendard text-lg font-semibold leading-none transition-colors ${
+            activeSection === 'applications' ? 'text-moas-main' : 'text-moas-gray-9'
+          }`}
+        >
+          지원 현황
+        </h2>
+      </div>
+
+      {/* 나의 계약 섹션 */}
+      <div>
+        <h2
+          onClick={() => onSectionChange('contracts')}
+          className={`mb-4 cursor-pointer font-pretendard text-lg font-semibold leading-none transition-colors ${
+            activeSection === 'contracts' ? 'text-moas-main' : 'text-moas-gray-9'
+          }`}
+        >
+          계약 현황
+        </h2>
+      </div>
+    </aside>
+  );
+}

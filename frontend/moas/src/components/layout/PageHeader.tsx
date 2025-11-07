@@ -1,3 +1,4 @@
+// src/components/layout/PageHeader.tsx
 import faviconImage from '@/assets/favicon.png';
 
 interface PageHeaderProps {
