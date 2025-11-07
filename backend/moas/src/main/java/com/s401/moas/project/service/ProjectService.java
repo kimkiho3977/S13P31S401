@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.global.exception.ResourceNotFoundException;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.global.service.S3Service;
@@ -42,6 +43,7 @@ public class ProjectService {
     private final ProjectPositionRepository projectPositionRepository;
     private final DistrictRepository districtRepository;
     private final PositionRepository positionRepository;
+    private final ProjectApplicationRepository projectApplicationRepository;
     private final S3Service s3Service;
 
     public ProjectListDto getProjectList(int page, int size, String sort, Integer currentMemberId,
@@ -236,5 +238,46 @@ public class ProjectService {
         }
 
         return map;
+    }
+
+    /**
+     * 포지션 삭제 가능 여부 확인
+     * 
+     * @param projectId  프로젝트 ID
+     * @param positionId 프로젝트 포지션 ID
+     * @param memberId   회원 ID (프로젝트 소유권 확인용)
+     * @return 삭제 가능하면 true, 불가능하면 false
+     */
+    @Transactional(readOnly = true)
+    public boolean isPositionDeletable(Long projectId, Long positionId, Integer memberId) {
+        // 1. 프로젝트 존재 및 소유권 확인
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("프로젝트", projectId));
+
+        if (!project.getMemberId().equals(memberId)) {
+            throw new IllegalArgumentException("프로젝트 소유자만 확인할 수 있습니다.");
+        }
+
+        // 2. 프로젝트 포지션 존재 및 소속 확인
+        ProjectPosition projectPosition = projectPositionRepository.findById(positionId)
+                .orElseThrow(() -> new ResourceNotFoundException("프로젝트 포지션", positionId));
+
+        if (!projectPosition.getProjectId().equals(projectId)) {
+            throw new IllegalArgumentException("해당 프로젝트의 포지션이 아닙니다.");
+        }
+
+        // 3. 해당 포지션에 삭제되지 않은 PENDING 또는 OFFERED 상태의 지원서 존재 여부 확인
+        // PENDING, OFFERED 상태의 지원서가 있으면 삭제 불가능
+        // ProjectPosition.id는 Long 타입, ProjectApplication.projectPositionId는 Integer 타입
+        List<com.s401.moas.application.domain.ApplicationStatus> blockingStatuses = List.of(
+                com.s401.moas.application.domain.ApplicationStatus.PENDING,
+                com.s401.moas.application.domain.ApplicationStatus.OFFERED);
+
+        boolean hasBlockingApplications = projectApplicationRepository
+                .existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(
+                        positionId.intValue(), blockingStatuses);
+
+        // 4. PENDING 또는 OFFERED 상태의 지원서가 없으면 삭제 가능(true), 있으면 삭제 불가능(false)
+        return !hasBlockingApplications;
     }
 }
