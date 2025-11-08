@@ -170,13 +170,20 @@ public class ProjectService {
                 }
             }
 
-            // 3. 썸네일 업로드 (있는 경우)
+            // 3. 날짜 관계 검증: applyDeadline <= startAt <= endAt
+            if (request.getApplyDeadline() != null && request.getStartAt() != null && request.getEndAt() != null) {
+                if (request.getApplyDeadline().isAfter(request.getStartAt()) || request.getStartAt().isAfter(request.getEndAt())) {
+                    throw ProjectException.invalidDateRange();
+                }
+            }
+
+            // 4. 썸네일 업로드 (있는 경우)
             String thumbnailUrl = null;
             if (request.getThumbnail() != null && !request.getThumbnail().isEmpty()) {
                 thumbnailUrl = uploadThumbnail(request.getThumbnail());
             }
 
-            // 4. Project 생성 및 저장
+            // 5. Project 생성 및 저장
             Project project = Project.builder()
                     .memberId(memberId)
                     .districtId(district.getId())
@@ -192,7 +199,7 @@ public class ProjectService {
 
             Project savedProject = projectRepository.save(project);
 
-            // 5. ProjectPosition 생성 및 저장
+            // 6. ProjectPosition 생성 및 저장
             for (CreateProjectRequest.PositionRequest positionRequest : request.getPositions()) {
                 ProjectPosition projectPosition = ProjectPosition.builder()
                         .projectId(savedProject.getId())
@@ -204,7 +211,7 @@ public class ProjectService {
                 projectPositionRepository.save(projectPosition);
             }
 
-            // 6. DTO 변환 및 반환
+            // 7. DTO 변환 및 반환
             return ProjectDto.builder()
                     .projectId(savedProject.getId())
                     .title(savedProject.getTitle())
