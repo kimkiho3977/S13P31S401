@@ -1,6 +1,9 @@
 package com.s401.moas.project.service;
 
 import java.io.IOException;
+import java.sql.Timestamp;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -14,8 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.global.exception.ResourceNotFoundException;
 import com.s401.moas.global.security.SecurityUtil;
+import com.s401.moas.project.exception.ProjectException;
 import com.s401.moas.global.service.S3Service;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
@@ -42,6 +47,7 @@ public class ProjectService {
     private final ProjectPositionRepository projectPositionRepository;
     private final DistrictRepository districtRepository;
     private final PositionRepository positionRepository;
+    private final ProjectApplicationRepository projectApplicationRepository;
     private final S3Service s3Service;
 
     public ProjectListDto getProjectList(int page, int size, String sort, Integer currentMemberId,
@@ -86,14 +92,14 @@ public class ProjectService {
                     .province(isOnline ? null : r.getProvince())
                     .districtCode(isOnline ? null : r.getDistrictCode())
                     .district(isOnline ? null : r.getDistrict())
-                    .startAt(r.getStartAt())
-                    .endAt(r.getEndAt())
+                    .startAt(toOffsetDateTime(r.getStartAt()))
+                    .endAt(toOffsetDateTime(r.getEndAt()))
                     .positions(posMap.getOrDefault(r.getId(), List.of()))
                     .totalBudget(r.getTotalBudget())
                     .viewCount(r.getViewCount())
-                    .createdAt(r.getCreatedAt())
-                    .updatedAt(r.getUpdatedAt())
-                    .bookmarked(Boolean.TRUE.equals(r.getBookmarked()))
+                    .createdAt(toOffsetDateTime(r.getCreatedAt()))
+                    .updatedAt(toOffsetDateTime(r.getUpdatedAt()))
+                    .bookmarked(toBoolean(r.getBookmarked()))
                     .build();
         }).toList();
 
@@ -236,5 +242,75 @@ public class ProjectService {
         }
 
         return map;
+    }
+
+    /**
+     * 포지션 삭제 가능 여부 확인
+     * 
+     * @param projectId  프로젝트 ID
+     * @param positionId 프로젝트 포지션 ID
+     * @param memberId   회원 ID (프로젝트 소유권 확인용)
+     * @return 삭제 가능하면 true, 불가능하면 예외 발생
+     * @throws ProjectException 프로젝트 또는 포지션을 찾을 수 없거나, 삭제 불가능한 경우
+     */
+    @Transactional(readOnly = true)
+    public boolean isPositionDeletable(Long projectId, Long positionId, Integer memberId) {
+        // 1. 프로젝트 존재 확인
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 프로젝트 소유권 확인
+        if (!project.getMemberId().equals(memberId)) {
+            throw ProjectException.projectAccessDenied();
+        }
+
+        // 3. 프로젝트 포지션 존재 확인 (soft delete 고려)
+        ProjectPosition projectPosition = projectPositionRepository.findByIdAndDeletedAtIsNull(positionId)
+                .orElseThrow(() -> ProjectException.projectPositionNotFound(positionId));
+
+        // 4. 포지션이 해당 프로젝트에 속하는지 확인
+        if (!projectPosition.getProjectId().equals(projectId)) {
+            throw ProjectException.projectPositionMismatch();
+        }
+
+        // 5. 해당 포지션에 삭제되지 않은 PENDING 또는 OFFERED 상태의 지원서 존재 여부 확인
+        // PENDING, OFFERED 상태의 지원서가 있으면 삭제 불가능
+        // ProjectPosition.id는 Long 타입, ProjectApplication.projectPositionId는 Integer 타입
+        List<com.s401.moas.application.domain.ApplicationStatus> blockingStatuses = List.of(
+                com.s401.moas.application.domain.ApplicationStatus.PENDING,
+                com.s401.moas.application.domain.ApplicationStatus.OFFERED);
+
+        boolean hasBlockingApplications = projectApplicationRepository
+                .existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(
+                        positionId.intValue(), blockingStatuses);
+
+        // 6. PENDING 또는 OFFERED 상태의 지원서가 있으면 예외 발생
+        if (hasBlockingApplications) {
+            throw ProjectException.cannotDeletePositionWithApplications();
+        }
+
+        // 7. 모든 검증 통과 시 삭제 가능
+        return true;
+    }
+
+    /**
+     * java.sql.Timestamp를 java.time.OffsetDateTime으로 변환
+     */
+    private static OffsetDateTime toOffsetDateTime(Timestamp timestamp) {
+        if (timestamp == null) {
+            return null;
+        }
+        return timestamp.toInstant().atZone(ZoneId.systemDefault()).toOffsetDateTime();
+    }
+
+    /**
+     * Long (0 또는 1)을 Boolean으로 변환
+     * 네이티브 쿼리에서 CASE WHEN ... THEN FALSE ELSE ... END는 숫자로 반환됨
+     */
+    private static Boolean toBoolean(Long value) {
+        if (value == null) {
+            return false;
+        }
+        return value != 0;
     }
 }

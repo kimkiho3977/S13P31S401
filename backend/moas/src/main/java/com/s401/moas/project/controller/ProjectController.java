@@ -3,6 +3,7 @@ package com.s401.moas.project.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -14,32 +15,26 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
+import com.s401.moas.project.controller.response.PositionDeletableResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
 import com.s401.moas.project.service.ProjectService;
 import com.s401.moas.project.service.dto.ProjectDto;
 import com.s401.moas.project.service.dto.ProjectListDto;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestController
 @RequestMapping("/api")
-@Tag(name = "Project", description = "프로젝트 모집공고 API")
 @RequiredArgsConstructor
-public class ProjectController {
+public class ProjectController implements ProjectControllerSpec {
 
     private final ProjectService projectService;
     private final ObjectMapper objectMapper;
 
-    @Operation(summary = "프로젝트 목록 조회", description = "프로젝트 모집공고 카드를 페이지네이션, 정렬 및 필터로 조회합니다.")
     @GetMapping("/projects")
+    @Override
     public ResponseEntity<ProjectListResponse> getProjects(
             @RequestParam(required = false) String q,
             @RequestParam(required = false, name = "categoryIds") String categoryIdsCsv,
@@ -80,15 +75,8 @@ public class ProjectController {
         return ResponseEntity.ok(ProjectListResponse.from(dto));
     }
 
-    @Operation(summary = "프로젝트 등록", description = "새로운 프로젝트 모집공고를 등록합니다. 파일 업로드를 포함할 수 있습니다.\n" +
-            "파일 첨부 등에 대한 원활한 테스트는 postman 사용을 추천합니다.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "프로젝트 등록 성공", content = @Content(schema = @Schema(implementation = CreateProjectResponse.class))),
-            @ApiResponse(responseCode = "400", description = "잘못된 요청 (유효성 검증 실패)"),
-            @ApiResponse(responseCode = "404", description = "지역 또는 포지션을 찾을 수 없음"),
-            @ApiResponse(responseCode = "500", description = "서버 에러")
-    })
     @PostMapping("/projects")
+    @Override
     public ResponseEntity<CreateProjectResponse> createProject(
             @RequestPart("data") String data,
             @RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail) throws Exception {
@@ -108,5 +96,23 @@ public class ProjectController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @GetMapping("/projects/{projectId}/positions/{positionId}/deletable")
+    @Override
+    public ResponseEntity<PositionDeletableResponse> checkPositionDeletable(
+            @PathVariable Long projectId,
+            @PathVariable Long positionId) {
+        log.info("포지션 삭제 가능 여부 확인 요청 - projectId: {}, positionId: {}", projectId, positionId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+        boolean deletable = projectService.isPositionDeletable(projectId, positionId, memberId);
+
+        PositionDeletableResponse response = PositionDeletableResponse.builder()
+                .deletable(deletable)
+                .message(deletable ? "삭제 가능합니다." : "해당 포지션에 지원자가 있어 삭제할 수 없습니다.")
+                .build();
+
+        return ResponseEntity.ok(response);
     }
 }

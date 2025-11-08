@@ -1,5 +1,6 @@
 package com.s401.moas.chat.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.chat.service.dto.SendMessageDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
@@ -41,6 +42,7 @@ public class SendMessageResponse {
         private final Integer fileCount;
 
         @Schema(description = "메시지 전송 시간", example = "2023-11-15T16:45:00")
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private final LocalDateTime createdAt;
     }
 }
