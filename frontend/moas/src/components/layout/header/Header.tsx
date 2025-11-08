@@ -33,14 +33,7 @@ export function Header() {
   const { getUserInfo } = useWeb3AuthUser();
   const { address: wagmiAddress, isConnected: isWagmiConnected } = useAccount();
 
-  const {
-    handleWeb3AuthLogin,
-    handleTempLeaderLogin,
-    handleTempArtistLogin,
-    handleLogout,
-    isAuthenticated,
-    getUserInfoFromStorage,
-  } = useAuth();
+  const { handleWeb3AuthLogin, handleLogout, isAuthenticated, getUserInfoFromStorage } = useAuth();
 
   const [backendLoginAttempted, setBackendLoginAttempted] = useState(false);
 
@@ -54,22 +47,6 @@ export function Header() {
     padding: '32px',
     xOffset: '8px',
     yOffset: '90px',
-  };
-
-  const handleTempLeaderLoginClick = async () => {
-    const result = await handleTempLeaderLogin();
-    if (result.success) {
-      setIsLoggedIn(true);
-      console.log('✅ 임시 리더 로그인 완료');
-    }
-  };
-
-  const handleTempArtistLoginClick = async () => {
-    const result = await handleTempArtistLogin();
-    if (result.success) {
-      setIsLoggedIn(true);
-      console.log('✅ 임시 아티스트 로그인 완료');
-    }
   };
 
   const handleSignUp = async () => {

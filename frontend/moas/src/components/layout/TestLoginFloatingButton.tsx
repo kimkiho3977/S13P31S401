@@ -10,7 +10,7 @@ import tempArtist2ButtonImage from '@/assets/temp_artist2_button.png';
 
 export function TestLoginFloatingButton() {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { isAuthenticated, handleTempLeaderLogin, handleTempArtistLogin } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { isConnected } = useWeb3AuthConnect();
 
   // ✅ Header와 동일한 로그인 판단 로직
@@ -25,20 +25,20 @@ export function TestLoginFloatingButton() {
     setIsExpanded(!isExpanded);
   };
 
-  const handleLeader1Click = async () => {
-    const result = await handleTempLeaderLogin();
-    if (result.success) {
-      console.log('✅ Leader 1 로그인 완료');
-      setIsExpanded(false);
-    }
+  const handleLeader1Click = () => {
+    console.log('Leader 1 버튼 클릭 (로그인 로직 제거됨)');
   };
 
-  const handleArtist1Click = async () => {
-    const result = await handleTempArtistLogin();
-    if (result.success) {
-      console.log('✅ Artist 1 로그인 완료');
-      setIsExpanded(false);
-    }
+  const handleLeader2Click = () => {
+    console.log('Leader 2 버튼 클릭 (로그인 로직 제거됨)');
+  };
+
+  const handleArtist1Click = () => {
+    console.log('Artist 1 버튼 클릭 (로그인 로직 제거됨)');
+  };
+
+  const handleArtist2Click = () => {
+    console.log('Artist 2 버튼 클릭 (로그인 로직 제거됨)');
   };
 
   return (
@@ -80,7 +80,7 @@ export function TestLoginFloatingButton() {
 
             {/* Leader 2 - 왼쪽 아래 */}
             <button
-              onClick={handleLeader1Click}
+              onClick={handleLeader2Click}
               className="absolute animate-expand-bl"
               style={{
                 bottom: '0',
@@ -114,7 +114,7 @@ export function TestLoginFloatingButton() {
 
             {/* Artist 2 - 오른쪽 아래 */}
             <button
-              onClick={handleArtist1Click}
+              onClick={handleArtist2Click}
               className="absolute animate-expand-br"
               style={{
                 bottom: '0',
