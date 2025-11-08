@@ -31,7 +31,7 @@ export const createPortfolio = async (
   }
 
   const response = await apiClient.post<CreatePortfolioResponse>(
-    '/my-portfolio',
+    '/portfolios',
     formData,
     {
       headers: {
