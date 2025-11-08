@@ -55,26 +55,36 @@ public class ProjectService {
             String categoryIdsCsv,
             String positionIdsCsv,
             String provinceCode,
-            String districtCodesCsv) {
+            String districtCodesCsv,
+            String status) {
         List<Integer> categoryIds = parseCsvToIntList(categoryIdsCsv);
         List<Integer> positionIds = parseCsvToIntList(positionIdsCsv);
         List<String> districtCodes = parseCsvToStringList(districtCodesCsv);
 
+        // status 정규화: recruiting, closed, 또는 null(전체)
+        String normalizedStatus = null;
+        if (status != null && !status.isBlank()) {
+            String lowerStatus = status.toLowerCase();
+            if ("recruiting".equals(lowerStatus) || "closed".equals(lowerStatus)) {
+                normalizedStatus = lowerStatus;
+            }
+        }
+
         long total = projectRepository.countAllWithFilters(q, categoryIds, positionIds, provinceCode,
-                districtCodes);
+                districtCodes, normalizedStatus);
 
         Pageable pageable = PageRequest.of(page - 1, size);
         List<ProjectRepository.ProjectRow> rows;
 
         switch (sort.toLowerCase()) {
             case "views" -> rows = projectRepository.findProjectsViews(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             case "start" -> rows = projectRepository.findProjectsStart(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             case "amount" -> rows = projectRepository.findProjectsAmount(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             default -> rows = projectRepository.findProjectsCreated(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
         }
 
         Map<Long, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
@@ -291,6 +301,82 @@ public class ProjectService {
 
         // 7. 모든 검증 통과 시 삭제 가능
         return true;
+    }
+
+    /**
+     * 자신이 등록한 프로젝트 목록 조회
+     * 리더 권한이 필요합니다.
+     */
+    @Transactional(readOnly = true)
+    public ProjectListDto getMyProjectList(int page, int size, String sort, Integer memberId,
+            String q,
+            String categoryIdsCsv,
+            String positionIdsCsv,
+            String provinceCode,
+            String districtCodesCsv) {
+        // 0. 권한 검증: 리더만 조회 가능
+        Authentication authentication = SecurityUtil.getAuthentication();
+        String role = authentication.getAuthorities().stream()
+                .findFirst()
+                .map(a -> a.getAuthority())
+                .orElse("");
+        if (!MemberRole.LEADER.name().equals(role)) {
+            throw MemberException.invalidMemberRole();
+        }
+
+        List<Integer> categoryIds = parseCsvToIntList(categoryIdsCsv);
+        List<Integer> positionIds = parseCsvToIntList(positionIdsCsv);
+        List<String> districtCodes = parseCsvToStringList(districtCodesCsv);
+
+        long total = projectRepository.countMyProjectsWithFilters(memberId, q, categoryIds, positionIds,
+                provinceCode, districtCodes);
+
+        Pageable pageable = PageRequest.of(page - 1, size);
+        List<ProjectRepository.ProjectRow> rows;
+
+        switch (sort.toLowerCase()) {
+            case "views" -> rows = projectRepository.findMyProjectsViews(
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+            case "start" -> rows = projectRepository.findMyProjectsStart(
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+            case "amount" -> rows = projectRepository.findMyProjectsAmount(
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+            default -> rows = projectRepository.findMyProjectsCreated(
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+        }
+
+        Map<Long, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
+                rows.stream().map(ProjectRepository.ProjectRow::getId).collect(Collectors.toSet()));
+
+        List<ProjectListDto.ProjectItemDto> items = rows.stream().map(r -> {
+            boolean isOnline = (r.getProvinceCode() == null && r.getDistrictCode() == null);
+            return ProjectListDto.ProjectItemDto.builder()
+                    .id(r.getId())
+                    .title(r.getTitle())
+                    .summary(r.getSummary())
+                    .thumbnailUrl(r.getThumbnailUrl())
+                    .isOnline(isOnline)
+                    .provinceCode(isOnline ? null : r.getProvinceCode())
+                    .province(isOnline ? null : r.getProvince())
+                    .districtCode(isOnline ? null : r.getDistrictCode())
+                    .district(isOnline ? null : r.getDistrict())
+                    .startAt(toOffsetDateTime(r.getStartAt()))
+                    .endAt(toOffsetDateTime(r.getEndAt()))
+                    .positions(posMap.getOrDefault(r.getId(), List.of()))
+                    .totalBudget(r.getTotalBudget())
+                    .viewCount(r.getViewCount())
+                    .createdAt(toOffsetDateTime(r.getCreatedAt()))
+                    .updatedAt(toOffsetDateTime(r.getUpdatedAt()))
+                    .bookmarked(toBoolean(r.getBookmarked()))
+                    .build();
+        }).toList();
+
+        return ProjectListDto.builder()
+                .page(page)
+                .size(size)
+                .total(total)
+                .items(items)
+                .build();
     }
 
     /**
