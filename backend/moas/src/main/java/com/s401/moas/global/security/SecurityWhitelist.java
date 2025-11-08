@@ -7,6 +7,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.util.AntPathMatcher;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -19,27 +20,33 @@ public class SecurityWhitelist {
     /**
      * 화이트리스트 경로 목록 (여기만 수정하면 됨)
      * (메서드, 경로 패턴)
+     * 
+     * 패턴 타입:
+     * - Ant 패턴: "/swagger-ui/**" (간단한 경로 매칭)
+     * - 정확한 경로: "/api/auth/login" (정확히 일치)
+     * - 정규식: Pattern.compile("^/api/projects/\\d+$") (복잡한 패턴)
      */
     private static final List<WhitelistEntry> WHITELIST_ENTRIES = List.of(
             // 인증 관련
-            new WhitelistEntry(HttpMethod.POST, "/api/auth/login", false),
-            new WhitelistEntry(HttpMethod.POST, "/api/auth/refresh", false),
+            new WhitelistEntry(HttpMethod.POST, "/api/auth/login"),
+            new WhitelistEntry(HttpMethod.POST, "/api/auth/refresh"),
 
             // 헬스체크
-            new WhitelistEntry(HttpMethod.GET, "/health", false),
+            new WhitelistEntry(HttpMethod.GET, "/health"),
 
             // Swagger UI 및 API 문서
-            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/swagger-ui(/.*)?$"), true),
-            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/v3/api-docs(/.*)?$"), true),
-            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/swagger-ui\\.html$"), true),
+            new WhitelistEntry(HttpMethod.GET, "/swagger-ui/**"),
+            new WhitelistEntry(HttpMethod.GET, "/v3/api-docs/**"),
+            new WhitelistEntry(HttpMethod.GET, "/swagger-ui.html"),
+            new WhitelistEntry(HttpMethod.GET, "/webjars/**"),
 
             // 회원 공개 API
-            new WhitelistEntry(HttpMethod.GET, "/api/members/nickname/exists", false),
-            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/api/members/\\d+$"), true), // 정규식 패턴
+            new WhitelistEntry(HttpMethod.GET, "/api/members/nickname/exists"),
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/api/members/\\d+$")), // 정규식 패턴
 
-            // 프로젝트 관련 API
-            new WhitelistEntry(HttpMethod.GET, "/api/projects", false),
-            new WhitelistEntry(HttpMethod.GET, "/api/projects/\\d+", true));
+            // 프로젝트 조회 관련 공개 API
+            new WhitelistEntry(HttpMethod.GET, "/api/projects"),
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/api/projects/\\d+$"))); // 정규식 패턴
 
     /**
      * 화이트리스트에 포함된 경로인지 확인
@@ -92,7 +99,7 @@ public class SecurityWhitelist {
                 RequestMatcher regexMatcher = new RegexRequestMatcher(entry.getMethod(), pattern);
                 config = config.requestMatchers(regexMatcher).permitAll();
             } else if (entry.getPath() instanceof String pathStr) {
-                // 문자열 경로
+                // Ant 패턴 또는 정확한 경로 - Spring Security의 기본 매칭 사용
                 config = config.requestMatchers(entry.getMethod(), pathStr).permitAll();
             }
         }
@@ -104,14 +111,30 @@ public class SecurityWhitelist {
      * 화이트리스트 엔트리
      */
     public static class WhitelistEntry {
+        private static final AntPathMatcher pathMatcher = new AntPathMatcher();
+        
         private final HttpMethod method;
-        private final Object path; // String 또는 Pattern
+        private final Object path; // String (Ant 패턴 또는 정확한 경로) 또는 Pattern (정규식)
         private final boolean isRegex;
 
-        public WhitelistEntry(HttpMethod method, Object path, boolean isRegex) {
+        /**
+         * Ant 패턴 또는 정확한 경로용 생성자
+         * 예: "/swagger-ui/**", "/api/auth/login"
+         */
+        public WhitelistEntry(HttpMethod method, String path) {
             this.method = method;
             this.path = path;
-            this.isRegex = isRegex;
+            this.isRegex = false;
+        }
+
+        /**
+         * 정규식 패턴용 생성자
+         * 예: Pattern.compile("^/api/projects/\\d+$")
+         */
+        public WhitelistEntry(HttpMethod method, Pattern pattern) {
+            this.method = method;
+            this.path = pattern;
+            this.isRegex = true;
         }
 
         public boolean matches(HttpMethod requestMethod, String requestURI) {
@@ -125,10 +148,11 @@ public class SecurityWhitelist {
                 return pattern.matcher(requestURI).matches();
             }
 
-            // 문자열 패턴인 경우
+            // Ant 패턴 또는 정확한 경로인 경우
             if (!isRegex && path instanceof String pathStr) {
-                // startsWith로 체크 (쿼리 파라미터 고려)
-                return requestURI.startsWith(pathStr);
+                // AntPathMatcher를 사용하여 매칭
+                // Ant 패턴은 자동으로 처리됨: "/swagger-ui/**"는 "/swagger-ui/index.html" 등과 매칭
+                return pathMatcher.match(pathStr, requestURI);
             }
 
             return false;
