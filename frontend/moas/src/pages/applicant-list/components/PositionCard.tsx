@@ -56,11 +56,11 @@ export function PositionCard({ position, isExpanded, onToggle, onCloseRecruit, c
   return (
     <div className="overflow-hidden rounded-2xl border-2 border-moas-gray-2 bg-white">
       {/* 포지션 헤더 */}
-      <button
-        onClick={onToggle}
-        className="flex w-full items-center justify-between px-8 py-6 transition-colors hover:bg-moas-gray-1"
-      >
-        <div className="flex items-center gap-4">
+      <div className="flex w-full items-center justify-between px-8 py-6 transition-colors hover:bg-moas-gray-1">
+        <button
+          onClick={onToggle}
+          className="flex flex-1 items-center gap-4"
+        >
           <h3 className="text-[24px] font-bold text-moas-text">
             {position.category} - {position.position}
           </h3>
@@ -76,7 +76,7 @@ export function PositionCard({ position, isExpanded, onToggle, onCloseRecruit, c
           <span className="text-[16px] font-medium text-moas-gray-6">
             지원자 {position.applicants.length}명
           </span>
-        </div>
+        </button>
 
         <div className="flex items-center gap-3">
           {/* 모집 마감 버튼 */}
@@ -89,13 +89,19 @@ export function PositionCard({ position, isExpanded, onToggle, onCloseRecruit, c
             </button>
           )}
 
-          {isExpanded ? (
-            <ChevronUp className="h-6 w-6 text-moas-gray-6" />
-          ) : (
-            <ChevronDown className="h-6 w-6 text-moas-gray-6" />
-          )}
+          <button
+            onClick={onToggle}
+            className="flex items-center justify-center"
+            aria-label={isExpanded ? '접기' : '펼치기'}
+          >
+            {isExpanded ? (
+              <ChevronUp className="h-6 w-6 text-moas-gray-6" />
+            ) : (
+              <ChevronDown className="h-6 w-6 text-moas-gray-6" />
+            )}
+          </button>
         </div>
-      </button>
+      </div>
 
       {/* 지원자 리스트 */}
       {isExpanded && position.applicants.length > 0 && (
