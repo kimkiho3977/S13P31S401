@@ -59,6 +59,10 @@ export const router = createBrowserRouter([
       { path: 'project-apply', element: <ProjectApplyPage /> },
       { path: 'select-role', element: <SelectRole /> },
       { path: 'setup-profile', element: <SetupMyProfile /> },
+      {
+        path: '/write-portfolio/:portfolioId',
+        element: <PortfolioEditor />,
+      },
     ],
   },
 ]);
