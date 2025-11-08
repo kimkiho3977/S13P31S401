@@ -1,15 +1,45 @@
 // src/hooks/useAuth.ts
 
-import { useState } from 'react';
-import { login, getMemberInfo, getMemberMe } from '@/api/auth';
+import { useState, useEffect } from 'react';
+import { login, getMemberMe } from '@/api/auth';
 import { tokenManager } from '@/lib/token';
-import type { MemberInfo, StoredUserInfo } from '@/types/member';
+import type { StoredUserInfo } from '@/types/member';
+import { jwtDecode } from 'jwt-decode';
+
+interface DecodedToken {
+  memberId: number;
+  role: 'LEADER' | 'ARTIST' | 'PENDING';
+  iat: number;
+  exp: number;
+  fid: string;
+  sid: string;
+  fver: number;
+}
 
 export const useAuth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    const userInfo = localStorage.getItem('userInfo');
+    return !!userInfo;
+  });
 
-  // Web3Auth 로그인 후 백엔드 로그인 및 멤버 정보 저장
+  useEffect(() => {
+    const checkAuth = () => {
+      const userInfo = localStorage.getItem('userInfo');
+      setIsAuthenticated(!!userInfo);
+    };
+
+    checkAuth();
+    window.addEventListener('storage', checkAuth);
+    const interval = setInterval(checkAuth, 100);
+
+    return () => {
+      window.removeEventListener('storage', checkAuth);
+      clearInterval(interval);
+    };
+  }, []);
+
   const handleWeb3AuthLogin = async (idToken: string, walletAddress: string) => {
     setIsLoading(true);
     setError(null);
@@ -27,25 +57,89 @@ export const useAuth = () => {
       // 2. Access Token 저장
       tokenManager.setAccessToken(loginResponse.accessToken);
 
-      // 3. 멤버 ID 하드코딩 (임시)
-      const memberId = 1; // TODO: API 수정 후 실제 memberId 사용
+      // 3. Access Token 디코딩하여 memberId와 role 추출
+      console.log('🔓 토큰 디코딩 중...');
+      const decodedToken = jwtDecode<DecodedToken>(loginResponse.accessToken);
+      console.log('✅ 디코딩 성공:', {
+        memberId: decodedToken.memberId,
+        role: decodedToken.role,
+      });
+
+      const { memberId, role } = decodedToken;
+
+      // 4. 멤버 ID 저장
       tokenManager.setMemberId(memberId);
 
-      // 4. 멤버 정보 조회 API 호출
-      console.log('👤 멤버 정보 조회 중...');
-      const memberInfo: MemberInfo = await getMemberInfo(memberId);
-      
-      console.log('✅ 멤버 정보 조회 성공:', memberInfo);
+      // ✅ 5. newUser이거나 role이 PENDING이면 역할 선택 필요
+      const needsRoleSelection = loginResponse.newUser || (role !== 'LEADER' && role !== 'ARTIST');
 
-      // 5. 멤버 정보 localStorage에 저장
-      localStorage.setItem('memberInfo', JSON.stringify(memberInfo));
+      if (needsRoleSelection) {
+        console.log('🔄 신규 유저 또는 역할 미설정 → 역할 선택 페이지로 이동');
+        
+        // ✅ 최소한의 정보만 저장 (getMemberMe 호출 안 함)
+        const userInfo: StoredUserInfo & {
+          memberId: number;
+          biography: string;
+        } = {
+          accessToken: loginResponse.accessToken,
+          memberId: memberId,
+          nickname: '', // 빈 값
+          role: role,
+          profileImageUrl: null,
+          biography: '', // 빈 값
+        };
+        
+        localStorage.setItem('userInfo', JSON.stringify(userInfo));
+        setIsAuthenticated(true);
+
+        console.log('💾 최소 정보 저장 완료 (역할 선택 필요)');
+
+        setIsLoading(false);
+        return {
+          success: true,
+          accessToken: loginResponse.accessToken,
+          newUser: loginResponse.newUser,
+          needsRoleSelection: true,
+          role,
+        };
+      }
+
+      // 6. 기존 유저 - /api/members/me 호출하여 프로필 정보 조회
+      console.log('👤 멤버 정보 조회 중...');
+      const memberMe = await getMemberMe();
+      
+      console.log('✅ 멤버 정보 조회 성공:', memberMe);
+
+      // 7. userInfo에 모든 정보 저장
+      const userInfo: StoredUserInfo & {
+        memberId: number;
+        biography: string;
+      } = {
+        accessToken: loginResponse.accessToken,
+        memberId: memberId,
+        nickname: memberMe.nickname,
+        role: role,
+        profileImageUrl: memberMe.profileImageUrl,
+        biography: memberMe.biography,
+      };
+      
+      localStorage.setItem('userInfo', JSON.stringify(userInfo));
+      setIsAuthenticated(true);
+
+      console.log('💾 사용자 정보 저장 완료:', {
+        memberId,
+        nickname: memberMe.nickname,
+        role,
+      });
 
       setIsLoading(false);
       return {
         success: true,
         accessToken: loginResponse.accessToken,
         newUser: loginResponse.newUser,
-        memberInfo,
+        memberInfo: memberMe,
+        needsRoleSelection: false,
+        role,
       };
     } catch (err: any) {
       console.error('❌ 로그인 실패:', err);
@@ -58,113 +152,28 @@ export const useAuth = () => {
     }
   };
 
-  // 임시 로그인 (리더)
-  const handleTempLeaderLogin = async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const accessToken = 'eyJhbGciOiJIUzI1NiJ9.eyJtZW1iZXJJZCI6Miwicm9sZSI6IkFSVElTVCIsImlhdCI6MTc2MjE1NjE2MSwiZXhwIjoxNzY0NzQ4MTYxLCJmaWQiOiI1YzZhN2I4Ny1jZjZhLTQ2OWUtYTdmYS0xOGU1MzBiNGQ3YWIiLCJzaWQiOiJlZjc3MDcxZi0yYTk3LTQxODEtOTk5Ny1lNjBiYjI0ZTgwNGUiLCJmdmVyIjoxfQ.ZKa5zSkkEk4Sgs6QHYQ2LD8vbZjGIn1qStNtajK_2z4';
-      
-      // 1. Access Token 저장
-      tokenManager.setAccessToken(accessToken);
-      
-      // 2. /api/members/me 호출
-      console.log('👤 임시 리더 정보 조회 중...');
-      const memberMe = await getMemberMe();
-      console.log('✅ 리더 정보 조회 성공:', memberMe);
-
-      // 3. 로컬스토리지에 저장
-      const userInfo: StoredUserInfo = {
-        accessToken,
-        nickname: memberMe.nickname,
-        role: 'LEADER',
-        profileImageUrl: memberMe.profileImageUrl,
-      };
-      
-      localStorage.setItem('userInfo', JSON.stringify(userInfo));
-
-      setIsLoading(false);
-      return { success: true };
-    } catch (err: any) {
-      console.error('❌ 임시 리더 로그인 실패:', err);
-      setError('임시 로그인에 실패했습니다.');
-      setIsLoading(false);
-      return { success: false, error: '임시 로그인에 실패했습니다.' };
-    }
-  };
-
-  // 임시 로그인 (아티스트)
-  const handleTempArtistLogin = async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const accessToken = 'eyJhbGciOiJIUzI1NiJ9.eyJtZW1iZXJJZCI6Mywicm9sZSI6IkFSVElTVCIsImlhdCI6MTc2MjE1NTUyOSwiZXhwIjoxNzY0NzQ3NTI5LCJmaWQiOiIzNTk2ODU2NC01N2YzLTQxODMtOWM4My1hYmRmMzViZTM5NWQiLCJzaWQiOiI4ZWYyM2FmYy1lNzQwLTQ5NzYtOTk1Ny00MzZlZmIwNzQyMTgiLCJmdmVyIjoxfQ.6n0xg2BDFMF_YYk5yR4ki15Ln0-mWNM_z4LiqHRAL9c';
-      
-      // 1. Access Token 저장
-      tokenManager.setAccessToken(accessToken);
-      
-      // 2. /api/members/me 호출
-      console.log('👤 임시 아티스트 정보 조회 중...');
-      const memberMe = await getMemberMe();
-      console.log('✅ 아티스트 정보 조회 성공:', memberMe);
-
-      // 3. 로컬스토리지에 저장
-      const userInfo: StoredUserInfo = {
-        accessToken,
-        nickname: memberMe.nickname,
-        role: 'ARTIST',
-        profileImageUrl: memberMe.profileImageUrl,
-      };
-      
-      localStorage.setItem('userInfo', JSON.stringify(userInfo));
-
-      setIsLoading(false);
-      return { success: true };
-    } catch (err: any) {
-      console.error('❌ 임시 아티스트 로그인 실패:', err);
-      setError('임시 로그인에 실패했습니다.');
-      setIsLoading(false);
-      return { success: false, error: '임시 로그인에 실패했습니다.' };
-    }
-  };
-
-  // 로그아웃
   const handleLogout = () => {
     tokenManager.clearAll();
     localStorage.removeItem('memberInfo');
     localStorage.removeItem('userInfo');
+    setIsAuthenticated(false);
     console.log('🚪 로그아웃 완료');
   };
 
-  // 로그인 상태 확인
-  const isAuthenticated = () => {
-    const userInfo = getUserInfoFromStorage();
-    return !!userInfo;
-  };
-
-  // 저장된 멤버 정보 가져오기
-  const getMemberInfoFromStorage = (): MemberInfo | null => {
-    const stored = localStorage.getItem('memberInfo');
-    return stored ? JSON.parse(stored) : null;
-  };
-
-  // 저장된 사용자 정보 가져오기
-  const getUserInfoFromStorage = (): StoredUserInfo | null => {
+  const getUserInfoFromStorage = (): (StoredUserInfo & {
+    memberId?: number;
+    biography?: string;
+  }) | null => {
     const stored = localStorage.getItem('userInfo');
     return stored ? JSON.parse(stored) : null;
   };
 
   return {
     handleWeb3AuthLogin,
-    handleTempLeaderLogin,
-    handleTempArtistLogin,
     handleLogout,
-    isAuthenticated: isAuthenticated(),
+    isAuthenticated,
     isLoading,
     error,
-    getMemberInfoFromStorage,
     getUserInfoFromStorage,
   };
 };
