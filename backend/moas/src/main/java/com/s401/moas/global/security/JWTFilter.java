@@ -41,11 +41,17 @@ public class JWTFilter extends OncePerRequestFilter {
         log.info("필터 요청: {} {}", method, requestURI);
 
         // 화이트리스트 경로 체크 (JWT 토큰 검증 불필요)
-        if (SecurityWhitelist.isWhitelisted(method, requestURI)) {
+        boolean isWhitelisted = SecurityWhitelist.isWhitelisted(method, requestURI);
+        log.info("화이트리스트 체크 결과: {} - {} {}", isWhitelisted, method, requestURI);
+        
+        if (isWhitelisted) {
+            log.info("화이트리스트 경로 - 필터 체인 통과: {} {}", method, requestURI);
             filterChain.doFilter(request, response);
             return;
         }
 
+        log.info("화이트리스트 아님 - 인증 필요: {} {}", method, requestURI);
+        
         // Authorization 헤더 가져오기
         String authorization = request.getHeader("Authorization");
 
@@ -136,6 +142,13 @@ public class JWTFilter extends OncePerRequestFilter {
      * 인증 실패 시 에러 응답 전송
      */
     private void sendErrorResponse(HttpServletResponse response, AuthException authException) throws IOException {
+        // 응답이 이미 커밋되었는지 확인
+        if (response.isCommitted()) {
+            log.warn("응답이 이미 커밋되었습니다. 에러 응답을 전송할 수 없습니다.");
+            return;
+        }
+
+        response.resetBuffer(); // 기존 버퍼 초기화
         response.setStatus(authException.getHttpStatus().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
