@@ -19,6 +19,7 @@ import { useAccount } from 'wagmi';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // ✅ 로딩 상태 추가
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isWeb3AuthModalOpen, setIsWeb3AuthModalOpen] = useState(false);
   const location = useLocation();
@@ -84,6 +85,7 @@ export function Header() {
     handleLogout();
     setBackendLoginAttempted(false);
     navigate('/');
+    window.location.reload(); // 로그아웃 후 web3모달 열리지 않는 오류 방지 위함
   };
 
   const isActive = (path: string) => location.pathname === path;
@@ -95,6 +97,24 @@ export function Header() {
 
   // 내 프로젝트 링크 결정
   const myProjectLink = userRole === 'LEADER' ? '/leader-project-list' : '/artist-project-list';
+
+  // ✅ 초기 로그인 상태 확인 (새로고침 시 깜빡임 방지)
+  useEffect(() => {
+    const checkAuthStatus = async () => {
+      try {
+        const storedUser = getUserInfoFromStorage();
+        const hasToken = localStorage.getItem('accessToken');
+
+        if (storedUser && hasToken) {
+          setIsLoggedIn(true);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuthStatus();
+  }, []);
 
   // ✅ Web3Auth 모달 열림/닫힘 이벤트 감지
   useEffect(() => {
@@ -166,6 +186,11 @@ export function Header() {
     }
   }, [isAuthenticated]);
 
+  // ✅ 로딩 중일 때는 아무것도 렌더링하지 않음
+  if (isLoading) {
+    return null;
+  }
+
   return (
     <>
       <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b-0 font-pretendard">
@@ -234,19 +259,6 @@ export function Header() {
                 </div>
               ) : (
                 <nav className="flex gap-6 items-center text-base font-medium">
-                  <button
-                    onClick={handleTempLeaderLoginClick}
-                    className="hover:text-primary text-xs text-black"
-                  >
-                    임시로그인(<span className="text-moas-leader">Leader</span>)
-                  </button>
-
-                  <button
-                    onClick={handleTempArtistLoginClick}
-                    className="hover:text-primary text-xs text-black"
-                  >
-                    임시로그인(<span className="text-moas-artist">Artist</span>)
-                  </button>
                   <button
                     onClick={handleSignUp}
                     className="bg-moas-main pl-2 pr-2 py-3 flex items-center justify-center gap-1 rounded-md hover:opacity-90 transition-opacity"

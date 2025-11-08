@@ -1,23 +1,44 @@
 // src/components/layout/TestLoginFloatingButton.tsx
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useWeb3AuthConnect } from '@web3auth/modal/react';
 import tempLoginButtonImage from '@/assets/test_login_button.png';
 import tempLeader1ButtonImage from '@/assets/temp_leader1_button.png';
 import tempLeader2ButtonImage from '@/assets/temp_leader2_button.png';
 import tempArtist1ButtonImage from '@/assets/temp_artist1_button.png';
 import tempArtist2ButtonImage from '@/assets/temp_artist2_button.png';
 
-export function TempLoginFloatingButton() {
+export function TestLoginFloatingButton() {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, handleTempLeaderLogin, handleTempArtistLogin } = useAuth();
+  const { isConnected } = useWeb3AuthConnect();
+
+  // ✅ Header와 동일한 로그인 판단 로직
+  const userLoggedIn = isAuthenticated || isConnected;
 
   // 로그인 상태면 렌더링하지 않음
-  if (isAuthenticated) {
+  if (userLoggedIn) {
     return null;
   }
 
   const handleMainButtonClick = () => {
     setIsExpanded(!isExpanded);
+  };
+
+  const handleLeader1Click = async () => {
+    const result = await handleTempLeaderLogin();
+    if (result.success) {
+      console.log('✅ Leader 1 로그인 완료');
+      setIsExpanded(false);
+    }
+  };
+
+  const handleArtist1Click = async () => {
+    const result = await handleTempArtistLogin();
+    if (result.success) {
+      console.log('✅ Artist 1 로그인 완료');
+      setIsExpanded(false);
+    }
   };
 
   return (
@@ -42,6 +63,7 @@ export function TempLoginFloatingButton() {
           <div className="relative w-70 h-40">
             {/* Leader 1 - 왼쪽 위 */}
             <button
+              onClick={handleLeader1Click}
               className="absolute animate-expand-tl"
               style={{
                 top: '0',
@@ -58,6 +80,7 @@ export function TempLoginFloatingButton() {
 
             {/* Leader 2 - 왼쪽 아래 */}
             <button
+              onClick={handleLeader1Click}
               className="absolute animate-expand-bl"
               style={{
                 bottom: '0',
@@ -74,6 +97,7 @@ export function TempLoginFloatingButton() {
 
             {/* Artist 1 - 오른쪽 위 */}
             <button
+              onClick={handleArtist1Click}
               className="absolute animate-expand-tr"
               style={{
                 top: '0',
@@ -90,6 +114,7 @@ export function TempLoginFloatingButton() {
 
             {/* Artist 2 - 오른쪽 아래 */}
             <button
+              onClick={handleArtist1Click}
               className="absolute animate-expand-br"
               style={{
                 bottom: '0',
