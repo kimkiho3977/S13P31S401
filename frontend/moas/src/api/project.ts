@@ -67,13 +67,32 @@ export const createProject = async (
  */
 export const getProjects = async (
   params?: {
+    q?: string;
+    categoryIds?: string;
+    positionIds?: string;
+    provinceCode?: string;
+    districtCode?: string;
+    sort?: 'latest' | 'views';
     page?: number;
     size?: number;
-    category?: string;
-    locationType?: 'online' | 'offline';
   }
 ): Promise<ProjectListResponse> => {
   const response = await apiClient.get<ProjectListResponse>('/projects', {
+    params,
+  });
+  return response.data;
+};
+
+/**
+ * 내가 등록한 프로젝트 목록 조회
+ */
+export const getMyProjects = async (
+  params?: {
+    page?: number;
+    size?: number;
+  }
+): Promise<ProjectListResponse> => {
+  const response = await apiClient.get<ProjectListResponse>('/projects/me', {
     params,
   });
   return response.data;

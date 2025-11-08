@@ -25,19 +25,19 @@ export interface ProjectItem {
   id: number;
   title: string;
   summary: string;
-  thumbnailUrl: string;
+  thumbnailUrl: string | null;
   isOnline: boolean;
   provinceCode: string;
   province: string;
   districtCode: string;
   district: string;
-  startAt: string;   // ISO 날짜 문자열
-  endAt: string;     
   positions: ProjectPosition[];
   totalBudget: number;
   viewCount: number;
-  createdAt: string;
-  updatedAt: string;
+  startAt: number;        // Unix timestamp
+  endAt: number;          // Unix timestamp
+  createdAt: number;
+  updatedAt: number;
   bookmarked: boolean;
 }
 
