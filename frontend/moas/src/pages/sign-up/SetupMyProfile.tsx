@@ -1,20 +1,30 @@
-// src/pages/sign-up/SetupMyProfile.tsx
-import { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader2, Upload, X } from 'lucide-react';
 import apiClient from '@/api/axios';
 
 export default function SetupMyProfile() {
   const navigate = useNavigate();
+  const location = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [nickname, setNickname] = useState('');
-  const [biography, setBiography] = useState('');
+  // 🔹 전달된 state 확인 (nickname, biography)
+  const initialNickname = (location.state as any)?.nickname || '';
+  const initialBiography = (location.state as any)?.biography || '';
+
+  const [nickname, setNickname] = useState(initialNickname);
+  const [biography, setBiography] = useState(initialBiography);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // 만약 state가 바뀌면 값 업데이트
+    if (initialNickname) setNickname(initialNickname);
+    if (initialBiography) setBiography(initialBiography);
+  }, [initialNickname, initialBiography]);
 
   const handleProfileImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet, NavLink } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 
 import { Badge, Button } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
@@ -17,6 +17,7 @@ const MyAccountPage = () => {
 
   const { fetchMemberInfo, memberInfo } = useMemberStore();
   const { getUserInfoFromStorage } = useAuth();
+  const navigate = useNavigate();
 
   const userInfo = getUserInfoFromStorage();
   const role = userInfo?.role ?? 'ARTIST';
@@ -47,11 +48,20 @@ const MyAccountPage = () => {
   };
 
   // FUNCTIONS
-  const openModal = () => setIsModalOpen(true);
-  const closeModal = () => setIsModalOpen(false);
+  // const openModal = () => setIsModalOpen(true);
+  // const closeModal = () => setIsModalOpen(false);
+  // const handleSaveProfile = (data: { profileImageUrl: string; nickname: string; bio: string }) => {
+  //   console.log('Saved profile data:', data);
+  // };
 
-  const handleSaveProfile = (data: { profileImageUrl: string; nickname: string; bio: string }) => {
-    console.log('Saved profile data:', data);
+  // 👉 프로필 수정 버튼 클릭 시 /setup-profile로 이동 (닉네임, 자기소개 함께 전달)
+  const handleNavigateToSetupProfile = () => {
+    navigate('/setup-profile', {
+      state: {
+        nickname,
+        biography,
+      },
+    });
   };
 
   return (
@@ -71,11 +81,12 @@ const MyAccountPage = () => {
           </div>
           <h2 className="text-xl font-semibold text-center">{nickname}</h2>
           <p className="text-sm text-center">{biography}</p>
-          <Button variant="outline" size="sm" onClick={openModal}>
+          <Button variant="outline" size="sm" onClick={handleNavigateToSetupProfile}>
             프로필 수정
           </Button>
         </div>
 
+        {/* 
         {isModalOpen && (
           <ProfileEditModal
             isOpen={isModalOpen}
@@ -87,7 +98,8 @@ const MyAccountPage = () => {
               bio: '안녕하세요!',
             }}
           />
-        )}
+        )} 
+        */}
 
         {/* Tabs */}
         <div className="flex flex-col w-full text-gray-600 text-sm">
@@ -95,7 +107,9 @@ const MyAccountPage = () => {
             to="/my-account"
             end
             className={({ isActive }) =>
-              `justify-start text-left px-2 py-2 rounded ${isActive ? 'font-bold text-black' : 'text-gray-600'}`
+              `justify-start text-left px-2 py-2 rounded ${
+                isActive ? 'font-bold text-black' : 'text-gray-600'
+              }`
             }
           >
             마이 페이지
@@ -103,7 +117,9 @@ const MyAccountPage = () => {
           <NavLink
             to="/my-account/account"
             className={({ isActive }) =>
-              `justify-start text-left px-2 py-2 rounded ${isActive ? 'font-bold text-black' : 'text-gray-600'}`
+              `justify-start text-left px-2 py-2 rounded ${
+                isActive ? 'font-bold text-black' : 'text-gray-600'
+              }`
             }
           >
             내 계좌
@@ -111,7 +127,9 @@ const MyAccountPage = () => {
           <NavLink
             to="/my-portfolio"
             className={({ isActive }) =>
-              `justify-start text-left px-2 py-2 rounded ${isActive ? 'font-bold text-black' : 'text-gray-600'}`
+              `justify-start text-left px-2 py-2 rounded ${
+                isActive ? 'font-bold text-black' : 'text-gray-600'
+              }`
             }
           >
             내 포트폴리오
@@ -119,7 +137,9 @@ const MyAccountPage = () => {
           <NavLink
             to="/my-account/reviews"
             className={({ isActive }) =>
-              `justify-start text-left px-2 py-2 rounded ${isActive ? 'font-bold text-black' : 'text-gray-600'}`
+              `justify-start text-left px-2 py-2 rounded ${
+                isActive ? 'font-bold text-black' : 'text-gray-600'
+              }`
             }
           >
             내 리뷰
