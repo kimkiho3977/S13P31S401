@@ -1,11 +1,13 @@
 // src/types/member.ts
 
+// src/types/member.ts
+
 export interface MemberInfo {
   memberId: number;
   nickname: string;
   walletAddress: string;
   email: string;
-  role: 'LEADER' | 'ARTIST';
+  role: 'LEADER' | 'ARTIST' | 'PENDING'; // ✅ PENDING 추가
   profileImageUrl?: string;
   biography?: string;
 }
@@ -24,6 +26,6 @@ export interface MemberMeResponse {
 export interface StoredUserInfo {
   accessToken: string;
   nickname: string;
-  role: 'LEADER' | 'ARTIST';
+  role: 'LEADER' | 'ARTIST' | 'PENDING'; // ✅ PENDING 추가
   profileImageUrl: string | null;
 }

@@ -2,7 +2,6 @@
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import logoImage from '@/assets/header/logo.png';
-import logoImageColor from '@/assets/header/logo_color.png';
 import { HeaderProfile } from './HeaderProfile';
 import { HeaderIcon } from './HeaderIcon';
 import { ProfileModal } from './ProfileModal';
@@ -20,12 +19,12 @@ import { useAccount } from 'wagmi';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isWeb3AuthModalOpen, setIsWeb3AuthModalOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
-  // ✅ Web3Auth 인스턴스 접근
   const { web3Auth } = useWeb3Auth();
 
   const { connect, isConnected } = useWeb3AuthConnect();
@@ -33,20 +32,12 @@ export function Header() {
   const { getUserInfo } = useWeb3AuthUser();
   const { address: wagmiAddress, isConnected: isWagmiConnected } = useAccount();
 
-  const {
-    handleWeb3AuthLogin,
-    handleTempLeaderLogin,
-    handleTempArtistLogin,
-    handleLogout,
-    isAuthenticated,
-    getUserInfoFromStorage,
-  } = useAuth();
+  const { handleWeb3AuthLogin, handleLogout, isAuthenticated, getUserInfoFromStorage } = useAuth();
 
   const [backendLoginAttempted, setBackendLoginAttempted] = useState(false);
 
   const hideSearchBar = location.pathname === '/project-post';
 
-  // 🎨 노란 박스 커스터마이징 설정
   const floatingBoxConfig = {
     zIndex: 2147483647,
     width: '370px',
@@ -54,22 +45,6 @@ export function Header() {
     padding: '32px',
     xOffset: '8px',
     yOffset: '90px',
-  };
-
-  const handleTempLeaderLoginClick = async () => {
-    const result = await handleTempLeaderLogin();
-    if (result.success) {
-      setIsLoggedIn(true);
-      console.log('✅ 임시 리더 로그인 완료');
-    }
-  };
-
-  const handleTempArtistLoginClick = async () => {
-    const result = await handleTempArtistLogin();
-    if (result.success) {
-      setIsLoggedIn(true);
-      console.log('✅ 임시 아티스트 로그인 완료');
-    }
   };
 
   const handleSignUp = async () => {
@@ -85,19 +60,34 @@ export function Header() {
     handleLogout();
     setBackendLoginAttempted(false);
     navigate('/');
+    window.location.reload();
   };
 
   const isActive = (path: string) => location.pathname === path;
   const userLoggedIn = isLoggedIn || isConnected || isAuthenticated;
 
-  // 사용자 정보 가져오기
   const userInfo = getUserInfoFromStorage();
   const userRole = userInfo?.role;
 
-  // 내 프로젝트 링크 결정
   const myProjectLink = userRole === 'LEADER' ? '/leader-project-list' : '/artist-project-list';
 
-  // ✅ Web3Auth 모달 열림/닫힘 이벤트 감지
+  useEffect(() => {
+    const checkAuthStatus = async () => {
+      try {
+        const storedUser = getUserInfoFromStorage();
+        const hasToken = localStorage.getItem('accessToken');
+
+        if (storedUser && hasToken) {
+          setIsLoggedIn(true);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuthStatus();
+  }, []);
+
   useEffect(() => {
     if (!web3Auth) return;
 
@@ -111,16 +101,14 @@ export function Header() {
       }
     };
 
-    // 이벤트 구독
     web3Auth.on('MODAL_VISIBILITY', handleModalVisibility);
 
-    // 클린업
     return () => {
       web3Auth.off('MODAL_VISIBILITY', handleModalVisibility);
     };
   }, [web3Auth]);
 
-  // ✅ Web3Auth 로그인 후 백엔드 처리
+  // ✅ Web3Auth 로그인 후 백엔드 처리 + 리다이렉트
   useEffect(() => {
     const allReady = isConnected && isWagmiConnected && wagmiAddress && !backendLoginAttempted;
 
@@ -136,6 +124,12 @@ export function Header() {
 
             if (result.success) {
               console.log('🎉 전체 로그인 프로세스 완료!');
+
+              // ✅ 역할 선택이 필요한 경우 리다이렉트
+              if (result.needsRoleSelection) {
+                console.log('🔄 역할 선택 페이지로 이동...');
+                navigate('/select-role');
+              }
             } else {
               console.error('❌ 백엔드 로그인 실패:', result.error);
               await disconnect();
@@ -158,14 +152,18 @@ export function Header() {
     handleWeb3AuthLogin,
     disconnect,
     backendLoginAttempted,
+    navigate,
   ]);
 
-  // 로그인 상태 확인 (페이지 로드 시)
   useEffect(() => {
     if (isAuthenticated) {
       setIsLoggedIn(true);
     }
   }, [isAuthenticated]);
+
+  if (isLoading) {
+    return null;
+  }
 
   return (
     <>
@@ -236,19 +234,6 @@ export function Header() {
               ) : (
                 <nav className="flex gap-6 items-center text-base font-medium">
                   <button
-                    onClick={handleTempLeaderLoginClick}
-                    className="hover:text-primary text-xs text-black"
-                  >
-                    임시로그인(<span className="text-moas-leader">Leader</span>)
-                  </button>
-
-                  <button
-                    onClick={handleTempArtistLoginClick}
-                    className="hover:text-primary text-xs text-black"
-                  >
-                    임시로그인(<span className="text-moas-artist">Artist</span>)
-                  </button>
-                  <button
                     onClick={handleSignUp}
                     className="bg-moas-main pl-2 pr-2 py-3 flex items-center justify-center gap-1 rounded-md hover:opacity-90 transition-opacity"
                   >
@@ -261,7 +246,6 @@ export function Header() {
         </div>
       </header>
 
-      {/* Web3Auth 모달 상태 표시 */}
       {isWeb3AuthModalOpen && (
         <div
           className="fixed inset-0 flex items-center justify-center pointer-events-none"
@@ -269,22 +253,7 @@ export function Header() {
             zIndex: floatingBoxConfig.zIndex,
             transform: `translate(${floatingBoxConfig.xOffset}, ${floatingBoxConfig.yOffset})`,
           }}
-        >
-          <div
-            className="bg-white rounded-lg pointer-events-auto animate-slide-up flex flex-col items-center justify-center gap-4"
-            style={{
-              animation: 'slideUp 0.6s ease-in-out',
-              width: floatingBoxConfig.width,
-              height: floatingBoxConfig.height,
-              padding: floatingBoxConfig.padding,
-            }}
-          >
-            <img src={logoImageColor} alt="Moas Logo" className="h-10 w-auto" />
-            <p className="text-lg font-semibold text-gray-800 font-pretendard">
-              Authenticate with Web3Auth
-            </p>
-          </div>
-        </div>
+        ></div>
       )}
 
       <style>{`
