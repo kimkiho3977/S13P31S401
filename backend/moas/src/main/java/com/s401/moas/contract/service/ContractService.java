@@ -37,6 +37,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -382,13 +383,24 @@ public class ContractService {
         contract.finalizeContract(leaderSignature);
 
         // --- 4. 실제 PaymentService를 호출하여 결제 주문 생성 ---
-        Order newOrder = paymentService.createPendingOrder(contract);
-        // -----------------------------------------------------------
+        // 4-1 (멱등성 추가) 해당 계약에 대해 이미 'PENDING' 상태 주문이 있는지 확인
+        Optional<Order> existingPendingOrder = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PENDING);
+
+        Order orderToPay;
+
+        if(existingPendingOrder.isPresent()){
+            // 이미 PENDING 주문이 있다면 재사용
+            log.info("기존 PENDING 주문 재사용: orderId={}", existingPendingOrder.get().getId());
+            orderToPay = existingPendingOrder.get();
+        } else{
+            log.info("새로운 PENDING 주문 생성: contractId={}", contract.getId());
+            orderToPay = paymentService.createPendingOrder(contract);
+        }
 
         // 5. 프론트엔드에 전달할 결제 정보 DTO 생성
         ContractFinalizeResponseDto.PaymentInfo paymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
-                .orderId(newOrder.getId())
-                .amount(newOrder.getAmount())
+                .orderId(orderToPay.getId())
+                .amount(orderToPay.getAmount())
                 .productName(contract.getTitle())
                 // TODO: 실제 결제 진행할 때는 사용자 실명 필요
                 .customerName(leader.getNickname())
