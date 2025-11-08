@@ -396,8 +396,8 @@ COMMENT = '알림';
 CREATE TABLE IF NOT EXISTS `moas_db`.`onchain_record` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '온체인 기록 ID',
   `contract_id` BIGINT UNSIGNED NOT NULL COMMENT '계약 ID',
-  `tx_hash` VARCHAR(66) NOT NULL COMMENT '트랜잭션 해시',
-  `action_type` ENUM('MINT', 'UPDATE_STATUS') NOT NULL COMMENT '액션 타입',
+  `tx_hash` VARCHAR(66) NULL COMMENT '트랜잭션 해시',
+  `action_type` ENUM('MINT', 'UPDATE_STATUS', 'BURN') NOT NULL COMMENT '액션 타입',
   `status` ENUM('PENDING', 'SUCCEEDED', 'FAILED') NOT NULL DEFAULT 'PENDING' COMMENT '트랜잭션 상태',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
   `updated_at` DATETIME NULL DEFAULT NULL COMMENT '수정일시',
