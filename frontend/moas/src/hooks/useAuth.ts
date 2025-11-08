@@ -1,6 +1,6 @@
 // src/hooks/useAuth.ts
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { login, getMemberMe } from '@/api/auth';
 import { tokenManager } from '@/lib/token';
 import type { StoredUserInfo } from '@/types/member';
@@ -19,6 +19,33 @@ interface DecodedToken {
 export const useAuth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // ✅ 반응형 상태로 변경
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    const userInfo = localStorage.getItem('userInfo');
+    return !!userInfo;
+  });
+
+  // ✅ localStorage 변경 감지
+  useEffect(() => {
+    const checkAuth = () => {
+      const userInfo = localStorage.getItem('userInfo');
+      setIsAuthenticated(!!userInfo);
+    };
+
+    // 초기 체크
+    checkAuth();
+
+    // storage 이벤트 리스너 (다른 탭에서의 변경 감지)
+    window.addEventListener('storage', checkAuth);
+
+    // 주기적 체크 (같은 탭 내에서의 변경 감지)
+    const interval = setInterval(checkAuth, 100);
+
+    return () => {
+      window.removeEventListener('storage', checkAuth);
+      clearInterval(interval);
+    };
+  }, []);
 
   // Web3Auth 로그인 후 백엔드 로그인 및 멤버 정보 저장
   const handleWeb3AuthLogin = async (idToken: string, walletAddress: string) => {
@@ -72,6 +99,9 @@ export const useAuth = () => {
       
       localStorage.setItem('userInfo', JSON.stringify(userInfo));
 
+      // ✅ 로그인 상태 즉시 업데이트
+      setIsAuthenticated(true);
+
       console.log('💾 사용자 정보 저장 완료:', {
         memberId,
         nickname: memberMe.nickname,
@@ -101,13 +131,9 @@ export const useAuth = () => {
     tokenManager.clearAll();
     localStorage.removeItem('memberInfo');
     localStorage.removeItem('userInfo');
+    // ✅ 로그아웃 상태 즉시 업데이트
+    setIsAuthenticated(false);
     console.log('🚪 로그아웃 완료');
-  };
-
-  // 로그인 상태 확인
-  const isAuthenticated = () => {
-    const userInfo = getUserInfoFromStorage();
-    return !!userInfo;
   };
 
   // 저장된 사용자 정보 가져오기
@@ -122,7 +148,7 @@ export const useAuth = () => {
   return {
     handleWeb3AuthLogin,
     handleLogout,
-    isAuthenticated: isAuthenticated(),
+    isAuthenticated, // ✅ 이제 반응형 상태
     isLoading,
     error,
     getUserInfoFromStorage,
