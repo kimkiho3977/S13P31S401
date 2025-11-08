@@ -576,6 +576,8 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`project_position` (
   `position_id` INT UNSIGNED NOT NULL COMMENT '포지션 ID',
   `budget` INT UNSIGNED NOT NULL COMMENT '예산',
     `status` ENUM('RECRUITING', 'COMPLETED') NOT NULL default 'RECRUITING' COMMENT '직무별 모집 상태',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '삭제일시',
   PRIMARY KEY (`id`),
   INDEX `idx_project_position_project_id` (`project_id` ASC) VISIBLE,
   INDEX `idx_project_position_position_id` (`position_id` ASC) VISIBLE)

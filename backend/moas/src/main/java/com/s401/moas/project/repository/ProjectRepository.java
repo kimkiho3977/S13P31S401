@@ -1,6 +1,6 @@
 package com.s401.moas.project.repository;
 
-import java.time.OffsetDateTime;
+import java.sql.Timestamp;
 import java.util.Collection;
 import java.util.List;
 
@@ -17,6 +17,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     /**
      * 프로젝트 목록 조회용 DTO 인터페이스
+     * 네이티브 쿼리에서 반환되는 java.sql.Timestamp를 사용
      */
     interface ProjectRow {
         Long getId();
@@ -35,19 +36,23 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
         String getDistrict();
 
-        OffsetDateTime getStartAt();
+        Timestamp getStartAt();
 
-        OffsetDateTime getEndAt();
+        Timestamp getEndAt();
 
         Long getTotalBudget();
 
         Long getViewCount();
 
-        OffsetDateTime getCreatedAt();
+        Timestamp getCreatedAt();
 
-        OffsetDateTime getUpdatedAt();
+        Timestamp getUpdatedAt();
 
-        Boolean getBookmarked();
+        /**
+         * 북마크 여부 (네이티브 쿼리에서 0 또는 1로 반환됨)
+         * MySQL의 CASE WHEN ... THEN FALSE ELSE ... END는 숫자로 반환됨
+         */
+        Long getBookmarked();
     }
 
     /**
