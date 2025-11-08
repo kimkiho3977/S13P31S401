@@ -37,6 +37,8 @@ public class JWTFilter extends OncePerRequestFilter {
 
         String requestURI = request.getRequestURI();
         String method = request.getMethod();
+        
+        log.info("필터 요청: {} {}", method, requestURI);
 
         // 화이트리스트 경로 체크 (JWT 토큰 검증 불필요)
         if (SecurityWhitelist.isWhitelisted(method, requestURI)) {
