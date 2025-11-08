@@ -19,13 +19,12 @@ import { useAccount } from 'wagmi';
 
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isLoading, setIsLoading] = useState(true); // ✅ 로딩 상태 추가
+  const [isLoading, setIsLoading] = useState(true);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isWeb3AuthModalOpen, setIsWeb3AuthModalOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
-  // ✅ Web3Auth 인스턴스 접근
   const { web3Auth } = useWeb3Auth();
 
   const { connect, isConnected } = useWeb3AuthConnect();
@@ -39,7 +38,6 @@ export function Header() {
 
   const hideSearchBar = location.pathname === '/project-post';
 
-  // 🎨 노란 박스 커스터마이징 설정
   const floatingBoxConfig = {
     zIndex: 2147483647,
     width: '370px',
@@ -62,20 +60,17 @@ export function Header() {
     handleLogout();
     setBackendLoginAttempted(false);
     navigate('/');
-    window.location.reload(); // 로그아웃 후 web3모달 열리지 않는 오류 방지 위함
+    window.location.reload();
   };
 
   const isActive = (path: string) => location.pathname === path;
   const userLoggedIn = isLoggedIn || isConnected || isAuthenticated;
 
-  // 사용자 정보 가져오기
   const userInfo = getUserInfoFromStorage();
   const userRole = userInfo?.role;
 
-  // 내 프로젝트 링크 결정
   const myProjectLink = userRole === 'LEADER' ? '/leader-project-list' : '/artist-project-list';
 
-  // ✅ 초기 로그인 상태 확인 (새로고침 시 깜빡임 방지)
   useEffect(() => {
     const checkAuthStatus = async () => {
       try {
@@ -93,7 +88,6 @@ export function Header() {
     checkAuthStatus();
   }, []);
 
-  // ✅ Web3Auth 모달 열림/닫힘 이벤트 감지
   useEffect(() => {
     if (!web3Auth) return;
 
@@ -107,16 +101,14 @@ export function Header() {
       }
     };
 
-    // 이벤트 구독
     web3Auth.on('MODAL_VISIBILITY', handleModalVisibility);
 
-    // 클린업
     return () => {
       web3Auth.off('MODAL_VISIBILITY', handleModalVisibility);
     };
   }, [web3Auth]);
 
-  // ✅ Web3Auth 로그인 후 백엔드 처리
+  // ✅ Web3Auth 로그인 후 백엔드 처리 + 리다이렉트
   useEffect(() => {
     const allReady = isConnected && isWagmiConnected && wagmiAddress && !backendLoginAttempted;
 
@@ -132,6 +124,12 @@ export function Header() {
 
             if (result.success) {
               console.log('🎉 전체 로그인 프로세스 완료!');
+
+              // ✅ 역할 선택이 필요한 경우 리다이렉트
+              if (result.needsRoleSelection) {
+                console.log('🔄 역할 선택 페이지로 이동...');
+                navigate('/select-role');
+              }
             } else {
               console.error('❌ 백엔드 로그인 실패:', result.error);
               await disconnect();
@@ -154,16 +152,15 @@ export function Header() {
     handleWeb3AuthLogin,
     disconnect,
     backendLoginAttempted,
+    navigate,
   ]);
 
-  // 로그인 상태 확인 (페이지 로드 시)
   useEffect(() => {
     if (isAuthenticated) {
       setIsLoggedIn(true);
     }
   }, [isAuthenticated]);
 
-  // ✅ 로딩 중일 때는 아무것도 렌더링하지 않음
   if (isLoading) {
     return null;
   }
@@ -249,7 +246,6 @@ export function Header() {
         </div>
       </header>
 
-      {/* Web3Auth 모달 상태 표시 */}
       {isWeb3AuthModalOpen && (
         <div
           className="fixed inset-0 flex items-center justify-center pointer-events-none"

@@ -8,7 +8,7 @@ import { jwtDecode } from 'jwt-decode';
 
 interface DecodedToken {
   memberId: number;
-  role: 'LEADER' | 'ARTIST';
+  role: 'LEADER' | 'ARTIST' | 'PENDING';
   iat: number;
   exp: number;
   fid: string;
@@ -19,26 +19,19 @@ interface DecodedToken {
 export const useAuth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // ✅ 반응형 상태로 변경
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     const userInfo = localStorage.getItem('userInfo');
     return !!userInfo;
   });
 
-  // ✅ localStorage 변경 감지
   useEffect(() => {
     const checkAuth = () => {
       const userInfo = localStorage.getItem('userInfo');
       setIsAuthenticated(!!userInfo);
     };
 
-    // 초기 체크
     checkAuth();
-
-    // storage 이벤트 리스너 (다른 탭에서의 변경 감지)
     window.addEventListener('storage', checkAuth);
-
-    // 주기적 체크 (같은 탭 내에서의 변경 감지)
     const interval = setInterval(checkAuth, 100);
 
     return () => {
@@ -47,7 +40,6 @@ export const useAuth = () => {
     };
   }, []);
 
-  // Web3Auth 로그인 후 백엔드 로그인 및 멤버 정보 저장
   const handleWeb3AuthLogin = async (idToken: string, walletAddress: string) => {
     setIsLoading(true);
     setError(null);
@@ -78,13 +70,47 @@ export const useAuth = () => {
       // 4. 멤버 ID 저장
       tokenManager.setMemberId(memberId);
 
-      // 5. /api/members/me 호출하여 프로필 정보 조회
+      // ✅ 5. newUser이거나 role이 PENDING이면 역할 선택 필요
+      const needsRoleSelection = loginResponse.newUser || (role !== 'LEADER' && role !== 'ARTIST');
+
+      if (needsRoleSelection) {
+        console.log('🔄 신규 유저 또는 역할 미설정 → 역할 선택 페이지로 이동');
+        
+        // ✅ 최소한의 정보만 저장 (getMemberMe 호출 안 함)
+        const userInfo: StoredUserInfo & {
+          memberId: number;
+          biography: string;
+        } = {
+          accessToken: loginResponse.accessToken,
+          memberId: memberId,
+          nickname: '', // 빈 값
+          role: role,
+          profileImageUrl: null,
+          biography: '', // 빈 값
+        };
+        
+        localStorage.setItem('userInfo', JSON.stringify(userInfo));
+        setIsAuthenticated(true);
+
+        console.log('💾 최소 정보 저장 완료 (역할 선택 필요)');
+
+        setIsLoading(false);
+        return {
+          success: true,
+          accessToken: loginResponse.accessToken,
+          newUser: loginResponse.newUser,
+          needsRoleSelection: true,
+          role,
+        };
+      }
+
+      // 6. 기존 유저 - /api/members/me 호출하여 프로필 정보 조회
       console.log('👤 멤버 정보 조회 중...');
       const memberMe = await getMemberMe();
       
       console.log('✅ 멤버 정보 조회 성공:', memberMe);
 
-      // 6. userInfo에 모든 정보 저장
+      // 7. userInfo에 모든 정보 저장
       const userInfo: StoredUserInfo & {
         memberId: number;
         biography: string;
@@ -98,8 +124,6 @@ export const useAuth = () => {
       };
       
       localStorage.setItem('userInfo', JSON.stringify(userInfo));
-
-      // ✅ 로그인 상태 즉시 업데이트
       setIsAuthenticated(true);
 
       console.log('💾 사용자 정보 저장 완료:', {
@@ -114,6 +138,8 @@ export const useAuth = () => {
         accessToken: loginResponse.accessToken,
         newUser: loginResponse.newUser,
         memberInfo: memberMe,
+        needsRoleSelection: false,
+        role,
       };
     } catch (err: any) {
       console.error('❌ 로그인 실패:', err);
@@ -126,17 +152,14 @@ export const useAuth = () => {
     }
   };
 
-  // 로그아웃
   const handleLogout = () => {
     tokenManager.clearAll();
     localStorage.removeItem('memberInfo');
     localStorage.removeItem('userInfo');
-    // ✅ 로그아웃 상태 즉시 업데이트
     setIsAuthenticated(false);
     console.log('🚪 로그아웃 완료');
   };
 
-  // 저장된 사용자 정보 가져오기
   const getUserInfoFromStorage = (): (StoredUserInfo & {
     memberId?: number;
     biography?: string;
@@ -148,7 +171,7 @@ export const useAuth = () => {
   return {
     handleWeb3AuthLogin,
     handleLogout,
-    isAuthenticated, // ✅ 이제 반응형 상태
+    isAuthenticated,
     isLoading,
     error,
     getUserInfoFromStorage,
