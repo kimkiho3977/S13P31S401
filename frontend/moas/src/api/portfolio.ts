@@ -1,38 +1,29 @@
 // src/api/portfolio.ts
-
 import apiClient from './axios';
 import type {
   CreatePortfolioRequest,
   CreatePortfolioResponse,
-  Portfolio,
   PortfolioListResponse,
+  MyPortfolioListResponse,
+  PortfolioDetail,
+  EditPortfolioRequest, // 추가
 } from '@/types/portfolio';
 
-/**
- * 포트폴리오 등록
- * multipart/form-data 형식으로 파일과 함께 전송
- */
 export const createPortfolio = async (
   data: CreatePortfolioRequest
 ): Promise<CreatePortfolioResponse> => {
   const formData = new FormData();
-
-  // 기본 필드 추가
   formData.append('positionId', data.positionId.toString());
   formData.append('title', data.title);
   formData.append('description', data.description);
-
-  // 썸네일 이미지 추가 (필수)
   formData.append('thumbnailImage', data.thumbnailImage);
 
-  // 추가 이미지들 (선택)
   if (data.images && data.images.length > 0) {
     data.images.forEach((image) => {
       formData.append('images', image);
     });
   }
 
-  // 기타 파일들 (선택)
   if (data.files && data.files.length > 0) {
     data.files.forEach((file) => {
       formData.append('files', file);
@@ -52,9 +43,6 @@ export const createPortfolio = async (
   return response.data;
 };
 
-/**
- * 포트폴리오 목록 조회
- */
 export const getPortfolios = async (
   userId?: string
 ): Promise<PortfolioListResponse> => {
@@ -63,45 +51,45 @@ export const getPortfolios = async (
   return response.data;
 };
 
-/**
- * 포트폴리오 상세 조회
- */
 export const getPortfolioById = async (
   portfolioId: number
-): Promise<Portfolio> => {
-  const response = await apiClient.get<Portfolio>(`/portfolios/${portfolioId}`);
+): Promise<PortfolioDetail> => {
+  const response = await apiClient.get<PortfolioDetail>(`/portfolios/${portfolioId}`);
   return response.data;
 };
 
-/**
- * 포트폴리오 수정
- */
 export const updatePortfolio = async (
   portfolioId: number,
-  data: Partial<CreatePortfolioRequest>
+  data: EditPortfolioRequest
 ): Promise<CreatePortfolioResponse> => {
   const formData = new FormData();
 
-  if (data.positionId !== undefined) {
-    formData.append('positionId', data.positionId.toString());
-  }
-  if (data.title) {
-    formData.append('title', data.title);
-  }
-  if (data.description) {
-    formData.append('description', data.description);
-  }
+  formData.append('positionId', data.positionId.toString());
+  formData.append('title', data.title);
+  formData.append('description', data.description);
+
   if (data.thumbnailImage) {
     formData.append('thumbnailImage', data.thumbnailImage);
   }
-  if (data.images && data.images.length > 0) {
-    data.images.forEach((image) => {
-      formData.append('images', image);
+  if (data.thumbnailUrl) {
+    formData.append('thumbnailUrl', data.thumbnailUrl);
+  }
+
+  if (data.imageSequence) {
+    formData.append('imageSequence', data.imageSequence);
+  }
+  if (data.newImages && data.newImages.length > 0) {
+    data.newImages.forEach((image: File) => {
+      formData.append('newImages', image);
     });
   }
-  if (data.files && data.files.length > 0) {
-    data.files.forEach((file) => {
-      formData.append('files', file);
+
+  if (data.fileSequence) {
+    formData.append('fileSequence', data.fileSequence);
+  }
+  if (data.newFiles && data.newFiles.length > 0) {
+    data.newFiles.forEach((file: File) => {
+      formData.append('newFiles', file);
     });
   }
 
@@ -117,10 +105,11 @@ export const updatePortfolio = async (
 
   return response.data;
 };
-
-/**
- * 포트폴리오 삭제
- */
 export const deletePortfolio = async (portfolioId: number): Promise<void> => {
   await apiClient.delete(`/portfolios/${portfolioId}`);
+};
+
+export const getMyPortfolios = async (): Promise<MyPortfolioListResponse> => {
+  const response = await apiClient.get<MyPortfolioListResponse>('/portfolios/me');
+  return response.data;
 };
