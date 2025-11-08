@@ -2,6 +2,7 @@ package com.s401.moas.project.service;
 
 import java.io.IOException;
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
@@ -27,13 +28,22 @@ import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
 import com.s401.moas.project.domain.Project;
 import com.s401.moas.project.domain.ProjectPosition;
+import com.s401.moas.project.repository.CategoryRepository;
 import com.s401.moas.project.repository.PositionRepository;
 import com.s401.moas.project.repository.ProjectPositionRepository;
 import com.s401.moas.project.repository.ProjectRepository;
 import com.s401.moas.project.service.dto.ProjectDto;
 import com.s401.moas.project.service.dto.ProjectListDto;
 import com.s401.moas.region.domain.District;
+import com.s401.moas.region.domain.Province;
 import com.s401.moas.region.repository.DistrictRepository;
+import com.s401.moas.region.repository.ProvinceRepository;
+import com.s401.moas.member.repository.MemberRepository;
+import com.s401.moas.member.domain.Member;
+import com.s401.moas.project.domain.Category;
+import com.s401.moas.project.domain.Position;
+import com.s401.moas.project.controller.request.UpdateProjectRequest;
+import com.s401.moas.project.controller.response.UpdateProjectResponse;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,7 +56,10 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final ProjectPositionRepository projectPositionRepository;
     private final DistrictRepository districtRepository;
+    private final ProvinceRepository provinceRepository;
     private final PositionRepository positionRepository;
+    private final CategoryRepository categoryRepository;
+    private final MemberRepository memberRepository;
     private final ProjectApplicationRepository projectApplicationRepository;
     private final S3Service s3Service;
 
@@ -291,6 +304,231 @@ public class ProjectService {
 
         // 7. 모든 검증 통과 시 삭제 가능
         return true;
+    }
+
+    /**
+     * 프로젝트 수정
+     * 부분 업데이트 지원: 전달된 필드만 수정
+     * positions를 보내면 전체 교체(Replace All) 규칙으로 처리
+     */
+    @Transactional
+    public UpdateProjectResponse updateProject(Long projectId, UpdateProjectRequest request, Integer memberId) {
+        try {
+            // 1. 프로젝트 조회 및 검증
+            Project project = projectRepository.findById(projectId)
+                    .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+            // 2. 프로젝트 소유권 확인
+            if (!project.getMemberId().equals(memberId)) {
+                throw ProjectException.projectAccessDenied();
+            }
+
+            // 3. 삭제된 프로젝트 확인
+            if (project.getDeletedAt() != null) {
+                throw ProjectException.projectNotFound(projectId);
+            }
+
+            // 4. 상태 충돌 확인 (마감/종료 이후 수정 불가)
+            LocalDateTime now = LocalDateTime.now();
+            if (project.getClosedAt() != null || 
+                (project.getApplyDeadline() != null && project.getApplyDeadline().isBefore(now)) ||
+                (project.getEndAt() != null && project.getEndAt().isBefore(now))) {
+                throw ProjectException.projectAlreadyClosed();
+            }
+
+            // 5. District 업데이트 및 검증
+            Integer districtId = project.getDistrictId();
+            if (request.getDistrictCode() != null) {
+                District district = districtRepository.findByCode(request.getDistrictCode())
+                        .orElseThrow(() -> new ResourceNotFoundException("지역", request.getDistrictCode()));
+                districtId = district.getId();
+            }
+
+            // 6. 썸네일 업데이트
+            String thumbnailUrl = project.getThumbnailUrl();
+            if (request.getThumbnail() != null && !request.getThumbnail().isEmpty()) {
+                thumbnailUrl = uploadThumbnail(request.getThumbnail());
+            } else if (request.getThumbnailUrl() != null) {
+                thumbnailUrl = request.getThumbnailUrl();
+            }
+
+            // 7. 날짜 업데이트 및 검증
+            LocalDateTime applyDeadline = request.getApplyDeadline() != null ? 
+                    request.getApplyDeadline() : project.getApplyDeadline();
+            LocalDateTime startAt = request.getStartAt() != null ? 
+                    request.getStartAt() : project.getStartAt();
+            LocalDateTime endAt = request.getEndAt() != null ? 
+                    request.getEndAt() : project.getEndAt();
+
+            // 날짜 관계 검증: applyDeadline <= startAt <= endAt
+            if (applyDeadline != null && startAt != null && endAt != null) {
+                if (applyDeadline.isAfter(startAt) || startAt.isAfter(endAt)) {
+                    throw ProjectException.invalidDateRange();
+                }
+            }
+
+            // 8. 부분 업데이트: 전달된 필드만 수정
+            project.update(
+                    request.getTitle(),
+                    request.getSummary(),
+                    request.getDescription(),
+                    districtId,
+                    thumbnailUrl,
+                    applyDeadline,
+                    startAt,
+                    endAt
+            );
+
+            // 6. Project 저장
+            Project savedProject = projectRepository.save(project);
+
+            // 7. Positions 전체 교체 (positions를 보내면)
+            if (request.getPositions() != null) {
+                // 7-1. Position 검증 및 중복 확인
+                List<Integer> positionIds = request.getPositions().stream()
+                        .map(UpdateProjectRequest.PositionRequest::getPositionId)
+                        .collect(Collectors.toList());
+                
+                // 중복 확인
+                if (positionIds.size() != positionIds.stream().distinct().count()) {
+                    throw ProjectException.duplicatePositionIds();
+                }
+
+                // Position 존재 확인
+                for (UpdateProjectRequest.PositionRequest positionRequest : request.getPositions()) {
+                    if (!positionRepository.existsById(positionRequest.getPositionId())) {
+                        throw new ResourceNotFoundException("포지션", positionRequest.getPositionId());
+                    }
+                }
+
+                // 7-2. 기존 ProjectPosition 조회
+                List<ProjectPosition> existingPositions = projectPositionRepository.findByProjectIdAndDeletedAtIsNull(projectId);
+                
+                // 7-3. 새 포지션 목록에서 positionId만 추출
+                List<Integer> newPositionIds = request.getPositions().stream()
+                        .map(UpdateProjectRequest.PositionRequest::getPositionId)
+                        .collect(Collectors.toList());
+                
+                // 7-4. 제거될 포지션 확인 (기존에는 있지만 새에는 없는 포지션)
+                for (ProjectPosition existingPosition : existingPositions) {
+                    if (!newPositionIds.contains(existingPosition.getPositionId())) {
+                        // 제거될 포지션에 대해 삭제 가능 여부 확인 (기존 메서드 활용)
+                        isPositionDeletable(projectId, existingPosition.getId(), memberId);
+                        // 삭제 가능하면 soft delete
+                        existingPosition.delete();
+                        projectPositionRepository.save(existingPosition);
+                    }
+                }
+
+                // 7-5. 기존 포지션 Map 생성 (positionId -> ProjectPosition)
+                Map<Integer, ProjectPosition> existingPositionMap = existingPositions.stream()
+                        .filter(pp -> newPositionIds.contains(pp.getPositionId()))
+                        .collect(Collectors.toMap(ProjectPosition::getPositionId, pp -> pp));
+
+                // 7-6. 새 포지션 추가 또는 기존 포지션 수정
+                for (UpdateProjectRequest.PositionRequest positionRequest : request.getPositions()) {
+                    ProjectPosition existingPosition = existingPositionMap.get(positionRequest.getPositionId());
+                    
+                    if (existingPosition != null) {
+                        // 기존 포지션 수정 (budget만 업데이트)
+                        ProjectPosition updatedPosition = ProjectPosition.builder()
+                                .id(existingPosition.getId())
+                                .projectId(existingPosition.getProjectId())
+                                .positionId(existingPosition.getPositionId())
+                                .budget(positionRequest.getBudget())
+                                .status(existingPosition.getStatus())
+                                .createdAt(existingPosition.getCreatedAt())
+                                .deletedAt(existingPosition.getDeletedAt())
+                                .build();
+                        projectPositionRepository.save(updatedPosition);
+                    } else {
+                        // 새 포지션 추가
+                        ProjectPosition newPosition = ProjectPosition.builder()
+                                .projectId(savedProject.getId())
+                                .positionId(positionRequest.getPositionId())
+                                .budget(positionRequest.getBudget())
+                                .status(ProjectPosition.PositionStatus.RECRUITING)
+                                .build();
+                        projectPositionRepository.save(newPosition);
+                    }
+                }
+            }
+
+            // 8. 응답 DTO 생성
+            return buildUpdateProjectResponse(savedProject);
+
+        } catch (IOException e) {
+            log.error("프로젝트 수정 중 파일 업로드 오류 발생", e);
+            throw new RuntimeException("파일 업로드에 실패했습니다.", e);
+        }
+    }
+
+    /**
+     * UpdateProjectResponse 생성
+     */
+    private UpdateProjectResponse buildUpdateProjectResponse(Project project) {
+        // District 및 Province 조회
+        District district = districtRepository.findById(project.getDistrictId())
+                .orElseThrow(() -> new ResourceNotFoundException("지역", project.getDistrictId()));
+        Province province = provinceRepository.findById(district.getProvinceId())
+                .orElseThrow(() -> new ResourceNotFoundException("시/도", district.getProvinceId()));
+
+        // Member 조회
+        Member member = memberRepository.findById(project.getMemberId())
+                .orElseThrow(() -> new ResourceNotFoundException("회원", project.getMemberId()));
+
+        // Positions 조회
+        List<ProjectPosition> projectPositions = projectPositionRepository.findByProjectIdAndDeletedAtIsNull(project.getId());
+        List<UpdateProjectResponse.PositionInfo> positionInfos = projectPositions.stream()
+                .map(pp -> {
+                    Position position = positionRepository.findById(pp.getPositionId())
+                            .orElseThrow(() -> new ResourceNotFoundException("포지션", pp.getPositionId()));
+                    Category category = categoryRepository.findById(position.getCategoryId())
+                            .orElseThrow(() -> new ResourceNotFoundException("카테고리", position.getCategoryId()));
+                    
+                    return UpdateProjectResponse.PositionInfo.builder()
+                            .positionId(pp.getPositionId())
+                            .positionName(position.getPositionName())
+                            .categoryId(position.getCategoryId())
+                            .categoryName(category.getCategoryName())
+                            .budget(pp.getBudget())
+                            .headcount(1) // TODO: ProjectPosition에 headcount 필드 추가 필요
+                            .build();
+                })
+                .collect(Collectors.toList());
+
+        return UpdateProjectResponse.builder()
+                .projectId(project.getId())
+                .title(project.getTitle())
+                .summary(project.getSummary())
+                .description(project.getDescription())
+                .thumbnailUrl(project.getThumbnailUrl())
+                .province(UpdateProjectResponse.ProvinceInfo.builder()
+                        .id(province.getId())
+                        .nameKo(province.getNameKo())
+                        .build())
+                .district(UpdateProjectResponse.DistrictInfo.builder()
+                        .id(district.getId())
+                        .nameKo(district.getNameKo())
+                        .build())
+                .positions(positionInfos)
+                .viewCount(project.getViewCount().longValue())
+                .applyDeadline(project.getApplyDeadline() != null ? 
+                        project.getApplyDeadline().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .startAt(project.getStartAt() != null ? 
+                        project.getStartAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .endAt(project.getEndAt() != null ? 
+                        project.getEndAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .leader(UpdateProjectResponse.LeaderInfo.builder()
+                        .userId(member.getId())
+                        .nickname(member.getNickname())
+                        .profileImageUrl(member.getProfileImageUrl())
+                        .build())
+                .createdAt(project.getCreatedAt() != null ? 
+                        project.getCreatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .updatedAt(project.getUpdatedAt() != null ? 
+                        project.getUpdatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .build();
     }
 
     /**

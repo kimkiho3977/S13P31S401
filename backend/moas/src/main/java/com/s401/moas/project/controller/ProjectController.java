@@ -3,6 +3,7 @@ package com.s401.moas.project.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,9 +15,11 @@ import org.springframework.web.multipart.MultipartFile;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
+import com.s401.moas.project.controller.request.UpdateProjectRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
+import com.s401.moas.project.controller.response.UpdateProjectResponse;
 import com.s401.moas.project.service.ProjectService;
 import com.s401.moas.project.service.dto.ProjectDto;
 import com.s401.moas.project.service.dto.ProjectListDto;
@@ -112,6 +115,27 @@ public class ProjectController implements ProjectControllerSpec {
                 .deletable(deletable)
                 .message(deletable ? "삭제 가능합니다." : "해당 포지션에 지원자가 있어 삭제할 수 없습니다.")
                 .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping(value = "/projects/{projectId}", consumes = "multipart/form-data")
+    @Override
+    public ResponseEntity<UpdateProjectResponse> updateProject(
+            @PathVariable Long projectId,
+            @RequestPart("data") String data,
+            @RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail) throws Exception {
+        // JSON 파트 수동 파싱
+        UpdateProjectRequest request = objectMapper.readValue(data, UpdateProjectRequest.class);
+        log.info("프로젝트 수정 요청 - projectId: {}, 제목: {}", projectId, request.getTitle());
+
+        // thumbnail을 request에 설정
+        request.setThumbnail(thumbnail);
+
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        UpdateProjectResponse response = projectService.updateProject(projectId, request, memberId);
 
         return ResponseEntity.ok(response);
     }

@@ -30,6 +30,17 @@ public enum ProjectErrorCode implements BaseErrorCode {
     ),
     CANNOT_DELETE_POSITION_WITH_APPLICATIONS(
             "PROJECT_C005", "해당 포지션에 지원자가 있어 삭제할 수 없습니다.", HttpStatus.BAD_REQUEST
+    ),
+    INVALID_DATE_RANGE(
+            "PROJECT_C006", "날짜 관계가 올바르지 않습니다. (applyDeadline <= startAt <= endAt)", HttpStatus.BAD_REQUEST
+    ),
+    DUPLICATE_POSITION_IDS(
+            "PROJECT_C007", "중복된 포지션 ID가 있습니다.", HttpStatus.CONFLICT
+    ),
+    
+    // 409 CONFLICT: 상태 충돌
+    PROJECT_ALREADY_CLOSED(
+            "PROJECT_C008", "마감 또는 종료된 프로젝트는 수정할 수 없습니다.", HttpStatus.CONFLICT
     );
 
     private final String code;
