@@ -2,7 +2,6 @@
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import logoImage from '@/assets/header/logo.png';
-import logoImageColor from '@/assets/header/logo_color.png';
 import { HeaderProfile } from './HeaderProfile';
 import { HeaderIcon } from './HeaderIcon';
 import { ProfileModal } from './ProfileModal';
@@ -269,9 +268,7 @@ export function Header() {
             zIndex: floatingBoxConfig.zIndex,
             transform: `translate(${floatingBoxConfig.xOffset}, ${floatingBoxConfig.yOffset})`,
           }}
-        >
-         
-        </div>
+        ></div>
       )}
 
       <style>{`
