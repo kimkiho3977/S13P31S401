@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect /*, useState*/ } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 
 import { Badge, Button } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useMemberStore } from '@/store/memberStore';
 
-import { ProfileEditModal } from './components';
+// import { ProfileEditModal } from './components'; // ⚙️ 현재 사용하지 않으므로 주석 처리
 
 import DefaultProfileImage1 from '@/assets/header/default_profile/default_profile_1.png';
 
 const MyAccountPage = () => {
   // STATE
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // const [isModalOpen, setIsModalOpen] = useState(false); // ⚙️ 사용하지 않으므로 주석 처리
   // const [loading, setLoading] = useState<boolean>(true);
   // const [error, setError] = useState<string | null>(null);
 
@@ -54,14 +54,9 @@ const MyAccountPage = () => {
   //   console.log('Saved profile data:', data);
   // };
 
-  // 👉 프로필 수정 버튼 클릭 시 /setup-profile로 이동 (닉네임, 자기소개 함께 전달)
+  // 👉 프로필 수정 버튼 클릭 시 /setup-profile로 이동하도록 변경
   const handleNavigateToSetupProfile = () => {
-    navigate('/setup-profile', {
-      state: {
-        nickname,
-        biography,
-      },
-    });
+    navigate('/setup-profile');
   };
 
   return (
