@@ -2,6 +2,7 @@ package com.s401.moas.project.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -138,5 +139,18 @@ public class ProjectController implements ProjectControllerSpec {
         UpdateProjectResponse response = projectService.updateProject(projectId, request, memberId);
 
         return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/projects/{projectId}")
+    @Override
+    public ResponseEntity<Void> deleteProject(@PathVariable Long projectId) {
+        log.info("프로젝트 삭제 요청 - projectId: {}", projectId);
+
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.deleteProject(projectId, memberId);
+
+        return ResponseEntity.noContent().build();
     }
 }

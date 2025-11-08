@@ -99,4 +99,19 @@ public class Project extends BaseTimeEntity {
             this.endAt = endAt;
         }
     }
+
+    /**
+     * Soft delete 수행
+     */
+    public void delete(Integer deletedBy) {
+        this.deletedAt = LocalDateTime.now();
+        this.deletedBy = deletedBy;
+    }
+
+    /**
+     * 삭제 여부 확인
+     */
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
 }

@@ -539,6 +539,60 @@ public class ProjectService {
     }
 
     /**
+     * 프로젝트 삭제
+     * 
+     * @param projectId 프로젝트 ID
+     * @param memberId  회원 ID (프로젝트 소유권 확인용)
+     * @throws ProjectException 프로젝트를 찾을 수 없거나, 삭제 불가능한 경우
+     */
+    @Transactional
+    public void deleteProject(Long projectId, Integer memberId) {
+        // 1. 프로젝트 조회 및 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 프로젝트 소유권 확인
+        if (!project.getMemberId().equals(memberId)) {
+            throw ProjectException.projectAccessDenied();
+        }
+
+        // 3. 이미 삭제된 프로젝트 확인
+        if (project.getDeletedAt() != null) {
+            throw ProjectException.projectNotFound(projectId);
+        }
+
+        // 4. 프로젝트의 모든 포지션 조회
+        List<ProjectPosition> projectPositions = projectPositionRepository.findByProjectIdAndDeletedAtIsNull(projectId);
+
+        // 5. 각 포지션에 대해 PENDING 또는 OFFERED 상태의 지원서가 있는지 확인
+        List<com.s401.moas.application.domain.ApplicationStatus> blockingStatuses = List.of(
+                com.s401.moas.application.domain.ApplicationStatus.PENDING,
+                com.s401.moas.application.domain.ApplicationStatus.OFFERED);
+
+        for (ProjectPosition projectPosition : projectPositions) {
+            boolean hasBlockingApplications = projectApplicationRepository
+                    .existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(
+                            projectPosition.getId().intValue(), blockingStatuses);
+
+            if (hasBlockingApplications) {
+                throw ProjectException.cannotDeletePositionWithApplications();
+            }
+        }
+
+        // 6. 모든 포지션 soft delete
+        for (ProjectPosition projectPosition : projectPositions) {
+            projectPosition.delete();
+            projectPositionRepository.save(projectPosition);
+        }
+
+        // 7. 프로젝트 soft delete
+        project.delete(memberId);
+        projectRepository.save(project);
+
+        log.info("프로젝트 삭제 완료 - projectId: {}, memberId: {}", projectId, memberId);
+    }
+
+    /**
      * java.sql.Timestamp를 java.time.OffsetDateTime으로 변환
      */
     private static OffsetDateTime toOffsetDateTime(Timestamp timestamp) {
