@@ -46,3 +46,33 @@ export interface MyPortfolioItem {
 export interface MyPortfolioListResponse {
   data: MyPortfolioItem[];
 }
+
+// src/types/portfolio.ts에 추가
+export interface PortfolioImage {
+  imageId: number;
+  imageUrl: string;
+  originalImageUrl?: string;
+  imageOrder: number;
+}
+
+export interface PortfolioFile {
+  fileId: number;
+  originalFileName: string;
+  storedFileUrl: string;
+}
+
+export interface PortfolioDetail {
+  portfolioId: number;
+  positionId: number;
+  positionName: string;
+  categoryId: number;
+  categoryName: string;
+  title: string;
+  description: string;
+  thumbnailImageUrl: string;
+  images: PortfolioImage[];
+  files: PortfolioFile[];
+  createdAt: string;
+  nickname?: string;
+  profileImageUrl?: string;
+}

@@ -6,6 +6,7 @@ import type {
   Portfolio,
   PortfolioListResponse,
   MyPortfolioListResponse,
+  PortfolioDetail, // 추가
 } from '@/types/portfolio';
 
 export const createPortfolio = async (
@@ -52,8 +53,8 @@ export const getPortfolios = async (
 
 export const getPortfolioById = async (
   portfolioId: number
-): Promise<Portfolio> => {
-  const response = await apiClient.get<Portfolio>(`/portfolios/${portfolioId}`);
+): Promise<PortfolioDetail> => {
+  const response = await apiClient.get<PortfolioDetail>(`/portfolios/${portfolioId}`);
   return response.data;
 };
 
