@@ -4,7 +4,6 @@ import { X } from 'lucide-react';
 import { PortfolioDetailHeader } from './components/PortfolioDetailHeader';
 import { PortfolioDetailInfo } from './components/PortfolioDetailInfo';
 import { PortfolioDetailImages } from './components/PortfolioDetailImages';
-import { PortfolioDetailFiles } from './components/PortfolioDetailFiles';
 import { getPortfolioById, deletePortfolio } from '@/api/portfolio';
 import type { PortfolioDetail } from '@/types/portfolio';
 import DefaultProfileImage1 from '@/assets/header/default_profile/default_profile_1.png';

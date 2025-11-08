@@ -1,7 +1,6 @@
 // src/pages/portfolio/portfolio-editor/PortfolioEditorComponents.tsx
 import { X, Upload, GripVertical, Image as ImageIcon, FileText } from 'lucide-react';
 import faviconImage from '@/assets/favicon.png';
-import { CATEGORIES } from '@/constants/categories';
 import type { ImageItem, FileItem, ThumbnailItem } from '@/hooks/usePortfolioEditor';
 
 interface PageHeaderProps {
