@@ -1,6 +1,7 @@
 // src/pages/portfolio/portfolio-editor/PortfolioEditorComponents.tsx
 import { X, Upload, GripVertical, Image as ImageIcon, FileText } from 'lucide-react';
 import faviconImage from '@/assets/favicon.png';
+import { CATEGORIES } from '@/constants/categories';
 
 // ==================== PageHeader ====================
 interface PageHeaderProps {
@@ -32,6 +33,26 @@ interface CategoryModalProps {
   onApply: () => void;
 }
 
+// 카테고리별로 포지션을 그룹화하는 헬퍼 함수
+function groupPositionsByCategory(positions: Record<number, string>) {
+  const categoryGroups = {
+    1: { name: '음악/공연', positionIds: [1, 2, 3, 4] },
+    2: { name: '사진/영상/미디어', positionIds: [5, 6, 7, 8, 9] },
+    3: { name: '디자인', positionIds: [10, 11, 12, 13, 14] },
+    4: { name: '기타', positionIds: [15] },
+  };
+
+  return Object.entries(categoryGroups)
+    .map(([categoryId, { name, positionIds }]) => ({
+      categoryId: Number(categoryId),
+      categoryName: name,
+      positions: positionIds
+        .filter((id) => positions[id])
+        .map((id) => ({ id, name: positions[id] })),
+    }))
+    .filter((group) => group.positions.length > 0);
+}
+
 export function CategoryModal({
   title,
   options,
@@ -40,9 +61,11 @@ export function CategoryModal({
   onClose,
   onApply,
 }: CategoryModalProps) {
+  const groupedPositions = groupPositionsByCategory(options);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 font-pretendard">
-      <div className="bg-white rounded-2xl w-[500px] max-h-[600px] flex flex-col shadow-xl">
+      <div className="bg-white rounded-2xl w-[600px] max-h-[700px] flex flex-col shadow-xl">
         <div className="flex items-center justify-between p-6 border-b border-moas-gray-3">
           <h2 className="text-xl font-semibold text-moas-text">{title}</h2>
           <button
@@ -54,19 +77,31 @@ export function CategoryModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-6">
-          <div className="grid grid-cols-2 gap-3">
-            {Object.entries(options).map(([key, value]) => (
-              <button
-                key={key}
-                onClick={() => onSelect(Number(key))}
-                className={`px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                  selectedOption === Number(key)
-                    ? 'bg-moas-main text-moas-text border-2 border-moas-main'
-                    : 'bg-moas-gray-1 text-moas-gray-7 border-2 border-transparent hover:border-moas-gray-3'
-                }`}
-              >
-                {value}
-              </button>
+          <div className="space-y-6">
+            {groupedPositions.map((group) => (
+              <div key={group.categoryId}>
+                {/* 카테고리 헤더 */}
+                <h3 className="text-base font-semibold text-moas-text mb-3 pb-2 border-b border-moas-gray-3">
+                  {group.categoryName}
+                </h3>
+
+                {/* 포지션 버튼들 */}
+                <div className="grid grid-cols-2 gap-3">
+                  {group.positions.map(({ id, name }) => (
+                    <button
+                      key={id}
+                      onClick={() => onSelect(id)}
+                      className={`px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                        selectedOption === id
+                          ? 'bg-moas-main text-moas-text border-2 border-moas-main'
+                          : 'bg-moas-gray-1 text-moas-gray-7 border-2 border-transparent hover:border-moas-gray-3'
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </div>

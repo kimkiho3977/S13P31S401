@@ -69,23 +69,58 @@ export const usePortfolioEditor = () => {
 
   // 썸네일 업로드
   const handleThumbnailUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const file = e.target.files?.[0];
+  if (!file) return;
 
-    if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
-      alert('JPG 또는 PNG 파일만 업로드할 수 있습니다.');
+  // 파일 정보 로깅
+  console.log('=== 썸네일 업로드 시도 ===');
+  console.log('파일명:', file.name);
+  console.log('파일 크기:', (file.size / 1024 / 1024).toFixed(2), 'MB');
+  console.log('파일 타입:', file.type);
+
+  // 파일 타입 검증
+  if (!['image/jpeg', 'image/png'].includes(file.type)) {
+    alert('JPG 또는 PNG 파일만 업로드 가능합니다.');
+    return;
+  }
+
+  // 파일 크기 검증 (예: 10MB)
+  const MAX_SINGLE_FILE_SIZE = 10 * 1024 * 1024;
+  if (file.size > MAX_SINGLE_FILE_SIZE) {
+    alert('파일 크기는 10MB를 초과할 수 없습니다.');
+    return;
+  }
+
+  // 이미지 해상도 확인 및 미리보기 생성
+  const img = new Image();
+  const objectUrl = URL.createObjectURL(file);
+
+  img.onload = () => {
+    console.log('이미지 해상도:', img.width, 'x', img.height);
+    
+    // 해상도 제한 (선택사항)
+    const MAX_DIMENSION = 4096;
+    if (img.width > MAX_DIMENSION || img.height > MAX_DIMENSION) {
+      alert(`이미지 크기는 ${MAX_DIMENSION}x${MAX_DIMENSION}px를 초과할 수 없습니다.`);
+      URL.revokeObjectURL(objectUrl);
       return;
     }
 
-    const currentTotalSize = getTotalFileSize();
-    if (currentTotalSize + file.size > MAX_FILE_SIZE) {
-      alert('전체 파일 용량이 100MB를 초과할 수 없습니다.');
-      return;
-    }
-
-    const preview = URL.createObjectURL(file);
-    setThumbnail({ file, preview });
+    console.log('✅ 썸네일 업로드 성공');
+    setThumbnail({
+      file,
+      preview: objectUrl,
+    });
   };
+
+  img.onerror = () => {
+    console.error('❌ 이미지 로드 실패');
+    alert('이미지 파일을 읽을 수 없습니다. 다른 파일을 선택해주세요.');
+    URL.revokeObjectURL(objectUrl);
+  };
+
+  img.src = objectUrl;
+};
 
   // 썸네일 삭제
   const removeThumbnail = () => {
@@ -97,32 +132,43 @@ export const usePortfolioEditor = () => {
 
   // 이미지 업로드
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
+  const files = Array.from(e.target.files || []);
+  if (files.length === 0) return;
 
-    const currentTotalSize = getTotalFileSize();
-    const newImages: ImageFile[] = [];
-    let newFilesSize = 0;
+  console.log('=== 추가 이미지 업로드 시도 ===');
+  console.log('파일 개수:', files.length);
 
-    Array.from(files).forEach((file) => {
-      if (file.type === 'image/jpeg' || file.type === 'image/png') {
-        if (images.length + newImages.length >= MAX_IMAGE_COUNT) {
-          alert('추가 이미지는 최대 10개까지만 첨부할 수 있습니다.');
-          return;
-        }
-        if (currentTotalSize + newFilesSize + file.size > MAX_FILE_SIZE) {
-          alert('전체 파일 용량이 100MB를 초과할 수 없습니다.');
-          return;
-        }
-        const id = Math.random().toString(36).substr(2, 9);
-        const preview = URL.createObjectURL(file);
-        newImages.push({ id, file, preview });
-        newFilesSize += file.size;
-      }
+  const MAX_SINGLE_FILE_SIZE = 10 * 1024 * 1024;
+  const validFiles: ImageFile[] = [];
+
+  files.forEach((file, index) => {
+    console.log(`파일 ${index + 1}:`, file.name, (file.size / 1024 / 1024).toFixed(2), 'MB');
+
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      alert(`${file.name}: JPG 또는 PNG 파일만 업로드 가능합니다.`);
+      return;
+    }
+
+    if (file.size > MAX_SINGLE_FILE_SIZE) {
+      alert(`${file.name}: 파일 크기는 10MB를 초과할 수 없습니다.`);
+      return;
+    }
+
+    validFiles.push({
+      id: `${Date.now()}-${index}`,
+      file,
+      preview: URL.createObjectURL(file),
     });
+  });
 
-    setImages([...images, ...newImages]);
-  };
+  if (images.length + validFiles.length > MAX_IMAGE_COUNT) {
+    alert(`이미지는 최대 ${MAX_IMAGE_COUNT}개까지만 업로드 가능합니다.`);
+    return;
+  }
+
+  console.log('✅ 추가 이미지 업로드 성공:', validFiles.length, '개');
+  setImages([...images, ...validFiles]);
+};
 
   // 기타 파일 업로드
   const handleOtherFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -186,66 +232,57 @@ export const usePortfolioEditor = () => {
 
   // 폼 제출
   const handleSubmit = async () => {
-    // 유효성 검사
-    if (!selectedCategory) {
-      alert('카테고리를 선택해주세요.');
-      return;
-    }
-    if (!title.trim()) {
-      alert('제목을 입력해주세요.');
-      return;
-    }
-    if (!content.trim()) {
-      alert('내용을 입력해주세요.');
-      return;
-    }
-    if (!thumbnail) {
-      alert('썸네일 이미지를 업로드해주세요.');
-      return;
-    }
+  console.log('=== 포트폴리오 등록 시도 ===');
+  console.log('카테고리 ID:', selectedCategory);
+  console.log('제목:', title);
+  console.log('내용 길이:', content.length);
+  console.log('썸네일:', thumbnail?.file.name);
+  console.log('추가 이미지:', images.length, '개');
+  console.log('기타 파일:', otherFiles.length, '개');
 
-    setIsSubmitting(true);
-    setSubmitError(null);
+  if (!isFormValid) {
+    console.error('❌ 필수 항목 미입력');
+    alert('필수 항목을 모두 입력해주세요.');
+    return;
+  }
 
-    try {
-      const requestData: CreatePortfolioRequest = {
-        positionId: selectedCategory,
-        title: title.trim(),
-        description: content.trim(),
-        thumbnailImage: thumbnail.file,
-        images: images.length > 0 ? images.map((img) => img.file) : undefined,
-        files: otherFiles.length > 0 ? otherFiles.map((f) => f.file) : undefined,
-      };
+  setIsSubmitting(true);
+  setSubmitError(null);
 
-      console.log('📤 포트폴리오 등록 요청:', {
-        positionId: requestData.positionId,
-        title: requestData.title,
-        thumbnailImage: requestData.thumbnailImage.name,
-        imagesCount: images.length,
-        filesCount: otherFiles.length,
-      });
+  try {
+    const requestData: CreatePortfolioRequest = {
+      positionId: selectedCategory!,
+      title,
+      description: content,
+      thumbnailImage: thumbnail!.file,
+      images: images.map((img) => img.file),
+      files: otherFiles.map((f) => f.file),
+    };
 
-      const response = await createPortfolio(requestData);
+    console.log('API 요청 데이터:', {
+      positionId: requestData.positionId,
+      title: requestData.title,
+      thumbnailImage: requestData.thumbnailImage.name,
+      imagesCount: requestData.images?.length || 0,
+      filesCount: requestData.files?.length || 0,
+    });
 
-      console.log('✅ 포트폴리오 등록 성공:', response);
-
-      // 메모리 정리
-      URL.revokeObjectURL(thumbnail.preview);
-      images.forEach((img) => URL.revokeObjectURL(img.preview));
-
-      // 성공 시 포트폴리오 목록 페이지로 이동
-      alert('포트폴리오가 성공적으로 등록되었습니다!');
-      navigate('/portfolios');
-
-    } catch (error: any) {
-      console.error('❌ 포트폴리오 등록 실패:', error);
-      const errorMessage = error.response?.data?.message || '포트폴리오 등록에 실패했습니다.';
-      setSubmitError(errorMessage);
-      alert(errorMessage);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    const response = await createPortfolio(requestData);
+    
+    console.log('✅ 포트폴리오 등록 성공:', response);
+    alert('포트폴리오가 등록되었습니다!');
+    navigate('/my-portfolio');
+  } catch (error: any) {
+    console.error('❌ 포트폴리오 등록 실패:', error);
+    console.error('에러 상세:', error.response?.data);
+    
+    const errorMessage = error.response?.data?.message || '포트폴리오 등록에 실패했습니다.';
+    setSubmitError(errorMessage);
+    alert(errorMessage);
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   // 폼 유효성 검사
   const isFormValid = selectedCategory && title.trim() && content.trim() && thumbnail !== null;
