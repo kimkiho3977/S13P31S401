@@ -76,3 +76,15 @@ export interface PortfolioDetail {
   nickname?: string;
   profileImageUrl?: string;
 }
+
+export interface EditPortfolioRequest {
+  positionId: number;
+  title: string;
+  description: string;
+  thumbnailImage?: File;
+  thumbnailUrl?: string;
+  imageSequence?: string;
+  newImages?: File[];
+  fileSequence?: string;
+  newFiles?: File[];
+}

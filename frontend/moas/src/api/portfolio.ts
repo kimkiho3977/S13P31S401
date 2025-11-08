@@ -3,10 +3,10 @@ import apiClient from './axios';
 import type {
   CreatePortfolioRequest,
   CreatePortfolioResponse,
-  Portfolio,
   PortfolioListResponse,
   MyPortfolioListResponse,
-  PortfolioDetail, // 추가
+  PortfolioDetail,
+  EditPortfolioRequest, // 추가
 } from '@/types/portfolio';
 
 export const createPortfolio = async (
@@ -31,7 +31,7 @@ export const createPortfolio = async (
   }
 
   const response = await apiClient.post<CreatePortfolioResponse>(
-    '/portfolios',
+    '/my-portfolio',
     formData,
     {
       headers: {
@@ -60,30 +60,36 @@ export const getPortfolioById = async (
 
 export const updatePortfolio = async (
   portfolioId: number,
-  data: Partial<CreatePortfolioRequest>
+  data: EditPortfolioRequest
 ): Promise<CreatePortfolioResponse> => {
   const formData = new FormData();
 
-  if (data.positionId !== undefined) {
-    formData.append('positionId', data.positionId.toString());
-  }
-  if (data.title) {
-    formData.append('title', data.title);
-  }
-  if (data.description) {
-    formData.append('description', data.description);
-  }
+  formData.append('positionId', data.positionId.toString());
+  formData.append('title', data.title);
+  formData.append('description', data.description);
+
   if (data.thumbnailImage) {
     formData.append('thumbnailImage', data.thumbnailImage);
   }
-  if (data.images && data.images.length > 0) {
-    data.images.forEach((image) => {
-      formData.append('images', image);
+  if (data.thumbnailUrl) {
+    formData.append('thumbnailUrl', data.thumbnailUrl);
+  }
+
+  if (data.imageSequence) {
+    formData.append('imageSequence', data.imageSequence);
+  }
+  if (data.newImages && data.newImages.length > 0) {
+    data.newImages.forEach((image: File) => {
+      formData.append('newImages', image);
     });
   }
-  if (data.files && data.files.length > 0) {
-    data.files.forEach((file) => {
-      formData.append('files', file);
+
+  if (data.fileSequence) {
+    formData.append('fileSequence', data.fileSequence);
+  }
+  if (data.newFiles && data.newFiles.length > 0) {
+    data.newFiles.forEach((file: File) => {
+      formData.append('newFiles', file);
     });
   }
 
@@ -99,7 +105,6 @@ export const updatePortfolio = async (
 
   return response.data;
 };
-
 export const deletePortfolio = async (portfolioId: number): Promise<void> => {
   await apiClient.delete(`/portfolios/${portfolioId}`);
 };

@@ -2,8 +2,8 @@
 import { X, Upload, GripVertical, Image as ImageIcon, FileText } from 'lucide-react';
 import faviconImage from '@/assets/favicon.png';
 import { CATEGORIES } from '@/constants/categories';
+import type { ImageItem, FileItem, ThumbnailItem } from '@/hooks/usePortfolioEditor';
 
-// ==================== PageHeader ====================
 interface PageHeaderProps {
   title: string;
   description: string;
@@ -23,7 +23,6 @@ export function PageHeader({ title, description }: PageHeaderProps) {
   );
 }
 
-// ==================== CategoryModal ====================
 interface CategoryModalProps {
   title: string;
   options: Record<number, string>;
@@ -33,7 +32,6 @@ interface CategoryModalProps {
   onApply: () => void;
 }
 
-// 카테고리별로 포지션을 그룹화하는 헬퍼 함수
 function groupPositionsByCategory(positions: Record<number, string>) {
   const categoryGroups = {
     1: { name: '음악/공연', positionIds: [1, 2, 3, 4] },
@@ -80,12 +78,10 @@ export function CategoryModal({
           <div className="space-y-6">
             {groupedPositions.map((group) => (
               <div key={group.categoryId}>
-                {/* 카테고리 헤더 */}
                 <h3 className="text-base font-semibold text-moas-text mb-3 pb-2 border-b border-moas-gray-3">
                   {group.categoryName}
                 </h3>
 
-                {/* 포지션 버튼들 */}
                 <div className="grid grid-cols-2 gap-3">
                   {group.positions.map(({ id, name }) => (
                     <button
@@ -125,14 +121,8 @@ export function CategoryModal({
   );
 }
 
-// ==================== ThumbnailUploadSection ====================
-interface ThumbnailFile {
-  file: File;
-  preview: string;
-}
-
 interface ThumbnailUploadSectionProps {
-  thumbnail: ThumbnailFile | null;
+  thumbnail: ThumbnailItem | null;
   onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRemove: () => void;
 }
@@ -183,18 +173,11 @@ export function ThumbnailUploadSection({
   );
 }
 
-// ==================== ImageUploadSection ====================
-interface ImageFile {
-  id: string;
-  file: File;
-  preview: string;
-}
-
 interface ImageUploadSectionProps {
-  images: ImageFile[];
+  images: ImageItem[];
   maxCount: number;
   onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onRemove: (id: string) => void;
+  onRemove: (id: string | number) => void;
   onDragStart: (index: number) => void;
   onDragOver: (e: React.DragEvent, index: number) => void;
   onDragEnd: () => void;
@@ -243,34 +226,39 @@ export function ImageUploadSection({
               </span>
             </div>
             <div className="grid grid-cols-4 gap-4">
-              {images.map((image, index) => (
-                <div
-                  key={image.id}
-                  draggable
-                  onDragStart={() => onDragStart(index)}
-                  onDragOver={(e) => onDragOver(e, index)}
-                  onDragEnd={onDragEnd}
-                  className="relative group cursor-move bg-white rounded-lg border-2 border-moas-gray-3 overflow-hidden"
-                >
-                  <div className="absolute top-2 left-2 bg-black/50 text-white text-xs px-2 py-1 rounded flex items-center gap-1">
-                    {index + 1}
-                  </div>
-                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <GripVertical className="w-5 h-5 text-white drop-shadow-lg" />
-                  </div>
-                  <img
-                    src={image.preview}
-                    alt={`preview-${index}`}
-                    className="w-full h-32 object-cover"
-                  />
-                  <button
-                    onClick={() => onRemove(image.id)}
-                    className="absolute bottom-2 right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+              {images.map((image, index) => {
+                const imageId = image.isExisting ? image.imageId : image.id;
+                const imagePreview = image.isExisting ? image.imageUrl : image.preview;
+
+                return (
+                  <div
+                    key={imageId}
+                    draggable
+                    onDragStart={() => onDragStart(index)}
+                    onDragOver={(e) => onDragOver(e, index)}
+                    onDragEnd={onDragEnd}
+                    className="relative group cursor-move bg-white rounded-lg border-2 border-moas-gray-3 overflow-hidden"
                   >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
+                    <div className="absolute top-2 left-2 bg-black/50 text-white text-xs px-2 py-1 rounded flex items-center gap-1">
+                      {index + 1}
+                    </div>
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <GripVertical className="w-5 h-5 text-white drop-shadow-lg" />
+                    </div>
+                    <img
+                      src={imagePreview}
+                      alt={`preview-${index}`}
+                      className="w-full h-32 object-cover"
+                    />
+                    <button
+                      onClick={() => onRemove(imageId)}
+                      className="absolute bottom-2 right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -279,17 +267,10 @@ export function ImageUploadSection({
   );
 }
 
-// ==================== FileUploadSection ====================
-interface OtherFile {
-  id: string;
-  file: File;
-  name: string;
-}
-
 interface FileUploadSectionProps {
-  files: OtherFile[];
+  files: FileItem[];
   onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onRemove: (id: string) => void;
+  onRemove: (id: string | number) => void;
 }
 
 export function FileUploadSection({ files, onUpload, onRemove }: FileUploadSectionProps) {
@@ -308,23 +289,28 @@ export function FileUploadSection({ files, onUpload, onRemove }: FileUploadSecti
 
         {files.length > 0 && (
           <div className="space-y-2">
-            {files.map((file) => (
-              <div
-                key={file.id}
-                className="flex items-center justify-between p-3 bg-moas-gray-1 rounded-lg border border-moas-gray-3"
-              >
-                <div className="flex items-center gap-3">
-                  <FileText className="w-5 h-5 text-moas-gray-6" />
-                  <span className="text-sm text-moas-text">{file.name}</span>
-                </div>
-                <button
-                  onClick={() => onRemove(file.id)}
-                  className="text-moas-gray-6 hover:text-red-500 transition-colors"
+            {files.map((file) => {
+              const fileId = file.isExisting ? file.fileId : file.id;
+              const fileName = file.isExisting ? file.originalFileName : file.name;
+
+              return (
+                <div
+                  key={fileId}
+                  className="flex items-center justify-between p-3 bg-moas-gray-1 rounded-lg border border-moas-gray-3"
                 >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center gap-3">
+                    <FileText className="w-5 h-5 text-moas-gray-6" />
+                    <span className="text-sm text-moas-text">{fileName}</span>
+                  </div>
+                  <button
+                    onClick={() => onRemove(fileId)}
+                    className="text-moas-gray-6 hover:text-red-500 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -332,7 +318,6 @@ export function FileUploadSection({ files, onUpload, onRemove }: FileUploadSecti
   );
 }
 
-// ==================== FileSizeIndicator ====================
 interface FileSizeIndicatorProps {
   currentSize: number;
   maxSize: number;
