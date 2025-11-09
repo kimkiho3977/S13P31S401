@@ -452,5 +452,49 @@ public interface ProjectControllerSpec {
             )
     })
     ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Long projectId);
+
+    @Operation(
+            operationId = "8-unbookmarkProject",
+            summary = "프로젝트 북마크 해제",
+            description = "아티스트가 북마크한 프로젝트를 해제합니다.\n" +
+                    "북마크가 존재하지 않는 경우 404 Not Found 에러가 반환됩니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "북마크 해제 성공"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "북마크를 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C010\",\"message\":\"북마크를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<Void> unbookmarkProject(@PathVariable Long projectId);
 }
 

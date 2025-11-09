@@ -216,4 +216,18 @@ public class ProjectController implements ProjectControllerSpec {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
+
+    @DeleteMapping("/projects/{projectId}/bookmarks")
+    @Override
+    public ResponseEntity<Void> unbookmarkProject(@PathVariable Long projectId) {
+        log.info("프로젝트 북마크 해제 요청 - projectId: {}", projectId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.unbookmarkProject(projectId, memberId);
+
+        log.info("프로젝트 북마크 해제 성공 - projectId: {}, memberId: {}", projectId, memberId);
+
+        return ResponseEntity.noContent().build();
+    }
 }
