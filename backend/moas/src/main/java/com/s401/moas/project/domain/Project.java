@@ -26,7 +26,7 @@ public class Project extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(name = "member_id", nullable = false)
     private Integer memberId;
@@ -113,5 +113,19 @@ public class Project extends BaseTimeEntity {
      */
     public boolean isDeleted() {
         return deletedAt != null;
+    }
+
+    /**
+     * 조회수 증가
+     */
+    public void incrementViewCount() {
+        this.viewCount++;
+    }
+
+    /**
+     * 프로젝트 마감 처리
+     */
+    public void close() {
+        this.closedAt = LocalDateTime.now();
     }
 }

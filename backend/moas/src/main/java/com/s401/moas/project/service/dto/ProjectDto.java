@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProjectDto {
-    private Long projectId;
+    private Integer projectId;
     private String title;
     private String summary;
     private String thumbnailUrl;
