@@ -45,6 +45,7 @@ public class ProjectController implements ProjectControllerSpec {
             @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort) {
@@ -63,8 +64,8 @@ public class ProjectController implements ProjectControllerSpec {
         };
 
         log.info(
-                "프로젝트 목록 조회 요청: page={}, size={}, sort={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
-                normalizedPage, normalizedSize, normalizedSort, memberId, q, categoryIdsCsv, positionIdsCsv,
+                "프로젝트 목록 조회 요청: page={}, size={}, sort={}, status={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
+                normalizedPage, normalizedSize, normalizedSort, status, memberId, q, categoryIdsCsv, positionIdsCsv,
                 provinceCode, districtCodesCsv);
         ProjectListDto dto = projectService.getProjectList(
                 normalizedPage,
@@ -75,7 +76,8 @@ public class ProjectController implements ProjectControllerSpec {
                 categoryIdsCsv,
                 positionIdsCsv,
                 provinceCode,
-                districtCodesCsv);
+                districtCodesCsv,
+                status);
         return ResponseEntity.ok(ProjectListResponse.from(dto));
     }
 
@@ -118,6 +120,45 @@ public class ProjectController implements ProjectControllerSpec {
                 .build();
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/projects/me")
+    @Override
+    public ResponseEntity<ProjectListResponse> getMyProjects(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false, name = "categoryIds") String categoryIdsCsv,
+            @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
+            @RequestParam(required = false) String provinceCode,
+            @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "created") String sort) {
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        int normalizedPage = Math.max(1, page);
+        int normalizedSize = Math.min(Math.max(1, size), 100);
+        String normalizedSort = switch (sort.toLowerCase()) {
+            case "views", "created", "start", "amount" -> sort.toLowerCase();
+            default -> "created";
+        };
+
+        log.info(
+                "자신이 등록한 프로젝트 목록 조회 요청: page={}, size={}, sort={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
+                normalizedPage, normalizedSize, normalizedSort, memberId, q, categoryIdsCsv, positionIdsCsv,
+                provinceCode, districtCodesCsv);
+
+        ProjectListDto dto = projectService.getMyProjectList(
+                normalizedPage,
+                normalizedSize,
+                normalizedSort,
+                memberId,
+                q,
+                categoryIdsCsv,
+                positionIdsCsv,
+                provinceCode,
+                districtCodesCsv);
+
+        return ResponseEntity.ok(ProjectListResponse.from(dto));
     }
 
     @PatchMapping(value = "/projects/{projectId}", consumes = "multipart/form-data")

@@ -23,7 +23,8 @@ public interface ProjectControllerSpec {
     @Operation(
             operationId = "1-getProjects",
             summary = "프로젝트 목록 조회",
-            description = "프로젝트 모집공고 카드를 페이지네이션, 정렬 및 필터로 조회합니다."
+            description = "프로젝트 모집공고 카드를 페이지네이션, 정렬 및 필터로 조회합니다.\n" +
+                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회"
     )
     @ApiResponses({
             @ApiResponse(
@@ -58,6 +59,7 @@ public interface ProjectControllerSpec {
             @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort
@@ -189,7 +191,70 @@ public interface ProjectControllerSpec {
     );
 
     @Operation(
-            operationId = "4-updateProject",
+            operationId = "4-getMyProjects",
+            summary = "자신이 등록한 프로젝트 목록 조회",
+            description = "인증된 리더가 자신이 등록한 프로젝트 모집공고 목록을 페이지네이션, 정렬 및 필터로 조회합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "프로젝트 목록 조회 성공",
+                    content = @Content(schema = @Schema(implementation = ProjectListResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (파라미터 형식 오류) - errorCode: BAD_REQUEST",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "권한 없음 (리더가 아님) - errorCode: FORBIDDEN",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"FORBIDDEN\",\"message\":\"권한이 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<ProjectListResponse> getMyProjects(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false, name = "categoryIds") String categoryIdsCsv,
+            @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
+            @RequestParam(required = false) String provinceCode,
+            @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "created") String sort
+    );
+
+    @Operation(
+            operationId = "5-updateProject",
             summary = "프로젝트 수정",
             description = "프로젝트 모집공고를 수정합니다. 부분 업데이트를 지원하며, 전달된 필드만 수정됩니다.\n" +
                     "positions를 보내면 전체 교체(Replace All) 규칙으로 처리됩니다.\n" +
@@ -269,7 +334,7 @@ public interface ProjectControllerSpec {
     ) throws Exception;
 
     @Operation(
-            operationId = "5-deleteProject",
+            operationId = "6-deleteProject",
             summary = "프로젝트 삭제",
             description = "프로젝트 모집공고를 삭제합니다. 소프트 삭제(Soft Delete) 방식으로 처리되며, " +
                     "PENDING 또는 OFFERED 상태의 지원서가 있는 경우 삭제할 수 없습니다."
