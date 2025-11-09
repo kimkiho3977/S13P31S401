@@ -114,4 +114,11 @@ public class Project extends BaseTimeEntity {
     public boolean isDeleted() {
         return deletedAt != null;
     }
+
+    /**
+     * 프로젝트 마감 처리
+     */
+    public void close() {
+        this.closedAt = LocalDateTime.now();
+    }
 }

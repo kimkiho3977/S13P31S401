@@ -182,6 +182,19 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(response);
     }
 
+    @PatchMapping("/projects/{projectId}/close")
+    @Override
+    public ResponseEntity<Void> closeProject(@PathVariable Long projectId) {
+        log.info("프로젝트 마감 처리 요청 - projectId: {}", projectId);
+
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.closeProject(projectId, memberId);
+
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/projects/{projectId}")
     @Override
     public ResponseEntity<Void> deleteProject(@PathVariable Long projectId) {
