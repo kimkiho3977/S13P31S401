@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { Card } from '@/components/ui/card';
 import type { Project } from '@/types/project';
+import { CATEGORIES, POSITION_CATEGORIES } from '@/constants/categories';
 
 // 이미지 import
 import thumbnail1 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail1.png';
@@ -14,34 +15,6 @@ import defaultProfile from '../../../assets/header/default_profile/default_profi
 import effectImg from '../../../assets/project-post/effect.png';
 import bookmarkOn from '../../../assets/project-post/bookmarkOn.png';
 import bookmarkOff from '../../../assets/project-post/bookmarkOff.png';
-
-// 카테고리 매핑
-const MAIN_CATEGORIES: Record<number, string> = {
-  1: '음악/공연',
-  2: '사진/영상/미디어',
-  3: '디자인',
-  4: '기타',
-};
-
-const SUB_CATEGORIES: Record<number, string> = {
-  1: '댄서',
-  2: '뮤지션',
-  3: 'DJ',
-  4: '가수',
-  5: '기타',
-  6: '포토그래퍼',
-  7: '영상 감독',
-  8: '크리에이터',
-  9: '배우',
-  10: '모델',
-  11: '일러스트레이터',
-  12: '그래픽 디자이너',
-  13: '그래피티 디자이너',
-  14: '타투이스트',
-  15: '3D 아티스트',
-  16: '모션그래픽 디자이너',
-  17: '기타',
-};
 
 // 더미 썸네일 배열
 const DUMMY_THUMBNAILS = [thumbnail1, thumbnail2, thumbnail3, thumbnail4];
@@ -57,11 +30,16 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
   const thumbnailSrc = project.thumbnail || DUMMY_THUMBNAILS[project.id % 4];
   const profileImgSrc = project.authorProfileImg || defaultProfile;
 
-  const mainCategory = MAIN_CATEGORIES[project.mainCategoryId] || '미분류';
-  const subCategories = project.subCategoryIds.map((id) => SUB_CATEGORIES[id] || '기타');
+  // API에서 categoryName이 있으면 사용
+  const mainCategory = project.categoryName || '미분류';
+
+  // API에서 positionName이 있으면 배열로
+  const subCategories = project.positionName ? [project.positionName] : [];
 
   const handleCardClick = () => {
-    navigate(`/project-post/${project.id}`);
+    navigate(`/project-post/${project.id}`, {
+      state: { project },
+    });
   };
 
   return (
@@ -114,13 +92,15 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
       {/* 콘텐츠 */}
       <div className="px-2 pt-0 pb-2 space-y-3">
         {/* 소분류 키워드 */}
-        <div className="flex flex-wrap gap-2">
-          {subCategories.map((tag, idx) => (
-            <span key={idx} className="text-xs bg-moas-gray-2 text-moas-gray-7 px-2 py-1 rounded">
-              {tag}
-            </span>
-          ))}
-        </div>
+        {subCategories.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {subCategories.map((tag, idx) => (
+              <span key={idx} className="text-xs bg-moas-gray-2 text-moas-gray-7 px-2 py-1 rounded">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* 제목 */}
         <h3 className="text-base font-bold text-moas-text line-clamp-1 group-hover:text-moas-main transition-colors">

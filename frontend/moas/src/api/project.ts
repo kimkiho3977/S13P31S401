@@ -34,21 +34,12 @@ export const createProject = async (
     applyDeadline: formatDateTime(data.deadline),
     positions: data.positions.map(pos => ({
       positionId: pos.positionId,
-      budget: parseInt(pos.budget.replace(/,/g, ''), 10), // 콤마 제거 후 숫자로 변환
+      budget: parseInt(pos.budget.replace(/,/g, ''), 10),
     })),
   };
 
-  // JSON을 문자열로 변환하여 'data' 파트에 추가
   formData.append('data', JSON.stringify(projectData));
-
-  // 썸네일 이미지를 'thumbnail' 파트에 추가
   formData.append('thumbnail', data.thumbnail);
-
-  console.log('프로젝트 등록 요청 데이터:', projectData);
-  console.log('FormData 내용:', {
-    data: JSON.stringify(projectData),
-    thumbnail: data.thumbnail.name,
-  });
 
   const response = await apiClient.post<CreateProjectResponse>(
     '/projects',
@@ -67,21 +58,42 @@ export const createProject = async (
  * 프로젝트 목록 조회
  */
 export const getProjects = async (
-  params?: {
+  params: {
     q?: string;
     categoryIds?: string;
     positionIds?: string;
     provinceCode?: string;
-    districtCode?: string;
-    sort?: 'latest' | 'views';
+    districtCodes?: string;
     page?: number;
     size?: number;
-  }
+    sort?: string;
+  } = {}
 ): Promise<ProjectListResponse> => {
   const response = await apiClient.get<ProjectListResponse>('/projects', {
-    params,
+    params: {
+      q: params.q || '',
+      categoryIds: params.categoryIds || '',
+      positionIds: params.positionIds || '',
+      provinceCode: params.provinceCode || '',
+      districtCodes: params.districtCodes || '',
+      page: params.page || 1,
+      size: params.size || 20,
+      sort: params.sort || 'created',
+    },
   });
+
   return response.data;
+};
+
+/**
+ * 지원 가능한 프로젝트 목록 조회 (필터 없이)
+ */
+export const getAvailableProjects = async (): Promise<ProjectListResponse> => {
+  return getProjects({
+    page: 1,
+    size: 20,
+    sort: 'created',
+  });
 };
 
 /**
@@ -118,12 +130,10 @@ export const updateProject = async (
 ): Promise<CreateProjectResponse> => {
   const formData = new FormData();
 
-  // 날짜를 ISO 형식으로 변환
   const formatDateTime = (date: string) => {
     return new Date(date).toISOString();
   };
 
-  // JSON 데이터 준비 (변경된 필드만 포함)
   const projectData: Record<string, any> = {};
 
   if (data.districtCode) projectData.districtCode = data.districtCode;
@@ -143,10 +153,8 @@ export const updateProject = async (
     }));
   }
 
-  // JSON을 문자열로 변환하여 'data' 파트에 추가
   formData.append('data', JSON.stringify(projectData));
 
-  // 썸네일 이미지가 있으면 'thumbnail' 파트에 추가
   if (data.thumbnail) {
     formData.append('thumbnail', data.thumbnail);
   }

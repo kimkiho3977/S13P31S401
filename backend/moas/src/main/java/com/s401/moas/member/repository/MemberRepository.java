@@ -14,4 +14,11 @@ public interface MemberRepository extends JpaRepository<Member, Integer> {
      * 탈퇴 회원도 포함하여 조회 (닉네임은 중복될 수 없으므로)
      */
     boolean existsByNickname(String nickname);
+
+    /**
+     * ID로 탈퇴하지 않은 회원을 조회합니다.
+     * @param memberId 회원 ID
+     * @return Optional<Member>
+     */
+    Optional<Member> findByIdAndDeletedAtIsNull(Integer memberId);
 }

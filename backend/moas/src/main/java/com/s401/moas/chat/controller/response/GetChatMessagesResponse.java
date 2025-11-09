@@ -1,5 +1,6 @@
 package com.s401.moas.chat.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.chat.service.dto.GetChatMessagesDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
@@ -71,6 +72,7 @@ public class GetChatMessagesResponse {
         @Schema(description = "상대방이 나를 차단했는지 여부", example = "false")
         private final Boolean isBlockedByOther;
 
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         @Schema(description = "내가 퇴장한 시간 (null이면 퇴장하지 않음)")
         private final LocalDateTime myLeftAt;
 
@@ -109,6 +111,7 @@ public class GetChatMessagesResponse {
         @Schema(description = "메시지 내용", example = "안녕하세요")
         private final String content;
 
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         @Schema(description = "메시지 전송 시간", example = "2024-11-15T15:20:00")
         private final LocalDateTime createdAt;
 

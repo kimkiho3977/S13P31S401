@@ -10,7 +10,7 @@ import com.s401.moas.portfolio.domain.PortfolioFile;
 import com.s401.moas.portfolio.domain.PortfolioImage;
 import com.s401.moas.global.exception.FileSizeLimitExceededException;
 import com.s401.moas.global.exception.InvalidFileFormatException;
-import com.s401.moas.portfolio.exception.PortfolioServerException;
+import com.s401.moas.portfolio.exception.PortfolioException;
 import com.s401.moas.portfolio.repository.PortfolioFileRepository;
 import com.s401.moas.portfolio.repository.PortfolioImageRepository;
 import com.s401.moas.portfolio.repository.PortfolioRepository;
@@ -29,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import com.s401.moas.project.domain.Category;
 import com.s401.moas.project.repository.CategoryRepository;
-import com.s401.moas.portfolio.service.dto.PortfolioDetailDto;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -72,7 +71,7 @@ public class PortfolioService {
 
         // 2. 동일 포지션 포트폴리오 중복 체크
         if (portfolioRepository.existsByMemberIdAndPositionIdAndDeletedAtIsNull(memberId, request.getPositionId())) {
-            throw PortfolioServerException.portfolioAlreadyExistsForPosition(request.getPositionId());
+            throw PortfolioException.portfolioAlreadyExistsForPosition(request.getPositionId());
         }
 
         try {
@@ -124,7 +123,7 @@ public class PortfolioService {
 
         } catch (IOException e) {
             log.error("파일 업로드 중 오류 발생", e);
-            throw PortfolioServerException.s3UploadFailed(e);
+            throw PortfolioException.s3UploadFailed(e);
         }
     }
 
@@ -138,16 +137,16 @@ public class PortfolioService {
     public LocalDateTime deletePortfolio(Long portfolioId, Integer memberId) {
         // 1. 포트폴리오 조회
         Portfolio portfolio = portfolioRepository.findById(portfolioId)
-                .orElseThrow(() -> PortfolioServerException.portfolioNotFound());
+                .orElseThrow(() -> PortfolioException.portfolioNotFound());
 
         // 2. 소유자 확인
         if (!portfolio.getMemberId().equals(memberId)) {
-            throw PortfolioServerException.portfolioAccessDenied();
+            throw PortfolioException.portfolioAccessDenied();
         }
 
         // 3. 이미 삭제된 포트폴리오인지 확인
         if (portfolio.getDeletedAt() != null) {
-            throw PortfolioServerException.portfolioAlreadyDeleted();
+            throw PortfolioException.portfolioAlreadyDeleted();
         }
 
         // 4. Soft Delete: deleted_at 업데이트
@@ -293,16 +292,16 @@ public class PortfolioService {
         try {
             // 1. 기존 포트폴리오 조회 및 검증
             Portfolio existingPortfolio = portfolioRepository.findById(portfolioId)
-                    .orElseThrow(() -> PortfolioServerException.portfolioNotFound());
+                    .orElseThrow(() -> PortfolioException.portfolioNotFound());
 
             // 2. 소유자 확인
             if (!existingPortfolio.getMemberId().equals(memberId)) {
-                throw PortfolioServerException.portfolioAccessDenied();
+                throw PortfolioException.portfolioAccessDenied();
             }
 
             // 3. 이미 삭제된 포트폴리오인지 확인
             if (existingPortfolio.getDeletedAt() != null) {
-                throw PortfolioServerException.portfolioAlreadyDeleted();
+                throw PortfolioException.portfolioAlreadyDeleted();
             }
 
             // 4. 기존 포트폴리오 soft delete
@@ -360,7 +359,7 @@ public class PortfolioService {
 
         } catch (IOException e) {
             log.error("포트폴리오 수정 중 파일 업로드 오류 발생", e);
-            throw PortfolioServerException.s3UploadFailed(e);
+            throw PortfolioException.s3UploadFailed(e);
         }
     }
 
@@ -376,7 +375,7 @@ public class PortfolioService {
             // 기존 썸네일 URL 재사용
             return request.getThumbnailUrl();
         } else {
-            throw PortfolioServerException.thumbnailRequired();
+            throw PortfolioException.thumbnailRequired();
         }
     }
 
@@ -440,7 +439,7 @@ public class PortfolioService {
                 // 새 이미지 업로드
                 int index = Integer.parseInt(seq.substring(4));
                 if (request.getNewImages() == null || index >= request.getNewImages().size()) {
-                    throw PortfolioServerException.invalidImageIndex(index);
+                    throw PortfolioException.invalidImageIndex(index);
                 }
 
                 MultipartFile image = request.getNewImages().get(index);
@@ -470,7 +469,7 @@ public class PortfolioService {
 
                 newImageIndex++;
             } else {
-                throw PortfolioServerException.invalidImageSequence(seq);
+                throw PortfolioException.invalidImageSequence(seq);
             }
 
             order++;
@@ -513,7 +512,7 @@ public class PortfolioService {
                 // 새 파일 업로드
                 int index = Integer.parseInt(seq.substring(4));
                 if (request.getNewFiles() == null || index >= request.getNewFiles().size()) {
-                    throw PortfolioServerException.invalidFileIndex(index);
+                    throw PortfolioException.invalidFileIndex(index);
                 }
 
                 MultipartFile file = request.getNewFiles().get(index);
@@ -531,7 +530,7 @@ public class PortfolioService {
 
                 newFileIndex++;
             } else {
-                throw PortfolioServerException.invalidFileSequence(seq);
+                throw PortfolioException.invalidFileSequence(seq);
             }
         }
 
@@ -552,7 +551,7 @@ public class PortfolioService {
                 .map(portfolio -> {
                     // Position 정보 조회
                     Position position = positionRepository.findById(portfolio.getPositionId())
-                            .orElseThrow(() -> PortfolioServerException.positionNotFound());
+                            .orElseThrow(() -> PortfolioException.positionNotFound());
 
                     return PortfolioListDto.builder()
                             .portfolioId(portfolio.getId())
@@ -574,20 +573,20 @@ public class PortfolioService {
     public PortfolioDetailDto getPortfolioDetail(Long portfolioId) {
         // 1. 포트폴리오 조회
         Portfolio portfolio = portfolioRepository.findById(portfolioId)
-                .orElseThrow(() -> PortfolioServerException.portfolioNotFound());
+                .orElseThrow(() -> PortfolioException.portfolioNotFound());
 
         // 2. 삭제된 포트폴리오 확인
         if (portfolio.getDeletedAt() != null) {
-            throw PortfolioServerException.portfolioNotFound();
+            throw PortfolioException.portfolioNotFound();
         }
 
         // 3. Position 정보 조회
         Position position = positionRepository.findById(portfolio.getPositionId())
-                .orElseThrow(() -> PortfolioServerException.positionNotFound());
+                .orElseThrow(() -> PortfolioException.positionNotFound());
 
         // 4. Category 정보 조회
         Category category = categoryRepository.findById(position.getCategoryId())
-                .orElseThrow(() -> PortfolioServerException.categoryNotFound());
+                .orElseThrow(() -> PortfolioException.categoryNotFound());
 
         // 5. 이미지 목록 조회 (압축 이미지만, imageOrder 순으로)
         List<PortfolioImage> compressedImages =
@@ -597,7 +596,7 @@ public class PortfolioService {
                 .map(compressedImage -> {
                     // 원본 이미지 찾기
                     PortfolioImage originalImage = portfolioImageRepository.findById(compressedImage.getOriginalImageId())
-                            .orElseThrow(() -> PortfolioServerException.originalImageNotFound());
+                            .orElseThrow(() -> PortfolioException.originalImageNotFound());
 
                     return PortfolioDetailDto.ImageDto.builder()
                             .imageId(compressedImage.getId())
@@ -646,11 +645,11 @@ public class PortfolioService {
     public PortfolioListDto getMyPortfolioByPosition(Integer memberId, Integer positionId) {
         // 1. 해당 포지션의 포트폴리오 조회
         Portfolio portfolio = portfolioRepository.findByMemberIdAndPositionIdAndDeletedAtIsNull(memberId, positionId)
-                .orElseThrow(() -> PortfolioServerException.portfolioNotFoundForPosition(positionId));
+                .orElseThrow(() -> PortfolioException.portfolioNotFoundForPosition(positionId));
 
         // 2. Position 정보 조회
         Position position = positionRepository.findById(portfolio.getPositionId())
-                .orElseThrow(() -> PortfolioServerException.positionNotFound());
+                .orElseThrow(() -> PortfolioException.positionNotFound());
 
         // 3. DTO 변환 및 반환
         return PortfolioListDto.builder()

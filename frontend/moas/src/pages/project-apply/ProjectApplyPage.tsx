@@ -1,54 +1,131 @@
 // src/pages/project-apply/ProjectApplyPage.tsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ProjectInfo } from './components/ProjectInfo';
 import { PortfolioSelection } from './components/PortfolioSelection';
+import { MessageInput } from './components/MessageInput';
 import { ApplyConfirmModal } from './components/ApplyConfirmModal';
+import { getMyPortfolios, getMyPortfolioByPosition } from '@/api/portfolio';
+import type { MyPortfolioItem } from '@/types/portfolio';
+import { applyToProject } from '@/api/apply';
+import type { ProjectItem } from '@/types/project';
 
 export function ProjectApplyPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { projectId, categoryId } = location.state || {};
+  const { project, position, positionId, projectPositionId } = location.state || {};
 
-  // 임시 데이터 (나중에 API로 받아올 데이터)
-  const projectData = {
-    name: '3D 디자이너 구합니다 3D 디자이너 구합니다',
-    description:
-      '저희 프로젝트에서 3D 디자이너를 찾고 있습니다. 캐릭터 모델링 및 애니메이션 작업을 담당하실 분을 모집합니다.',
-    price: 5000000,
-    isOnline: false,
-    location: '서울시 강남구',
-    recruitFields: '3D 아티스트, 모션그래픽 디자이너',
-    selectedField: '3D 아티스트',
-  };
+  const projectData = project as ProjectItem | undefined;
 
-  const [selectedPortfolio, setSelectedPortfolio] = useState({
-    id: 1,
-    category: '3D 아티스트',
-    title: '캐릭터 모델링 포트폴리오',
-    createdAt: '2024.11.01',
-  });
-
+  const [selectedPortfolio, setSelectedPortfolio] = useState<MyPortfolioItem | null>(null);
+  const [allPortfolios, setAllPortfolios] = useState<MyPortfolioItem[]>([]);
+  const [message, setMessage] = useState('');
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasPositionPortfolio, setHasPositionPortfolio] = useState(true);
 
-  const handleApplyConfirm = () => {
-    // TODO: 지원 API 호출
-    console.log('프로젝트 지원:', { projectId, categoryId, portfolioId: selectedPortfolio.id });
-    setIsConfirmModalOpen(false);
-    // 지원 완료 후 처리 (예: 성공 메시지 표시 후 페이지 이동)
-    alert('프로젝트 지원이 완료되었습니다.');
-    navigate(-1);
+  useEffect(() => {
+    console.log('ProjectApplyPage state:', { project, position, positionId, projectPositionId });
+
+    if (!projectData || (!projectPositionId && !positionId)) {
+      console.error('Missing required data:', { projectData, positionId, projectPositionId });
+      alert('프로젝트 정보가 올바르지 않습니다.');
+      navigate('/project-post');
+      return;
+    }
+
+    const fetchPortfolios = async () => {
+      try {
+        setIsLoading(true);
+
+        // 1. 모든 포트폴리오 목록 조회
+        const allPortfoliosResponse = await getMyPortfolios();
+        setAllPortfolios(allPortfoliosResponse.data);
+
+        // 2. positionId가 있으면 해당 포지션의 포트폴리오 조회 시도
+        if (positionId) {
+          try {
+            const positionPortfolio = await getMyPortfolioByPosition(positionId);
+            console.log('Position portfolio found:', positionPortfolio);
+
+            // 해당 포지션의 포트폴리오가 있으면 기본 선택
+            setSelectedPortfolio(positionPortfolio);
+            setHasPositionPortfolio(true);
+          } catch (error) {
+            console.log('No portfolio found for this position:', error);
+
+            // 해당 포지션의 포트폴리오가 없으면 첫 번째 포트폴리오 선택 (있는 경우)
+            setHasPositionPortfolio(false);
+            if (allPortfoliosResponse.data.length > 0) {
+              setSelectedPortfolio(allPortfoliosResponse.data[0]);
+            }
+          }
+        } else {
+          // positionId가 없으면 첫 번째 포트폴리오를 기본 선택
+          if (allPortfoliosResponse.data.length > 0) {
+            setSelectedPortfolio(allPortfoliosResponse.data[0]);
+          }
+        }
+      } catch (error) {
+        console.error('포트폴리오 조회 실패:', error);
+        setHasPositionPortfolio(false);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchPortfolios();
+  }, [projectData, positionId, projectPositionId, navigate]);
+
+  const handleApplyConfirm = async () => {
+    if (!selectedPortfolio || !projectData) {
+      alert('지원 정보가 올바르지 않습니다.');
+      return;
+    }
+
+    // projectPositionId가 있으면 사용, 없으면 positionId 사용
+    const finalPositionId = projectPositionId || positionId;
+
+    if (!finalPositionId) {
+      alert('포지션 정보가 올바르지 않습니다.');
+      return;
+    }
+
+    try {
+      console.log('Applying with:', {
+        projectId: projectData.id,
+        projectPositionId: finalPositionId,
+        portfolioId: selectedPortfolio.portfolioId,
+        message,
+      });
+
+      await applyToProject(projectData.id, {
+        projectPositionId: finalPositionId,
+        portfolioId: selectedPortfolio.portfolioId,
+        message,
+      });
+
+      setIsConfirmModalOpen(false);
+      alert('프로젝트 지원이 완료되었습니다.');
+      navigate('/artist-project-list');
+    } catch (error) {
+      console.error('프로젝트 지원 실패:', error);
+      alert('프로젝트 지원에 실패했습니다.');
+    }
   };
-
-  // const handleChat = () => {
-  //   // TODO: 채팅 페이지로 이동
-  //   navigate('/chat');
-  // };
 
   const handleCancel = () => {
     navigate(-1);
   };
+
+  if (!projectData) {
+    return null;
+  }
+
+  // 선택한 포지션 정보 찾기
+  const selectedPositionInfo =
+    projectData.positions.find((p) => p.positionName === position) || projectData.positions[0];
 
   return (
     <>
@@ -61,13 +138,29 @@ export function ProjectApplyPage() {
 
           <div className="space-y-6">
             {/* 프로젝트 정보 */}
-            <ProjectInfo project={projectData} />
+            <ProjectInfo
+              project={{
+                name: projectData.title,
+                description: projectData.summary,
+                price: selectedPositionInfo?.budget || 0,
+                isOnline: projectData.isOnline,
+                location: projectData.district || projectData.province,
+                recruitFields: projectData.positions.map((p) => p.positionName).join(', '),
+                selectedField: position || selectedPositionInfo?.positionName || '',
+              }}
+            />
 
             {/* 포트폴리오 선택 */}
             <PortfolioSelection
               selectedPortfolio={selectedPortfolio}
               onPortfolioChange={setSelectedPortfolio}
+              allPortfolios={allPortfolios}
+              isLoading={isLoading}
+              hasPositionPortfolio={hasPositionPortfolio}
             />
+
+            {/* 메시지 입력 */}
+            <MessageInput message={message} onMessageChange={setMessage} />
           </div>
 
           {/* 하단 버튼 */}
@@ -81,7 +174,8 @@ export function ProjectApplyPage() {
 
             <button
               onClick={() => setIsConfirmModalOpen(true)}
-              className="flex-1 px-6 py-3 bg-moas-main rounded-lg hover:bg-moas-main/90 transition-colors font-semibold"
+              disabled={!selectedPortfolio}
+              className="flex-1 px-6 py-3 bg-moas-main rounded-lg hover:bg-moas-main/90 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               지원하기
             </button>
