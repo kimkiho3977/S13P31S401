@@ -739,4 +739,25 @@ public class ProjectService {
 
         return savedBookmark;
     }
+
+    /**
+     * 프로젝트 북마크 해제
+     * 아티스트가 북마크한 프로젝트를 해제합니다.
+     *
+     * @param projectId 프로젝트 ID
+     * @param memberId  북마크 해제하는 회원 ID (아티스트)
+     * @throws ProjectException 북마크를 찾을 수 없는 경우
+     */
+    @Transactional
+    public void unbookmarkProject(Long projectId, Integer memberId) {
+        // 1. 북마크 엔티티 조회 (404 Not Found)
+        ProjectBookmark bookmark = projectBookmarkRepository
+                .findByMemberIdAndProjectId(memberId, projectId.intValue())
+                .orElseThrow(() -> ProjectException.projectBookmarkNotFound());
+
+        // 2. 북마크 삭제
+        projectBookmarkRepository.delete(bookmark);
+
+        log.info("프로젝트 북마크 해제 완료 - projectId: {}, memberId: {}", projectId, memberId);
+    }
 }
