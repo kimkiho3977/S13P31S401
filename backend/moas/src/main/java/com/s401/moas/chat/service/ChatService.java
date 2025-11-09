@@ -12,6 +12,8 @@ import com.s401.moas.chat.repository.ChatMessageRepository;
 import com.s401.moas.chat.repository.ChatroomRepository;
 import com.s401.moas.chat.service.dto.*;
 import com.s401.moas.global.service.S3Service;
+import com.s401.moas.global.sse.service.SseService;
+import com.s401.moas.global.sse.service.dto.ChatMessageEventDto;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,7 @@ public class ChatService {
     private final ChatMessageFileRepository chatMessageFileRepository;
     private final MemberRepository memberRepository;
     private final S3Service s3Service;
+    private final SseService sseService;
     // private final ProjectRepository projectRepository;
     // TODO: ProjectRepository 추가 필요
 
@@ -409,7 +412,14 @@ public class ChatService {
         myChatMember.updateLastReadMessage(message.getId());
         chatMemberRepository.save(myChatMember);
 
-        // 12. TODO: WebSocket으로 실시간 브로드캐스트
+        // 12. SSE로 실시간 알림
+        List<Integer> participants = List.of(myMemberId, otherChatMember.getMemberId());
+        participants.forEach(memberId -> {
+            sseService.send(memberId, "chat_message", ChatMessageEventDto.builder()
+                    .roomId(chatroomId)
+                    .messageId(message.getId())
+                    .build());
+        });
 
         log.info("메시지 전송 완료: messageId={}, chatroomId={}, fileCount={}",
                 message.getId(), chatroomId, fileCount);
