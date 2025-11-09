@@ -72,7 +72,8 @@ public class ProjectService {
             String positionIdsCsv,
             String provinceCode,
             String districtCodesCsv,
-            String status) {
+            String status,
+            Boolean bookmarked) {
         List<Integer> categoryIds = parseCsvToIntList(categoryIdsCsv);
         List<Integer> positionIds = parseCsvToIntList(positionIdsCsv);
         List<String> districtCodes = parseCsvToStringList(districtCodesCsv);
@@ -86,21 +87,34 @@ public class ProjectService {
             }
         }
 
-        long total = projectRepository.countAllWithFilters(q, categoryIds, positionIds, provinceCode,
-                districtCodes, normalizedStatus);
+        // bookmarked=true일 때는 북마크한 프로젝트만 조회
+        boolean isBookmarkedFilter = Boolean.TRUE.equals(bookmarked);
 
+        long total;
         Pageable pageable = PageRequest.of(page - 1, size);
         List<ProjectRepository.ProjectRow> rows;
 
-        switch (sort.toLowerCase()) {
-            case "views" -> rows = projectRepository.findProjectsViews(
+        if (isBookmarkedFilter) {
+            // 북마크한 프로젝트만 조회
+            total = projectRepository.countBookmarkedProjects(currentMemberId, q, categoryIds, positionIds,
+                    provinceCode, districtCodes, normalizedStatus);
+            rows = projectRepository.findBookmarkedProjects(
                     currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
-            case "start" -> rows = projectRepository.findProjectsStart(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
-            case "amount" -> rows = projectRepository.findProjectsAmount(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
-            default -> rows = projectRepository.findProjectsCreated(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+        } else {
+            // 전체 프로젝트 조회
+            total = projectRepository.countAllWithFilters(q, categoryIds, positionIds, provinceCode,
+                    districtCodes, normalizedStatus);
+
+            switch (sort.toLowerCase()) {
+                case "views" -> rows = projectRepository.findProjectsViews(
+                        currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+                case "start" -> rows = projectRepository.findProjectsStart(
+                        currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+                case "amount" -> rows = projectRepository.findProjectsAmount(
+                        currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+                default -> rows = projectRepository.findProjectsCreated(
+                        currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+            }
         }
 
         Map<Long, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
@@ -760,4 +774,5 @@ public class ProjectService {
 
         log.info("프로젝트 북마크 해제 완료 - projectId: {}, memberId: {}", projectId, memberId);
     }
+
 }
