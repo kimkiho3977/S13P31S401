@@ -1120,16 +1120,16 @@ export default function ContractViewPage() {
                 {contract.status === 'PENDING' ? (
                   <>
                     <button
-                      onClick={handleRejectClick}
-                      className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                      disabled
+                      className="flex-1 cursor-not-allowed rounded-lg border-2 border-moas-gray-2 bg-moas-gray-1 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
                     >
-                      거절하기
+                      아티스트 응답 대기 중
                     </button>
                     <button
-                      onClick={handleAcceptClick}
-                      className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                      disabled
+                      className="flex-1 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
                     >
-                      수락하기
+                      아티스트 응답 대기 중
                     </button>
                   </>
                 ) : (

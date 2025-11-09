@@ -75,18 +75,23 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
   };
 
   const handleViewContract = () => {
-    // TODO: 실제 계약서 ID로 변경해야 함
-    // 현재는 더미 데이터를 위해 applicant.id를 기반으로 contractId 매핑
-    const contractIdMap: Record<number, number> = {
-      4: 105,  // 최영희 -> 계약서 105
-      9: 106,  // 오성민 -> 계약서 106
-      12: 107, // 김예린 -> 계약서 107
-      13: 108, // 배준호 -> 계약서 108
-      21: 107, // 최유진 -> 계약서 107
-      22: 108, // 정민수 -> 계약서 108
-    };
-    const contractId = contractIdMap[applicant.id] || 105;
-    navigate(`/contract/${contractId}`);
+    // contractId가 있으면 사용, 없으면 더미 데이터 매핑
+    if (applicant.contractId) {
+      navigate(`/contract/${applicant.contractId}`);
+    } else {
+      // TODO: 실제 계약서 ID로 변경해야 함
+      // 현재는 더미 데이터를 위해 applicant.id를 기반으로 contractId 매핑
+      const contractIdMap: Record<number, number> = {
+        4: 105,  // 최영희 -> 계약서 105
+        9: 106,  // 오성민 -> 계약서 106
+        12: 107, // 김예린 -> 계약서 107
+        13: 108, // 배준호 -> 계약서 108
+        21: 107, // 최유진 -> 계약서 107
+        22: 108, // 정민수 -> 계약서 108
+      };
+      const contractId = contractIdMap[applicant.id] || 105;
+      navigate(`/contract/${contractId}`);
+    }
   };
 
   const handleContractOffer = () => {
@@ -127,7 +132,7 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
               onClick={handleContractOffer}
               className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
             >
-              계약 제안
+              계약서 작성
             </button>
           </>
         );
@@ -136,13 +141,11 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
         switch (applicant.contractStatus) {
           case 'PENDING':
             return (
-              <button className="flex h-10 items-center gap-2 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-gray-9 cursor-not-allowed">
-                <img
-                  src={hourglassIcon}
-                  alt="응답 대기"
-                  className="h-4 w-4 object-contain brightness-0 saturate-0 opacity-80 text-moas-gray-9"
-                />
-                아티스트 응답 대기중
+              <button
+                onClick={handleViewContract}
+                className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+              >
+                계약서 보기
               </button>
             );
           case 'DECLINED':
@@ -158,7 +161,7 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
                   onClick={handleModifyContract}
                   className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
                 >
-                  수정 제안하기
+                  계약서 재작성
                 </button>
               </>
             );
@@ -177,13 +180,11 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
           default:
             // contractStatus가 없는 경우 기본 UI
             return (
-              <button className="flex h-10 items-center gap-2 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-gray-9">
-                <img
-                  src={hourglassIcon}
-                  alt="응답 대기"
-                  className="h-4 w-4 object-contain brightness-0 saturate-0 opacity-80 text-moas-gray-9"
-                />
-                응답 대기 중
+              <button
+                onClick={handleViewContract}
+                className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+              >
+                계약서 보기
               </button>
             );
         }
