@@ -15,7 +15,6 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
-import hourglassIcon from '@/assets/icons/hourglass.svg';
 
 interface Applicant {
   id: number;
@@ -141,11 +140,6 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
     if (applicant.contractId) {
       navigate(`/contract-draft?applicationId=${applicant.id}&contractId=${applicant.contractId}`);
     }
-  };
-
-  const handleFinalAccept = () => {
-    // TODO: 최종 수락 API 호출 및 결제 처리
-    console.log('최종 수락:', applicant.id);
   };
 
   const handleCancelContract = () => {
