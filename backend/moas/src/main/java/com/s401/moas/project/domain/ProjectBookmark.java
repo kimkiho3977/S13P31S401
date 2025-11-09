@@ -1,6 +1,5 @@
 package com.s401.moas.project.domain;
 
-import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -9,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Entity
@@ -18,7 +18,7 @@ import java.util.Objects;
 @AllArgsConstructor
 @Builder
 @IdClass(ProjectBookmark.ProjectBookmarkId.class)
-public class ProjectBookmark extends BaseTimeEntity {
+public class ProjectBookmark {
 
     @Id
     @Column(name = "member_id", nullable = false)
@@ -27,6 +27,14 @@ public class ProjectBookmark extends BaseTimeEntity {
     @Id
     @Column(name = "project_id", nullable = false)
     private Integer projectId;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
 
     /**
      * 복합 키 클래스
