@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { PageBanner } from '../../components/layout/PageBanner';
+import { useNavigate } from 'react-router-dom';
+
 import { ProjectPostDetailTop } from './components/ProjectPostDetailTop';
 import { ProjectPostDetailBottom } from './components/ProjectPostDetailBottom';
+import { PageBanner } from '../../components/layout/PageBanner';
 
 // 더미 데이터 (추후 API로 대체)
 const DUMMY_PROJECT_DETAIL = {
@@ -14,6 +16,7 @@ const DUMMY_PROJECT_DETAIL = {
   isBookmarked: false,
   thumbnail: '',
   leader: {
+    id: 5,
     profileImg: '',
     name: '삼초고려',
     projectCount: 15,
@@ -51,6 +54,8 @@ const DUMMY_PROJECT_DETAIL = {
 };
 
 function ProjectPostDetail() {
+  const navigate = useNavigate();
+
   // 상위에서 북마크 상태 관리
   const [isBookmarked, setIsBookmarked] = useState(DUMMY_PROJECT_DETAIL.isBookmarked);
 
@@ -61,8 +66,15 @@ function ProjectPostDetail() {
   };
 
   const handleChat = () => {
-    console.log('채팅 문의하기');
-    // TODO: 채팅 페이지로 이동
+    navigate('/chat', {
+      state: {
+        projectId: DUMMY_PROJECT_DETAIL.id,
+        otherMemberId: DUMMY_PROJECT_DETAIL.leader.id,
+        projectTitle: DUMMY_PROJECT_DETAIL.title,
+        otherMemberName: DUMMY_PROJECT_DETAIL.leader.name,
+        otherMemberProfileUrl: DUMMY_PROJECT_DETAIL.leader.profileImg,
+      },
+    });
   };
 
   return (
