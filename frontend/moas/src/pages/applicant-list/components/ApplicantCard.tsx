@@ -27,10 +27,11 @@ interface Applicant {
   status: 'pending' | 'waiting' | 'rejected' | 'contracted';
   statusLabel: string;
   introduction: string;
-  unreadMessageCount?: number; // 읽지 않은 메시지 수
-  contractStatus?: 'PENDING' | 'DECLINED' | 'WITHDRAWN' | 'ARTIST_SIGNED'; // 계약 상태
-  contractId?: number; // 계약서 ID
-  userId?: number; // 아티스트 사용자 ID (포트폴리오 조회용)
+  unreadMessageCount?: number;
+  contractStatus?: string; // 모든 계약 상태를 받을 수 있도록 string으로 변경
+  contractId?: number;
+  userId?: number;
+  totalAmount?: number;
 }
 
 interface ApplicantCardProps {
