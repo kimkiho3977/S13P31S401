@@ -1,6 +1,10 @@
 // 사용자 관련 TypeScript 타입 정의
 // API 요청/응답 타입 정의
 
+
+//현재 미사용중인 예시파일입니다!!!!!!!!!!!
+
+
 export interface User {
   id: string
   email: string

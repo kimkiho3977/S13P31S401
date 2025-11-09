@@ -15,7 +15,6 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
-import hourglassIcon from '@/assets/icons/hourglass.svg';
 
 interface Applicant {
   id: number;
@@ -75,17 +74,59 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
   };
 
   const handleViewContract = () => {
-    // TODO: 실제 계약서 ID로 변경해야 함
-    // 현재는 더미 데이터를 위해 applicant.id를 기반으로 contractId 매핑
-    const contractIdMap: Record<number, number> = {
-      4: 105,  // 최영희 -> 계약서 105
-      9: 106,  // 오성민 -> 계약서 106
-      12: 107, // 김예린 -> 계약서 107
-      13: 108, // 배준호 -> 계약서 108
-      21: 107, // 최유진 -> 계약서 107
-      22: 108, // 정민수 -> 계약서 108
-    };
-    const contractId = contractIdMap[applicant.id] || 105;
+    // contractId가 있으면 사용
+    if (applicant.contractId) {
+      navigate(`/contract/${applicant.contractId}`);
+      return;
+    }
+
+    // contractStatus에 따라 실제 DB contract ID 매핑
+    // DB contract 테이블:
+    // - id 1: ARTIST_SIGNED (아티스트 서명 완료, 리더 최종 수락 대기)
+    // - id 2: PAYMENT_PENDING (결제 대기)
+    // - id 3: ARTIST_SIGNED (아티스트 서명 완료, 리더 최종 수락 대기)
+    // - id 4: CANCELED (취소됨)
+    let contractId = 1; // 기본값: ARTIST_SIGNED 상태 계약서
+
+    if (applicant.contractStatus) {
+      switch (applicant.contractStatus) {
+        case 'PENDING':
+          // 리더가 계약서 전송, 아티스트 응답 대기 - 더미 계약서 사용
+          contractId = 105;
+          break;
+        case 'DECLINED':
+          // 아티스트가 거절 - 더미 계약서 사용
+          contractId = 106;
+          break;
+        case 'ARTIST_SIGNED':
+          // 아티스트 서명 완료 - 실제 DB 계약서 사용 (id 1 or 3)
+          contractId = 1; // ARTIST_SIGNED 상태 계약서
+          break;
+        case 'WITHDRAWN':
+          // 리더가 철회 - 취소된 계약서 사용
+          contractId = 4; // CANCELED 상태 계약서
+          break;
+        default:
+          contractId = 1;
+      }
+    } else {
+      // contractStatus가 없으면 status 기반으로 매핑
+      switch (applicant.status) {
+        case 'pending':
+          contractId = 105; // PENDING
+          break;
+        case 'waiting':
+          contractId = 1; // ARTIST_SIGNED (응답 대기)
+          break;
+        case 'rejected':
+          contractId = 4; // CANCELED
+          break;
+        case 'contracted':
+          contractId = 2; // PAYMENT_PENDING
+          break;
+      }
+    }
+
     navigate(`/contract/${contractId}`);
   };
 
@@ -99,11 +140,6 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
     if (applicant.contractId) {
       navigate(`/contract-draft?applicationId=${applicant.id}&contractId=${applicant.contractId}`);
     }
-  };
-
-  const handleFinalAccept = () => {
-    // TODO: 최종 수락 API 호출 및 결제 처리
-    console.log('최종 수락:', applicant.id);
   };
 
   const handleCancelContract = () => {
@@ -127,7 +163,7 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
               onClick={handleContractOffer}
               className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
             >
-              계약 제안
+              계약서 작성
             </button>
           </>
         );
@@ -136,13 +172,11 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
         switch (applicant.contractStatus) {
           case 'PENDING':
             return (
-              <button className="flex h-10 items-center gap-2 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-gray-9 cursor-not-allowed">
-                <img
-                  src={hourglassIcon}
-                  alt="응답 대기"
-                  className="h-4 w-4 object-contain brightness-0 saturate-0 opacity-80 text-moas-gray-9"
-                />
-                아티스트 응답 대기중
+              <button
+                onClick={handleViewContract}
+                className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+              >
+                계약서 보기
               </button>
             );
           case 'DECLINED':
@@ -158,7 +192,7 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
                   onClick={handleModifyContract}
                   className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
                 >
-                  수정 제안하기
+                  계약서 재작성
                 </button>
               </>
             );
@@ -168,22 +202,20 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
           case 'ARTIST_SIGNED':
             return (
               <button
-                onClick={handleFinalAccept}
+                onClick={handleViewContract}
                 className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
               >
-                최종 수락
+                계약서 보기
               </button>
             );
           default:
             // contractStatus가 없는 경우 기본 UI
             return (
-              <button className="flex h-10 items-center gap-2 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-gray-9">
-                <img
-                  src={hourglassIcon}
-                  alt="응답 대기"
-                  className="h-4 w-4 object-contain brightness-0 saturate-0 opacity-80 text-moas-gray-9"
-                />
-                응답 대기 중
+              <button
+                onClick={handleViewContract}
+                className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+              >
+                계약서 보기
               </button>
             );
         }

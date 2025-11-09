@@ -316,7 +316,7 @@ const DUMMY_PROJECTS: Project[] = [
               '유튜브 영상과 광고 편집 경험이 많습니다. 트렌디한 감각으로 시청자를 사로잡는 영상을 만듭니다.',
             unreadMessageCount: 1,
             contractStatus: 'ARTIST_SIGNED', // 아티스트가 서명 완료
-            contractId: 204,
+            contractId: 1, // 실제 DB contract ID (ARTIST_SIGNED 상태)
           },
           {
             id: 17,
