@@ -67,4 +67,51 @@ public class Project extends BaseTimeEntity {
 
     @Column(name = "deleted_by")
     private Integer deletedBy;
+
+    /**
+     * 프로젝트 정보 업데이트 (부분 업데이트 지원)
+     */
+    public void update(String title, String summary, String description, Integer districtId,
+                      String thumbnailUrl, LocalDateTime applyDeadline, 
+                      LocalDateTime startAt, LocalDateTime endAt) {
+        if (title != null) {
+            this.title = title;
+        }
+        if (summary != null) {
+            this.summary = summary;
+        }
+        if (description != null) {
+            this.description = description;
+        }
+        if (districtId != null) {
+            this.districtId = districtId;
+        }
+        if (thumbnailUrl != null) {
+            this.thumbnailUrl = thumbnailUrl;
+        }
+        if (applyDeadline != null) {
+            this.applyDeadline = applyDeadline;
+        }
+        if (startAt != null) {
+            this.startAt = startAt;
+        }
+        if (endAt != null) {
+            this.endAt = endAt;
+        }
+    }
+
+    /**
+     * Soft delete 수행
+     */
+    public void delete(Integer deletedBy) {
+        this.deletedAt = LocalDateTime.now();
+        this.deletedBy = deletedBy;
+    }
+
+    /**
+     * 삭제 여부 확인
+     */
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
 }

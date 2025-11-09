@@ -1,6 +1,6 @@
 package com.s401.moas.project.repository;
 
-import java.time.OffsetDateTime;
+import java.sql.Timestamp;
 import java.util.Collection;
 import java.util.List;
 
@@ -17,6 +17,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     /**
      * 프로젝트 목록 조회용 DTO 인터페이스
+     * 네이티브 쿼리에서 반환되는 java.sql.Timestamp를 사용
      */
     interface ProjectRow {
         Long getId();
@@ -35,19 +36,23 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
         String getDistrict();
 
-        OffsetDateTime getStartAt();
+        Timestamp getStartAt();
 
-        OffsetDateTime getEndAt();
+        Timestamp getEndAt();
 
         Long getTotalBudget();
 
         Long getViewCount();
 
-        OffsetDateTime getCreatedAt();
+        Timestamp getCreatedAt();
 
-        OffsetDateTime getUpdatedAt();
+        Timestamp getUpdatedAt();
 
-        Boolean getBookmarked();
+        /**
+         * 북마크 여부 (네이티브 쿼리에서 0 또는 1로 반환됨)
+         * MySQL의 CASE WHEN ... THEN FALSE ELSE ... END는 숫자로 반환됨
+         */
+        Long getBookmarked();
     }
 
     /**
@@ -67,13 +72,17 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             """, nativeQuery = true)
     long countAllWithFilters(
             @Param("q") String q,
             @Param("categoryIds") List<Integer> categoryIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
-            @Param("districtCodes") List<String> districtCodes);
+            @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status);
 
     /**
      * 프로젝트 목록 조회 (정렬: created)
@@ -101,6 +110,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             GROUP BY r.id
             ORDER BY r.created_at DESC
             """, nativeQuery = true)
@@ -111,6 +123,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**
@@ -139,6 +152,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             GROUP BY r.id
             ORDER BY r.view_count DESC, r.created_at DESC
             """, nativeQuery = true)
@@ -149,6 +165,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**
@@ -177,6 +194,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             GROUP BY r.id
             ORDER BY r.start_at ASC, r.created_at DESC
             """, nativeQuery = true)
@@ -187,6 +207,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**
@@ -215,6 +236,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             GROUP BY r.id
             ORDER BY total_budget DESC, r.created_at DESC
             """, nativeQuery = true)
@@ -225,6 +249,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**
@@ -239,4 +264,175 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             WHERE r.id IN (:ids)
             """, nativeQuery = true)
     List<Object[]> findPositionsByProjectIdsRaw(@Param("ids") Collection<Long> projectIds);
+
+    /**
+     * 자신이 등록한 프로젝트 개수 조회
+     */
+    @Query(value = """
+            SELECT COUNT(DISTINCT r.id)
+            FROM project r
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND r.member_id = :memberId
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
+            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            """, nativeQuery = true)
+    long countMyProjectsWithFilters(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("districtCodes") List<String> districtCodes);
+
+    /**
+     * 자신이 등록한 프로젝트 목록 조회 (정렬: created)
+     */
+    @Query(value = """
+            SELECT
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.created_at, r.updated_at, r.view_count,
+                p.code AS province_code, p.name_ko AS province,
+                d.code AS district_code, d.name_ko AS district,
+                COALESCE(SUM(pp.budget), 0) AS total_budget,
+                FALSE AS bookmarked
+            FROM project r
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND r.member_id = :memberId
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
+            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            GROUP BY r.id
+            ORDER BY r.created_at DESC
+            """, nativeQuery = true)
+    List<ProjectRow> findMyProjectsCreated(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("districtCodes") List<String> districtCodes,
+            Pageable pageable);
+
+    /**
+     * 자신이 등록한 프로젝트 목록 조회 (정렬: views)
+     */
+    @Query(value = """
+            SELECT
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.created_at, r.updated_at, r.view_count,
+                p.code AS province_code, p.name_ko AS province,
+                d.code AS district_code, d.name_ko AS district,
+                COALESCE(SUM(pp.budget), 0) AS total_budget,
+                FALSE AS bookmarked
+            FROM project r
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND r.member_id = :memberId
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
+            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            GROUP BY r.id
+            ORDER BY r.view_count DESC, r.created_at DESC
+            """, nativeQuery = true)
+    List<ProjectRow> findMyProjectsViews(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("districtCodes") List<String> districtCodes,
+            Pageable pageable);
+
+    /**
+     * 자신이 등록한 프로젝트 목록 조회 (정렬: start)
+     */
+    @Query(value = """
+            SELECT
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.created_at, r.updated_at, r.view_count,
+                p.code AS province_code, p.name_ko AS province,
+                d.code AS district_code, d.name_ko AS district,
+                COALESCE(SUM(pp.budget), 0) AS total_budget,
+                FALSE AS bookmarked
+            FROM project r
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND r.member_id = :memberId
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
+            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            GROUP BY r.id
+            ORDER BY r.start_at ASC, r.created_at DESC
+            """, nativeQuery = true)
+    List<ProjectRow> findMyProjectsStart(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("districtCodes") List<String> districtCodes,
+            Pageable pageable);
+
+    /**
+     * 자신이 등록한 프로젝트 목록 조회 (정렬: amount)
+     */
+    @Query(value = """
+            SELECT
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.created_at, r.updated_at, r.view_count,
+                p.code AS province_code, p.name_ko AS province,
+                d.code AS district_code, d.name_ko AS district,
+                COALESCE(SUM(pp.budget), 0) AS total_budget,
+                FALSE AS bookmarked
+            FROM project r
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND r.member_id = :memberId
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
+            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            GROUP BY r.id
+            ORDER BY total_budget DESC, r.created_at DESC
+            """, nativeQuery = true)
+    List<ProjectRow> findMyProjectsAmount(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("districtCodes") List<String> districtCodes,
+            Pageable pageable);
 }

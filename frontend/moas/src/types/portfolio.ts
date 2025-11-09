@@ -1,8 +1,4 @@
 // src/types/portfolio.ts
-
-/**
- * 포트폴리오 생성 요청 (FormData 형식)
- */
 export interface CreatePortfolioRequest {
   positionId: number;
   title: string;
@@ -12,9 +8,6 @@ export interface CreatePortfolioRequest {
   files?: File[];
 }
 
-/**
- * 포트폴리오 생성 응답
- */
 export interface CreatePortfolioResponse {
   portfolioId: number;
   title: string;
@@ -24,9 +17,6 @@ export interface CreatePortfolioResponse {
   createdAt: string;
 }
 
-/**
- * 포트폴리오 상세 정보
- */
 export interface Portfolio {
   portfolioId: number;
   positionId: number;
@@ -39,10 +29,62 @@ export interface Portfolio {
   updatedAt: string;
 }
 
-/**
- * 포트폴리오 목록 조회 응답
- */
 export interface PortfolioListResponse {
   portfolios: Portfolio[];
   totalCount: number;
+}
+
+export interface MyPortfolioItem {
+  portfolioId: number;
+  positionId: number;
+  positionName: string;
+  title: string;
+  thumbnailImageUrl: string;
+  createdAt: string;
+}
+
+export interface MyPortfolioListResponse {
+  data: MyPortfolioItem[];
+}
+
+// src/types/portfolio.ts에 추가
+export interface PortfolioImage {
+  imageId: number;
+  imageUrl: string;
+  originalImageUrl?: string;
+  imageOrder: number;
+}
+
+export interface PortfolioFile {
+  fileId: number;
+  originalFileName: string;
+  storedFileUrl: string;
+}
+
+export interface PortfolioDetail {
+  portfolioId: number;
+  positionId: number;
+  positionName: string;
+  categoryId: number;
+  categoryName: string;
+  title: string;
+  description: string;
+  thumbnailImageUrl: string;
+  images: PortfolioImage[];
+  files: PortfolioFile[];
+  createdAt: string;
+  nickname?: string;
+  profileImageUrl?: string;
+}
+
+export interface EditPortfolioRequest {
+  positionId: number;
+  title: string;
+  description: string;
+  thumbnailImage?: File;
+  thumbnailUrl?: string;
+  imageSequence?: string;
+  newImages?: File[];
+  fileSequence?: string;
+  newFiles?: File[];
 }

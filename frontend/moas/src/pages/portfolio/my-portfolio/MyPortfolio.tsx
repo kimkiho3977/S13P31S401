@@ -1,61 +1,58 @@
 // src/pages/portfolio/my-portfolio/MyPortfolio.tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PortfolioGuide } from './components/PortfolioGuide';
 import { PortfolioListHeader } from './components/PortfolioListHeader';
 import { PortfolioList } from './components/PortfolioList';
-
-export interface Portfolio {
-  id: number;
-  image: string;
-  title: string;
-  categoryId: number;
-  createdAt: string;
-}
-
-// 더미 데이터
-const DUMMY_PORTFOLIOS: Portfolio[] = [
-  {
-    id: 1,
-    image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400',
-    title: '나의 그래픽 디자인 프로젝트 포트폴리오',
-    categoryId: 12, // 그래픽 디자이너
-    createdAt: '2025.10.15',
-  },
-  {
-    id: 2,
-    image: 'https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?w=400',
-    title: '2025년 프로젝트 모음 2025년 프로젝트 모음 2025년 프로젝트 모음',
-    categoryId: 11, // 일러스트레이터
-    createdAt: '2025.09.28',
-  },
-  {
-    id: 3,
-    image: 'https://images.unsplash.com/photo-1551650975-87deedd944c3?w=400',
-    title: '나의 마지막 포폴',
-    categoryId: 8,
-    createdAt: '2025.09.10',
-  },
-];
+import { getMyPortfolios, deletePortfolio } from '@/api/portfolio';
+import type { MyPortfolioItem } from '@/types/portfolio';
 
 function MyPortfolio() {
   const navigate = useNavigate();
-  const [portfolios, setPortfolios] = useState<Portfolio[]>(DUMMY_PORTFOLIOS);
+  const [portfolios, setPortfolios] = useState<MyPortfolioItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadPortfolios();
+  }, []);
+
+  const loadPortfolios = async () => {
+    try {
+      setIsLoading(true);
+
+      const [response] = await Promise.all([
+        getMyPortfolios(),
+        new Promise((resolve) => setTimeout(resolve, 1000)),
+      ]);
+
+      setPortfolios(response.data || []);
+    } catch (error) {
+      console.error('포트폴리오 목록 조회 실패:', error);
+      setPortfolios([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleWrite = () => {
     navigate('/write-portfolio');
   };
 
   const handleEdit = (id: number) => {
-    console.log('수정:', id);
-    // TODO: 포트폴리오 수정 로직
-    // navigate(`/write-portfolio/${id}`); // 수정 시에도 같은 페이지 사용 가능
+    navigate(`/write-portfolio/${id}`);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('정말 삭제하시겠습니까?')) {
-      setPortfolios((prev) => prev.filter((p) => p.id !== id));
+  const handleDelete = async (id: number) => {
+    if (!confirm('정말 삭제하시겠습니까?')) return;
+
+    try {
+      await deletePortfolio(id);
+      setPortfolios((prev) => prev.filter((p) => p.portfolioId !== id));
+      alert('삭제되었습니다.');
+    } catch (error) {
+      console.error('삭제 실패:', error);
+      alert('삭제에 실패했습니다.');
     }
   };
 
@@ -76,6 +73,7 @@ function MyPortfolio() {
         <PortfolioListHeader />
         <PortfolioList
           portfolios={portfolios}
+          isLoading={isLoading}
           onEdit={handleEdit}
           onDelete={handleDelete}
           onWrite={handleWrite}

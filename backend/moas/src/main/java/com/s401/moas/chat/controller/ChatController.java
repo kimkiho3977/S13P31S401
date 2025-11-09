@@ -165,7 +165,7 @@ public class ChatController implements ChatControllerSpec {
      * @param request 메시지 내용 및 첨부 파일
      * @return 전송된 메시지 정보
      */
-    @PostMapping(value = "/{chatroomId}/messages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/{chatroomId}/messages")
     @Override
     public ResponseEntity<SendMessageResponse> sendMessage(
             @PathVariable Long chatroomId,
@@ -174,6 +174,8 @@ public class ChatController implements ChatControllerSpec {
         Integer myMemberId = SecurityUtil.getCurrentMemberId();
 
         log.info("메시지 전송 API 호출: myMemberId={}, chatroomId={}", myMemberId, chatroomId);
+
+        log.info("메시지 내용 : {}", request.getContent());
 
         SendMessageDto dto = chatService.sendMessage(myMemberId, chatroomId, request);
 

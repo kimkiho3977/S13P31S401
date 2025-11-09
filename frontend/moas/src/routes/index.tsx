@@ -21,6 +21,8 @@ import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
 import { ProjectApplyPage } from '@/pages/project-apply/ProjectApplyPage';
 import ArtistProjectList from '@/pages/artist-project-list/ArtistProjectList';
+import SelectRole from '@/pages/sign-up/SelectRole';
+import SetupMyProfile from '@/pages/sign-up/SetupMyProfile';
 
 export const router = createBrowserRouter([
   {
@@ -55,6 +57,12 @@ export const router = createBrowserRouter([
       { path: 'contract-draft', element: <ContractDraftPage /> },
       { path: 'contract-list', element: <ContractList /> },
       { path: 'project-apply', element: <ProjectApplyPage /> },
+      { path: 'select-role', element: <SelectRole /> },
+      { path: 'setup-profile', element: <SetupMyProfile /> },
+      {
+        path: '/write-portfolio/:portfolioId',
+        element: <PortfolioEditor />,
+      },
     ],
   },
 ]);

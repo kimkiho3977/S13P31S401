@@ -1,4 +1,4 @@
-package com.s401.moas.contract.blockchain.config;
+package com.s401.moas.blockchain.config;
 
 import lombok.Getter;
 import lombok.Setter;
