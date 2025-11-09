@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { ArtistPortfolioModal } from './ArtistPortfolioModal';
 
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
@@ -29,6 +30,7 @@ interface Applicant {
   unreadMessageCount?: number; // 읽지 않은 메시지 수
   contractStatus?: 'PENDING' | 'DECLINED' | 'WITHDRAWN' | 'ARTIST_SIGNED'; // 계약 상태
   contractId?: number; // 계약서 ID
+  userId?: number; // 아티스트 사용자 ID (포트폴리오 조회용)
 }
 
 interface ApplicantCardProps {
@@ -58,6 +60,7 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
   const navigate = useNavigate();
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
+  const [showPortfolioModal, setShowPortfolioModal] = useState(false);
 
   const handleRejectClick = () => {
     setShowRejectModal(true);
@@ -145,6 +148,14 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
   const handleCancelContract = () => {
     // TODO: 계약 취소 API 호출 (거절 상태로 변경)
     console.log('계약 취소:', applicant.id);
+  };
+
+  const handlePortfolioClick = () => {
+    setShowPortfolioModal(true);
+  };
+
+  const handleClosePortfolio = () => {
+    setShowPortfolioModal(false);
   };
 
   // 상태별 버튼 렌더링
@@ -314,7 +325,10 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
           </button>
 
           {/* 포트폴리오 버튼 */}
-          <button className="flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
+          <button
+            onClick={handlePortfolioClick}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2"
+          >
             <img src={documentIcon} alt="포트폴리오" className="h-6 w-6 object-contain" />
           </button>
 
@@ -331,6 +345,16 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
           type="danger"
           onConfirm={handleRejectConfirm}
           onCancel={handleRejectCancel}
+        />
+      )}
+
+      {/* 포트폴리오 모달 */}
+      {showPortfolioModal && (
+        <ArtistPortfolioModal
+          isOpen={showPortfolioModal}
+          onClose={handleClosePortfolio}
+          artistId={applicant.userId || 0}
+          artistName={applicant.name}
         />
       )}
     </div>

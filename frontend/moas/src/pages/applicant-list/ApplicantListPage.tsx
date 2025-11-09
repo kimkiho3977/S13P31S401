@@ -37,6 +37,7 @@ interface Applicant {
   unreadMessageCount?: number;
   contractStatus?: 'PENDING' | 'DECLINED' | 'WITHDRAWN' | 'ARTIST_SIGNED'; // 계약 상태
   contractId?: number; // 계약서 ID
+  userId?: number; // 아티스트 사용자 ID (포트폴리오 조회용)
 }
 
 interface Position {
@@ -78,6 +79,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '최신 프로젝트도 가능 스펙에 능숙하며, 특히 성능 최적화와 사용자 경험 개선에 관심이 많습니다. 함께할 팀에서 나의 클래스를 한껏 발휘해보고 싶습니다. 잘 부탁드립니다.',
             unreadMessageCount: 3,
+            userId: 1, // DB member_id와 연결
           },
           {
             id: 2,
@@ -93,6 +95,7 @@ const DUMMY_PROJECTS: Project[] = [
             unreadMessageCount: 1,
             contractStatus: 'PENDING', // 아티스트 응답 대기중
             contractId: 201,
+            userId: 2,
           },
           {
             id: 3,
@@ -106,6 +109,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '최신 프로젝트도 가능 스펙에 능숙하며, 특히 성능 최적화와 사용자 경험 개선에 관심이 많습니다.',
             unreadMessageCount: 2,
+            userId: 3,
           },
           {
             id: 4,
@@ -119,6 +123,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '최신 프로젝트도 가능 스펙에 능숙하며, 특히 성능 최적화와 사용자 경험 개선에 관심이 많습니다.',
             unreadMessageCount: 5,
+            userId: 4,
           },
           {
             id: 5,
@@ -132,6 +137,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '10년 경력의 보컬리스트입니다. 다양한 장르의 음악을 소화할 수 있으며, 팀 협업에 자신 있습니다.',
             unreadMessageCount: 0,
+            userId: 5,
           },
           {
             id: 6,
@@ -147,6 +153,7 @@ const DUMMY_PROJECTS: Project[] = [
             unreadMessageCount: 7,
             contractStatus: 'DECLINED', // 아티스트가 계약을 거절함
             contractId: 202,
+            userId: 6,
           },
         ],
       },
@@ -169,6 +176,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               'EDM과 힙합 장르를 주로 다루는 DJ입니다. 클럽과 페스티벌 공연 경험이 많습니다.',
             unreadMessageCount: 4,
+            userId: 7,
           },
           {
             id: 8,
@@ -184,6 +192,7 @@ const DUMMY_PROJECTS: Project[] = [
             unreadMessageCount: 0,
             contractStatus: 'WITHDRAWN', // 리더가 계약을 철회함 (거절로 분류)
             contractId: 203,
+            userId: 8,
           },
           {
             id: 9,
@@ -197,6 +206,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '다양한 이벤트에서 DJ로 활동 중입니다. 분위기 메이킹에 자신 있습니다.',
             unreadMessageCount: 0,
+            userId: 9,
           },
         ],
       },
@@ -219,6 +229,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '패션 및 인물 사진 전문 포토그래퍼입니다. 감각적인 구도와 조명으로 최고의 결과물을 만들어드립니다.',
             unreadMessageCount: 2,
+            userId: 10,
           },
           {
             id: 11,
@@ -232,6 +243,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '제품 사진과 광고 촬영 전문입니다. 브랜드 가치를 높이는 비주얼을 제공합니다.',
             unreadMessageCount: 0,
+            userId: 11,
           },
         ],
       },
@@ -254,6 +266,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '디지털 일러스트 전문으로 다양한 스타일을 구사할 수 있습니다. 캐릭터 디자인과 배경 작업 모두 가능합니다.',
             unreadMessageCount: 0,
+            userId: 12,
           },
           {
             id: 13,
@@ -267,6 +280,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '광고 및 출판 일러스트를 주로 작업합니다. 빠른 작업 속도와 퀄리티를 자랑합니다.',
             unreadMessageCount: 0,
+            userId: 13,
           },
           {
             id: 14,
@@ -280,6 +294,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '동화책과 그림책 일러스트 경력 7년입니다. 따뜻하고 친근한 스타일이 특징입니다.',
             unreadMessageCount: 0,
+            userId: 14,
           },
         ],
       },
@@ -302,6 +317,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               'Premiere Pro와 After Effects를 활용한 영상 편집 전문가입니다. 모션 그래픽과 컬러 그레이딩에 강점이 있습니다.',
             unreadMessageCount: 6,
+            userId: 15,
           },
           {
             id: 16,
@@ -317,6 +333,7 @@ const DUMMY_PROJECTS: Project[] = [
             unreadMessageCount: 1,
             contractStatus: 'ARTIST_SIGNED', // 아티스트가 서명 완료
             contractId: 1, // 실제 DB contract ID (ARTIST_SIGNED 상태)
+            userId: 16, // 아티스트 사용자 ID
           },
           {
             id: 17,
@@ -330,6 +347,7 @@ const DUMMY_PROJECTS: Project[] = [
             introduction:
               '다큐멘터리와 영화 편집 경력이 있습니다. 스토리텔링이 강한 영상 제작이 전문입니다.',
             unreadMessageCount: 0,
+            userId: 17,
           },
         ],
       },
@@ -357,6 +375,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '미결정',
             introduction: '발라드와 R&B 장르를 주로 부릅니다. 감성적인 보컬이 강점입니다.',
             unreadMessageCount: 3,
+            userId: 18,
           },
           {
             id: 19,
@@ -369,6 +388,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '응답 대기 중',
             introduction: '재즈 보컬 전문입니다. 다양한 공연 경험이 있습니다.',
             unreadMessageCount: 0,
+            userId: 19,
           },
           {
             id: 20,
@@ -381,6 +401,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '거절함',
             introduction: '락 보컬리스트입니다. 강렬한 무대를 만들어드립니다.',
             unreadMessageCount: 0,
+            userId: 20,
           },
         ],
       },
@@ -408,6 +429,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '계약서 보기',
             introduction: '브랜드 아이덴티티 디자인 전문입니다. 트렌디한 감각을 가지고 있습니다.',
             unreadMessageCount: 0,
+            userId: 21,
           },
           {
             id: 22,
@@ -420,6 +442,7 @@ const DUMMY_PROJECTS: Project[] = [
             statusLabel: '계약서 보기',
             introduction: '편집 디자인과 타이포그래피가 강점입니다.',
             unreadMessageCount: 0,
+            userId: 22,
           },
         ],
       },
