@@ -1,26 +1,15 @@
-export interface Project {
-  id: number;
-  title: string;
-  mainCategoryId: number;
-  subCategoryIds: number[];
-  price: number;
-  startDate: string;
-  endDate: string;
-  isOnline: boolean;
-  region: string;
-  authorProfileImg: string;
-  authorName: string;
-  isBookmarked: boolean;
-  thumbnail?: string;
+// src/types/project.ts
+
+// API 응답의 Position 타입
+export interface ProjectPosition {
+  projectPositionId?: number; // API에서 실제로 사용하는 ID 필드
+  positionId?: number;
+  categoryName: string;
+  positionName: string;
+  budget: number;
 }
 
-export interface ProjectListResponse {
-  page: number;
-  size: number;
-  total: number;
-  items: ProjectItem[];
-}
-
+// API 응답의 ProjectItem 타입
 export interface ProjectItem {
   id: number;
   title: string;
@@ -31,20 +20,43 @@ export interface ProjectItem {
   province: string;
   districtCode: string;
   district: string;
+  startAt: string | number; // Unix timestamp 또는 문자열
+  endAt: string | number;   // Unix timestamp 또는 문자열
   positions: ProjectPosition[];
   totalBudget: number;
   viewCount: number;
-  startAt: number;        // Unix timestamp
-  endAt: number;          // Unix timestamp
   createdAt: number;
   updatedAt: number;
   bookmarked: boolean;
 }
 
-export interface ProjectPosition {
-  categoryName: string;
-  positionName: string;
-  budget: number;
+// API 응답 타입
+export interface ProjectListResponse {
+  page: number;
+  size: number;
+  total: number;
+  items: ProjectItem[];
+}
+
+// 프론트엔드에서 사용하는 Project 타입 (변환된 형태)
+export interface Project extends Omit<ProjectItem, 'startAt' | 'endAt'> {
+  // 기존 필드
+  mainCategoryId: number;
+  subCategoryIds: number[];
+  price: number;
+  startDate: string;
+  endDate: string;
+  region: string;
+  authorProfileImg: string;
+  authorName: string;
+  isBookmarked: boolean;
+  thumbnail: string;
+  // API에서 추가로 변환된 정보
+  categoryName?: string;
+  positionName?: string;
+  // ProjectItem의 날짜 필드도 유지 (호환성)
+  startAt: string | number;
+  endAt: string | number;
 }
 
 // 프로젝트 등록 요청 타입

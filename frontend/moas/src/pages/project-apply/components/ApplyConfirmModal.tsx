@@ -1,6 +1,5 @@
 // src/pages/project-apply/components/ApplyConfirmModal.tsx
 import { X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 interface ApplyConfirmModalProps {
   isOpen: boolean;
@@ -9,14 +8,7 @@ interface ApplyConfirmModalProps {
 }
 
 export function ApplyConfirmModal({ isOpen, onClose, onConfirm }: ApplyConfirmModalProps) {
-  const navigate = useNavigate();
-
   if (!isOpen) return null;
-
-  const handleConfirm = () => {
-    onConfirm();
-    navigate('/artist-project-list');
-  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -48,7 +40,7 @@ export function ApplyConfirmModal({ isOpen, onClose, onConfirm }: ApplyConfirmMo
             취소
           </button>
           <button
-            onClick={handleConfirm}
+            onClick={onConfirm}
             className="flex-1 px-4 py-2 bg-moas-main text-white rounded-lg hover:bg-moas-main/90 transition-colors font-semibold"
           >
             확인

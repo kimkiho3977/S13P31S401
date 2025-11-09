@@ -1,34 +1,21 @@
 // src/pages/project-apply/components/PortfolioSelectModal.tsx
 import { X, FileText, Calendar } from 'lucide-react';
-
-interface Portfolio {
-  id: number;
-  category: string;
-  title: string;
-  createdAt: string;
-}
+import type { MyPortfolioItem } from '@/types/portfolio';
 
 interface PortfolioSelectModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelect: (portfolio: Portfolio) => void;
-  currentSelected: number;
+  onSelect: (portfolio: MyPortfolioItem) => void;
+  currentSelected: number | null;
+  portfolios: MyPortfolioItem[];
 }
-
-// 임시 포트폴리오 데이터
-const SAMPLE_PORTFOLIOS: Portfolio[] = [
-  { id: 1, category: '3D 아티스트', title: '캐릭터 모델링 포트폴리오', createdAt: '2024.11.01' },
-  { id: 2, category: '3D 아티스트', title: '건축 비주얼라이제이션', createdAt: '2024.10.15' },
-  { id: 3, category: '모션그래픽 디자이너', title: '브랜드 모션 그래픽', createdAt: '2024.09.20' },
-  { id: 4, category: '3D 아티스트', title: '제품 렌더링 작업물', createdAt: '2024.08.10' },
-  { id: 5, category: '일러스트레이터', title: '일러스트 작업 모음', createdAt: '2024.07.05' },
-];
 
 export function PortfolioSelectModal({
   isOpen,
   onClose,
   onSelect,
   currentSelected,
+  portfolios,
 }: PortfolioSelectModalProps) {
   if (!isOpen) return null;
 
@@ -52,31 +39,53 @@ export function PortfolioSelectModal({
 
         {/* Portfolio List */}
         <div className="flex-1 overflow-y-auto space-y-3">
-          {SAMPLE_PORTFOLIOS.map((portfolio) => (
-            <button
-              key={portfolio.id}
-              onClick={() => onSelect(portfolio)}
-              className={`w-full p-4 rounded-lg border-2 transition-all text-left ${
-                currentSelected === portfolio.id
-                  ? 'border-moas-main bg-moas-main/10'
-                  : 'border-moas-gray-3 hover:border-moas-gray-4'
-              }`}
-            >
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-moas-gray-6" />
-                  <span className="text-sm font-semibold text-moas-gray-6">
-                    {portfolio.category}
-                  </span>
+          {portfolios.length > 0 ? (
+            portfolios.map((portfolio) => (
+              <button
+                key={portfolio.portfolioId}
+                onClick={() => onSelect(portfolio)}
+                className={`w-full p-4 rounded-lg border-2 transition-all text-left ${
+                  currentSelected === portfolio.portfolioId
+                    ? 'border-moas-main bg-moas-main/10'
+                    : 'border-moas-gray-3 hover:border-moas-gray-4'
+                }`}
+              >
+                <div className="flex gap-4">
+                  {/* 썸네일 이미지 */}
+                  <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
+                    <img
+                      src={portfolio.thumbnailImageUrl}
+                      alt={portfolio.title}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.src = '/placeholder-portfolio.png';
+                      }}
+                    />
+                  </div>
+
+                  {/* 포트폴리오 정보 */}
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-moas-gray-6" />
+                      <span className="text-sm font-semibold text-moas-gray-6">
+                        {portfolio.positionName}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-moas-text">{portfolio.title}</h3>
+                    <div className="flex items-center gap-2 text-sm text-moas-gray-6">
+                      <Calendar className="h-4 w-4" />
+                      <span>등록일: {portfolio.createdAt}</span>
+                    </div>
+                  </div>
                 </div>
-                <h3 className="font-bold text-moas-text">{portfolio.title}</h3>
-                <div className="flex items-center gap-2 text-sm text-moas-gray-6">
-                  <Calendar className="h-4 w-4" />
-                  <span>등록일: {portfolio.createdAt}</span>
-                </div>
-              </div>
-            </button>
-          ))}
+              </button>
+            ))
+          ) : (
+            <div className="py-12 text-center">
+              <FileText className="h-12 w-12 text-moas-gray-4 mx-auto mb-4" />
+              <p className="text-moas-gray-6">등록된 포트폴리오가 없습니다.</p>
+            </div>
+          )}
         </div>
 
         {/* Close Button */}
