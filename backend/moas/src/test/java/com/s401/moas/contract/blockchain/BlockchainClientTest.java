@@ -1,7 +1,8 @@
 package com.s401.moas.contract.blockchain;
 
-import com.s401.moas.contract.service.dto.CreateContractOnChainCommand;
-import com.s401.moas.contract.service.dto.OnChainContractDto;
+import com.s401.moas.blockchain.service.BlockchainClient;
+import com.s401.moas.blockchain.service.dto.CreateContractOnChainCommand;
+import com.s401.moas.blockchain.service.dto.OnChainContractDto;
 import com.s401.moas.blockchain.wrapper.MOASContract;
 import com.s401.moas.blockchain.wrapper.MOASForwarder;
 import org.junit.jupiter.api.BeforeEach;

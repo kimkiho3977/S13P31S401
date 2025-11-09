@@ -1,4 +1,4 @@
-package com.s401.moas.contract.blockchain.config;
+package com.s401.moas.blockchain.config;
 
 import com.s401.moas.blockchain.wrapper.MOASContract;
 import com.s401.moas.blockchain.wrapper.MOASForwarder;

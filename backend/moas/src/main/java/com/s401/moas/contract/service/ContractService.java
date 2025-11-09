@@ -3,7 +3,9 @@ package com.s401.moas.contract.service;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
-import com.s401.moas.contract.blockchain.config.Eip712Properties;
+import com.s401.moas.blockchain.config.Eip712Properties;
+import com.s401.moas.blockchain.event.ContractCanceledEvent;
+import com.s401.moas.blockchain.event.ContractCompletedEvent;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.controller.response.TypedDataResponse;
 import com.s401.moas.contract.domain.ActionLog;
@@ -27,6 +29,7 @@ import com.s401.moas.payment.repository.OrderRepository;
 import com.s401.moas.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +40,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -44,6 +48,7 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class ContractService {
 
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final ContractRepository contractRepository;
     private final Eip712Properties eip712Properties;
     private final ProjectApplicationRepository applicationRepository;
@@ -382,13 +387,24 @@ public class ContractService {
         contract.finalizeContract(leaderSignature);
 
         // --- 4. 실제 PaymentService를 호출하여 결제 주문 생성 ---
-        Order newOrder = paymentService.createPendingOrder(contract);
-        // -----------------------------------------------------------
+        // 4-1 (멱등성 추가) 해당 계약에 대해 이미 'PENDING' 상태 주문이 있는지 확인
+        Optional<Order> existingPendingOrder = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PENDING);
+
+        Order orderToPay;
+
+        if(existingPendingOrder.isPresent()){
+            // 이미 PENDING 주문이 있다면 재사용
+            log.info("기존 PENDING 주문 재사용: orderId={}", existingPendingOrder.get().getId());
+            orderToPay = existingPendingOrder.get();
+        } else{
+            log.info("새로운 PENDING 주문 생성: contractId={}", contract.getId());
+            orderToPay = paymentService.createPendingOrder(contract);
+        }
 
         // 5. 프론트엔드에 전달할 결제 정보 DTO 생성
         ContractFinalizeResponseDto.PaymentInfo paymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
-                .orderId(newOrder.getId())
-                .amount(newOrder.getAmount())
+                .orderId(orderToPay.getId())
+                .amount(orderToPay.getAmount())
                 .productName(contract.getTitle())
                 // TODO: 실제 결제 진행할 때는 사용자 실명 필요
                 .customerName(leader.getNickname())
@@ -435,10 +451,7 @@ public class ContractService {
         // c. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
         contract.complete(); // Contract 엔티티의 상태 변경 메서드 호출
 
-        // --- 3. 온체인 데이터 변경 (TODO) ---
-        // TODO: [온체인] 스마트 컨트랙트의 계약 상태를 'Completed'로 변경하는 비동기 로직 호출 필요
-        // - 가스비 추정 및 트랜잭션 전송 모듈을 사용하여 처리
-        // - (예시) onChainService.updateContractStatusAsync(contract.getId(), "Completed");
+        applicationEventPublisher.publishEvent(new ContractCompletedEvent(contractId));
 
         log.info("계약 구매 확정 프로세스 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
@@ -547,7 +560,7 @@ public class ContractService {
                         "refundAmountToLeader", refundAmountToLeader)
         );
 
-        // TODO: [온체인] NFT 소각 로직
+        applicationEventPublisher.publishEvent(new ContractCanceledEvent(contractId));
 
         log.info("관리자 계약 취소 승인 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
