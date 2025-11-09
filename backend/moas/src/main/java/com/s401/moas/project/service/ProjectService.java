@@ -28,10 +28,12 @@ import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
 import com.s401.moas.project.domain.Project;
 import com.s401.moas.project.domain.ProjectPosition;
+import com.s401.moas.project.domain.ProjectBookmark;
 import com.s401.moas.project.repository.CategoryRepository;
 import com.s401.moas.project.repository.PositionRepository;
 import com.s401.moas.project.repository.ProjectPositionRepository;
 import com.s401.moas.project.repository.ProjectRepository;
+import com.s401.moas.project.repository.ProjectBookmarkRepository;
 import com.s401.moas.project.service.dto.ProjectDto;
 import com.s401.moas.project.service.dto.ProjectListDto;
 import com.s401.moas.region.domain.District;
@@ -55,6 +57,7 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final ProjectPositionRepository projectPositionRepository;
+    private final ProjectBookmarkRepository projectBookmarkRepository;
     private final DistrictRepository districtRepository;
     private final ProvinceRepository provinceRepository;
     private final PositionRepository positionRepository;
@@ -697,5 +700,43 @@ public class ProjectService {
             return false;
         }
         return value != 0;
+    }
+
+    /**
+     * 프로젝트 북마크 등록
+     * 아티스트가 마음에 드는 프로젝트를 북마크합니다.
+     *
+     * @param projectId 프로젝트 ID
+     * @param memberId  북마크하는 회원 ID (아티스트)
+     * @return 저장된 북마크 엔티티
+     * @throws ProjectException 프로젝트를 찾을 수 없거나, 이미 북마크한 경우
+     */
+    @Transactional
+    public ProjectBookmark bookmarkProject(Long projectId, Integer memberId) {
+        // 1. 프로젝트 조회 및 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 삭제된 프로젝트 확인
+        if (project.getDeletedAt() != null) {
+            throw ProjectException.projectNotFound(projectId);
+        }
+
+        // 3. 이미 북마크한 프로젝트인지 확인 (409 Conflict)
+        if (projectBookmarkRepository.existsByMemberIdAndProjectId(memberId, projectId.intValue())) {
+            throw ProjectException.projectBookmarkAlreadyExists();
+        }
+
+        // 4. 북마크 엔티티 생성 및 저장
+        ProjectBookmark bookmark = ProjectBookmark.builder()
+                .memberId(memberId)
+                .projectId(projectId.intValue())
+                .build();
+
+        ProjectBookmark savedBookmark = projectBookmarkRepository.save(bookmark);
+
+        log.info("프로젝트 북마크 등록 완료 - projectId: {}, memberId: {}", projectId, memberId);
+
+        return savedBookmark;
     }
 }
