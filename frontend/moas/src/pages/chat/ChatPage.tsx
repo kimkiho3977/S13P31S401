@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Send,
   Paperclip,
@@ -32,6 +32,7 @@ interface PendingChatInfo {
 }
 
 const ChatPage: React.FC = () => {
+  const navigate = useNavigate();
   const { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl } =
     useLocation().state || {};
 
@@ -53,6 +54,17 @@ const ChatPage: React.FC = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Helper function to convert Java LocalDateTime array to Date string
+  const parseJavaLocalDateTime = (dateArray: number[] | string): string => {
+    if (typeof dateArray === 'string') return dateArray;
+    if (!Array.isArray(dateArray)) return new Date().toISOString();
+
+    // dateArray format: [year, month, day, hour, minute, second, nanosecond]
+    const [year, month, day, hour = 0, minute = 0, second = 0, nano = 0] = dateArray;
+    const date = new Date(year, month - 1, day, hour, minute, second, Math.floor(nano / 1000000));
+    return date.toISOString();
+  };
 
   // Initialize - load chat rooms or set up pending chat
   useEffect(() => {
@@ -109,7 +121,14 @@ const ChatPage: React.FC = () => {
     try {
       setLoading(true);
       const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
-      setChatRooms(response.data.data);
+
+      // Transform date arrays to ISO strings
+      const roomsWithDates = response.data.data.map((room) => ({
+        ...room,
+        lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
+      }));
+
+      setChatRooms(roomsWithDates);
     } catch (err: any) {
       console.error('Failed to load chat rooms:', err);
       setError(err.response?.data?.message || '채팅방 목록을 불러올 수 없습니다.');
@@ -126,9 +145,13 @@ const ChatPage: React.FC = () => {
         { params: { size: 20 } },
       );
 
-      // console.log('⭐️⭐️⭐️ loadMessages response: ', JSON.stringify(response, null, 2));
+      // Transform date arrays to ISO strings
+      const messagesWithDates = response.data.data.messages.map((msg) => ({
+        ...msg,
+        createdAt: parseJavaLocalDateTime(msg.createdAt),
+      }));
 
-      setMessages(response.data.data.messages.reverse());
+      setMessages(messagesWithDates.reverse());
       setCanSendMessage(response.data.data.canSendMessage);
     } catch (err: any) {
       console.error('Failed to load messages:', err);
@@ -175,6 +198,13 @@ const ChatPage: React.FC = () => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const handleViewProfile = () => {
+    setShowMenu(false);
+    if (selectedRoom) {
+      navigate(`/profile/${selectedRoom.otherMemberId}`);
+    }
+  };
+
   // Create chat room and send first message
   const createRoomAndSendMessage = async (content: string, files: File[]) => {
     if (!pendingChat) return;
@@ -200,23 +230,18 @@ const ChatPage: React.FC = () => {
       });
 
       // Send the message to the newly created room
-      // IMPORTANT: Don't set Content-Type header manually with FormData
-      // Let the browser set it with the boundary parameter
       await apiClient.post(`/chat/rooms/${newRoomId}/messages`, formData);
-
-      // // Send the message to the newly created room
-      // await apiClient.post(`/chat/rooms/${newRoomId}/messages`, formData, {
-      //   headers: {
-      //     'Content-Type': 'multipart/form-data',
-      //   },
-      // });
 
       // Reload chat rooms to get the new room
       await loadChatRooms();
 
       // Find and select the newly created room
       const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
-      const newRoom = response.data.data.find((room) => room.chatroomId === newRoomId);
+      const roomsWithDates = response.data.data.map((room) => ({
+        ...room,
+        lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
+      }));
+      const newRoom = roomsWithDates.find((room) => room.chatroomId === newRoomId);
 
       if (newRoom) {
         setSelectedRoom(newRoom);
@@ -264,28 +289,11 @@ const ChatPage: React.FC = () => {
         formData.append('files', file);
       });
 
-      // Debug FormData contents
-      // console.log('inputMessage:', inputMessage);
-      // console.log('selectedFiles:', selectedFiles);
-      // console.log('FormData entries:');
-      // for (let pair of formData.entries()) {
-      //   console.log(pair[0], pair[1]);
-      // }
-
-      // Send the message to the newly created room
-      // IMPORTANT: Don't set Content-Type header manually with FormData
-      // Let the browser set it with the boundary parameter
-      const response = await apiClient.post(
-        `/chat/rooms/${selectedRoom.chatroomId}/messages`,
-        formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
+      await apiClient.post(`/chat/rooms/${selectedRoom.chatroomId}/messages`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
         },
-      );
-
-      // console.log('🔥🔥🔥 handleSendMessage response: ', JSON.stringify(response, null, 2));
+      });
 
       // Reload messages after sending
       await loadMessages(selectedRoom.chatroomId);
@@ -479,7 +487,7 @@ const ChatPage: React.FC = () => {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="text-white text-2xl font-semibold">
+                          <span className="text-white text-xl font-semibold">
                             {room.otherMemberName?.charAt(0) || '?'}
                           </span>
                         )}
@@ -539,18 +547,22 @@ const ChatPage: React.FC = () => {
                     <ArrowLeft className="w-5 h-5" />
                   </button>
                 )}
-                {pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl ? (
-                  <img
-                    src={pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl}
-                    alt={pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
-                    className="w-10 h-10 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white text-2xl font-semibold">
-                    {(pendingChat?.otherMemberName || selectedRoom?.otherMemberName)?.charAt(0) ||
-                      '?'}
-                  </span>
-                )}
+                <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden">
+                  {pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl ? (
+                    <img
+                      src={
+                        pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl
+                      }
+                      alt={pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-white text-lg font-semibold">
+                      {(pendingChat?.otherMemberName || selectedRoom?.otherMemberName)?.charAt(0) ||
+                        '?'}
+                    </span>
+                  )}
+                </div>
                 <div>
                   <h2 className="font-semibold text-gray-900">
                     {pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
@@ -571,10 +583,7 @@ const ChatPage: React.FC = () => {
                   {showMenu && (
                     <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
                       <button
-                        onClick={() => {
-                          setShowMenu(false);
-                          // Navigate to profile or open modal
-                        }}
+                        onClick={handleViewProfile}
                         className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
                       >
                         프로필 보기
@@ -626,11 +635,19 @@ const ChatPage: React.FC = () => {
                         className={`flex items-end gap-2 ${isMyMessage ? 'flex-row-reverse' : ''}`}
                       >
                         {!isMyMessage && (
-                          <img
-                            src={msg.senderProfileUrl}
-                            alt={msg.senderName}
-                            className="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0"
-                          />
+                          <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {msg.senderProfileUrl ? (
+                              <img
+                                src={msg.senderProfileUrl}
+                                alt={msg.senderName}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span className="text-white text-sm font-semibold">
+                                {msg.senderName?.charAt(0) || '?'}
+                              </span>
+                            )}
+                          </div>
                         )}
 
                         <div
