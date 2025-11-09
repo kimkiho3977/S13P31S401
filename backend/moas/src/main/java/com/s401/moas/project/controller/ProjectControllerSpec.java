@@ -111,7 +111,7 @@ public interface ProjectControllerSpec {
                     )
             )
     })
-    ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Long projectId);
+    ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Integer projectId);
 
     @Operation(
             operationId = "3-createProject",
@@ -234,7 +234,7 @@ public interface ProjectControllerSpec {
             )
     })
     ResponseEntity<PositionDeletableResponse> checkPositionDeletable(
-            @PathVariable Long projectId,
+            @PathVariable Integer projectId,
             @PathVariable Long positionId
     );
 
@@ -376,7 +376,7 @@ public interface ProjectControllerSpec {
             )
     })
     ResponseEntity<UpdateProjectResponse> updateProject(
-            @PathVariable Long projectId,
+            @PathVariable Integer projectId,
             @org.springframework.web.bind.annotation.RequestPart("data") String data,
             @org.springframework.web.bind.annotation.RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail
     ) throws Exception;
@@ -443,7 +443,7 @@ public interface ProjectControllerSpec {
                     )
             )
     })
-    ResponseEntity<Void> closeProject(@PathVariable Long projectId);
+    ResponseEntity<Void> closeProject(@PathVariable Integer projectId);
 
     @Operation(
             operationId = "7-deleteProject",
@@ -507,7 +507,7 @@ public interface ProjectControllerSpec {
                     )
             )
     })
-    ResponseEntity<Void> deleteProject(@PathVariable Long projectId);
+    ResponseEntity<Void> deleteProject(@PathVariable Integer projectId);
 
     @Operation(
             operationId = "7-bookmarkProject",
@@ -562,7 +562,7 @@ public interface ProjectControllerSpec {
                     )
             )
     })
-    ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Long projectId);
+    ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Integer projectId);
 
     @Operation(
             operationId = "8-unbookmarkProject",
@@ -606,6 +606,6 @@ public interface ProjectControllerSpec {
                     )
             )
     })
-    ResponseEntity<Void> unbookmarkProject(@PathVariable Long projectId);
+    ResponseEntity<Void> unbookmarkProject(@PathVariable Integer projectId);
 }
 

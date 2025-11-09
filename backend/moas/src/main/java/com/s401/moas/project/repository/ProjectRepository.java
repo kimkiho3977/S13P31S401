@@ -13,14 +13,14 @@ import org.springframework.stereotype.Repository;
 import com.s401.moas.project.domain.Project;
 
 @Repository
-public interface ProjectRepository extends JpaRepository<Project, Long> {
+public interface ProjectRepository extends JpaRepository<Project, Integer> {
 
     /**
      * 프로젝트 목록 조회용 DTO 인터페이스
      * 네이티브 쿼리에서 반환되는 java.sql.Timestamp를 사용
      */
     interface ProjectRow {
-        Long getId();
+        Integer getId();
 
         String getTitle();
 
@@ -294,7 +294,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             JOIN category c ON c.id = pos.category_id
             WHERE r.id IN (:ids)
             """, nativeQuery = true)
-    List<Object[]> findPositionsByProjectIdsRaw(@Param("ids") Collection<Long> projectIds);
+    List<Object[]> findPositionsByProjectIdsRaw(@Param("ids") Collection<Integer> projectIds);
 
     /**
      * 자신이 등록한 프로젝트 개수 조회

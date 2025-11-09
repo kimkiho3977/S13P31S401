@@ -17,5 +17,5 @@ public interface ProjectPositionRepository extends JpaRepository<ProjectPosition
     /**
      * 프로젝트의 삭제되지 않은 포지션 목록 조회
      */
-    List<ProjectPosition> findByProjectIdAndDeletedAtIsNull(Long projectId);
+    List<ProjectPosition> findByProjectIdAndDeletedAtIsNull(Integer projectId);
 }

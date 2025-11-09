@@ -30,7 +30,7 @@ public class ProjectException extends BaseException {
     /**
      * 프로젝트를 찾을 수 없음
      */
-    public static ProjectException projectNotFound(Long projectId) {
+    public static ProjectException projectNotFound(Integer projectId) {
         return new ProjectException(ProjectErrorCode.PROJECT_NOT_FOUND, projectId);
     }
 

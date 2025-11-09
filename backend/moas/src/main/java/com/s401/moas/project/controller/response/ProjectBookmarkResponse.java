@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Builder
 public class ProjectBookmarkResponse {
     private final Integer memberId;
-    private final Long projectId;
+    private final Integer projectId;
 
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private final LocalDateTime createdAt;
@@ -21,7 +21,7 @@ public class ProjectBookmarkResponse {
     /**
      * 북마크 정보로부터 ProjectBookmarkResponse 생성
      */
-    public static ProjectBookmarkResponse of(Integer memberId, Long projectId, LocalDateTime createdAt) {
+    public static ProjectBookmarkResponse of(Integer memberId, Integer projectId, LocalDateTime createdAt) {
         return ProjectBookmarkResponse.builder()
                 .memberId(memberId)
                 .projectId(projectId)
