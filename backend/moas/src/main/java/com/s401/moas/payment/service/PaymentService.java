@@ -1,5 +1,6 @@
 package com.s401.moas.payment.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.contract.domain.Contract;
@@ -313,8 +314,13 @@ public class PaymentService {
         HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(requestBody, headers);
 
         try {
-            restTemplate.postForEntity(url, requestEntity, Map.class);
-            log.info("PG사 환불 API 호출 성공: orderId={}", order.getId());
+            ResponseEntity<Map<String, Object>> responseEntity = restTemplate.exchange(
+                    url,
+                    HttpMethod.POST,
+                    requestEntity,
+                    new ParameterizedTypeReference<Map<String, Object>>() {} // 타입을 명확히 지정
+            );
+            log.info("PG사 환불 API 호출 성공: orderId={}, response={}", order.getId(), responseEntity.getBody());
         } catch (HttpStatusCodeException e) {
             handleRefundApiError(e, order); // 에러 처리 로직 분리
             return; // 상태 동기화 후 종료
@@ -348,7 +354,10 @@ public class PaymentService {
     private void handleRefundApiError(HttpStatusCodeException e, Order order) {
         log.error("PG사 환불 API 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
         try {
-            Map<String, String> errorBody = objectMapper.readValue(e.getResponseBodyAsString(), Map.class);
+            Map<String, String> errorBody = objectMapper.readValue(
+                    e.getResponseBodyAsString(),
+                    new TypeReference<Map<String, String>>() {}
+            );
             String errorCode = errorBody.get("code");
 
             if ("ALREADY_CANCELED_PAYMENT".equals(errorCode)) {
