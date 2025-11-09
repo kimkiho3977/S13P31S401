@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class ApplicationCreateRequest {
     @NotNull(message = "프로젝트 직무 ID는 필수입니다.")
-    private Integer projectPositionId;
+    private Long projectPositionId;
 
     @NotNull(message = "포트폴리오 ID는 필수입니다.")
     private Long portfolioId;

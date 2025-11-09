@@ -21,7 +21,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
      * @param memberId          회원 ID
      * @return 존재하면 true, 그렇지 않으면 false
      */
-    boolean existsByProjectPositionIdAndMemberIdAndDeletedAtIsNull(Integer projectPositionId, Integer memberId);
+    boolean existsByProjectPositionIdAndMemberIdAndDeletedAtIsNull(Long projectPositionId, Integer memberId);
 
     /**
      * 특정 프로젝트 직무에 삭제되지 않은 특정 상태의 지원서가 있는지 확인합니다.
@@ -32,7 +32,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
      * @param statuses          확인할 지원서 상태 목록
      * @return 해당 상태의 지원서가 존재하면 true, 그렇지 않으면 false
      */
-    boolean existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(Integer projectPositionId,
+    boolean existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(Long projectPositionId,
             List<ApplicationStatus> statuses);
 
     /**

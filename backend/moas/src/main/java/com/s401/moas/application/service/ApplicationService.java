@@ -54,7 +54,7 @@ public class ApplicationService {
      * @return 생성된 지원 정보 DTO
      */
     @Transactional
-    public ApplicationDto applyToProject(Integer projectPositionId, Integer memberId, Long portfolioId, String message) {
+    public ApplicationDto applyToProject(Long projectPositionId, Integer memberId, Long portfolioId, String message) {
         // 1. 지원자 및 포트폴리오 유효성 검증
         Member applicant = memberRepository.findByIdAndDeletedAtIsNull(memberId)
                 .orElseThrow(MemberException::memberNotFound);
@@ -124,7 +124,7 @@ public class ApplicationService {
         application.cancel();
     }
 
-    private void validateDuplicateApplication(Integer projectPositionId, Integer memberId) {
+    private void validateDuplicateApplication(Long projectPositionId, Integer memberId) {
         if (projectApplicationRepository.existsByProjectPositionIdAndMemberIdAndDeletedAtIsNull(projectPositionId, memberId)) {
             throw ApplicationException.alreadyApplied();
         }
