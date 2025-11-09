@@ -89,5 +89,12 @@ public class ProjectException extends BaseException {
     public static ProjectException projectBookmarkAlreadyExists() {
         return new ProjectException(ProjectErrorCode.PROJECT_BOOKMARK_ALREADY_EXISTS);
     }
+
+    /**
+     * 북마크를 찾을 수 없음
+     */
+    public static ProjectException projectBookmarkNotFound() {
+        return new ProjectException(ProjectErrorCode.PROJECT_BOOKMARK_NOT_FOUND);
+    }
 }
 

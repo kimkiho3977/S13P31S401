@@ -18,6 +18,9 @@ public enum ProjectErrorCode implements BaseErrorCode {
     PROJECT_POSITION_NOT_FOUND(
             "PROJECT_C002", "프로젝트 포지션을 찾을 수 없습니다.", HttpStatus.NOT_FOUND
     ),
+    PROJECT_BOOKMARK_NOT_FOUND(
+            "PROJECT_C010", "북마크를 찾을 수 없습니다.", HttpStatus.NOT_FOUND
+    ),
     
     // 403 FORBIDDEN: 권한 없음
     PROJECT_ACCESS_DENIED(
