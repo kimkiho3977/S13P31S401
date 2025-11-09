@@ -59,8 +59,7 @@ public class ProjectAssistantService {
                 memberId, request.getTitle(), request.getCategory());
 
         try {
-            // 요청 검증
-            validateRequest(request);
+            // 요청 검증은 @ValidDateRange 어노테이션이 처리
 
             // 1. 프롬프트 빌드
             String systemPrompt = promptBuilder.buildSystemPrompt();
@@ -92,26 +91,5 @@ public class ProjectAssistantService {
         }
     }
 
-    /**
-     * 요청 검증
-     */
-    private void validateRequest(GenerateDescriptionRequest request) {
-        // title 공백만 입력 방지
-        if (request.getTitle() != null && request.getTitle().trim().isEmpty()) {
-            throw new IllegalArgumentException("제목은 공백만 입력할 수 없습니다.");
-        }
-
-        // summary 공백만 입력 방지
-        if (request.getSummary() != null && request.getSummary().trim().isEmpty()) {
-            throw new IllegalArgumentException("요약은 공백만 입력할 수 없습니다.");
-        }
-
-        // startAt <= endAt 검증 (@ValidPeriod가 처리하지만 추가 검증)
-        if (request.getStartAt() != null && request.getEndAt() != null) {
-            if (request.getStartAt().isAfter(request.getEndAt())) {
-                throw new IllegalArgumentException("시작일은 종료일보다 늦을 수 없습니다.");
-            }
-        }
-    }
 }
 

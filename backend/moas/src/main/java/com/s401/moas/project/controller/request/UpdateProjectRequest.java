@@ -15,6 +15,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.s401.moas.global.validation.DateRange;
+import com.s401.moas.global.validation.ValidDateRange;
+
 /**
  * 프로젝트 수정 요청 DTO
  * 부분 업데이트 지원: 전달된 필드만 수정
@@ -23,7 +26,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateProjectRequest {
+@ValidDateRange
+public class UpdateProjectRequest implements DateRange {
 
     @Size(max = 30, message = "제목은 30자 이하여야 합니다.")
     private String title;

@@ -14,7 +14,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import com.s401.moas.project.controller.request.validator.ValidPeriod;
+import com.s401.moas.global.validation.DateRange;
+import com.s401.moas.global.validation.ValidDateRange;
 
 /**
  * 프로젝트 설명 생성 요청 DTO
@@ -23,8 +24,8 @@ import com.s401.moas.project.controller.request.validator.ValidPeriod;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@ValidPeriod
-public class GenerateDescriptionRequest {
+@ValidDateRange
+public class GenerateDescriptionRequest implements DateRange {
 
     @NotBlank(message = "제목은 필수입니다.")
     @Size(min = 1, max = 30, message = "제목은 1자 이상 30자 이하여야 합니다.")
