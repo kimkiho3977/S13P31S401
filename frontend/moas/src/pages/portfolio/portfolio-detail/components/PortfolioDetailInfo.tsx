@@ -1,10 +1,13 @@
-// src/pages/portfolio-detail/components/PortfolioDetailInfo.tsx
+// src/pages/portfolio/portfolio-detail/components/PortfolioDetailInfo.tsx
+import { PortfolioDetailFiles } from './PortfolioDetailFiles';
+import type { PortfolioFile } from '@/types/portfolio';
 
 interface PortfolioDetailInfoProps {
   category: string;
   title: string;
   content: string;
   createdAt: string;
+  files: PortfolioFile[];
 }
 
 export function PortfolioDetailInfo({
@@ -12,7 +15,20 @@ export function PortfolioDetailInfo({
   title,
   content,
   createdAt,
+  files,
 }: PortfolioDetailInfoProps) {
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date
+      .toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+      .replace(/\. /g, '.')
+      .replace(/\.$/, '');
+  };
+
   return (
     <div className="space-y-6">
       {/* 카테고리 */}
@@ -38,8 +54,11 @@ export function PortfolioDetailInfo({
       {/* 작성일자 */}
       <div>
         <h4 className="text-sm font-semibold text-moas-gray-6 mb-2">작성일자</h4>
-        <p className="text-sm text-moas-gray-6">{createdAt}</p>
+        <p className="text-sm text-moas-gray-6">{formatDate(createdAt)}</p>
       </div>
+
+      {/* 첨부파일 */}
+      {files.length > 0 && <PortfolioDetailFiles files={files} />}
     </div>
   );
 }
