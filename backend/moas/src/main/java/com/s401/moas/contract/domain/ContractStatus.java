@@ -30,12 +30,12 @@ public enum ContractStatus {
     PAYMENT_PENDING,
 
     /**
-     * NFT 발행 단계: 결제가 성공적으로 완료되고, 백엔드에서 NFT 민팅(발행)을 기다리는 상태입니다.
+     * NFT 발행 단계: 결제가 성공적으로 완료되어 정식 계약이 성립된 상태입니다.
      */
     PAYMENT_COMPLETED,
 
     /**
-     * 최종 성공 상태: 계약 이행 및 NFT 발행까지 모든 절차가 완료된 상태입니다.
+     * 최종 성공 상태: 계약이 완전히 이행된 상태입니다.
      */
     COMPLETED,
 

@@ -7,11 +7,14 @@ import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.application.service.dto.ApplicationDto;
 import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
+import com.s401.moas.contract.domain.Contract;
+import com.s401.moas.contract.repository.ContractRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,6 +23,7 @@ import java.util.stream.Collectors;
 public class ApplicationService {
 
     private final ProjectApplicationRepository projectApplicationRepository;
+    private final ContractRepository contractRepository;
 
     /**
      * 프로젝트에 지원합니다.
@@ -125,6 +129,9 @@ public class ApplicationService {
         // projectId로 조회하는 메서드가 없으므로, 임시로 findAll() 사용. 실제로는 findByProjectId...로 변경해야 함.
         List<ProjectApplication> applications = projectApplicationRepository.findAll();
 
+        Map<Integer, Contract> contractMap = contractRepository.findAll().stream()
+                .collect(Collectors.toMap(Contract::getArtistMemberId, c -> c));
+
         // 3. TODO: [수정 필요] DTO로 변환하면서, 없는 데이터는 더미 데이터로 채워 넣기
         List<ApplicantListResponse.ApplicationSummary> summaries = applications.stream()
                 .map(app -> {
@@ -145,10 +152,16 @@ public class ApplicationService {
                             .headcount(3)
                             .build();
 
+                    // 계약 정보 찾기
+                    Contract contract = contractMap.get(app.getMemberId());
+
                     return ApplicantListResponse.ApplicationSummary.builder()
                             .applicationId(app.getId())
                             .applicationStatus(app.getStatus().name())
-                            .createdAt(app.getCreatedAt()) // BaseTimeEntity에서 상속받은 필드
+                            .createdAt(app.getCreatedAt())
+                            .message(app.getMessage())
+                            .contractId(contract != null ? contract.getId() : null)
+                            .contractStatus(contract != null ? contract.getStatus().name() : null)
                             .applicant(applicantInfo)
                             .position(positionInfo)
                             .build();
