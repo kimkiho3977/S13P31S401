@@ -21,7 +21,7 @@ public class ProjectApplication extends BaseTimeEntity {
     private Long id;
 
     @Column(name = "project_position_id", nullable = false)
-    private Integer projectPositionId; // INT UNSIGNED -> Integer
+    private Long projectPositionId;
 
     @Column(name = "member_id", nullable = false)
     private Integer memberId; // INT UNSIGNED -> Integer
@@ -43,7 +43,7 @@ public class ProjectApplication extends BaseTimeEntity {
     private LocalDateTime deletedAt;
 
     @Builder
-    public ProjectApplication(Integer projectPositionId, Integer memberId, Long portfolioId, String message) {
+    public ProjectApplication(Long projectPositionId, Integer memberId, Long portfolioId, String message) {
         this.projectPositionId = projectPositionId;
         this.memberId = memberId;
         this.portfolioId = portfolioId;
