@@ -15,10 +15,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.global.security.SecurityUtil;
+import com.s401.moas.auth.exception.AuthException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
 import com.s401.moas.project.controller.request.UpdateProjectRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
+import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
 import com.s401.moas.project.controller.response.ProjectDetailResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
 import com.s401.moas.project.controller.response.UpdateProjectResponse;
@@ -47,6 +49,7 @@ public class ProjectController implements ProjectControllerSpec {
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) Boolean bookmarked,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort) {
@@ -57,6 +60,11 @@ public class ProjectController implements ProjectControllerSpec {
             // 비로그인 허용
         }
 
+        // bookmarked=true일 때는 인증이 필요함
+        if (Boolean.TRUE.equals(bookmarked) && memberId == null) {
+            throw AuthException.accessTokenNotFound();
+        }
+
         int normalizedPage = Math.max(1, page);
         int normalizedSize = Math.min(Math.max(1, size), 100);
         String normalizedSort = switch (sort.toLowerCase()) {
@@ -65,8 +73,8 @@ public class ProjectController implements ProjectControllerSpec {
         };
 
         log.info(
-                "프로젝트 목록 조회 요청: page={}, size={}, sort={}, status={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
-                normalizedPage, normalizedSize, normalizedSort, status, memberId, q, categoryIdsCsv, positionIdsCsv,
+                "프로젝트 목록 조회 요청: page={}, size={}, sort={}, status={}, bookmarked={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
+                normalizedPage, normalizedSize, normalizedSort, status, bookmarked, memberId, q, categoryIdsCsv, positionIdsCsv,
                 provinceCode, districtCodesCsv);
         ProjectListDto dto = projectService.getProjectList(
                 normalizedPage,
@@ -78,7 +86,8 @@ public class ProjectController implements ProjectControllerSpec {
                 positionIdsCsv,
                 provinceCode,
                 districtCodesCsv,
-                status);
+                status,
+                bookmarked);
         return ResponseEntity.ok(ProjectListResponse.from(dto));
     }
 
@@ -215,6 +224,41 @@ public class ProjectController implements ProjectControllerSpec {
         Integer memberId = SecurityUtil.getCurrentMemberId();
 
         projectService.deleteProject(projectId, memberId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/projects/{projectId}/bookmarks")
+    @Override
+    public ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Long projectId) {
+        log.info("프로젝트 북마크 등록 요청 - projectId: {}", projectId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        com.s401.moas.project.domain.ProjectBookmark bookmark = 
+                projectService.bookmarkProject(projectId, memberId);
+
+        ProjectBookmarkResponse response = ProjectBookmarkResponse.of(
+                bookmark.getMemberId(),
+                bookmark.getProjectId().longValue(),
+                bookmark.getCreatedAt()
+        );
+
+        log.info("프로젝트 북마크 등록 성공 - projectId: {}, memberId: {}", projectId, memberId);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @DeleteMapping("/projects/{projectId}/bookmarks")
+    @Override
+    public ResponseEntity<Void> unbookmarkProject(@PathVariable Long projectId) {
+        log.info("프로젝트 북마크 해제 요청 - projectId: {}", projectId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.unbookmarkProject(projectId, memberId);
+
+        log.info("프로젝트 북마크 해제 성공 - projectId: {}, memberId: {}", projectId, memberId);
 
         return ResponseEntity.noContent().build();
     }

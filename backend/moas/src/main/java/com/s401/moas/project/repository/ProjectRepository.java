@@ -56,6 +56,37 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     }
 
     /**
+     * 북마크한 프로젝트 개수 조회
+     */
+    @Query(value = """
+            SELECT COUNT(DISTINCT r.id)
+            FROM project r
+            INNER JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
+            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+            """, nativeQuery = true)
+    long countBookmarkedProjects(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status);
+
+    /**
      * 필터링된 프로젝트 개수 조회
      */
     @Query(value = """
@@ -434,6 +465,47 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            Pageable pageable);
+
+    /**
+     * 북마크한 프로젝트 목록 조회
+     * 북마크한 날짜 기준으로 최신순 정렬
+     */
+    @Query(value = """
+            SELECT
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.created_at, r.updated_at, r.view_count,
+                p.code AS province_code, p.name_ko AS province,
+                d.code AS district_code, d.name_ko AS district,
+                COALESCE(SUM(pp.budget), 0) AS total_budget,
+                1 AS bookmarked
+            FROM project r
+            INNER JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
+            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+            GROUP BY r.id
+            ORDER BY pb.created_at DESC
+            """, nativeQuery = true)
+    List<ProjectRow> findBookmarkedProjects(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**

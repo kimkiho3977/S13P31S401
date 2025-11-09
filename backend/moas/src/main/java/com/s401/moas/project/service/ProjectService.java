@@ -28,10 +28,12 @@ import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
 import com.s401.moas.project.domain.Project;
 import com.s401.moas.project.domain.ProjectPosition;
+import com.s401.moas.project.domain.ProjectBookmark;
 import com.s401.moas.project.repository.CategoryRepository;
 import com.s401.moas.project.repository.PositionRepository;
 import com.s401.moas.project.repository.ProjectPositionRepository;
 import com.s401.moas.project.repository.ProjectRepository;
+import com.s401.moas.project.repository.ProjectBookmarkRepository;
 import com.s401.moas.project.service.dto.ProjectDto;
 import com.s401.moas.project.service.dto.ProjectListDto;
 import com.s401.moas.region.domain.District;
@@ -55,6 +57,7 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final ProjectPositionRepository projectPositionRepository;
+    private final ProjectBookmarkRepository projectBookmarkRepository;
     private final DistrictRepository districtRepository;
     private final ProvinceRepository provinceRepository;
     private final PositionRepository positionRepository;
@@ -69,7 +72,8 @@ public class ProjectService {
             String positionIdsCsv,
             String provinceCode,
             String districtCodesCsv,
-            String status) {
+            String status,
+            Boolean bookmarked) {
         List<Integer> categoryIds = parseCsvToIntList(categoryIdsCsv);
         List<Integer> positionIds = parseCsvToIntList(positionIdsCsv);
         List<String> districtCodes = parseCsvToStringList(districtCodesCsv);
@@ -83,21 +87,34 @@ public class ProjectService {
             }
         }
 
-        long total = projectRepository.countAllWithFilters(q, categoryIds, positionIds, provinceCode,
-                districtCodes, normalizedStatus);
+        // bookmarked=true일 때는 북마크한 프로젝트만 조회
+        boolean isBookmarkedFilter = Boolean.TRUE.equals(bookmarked);
 
+        long total;
         Pageable pageable = PageRequest.of(page - 1, size);
         List<ProjectRepository.ProjectRow> rows;
 
-        switch (sort.toLowerCase()) {
-            case "views" -> rows = projectRepository.findProjectsViews(
+        if (isBookmarkedFilter) {
+            // 북마크한 프로젝트만 조회
+            total = projectRepository.countBookmarkedProjects(currentMemberId, q, categoryIds, positionIds,
+                    provinceCode, districtCodes, normalizedStatus);
+            rows = projectRepository.findBookmarkedProjects(
                     currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
-            case "start" -> rows = projectRepository.findProjectsStart(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
-            case "amount" -> rows = projectRepository.findProjectsAmount(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
-            default -> rows = projectRepository.findProjectsCreated(
-                    currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+        } else {
+            // 전체 프로젝트 조회
+            total = projectRepository.countAllWithFilters(q, categoryIds, positionIds, provinceCode,
+                    districtCodes, normalizedStatus);
+
+            switch (sort.toLowerCase()) {
+                case "views" -> rows = projectRepository.findProjectsViews(
+                        currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+                case "start" -> rows = projectRepository.findProjectsStart(
+                        currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+                case "amount" -> rows = projectRepository.findProjectsAmount(
+                        currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+                default -> rows = projectRepository.findProjectsCreated(
+                        currentMemberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
+            }
         }
 
         Map<Long, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
@@ -835,4 +852,64 @@ public class ProjectService {
         }
         return value != 0;
     }
+
+    /**
+     * 프로젝트 북마크 등록
+     * 아티스트가 마음에 드는 프로젝트를 북마크합니다.
+     *
+     * @param projectId 프로젝트 ID
+     * @param memberId  북마크하는 회원 ID (아티스트)
+     * @return 저장된 북마크 엔티티
+     * @throws ProjectException 프로젝트를 찾을 수 없거나, 이미 북마크한 경우
+     */
+    @Transactional
+    public ProjectBookmark bookmarkProject(Long projectId, Integer memberId) {
+        // 1. 프로젝트 조회 및 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 삭제된 프로젝트 확인
+        if (project.getDeletedAt() != null) {
+            throw ProjectException.projectNotFound(projectId);
+        }
+
+        // 3. 이미 북마크한 프로젝트인지 확인 (409 Conflict)
+        if (projectBookmarkRepository.existsByMemberIdAndProjectId(memberId, projectId.intValue())) {
+            throw ProjectException.projectBookmarkAlreadyExists();
+        }
+
+        // 4. 북마크 엔티티 생성 및 저장
+        ProjectBookmark bookmark = ProjectBookmark.builder()
+                .memberId(memberId)
+                .projectId(projectId.intValue())
+                .build();
+
+        ProjectBookmark savedBookmark = projectBookmarkRepository.save(bookmark);
+
+        log.info("프로젝트 북마크 등록 완료 - projectId: {}, memberId: {}", projectId, memberId);
+
+        return savedBookmark;
+    }
+
+    /**
+     * 프로젝트 북마크 해제
+     * 아티스트가 북마크한 프로젝트를 해제합니다.
+     *
+     * @param projectId 프로젝트 ID
+     * @param memberId  북마크 해제하는 회원 ID (아티스트)
+     * @throws ProjectException 북마크를 찾을 수 없는 경우
+     */
+    @Transactional
+    public void unbookmarkProject(Long projectId, Integer memberId) {
+        // 1. 북마크 엔티티 조회 (404 Not Found)
+        ProjectBookmark bookmark = projectBookmarkRepository
+                .findByMemberIdAndProjectId(memberId, projectId.intValue())
+                .orElseThrow(() -> ProjectException.projectBookmarkNotFound());
+
+        // 2. 북마크 삭제
+        projectBookmarkRepository.delete(bookmark);
+
+        log.info("프로젝트 북마크 해제 완료 - projectId: {}, memberId: {}", projectId, memberId);
+    }
+
 }

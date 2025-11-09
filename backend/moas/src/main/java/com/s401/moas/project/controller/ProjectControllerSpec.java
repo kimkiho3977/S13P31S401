@@ -3,6 +3,7 @@ package com.s401.moas.project.controller;
 import com.s401.moas.global.exception.ErrorResponse;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
+import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
 import com.s401.moas.project.controller.response.ProjectDetailResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
 import com.s401.moas.project.controller.response.UpdateProjectResponse;
@@ -25,7 +26,8 @@ public interface ProjectControllerSpec {
             operationId = "1-getProjects",
             summary = "프로젝트 목록 조회",
             description = "프로젝트 모집공고 카드를 페이지네이션, 정렬 및 필터로 조회합니다.\n" +
-                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회"
+                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회\n" +
+                    "bookmarked 파라미터: true일 경우 현재 로그인한 사용자가 북마크한 프로젝트만 조회 (인증 필요)"
     )
     @ApiResponses({
             @ApiResponse(
@@ -40,6 +42,16 @@ public interface ProjectControllerSpec {
                             schema = @Schema(implementation = ErrorResponse.class),
                             examples = @ExampleObject(
                                     value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 (bookmarked=true일 때 인증 필요) - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
                             )
                     )
             ),
@@ -61,6 +73,7 @@ public interface ProjectControllerSpec {
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) Boolean bookmarked,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort
@@ -495,5 +508,104 @@ public interface ProjectControllerSpec {
             )
     })
     ResponseEntity<Void> deleteProject(@PathVariable Long projectId);
+
+    @Operation(
+            operationId = "7-bookmarkProject",
+            summary = "프로젝트 북마크 등록",
+            description = "아티스트가 마음에 드는 프로젝트를 북마크합니다.\n" +
+                    "이미 북마크한 프로젝트인 경우 409 Conflict 에러가 반환됩니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "201",
+                    description = "북마크 등록 성공",
+                    content = @Content(schema = @Schema(implementation = ProjectBookmarkResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "프로젝트를 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C001\",\"message\":\"프로젝트를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "이미 북마크한 프로젝트 - errorCode: CONFLICT",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C009\",\"message\":\"이미 북마크한 프로젝트입니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Long projectId);
+
+    @Operation(
+            operationId = "8-unbookmarkProject",
+            summary = "프로젝트 북마크 해제",
+            description = "아티스트가 북마크한 프로젝트를 해제합니다.\n" +
+                    "북마크가 존재하지 않는 경우 404 Not Found 에러가 반환됩니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "북마크 해제 성공"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "북마크를 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C010\",\"message\":\"북마크를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<Void> unbookmarkProject(@PathVariable Long projectId);
 }
 

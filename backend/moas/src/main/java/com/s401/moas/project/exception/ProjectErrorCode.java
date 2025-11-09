@@ -18,6 +18,9 @@ public enum ProjectErrorCode implements BaseErrorCode {
     PROJECT_POSITION_NOT_FOUND(
             "PROJECT_C002", "프로젝트 포지션을 찾을 수 없습니다.", HttpStatus.NOT_FOUND
     ),
+    PROJECT_BOOKMARK_NOT_FOUND(
+            "PROJECT_C010", "북마크를 찾을 수 없습니다.", HttpStatus.NOT_FOUND
+    ),
     
     // 403 FORBIDDEN: 권한 없음
     PROJECT_ACCESS_DENIED(
@@ -41,6 +44,9 @@ public enum ProjectErrorCode implements BaseErrorCode {
     // 409 CONFLICT: 상태 충돌
     PROJECT_ALREADY_CLOSED(
             "PROJECT_C008", "마감 또는 종료된 프로젝트는 수정할 수 없습니다.", HttpStatus.CONFLICT
+    ),
+    PROJECT_BOOKMARK_ALREADY_EXISTS(
+            "PROJECT_C009", "이미 북마크한 프로젝트입니다.", HttpStatus.CONFLICT
     );
 
     private final String code;
