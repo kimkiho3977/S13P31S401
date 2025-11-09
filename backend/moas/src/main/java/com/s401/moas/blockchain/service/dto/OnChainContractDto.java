@@ -1,4 +1,4 @@
-package com.s401.moas.contract.service.dto;
+package com.s401.moas.blockchain.service.dto;
 
 import java.math.BigInteger;
 

@@ -3,6 +3,7 @@ package com.s401.moas.payment.service;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.contract.domain.Contract;
+import com.s401.moas.blockchain.event.ContractPaidEvent;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.payment.controller.request.TossWebhookPayload;
 import com.s401.moas.payment.domain.*;
@@ -13,6 +14,7 @@ import com.s401.moas.payment.service.dto.PaymentApproveResultDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,7 @@ import java.util.UUID;
 @Transactional
 public class PaymentService {
 
+    private final ApplicationEventPublisher eventPublisher;
     private final OrderRepository orderRepository;
     private final ContractRepository contractRepository;
     private final PaymentRepository paymentRepository;
@@ -90,7 +93,6 @@ public class PaymentService {
                     break;
             }
         }else {
-            // TODO: 추후 다른 웹훅을 처리할 로직
             log.info("웹훅 수신: Event Type={}", payload.getEventType());
         }
     }
@@ -180,9 +182,10 @@ public class PaymentService {
                 .build();
         paymentRepository.save(paymentRecord);
 
-        log.info("계약(ID: {}) 상태 PAYMENT_COMPLETED로 변경, 거래 장부 기록 완료.", contract.getId());
+        log.info("계약(ID: {}) 상태 PAYMENT_COMPLETED로 변경, 거래 장부 기록 완료 및 NFT 발행 이벤트", contract.getId());
 
-        // 5. TODO: NFT 발행을 위한 비동기 작업 시작
+        // 5. NFT 발행을 위한 이벤트 발행
+        eventPublisher.publishEvent(new ContractPaidEvent(contract.getId()));
     }
 
     /**

@@ -8,7 +8,8 @@ app:
     allowed-headers: Content-Type, Authorization, X-CSRF-Token
     allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
     allow-credentials: true
-
+  metadata:
+    base-uri: https://k13s401.p.ssafy.io
 spring:
   # 데이터베이스 설정
   datasource:
