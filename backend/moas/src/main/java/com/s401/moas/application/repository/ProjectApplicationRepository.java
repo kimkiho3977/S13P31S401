@@ -78,9 +78,10 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
     int countByMemberIdAndStatusAndDeletedAtIsNull(Integer memberId, ApplicationStatus status);
 
     @Query("SELECT new com.s401.moas.application.controller.response.ApplicantListResponse$ApplicationSummary(" +
-            "    pa.id, pa.status, pa.createdAt, pa.message, c.id, c.status, " + // ApplicationSummary 생성자에 맞게 순서대로
+            "    pa.id, pa.status, pa.createdAt, pa.message, c.id, c.status, " +
             "    m.id, m.nickname, m.profileImageUrl, " +
-            "    AVG(r.rating), COUNT(r), " +
+            "    (SELECT AVG(r.rating) FROM Review r WHERE r.revieweeMemberId = m.id), " +
+            "    (SELECT COUNT(r.id) FROM Review r WHERE r.revieweeMemberId = m.id), " +
             "    pp.id, p.positionName, pp.status" +
             ") " +
             "FROM ProjectApplication pa " +
@@ -88,9 +89,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
             "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
             "JOIN Position p ON pp.positionId = p.id " +
             "LEFT JOIN Contract c ON c.projectId = pp.projectId AND c.artistMemberId = pa.memberId " +
-            "LEFT JOIN Review r ON r.revieweeMemberId = pa.memberId " +
-            "WHERE pp.projectId = :projectId AND pa.deletedAt IS NULL " +
-            "GROUP BY pa.id") // 집계 함수를 사용했으므로 GROUP BY 필요
+            "WHERE pp.projectId = :projectId AND pa.deletedAt IS NULL")
     List<ApplicantListResponse.ApplicationSummary> findApplicationSummariesByProjectId(@Param("projectId") Integer projectId);
 
     @Query("SELECT new com.s401.moas.application.service.dto.ApplicantDetailBaseDto(" +
