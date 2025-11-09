@@ -39,7 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/projects")
 @RequiredArgsConstructor
 public class ProjectController implements ProjectControllerSpec {
 
@@ -47,7 +47,7 @@ public class ProjectController implements ProjectControllerSpec {
     private final ProjectAssistantService projectAssistantService;
     private final ObjectMapper objectMapper;
 
-    @GetMapping("/projects")
+    @GetMapping
     @Override
     public ResponseEntity<ProjectListResponse> getProjects(
             @RequestParam(required = false) String q,
@@ -98,7 +98,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(ProjectListResponse.from(dto));
     }
 
-    @GetMapping("/projects/{projectId}")
+    @GetMapping("/{projectId}")
     @Override
     public ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Long projectId) {
         log.info("프로젝트 상세 조회 요청 - projectId: {}", projectId);
@@ -108,7 +108,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/projects")
+    @PostMapping
     @Override
     public ResponseEntity<CreateProjectResponse> createProject(
             @RequestPart("data") String data,
@@ -131,7 +131,7 @@ public class ProjectController implements ProjectControllerSpec {
                 .body(response);
     }
 
-    @GetMapping("/projects/{projectId}/positions/{positionId}/deletable")
+    @GetMapping("/{projectId}/positions/{positionId}/deletable")
     @Override
     public ResponseEntity<PositionDeletableResponse> checkPositionDeletable(
             @PathVariable Long projectId,
@@ -149,7 +149,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/projects/me")
+    @GetMapping("/me")
     @Override
     public ResponseEntity<ProjectListResponse> getMyProjects(
             @RequestParam(required = false) String q,
@@ -188,7 +188,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(ProjectListResponse.from(dto));
     }
 
-    @PatchMapping(value = "/projects/{projectId}", consumes = "multipart/form-data")
+    @PatchMapping(value = "/{projectId}", consumes = "multipart/form-data")
     @Override
     public ResponseEntity<UpdateProjectResponse> updateProject(
             @PathVariable Long projectId,
@@ -209,7 +209,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/projects/{projectId}/close")
+    @PatchMapping("/{projectId}/close")
     @Override
     public ResponseEntity<Void> closeProject(@PathVariable Long projectId) {
         log.info("프로젝트 마감 처리 요청 - projectId: {}", projectId);
@@ -222,7 +222,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/projects/{projectId}")
+    @DeleteMapping("/{projectId}")
     @Override
     public ResponseEntity<Void> deleteProject(@PathVariable Long projectId) {
         log.info("프로젝트 삭제 요청 - projectId: {}", projectId);
@@ -235,7 +235,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/projects/{projectId}/bookmarks")
+    @PostMapping("/{projectId}/bookmarks")
     @Override
     public ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Long projectId) {
         log.info("프로젝트 북마크 등록 요청 - projectId: {}", projectId);
@@ -256,7 +256,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @DeleteMapping("/projects/{projectId}/bookmarks")
+    @DeleteMapping("/{projectId}/bookmarks")
     @Override
     public ResponseEntity<Void> unbookmarkProject(@PathVariable Long projectId) {
         log.info("프로젝트 북마크 해제 요청 - projectId: {}", projectId);
@@ -270,7 +270,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/assistants/projects/describe")
+    @PostMapping("/assistants/describe")
     public ResponseEntity<GenerateDescriptionResponse> generateDescription(
             @Valid @RequestBody GenerateDescriptionRequest request) {
         log.info("프로젝트 설명 생성 요청 - 제목: {}, 분야: {}", request.getTitle(), request.getCategory());
