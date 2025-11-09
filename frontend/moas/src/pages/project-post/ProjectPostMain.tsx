@@ -1,13 +1,15 @@
+// src/pages/project-post/ProjectPostMain.tsx
 import { useState } from 'react';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { SearchSection } from './components/SearchSection';
 import { FilterButtons } from './components/FilterButtons';
 import { ResultHeader } from './components/ResultHeader';
 import { ProjectList } from './components';
+import { AvailableProjectsSection } from './components/AvailableProjectsSection';
+import type { Project } from '@/types/project';
 
-// 더미 데이터 (추후 API로 대체)
-// thumbnail과 authorProfileImg를 빈 문자열로 두면 ProjectCard에서 fallback 이미지 사용
-const DUMMY_PROJECTS = [
+// 더미 데이터 - Project 타입에 맞게 수정
+const DUMMY_PROJECTS: Project[] = [
   {
     id: 1,
     title: '함께 만드는 여행 계획 앱',
@@ -22,6 +24,29 @@ const DUMMY_PROJECTS = [
     authorName: '김개발',
     isBookmarked: false,
     thumbnail: '',
+    // ProjectItem 필드 추가
+    summary: '함께 만드는 여행 계획 앱 프로젝트입니다.',
+    thumbnailUrl: '',
+    provinceCode: '1100000000',
+    province: '서울특별시',
+    districtCode: '1111000000',
+    district: '서울특별시 종로구',
+    startAt: '2025.11.15',
+    endAt: '2025.12.31',
+    positions: [
+      {
+        categoryName: '개발',
+        positionName: '프론트엔드 개발자',
+        budget: 500000,
+      },
+    ],
+    totalBudget: 500000,
+    viewCount: 0,
+    createdAt: Date.now() / 1000,
+    updatedAt: Date.now() / 1000,
+    bookmarked: false,
+    categoryName: '개발',
+    positionName: '프론트엔드 개발자',
   },
   {
     id: 2,
@@ -37,6 +62,28 @@ const DUMMY_PROJECTS = [
     authorName: '이웹',
     isBookmarked: true,
     thumbnail: '',
+    summary: 'AI 기반 학습 도우미 서비스 개발 프로젝트입니다.',
+    thumbnailUrl: '',
+    provinceCode: '1100000000',
+    province: '서울특별시',
+    districtCode: '1111000000',
+    district: '서울특별시 종로구',
+    startAt: '2025.11.01',
+    endAt: '2025.11.30',
+    positions: [
+      {
+        categoryName: '개발',
+        positionName: 'AI 엔지니어',
+        budget: 800000,
+      },
+    ],
+    totalBudget: 800000,
+    viewCount: 0,
+    createdAt: Date.now() / 1000,
+    updatedAt: Date.now() / 1000,
+    bookmarked: true,
+    categoryName: '개발',
+    positionName: 'AI 엔지니어',
   },
   {
     id: 3,
@@ -52,6 +99,28 @@ const DUMMY_PROJECTS = [
     authorName: '박디자인',
     isBookmarked: false,
     thumbnail: '',
+    summary: '친환경 캠페인 브랜딩 프로젝트입니다.',
+    thumbnailUrl: '',
+    provinceCode: '2600000000',
+    province: '부산광역시',
+    districtCode: '2611000000',
+    district: '부산광역시 중구',
+    startAt: '2025.11.20',
+    endAt: '2025.12.15',
+    positions: [
+      {
+        categoryName: '디자인',
+        positionName: '그래픽 디자이너',
+        budget: 600000,
+      },
+    ],
+    totalBudget: 600000,
+    viewCount: 0,
+    createdAt: Date.now() / 1000,
+    updatedAt: Date.now() / 1000,
+    bookmarked: false,
+    categoryName: '디자인',
+    positionName: '그래픽 디자이너',
   },
   {
     id: 4,
@@ -67,66 +136,28 @@ const DUMMY_PROJECTS = [
     authorName: '최기획',
     isBookmarked: false,
     thumbnail: '',
-  },
-  {
-    id: 5,
-    title: '함께 만드는 여행 계획 앱',
-    mainCategoryId: 1,
-    subCategoryIds: [1, 2, 3],
-    price: 500000,
-    startDate: '2025.11.15',
-    endDate: '2025.12.31',
-    isOnline: true,
-    region: '서울',
-    authorProfileImg: '',
-    authorName: '김개발',
-    isBookmarked: false,
-    thumbnail: '',
-  },
-  {
-    id: 6,
-    title: 'AI 기반 학습 도우미 서비스',
-    mainCategoryId: 2,
-    subCategoryIds: [4, 5, 6],
-    price: 800000,
-    startDate: '2025.11.01',
-    endDate: '2025.11.30',
-    isOnline: true,
-    region: '서울',
-    authorProfileImg: '',
-    authorName: '이웹',
-    isBookmarked: true,
-    thumbnail: '',
-  },
-  {
-    id: 7,
-    title: '친환경 캠페인 브랜딩',
-    mainCategoryId: 3,
-    subCategoryIds: [7, 8, 9],
-    price: 600000,
-    startDate: '2025.11.20',
-    endDate: '2025.12.15',
-    isOnline: false,
-    region: '부산',
-    authorProfileImg: '',
-    authorName: '박디자인',
-    isBookmarked: false,
-    thumbnail: '',
-  },
-  {
-    id: 8,
-    title: '스타트업 피칭 데크 제작',
-    mainCategoryId: 4,
-    subCategoryIds: [10, 11, 12],
-    price: 400000,
-    startDate: '2025.11.10',
-    endDate: '2025.11.20',
-    isOnline: true,
-    region: '서울',
-    authorProfileImg: '',
-    authorName: '최기획',
-    isBookmarked: false,
-    thumbnail: '',
+    summary: '스타트업 피칭 데크 제작 프로젝트입니다.',
+    thumbnailUrl: '',
+    provinceCode: '1100000000',
+    province: '서울특별시',
+    districtCode: '1111000000',
+    district: '서울특별시 종로구',
+    startAt: '2025.11.10',
+    endAt: '2025.11.20',
+    positions: [
+      {
+        categoryName: '기획',
+        positionName: '기획자',
+        budget: 400000,
+      },
+    ],
+    totalBudget: 400000,
+    viewCount: 0,
+    createdAt: Date.now() / 1000,
+    updatedAt: Date.now() / 1000,
+    bookmarked: false,
+    categoryName: '기획',
+    positionName: '기획자',
   },
 ];
 
@@ -136,7 +167,7 @@ function ProjectPostMain() {
   const [selectedKeywords, setSelectedKeywords] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy] = useState<SortOption>('latest');
-  const [projects, setProjects] = useState(DUMMY_PROJECTS);
+  const [projects, setProjects] = useState<Project[]>(DUMMY_PROJECTS);
 
   const handleKeywordToggle = (keyword: string) => {
     setSelectedKeywords((prev) =>
@@ -154,16 +185,6 @@ function ProjectPostMain() {
     setSearchQuery('');
     setProjects(DUMMY_PROJECTS);
   };
-
-  // const handleSortChange = (sort: SortOption) => {
-  //   setSortBy(sort);
-  //   const sorted = [...projects].sort((a, b) => {
-  //     if (sort === 'popular') return b.price - a.price;
-  //     if (sort === 'deadline') return a.endDate.localeCompare(b.endDate);
-  //     return b.id - a.id;
-  //   });
-  //   setProjects(sorted);
-  // };
 
   const handleBookmark = (id: number) => {
     setProjects((prev) =>
@@ -187,6 +208,13 @@ function ProjectPostMain() {
       <div className="mt-4">
         <FilterButtons onSearch={handleSearch} onReset={handleReset} />
       </div>
+
+      {/* 지원 가능한 프로젝트 섹션 */}
+      <div className="mt-8">
+        <AvailableProjectsSection onBookmark={handleBookmark} />
+      </div>
+
+      {/* 검색 결과 섹션 */}
       <ResultHeader totalCount={projects.length} sortBy={sortBy} />
       <ProjectList projects={projects} onBookmark={handleBookmark} />
     </div>
