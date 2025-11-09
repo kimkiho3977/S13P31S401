@@ -7,23 +7,29 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.auth.exception.AuthException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
+import com.s401.moas.project.controller.request.GenerateDescriptionRequest;
 import com.s401.moas.project.controller.request.UpdateProjectRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
+import com.s401.moas.project.controller.response.GenerateDescriptionResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
 import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
 import com.s401.moas.project.controller.response.ProjectDetailResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
 import com.s401.moas.project.controller.response.UpdateProjectResponse;
+import com.s401.moas.project.service.ProjectAssistantService;
 import com.s401.moas.project.service.ProjectService;
 import com.s401.moas.project.service.dto.ProjectDto;
 import com.s401.moas.project.service.dto.ProjectListDto;
@@ -38,6 +44,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ProjectController implements ProjectControllerSpec {
 
     private final ProjectService projectService;
+    private final ProjectAssistantService projectAssistantService;
     private final ObjectMapper objectMapper;
 
     @GetMapping("/projects")
@@ -261,5 +268,15 @@ public class ProjectController implements ProjectControllerSpec {
         log.info("프로젝트 북마크 해제 성공 - projectId: {}, memberId: {}", projectId, memberId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/assistants/projects/describe")
+    public ResponseEntity<GenerateDescriptionResponse> generateDescription(
+            @Valid @RequestBody GenerateDescriptionRequest request) {
+        log.info("프로젝트 설명 생성 요청 - 제목: {}, 분야: {}", request.getTitle(), request.getCategory());
+
+        GenerateDescriptionResponse response = projectAssistantService.generateDescription(request);
+
+        return ResponseEntity.ok(response);
     }
 }
