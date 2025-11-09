@@ -435,4 +435,19 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
             Pageable pageable);
+
+    /**
+     * 회원의 리뷰 개수 및 평균 평점 조회
+     * 
+     * @param memberId 회원 ID
+     * @return [리뷰 개수, 평균 평점] 배열
+     */
+    @Query(value = """
+            SELECT 
+                COUNT(*) AS review_count,
+                COALESCE(ROUND(AVG(rating), 1), 0.0) AS average_rating
+            FROM review
+            WHERE reviewee_member_id = :memberId
+            """, nativeQuery = true)
+    Object[] findReviewStatsByMemberId(@Param("memberId") Integer memberId);
 }
