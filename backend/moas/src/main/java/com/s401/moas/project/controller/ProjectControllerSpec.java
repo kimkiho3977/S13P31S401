@@ -25,7 +25,8 @@ public interface ProjectControllerSpec {
             operationId = "1-getProjects",
             summary = "프로젝트 목록 조회",
             description = "프로젝트 모집공고 카드를 페이지네이션, 정렬 및 필터로 조회합니다.\n" +
-                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회"
+                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회\n" +
+                    "bookmarked 파라미터: true일 경우 현재 로그인한 사용자가 북마크한 프로젝트만 조회 (인증 필요)"
     )
     @ApiResponses({
             @ApiResponse(
@@ -40,6 +41,16 @@ public interface ProjectControllerSpec {
                             schema = @Schema(implementation = ErrorResponse.class),
                             examples = @ExampleObject(
                                     value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 (bookmarked=true일 때 인증 필요) - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
                             )
                     )
             ),
@@ -61,6 +72,7 @@ public interface ProjectControllerSpec {
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) Boolean bookmarked,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort
