@@ -82,5 +82,12 @@ public class ProjectException extends BaseException {
     public static ProjectException projectAlreadyClosed() {
         return new ProjectException(ProjectErrorCode.PROJECT_ALREADY_CLOSED);
     }
+
+    /**
+     * 이미 북마크한 프로젝트
+     */
+    public static ProjectException projectBookmarkAlreadyExists() {
+        return new ProjectException(ProjectErrorCode.PROJECT_BOOKMARK_ALREADY_EXISTS);
+    }
 }
 

@@ -41,6 +41,9 @@ public enum ProjectErrorCode implements BaseErrorCode {
     // 409 CONFLICT: 상태 충돌
     PROJECT_ALREADY_CLOSED(
             "PROJECT_C008", "마감 또는 종료된 프로젝트는 수정할 수 없습니다.", HttpStatus.CONFLICT
+    ),
+    PROJECT_BOOKMARK_ALREADY_EXISTS(
+            "PROJECT_C009", "이미 북마크한 프로젝트입니다.", HttpStatus.CONFLICT
     );
 
     private final String code;
