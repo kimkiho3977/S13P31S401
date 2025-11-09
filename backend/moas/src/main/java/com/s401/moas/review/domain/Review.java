@@ -1,4 +1,4 @@
-package com.s401.moas.review.domain; // 실제 프로젝트의 패키지 경로에 맞춰주세요.
+package com.s401.moas.review.domain;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
