@@ -68,3 +68,38 @@ export interface CreateProjectResponse {
   projectId: number;
   message: string;
 }
+
+// 지원자 정보
+export interface ApplicantInfo {
+  userId: number;
+  nickname: string;
+  profileImageUrl: string;
+  averageRating: number;
+  reviewCount: number;
+}
+
+// 포지션 정보
+export interface PositionInfo {
+  projectPositionId: number;
+  positionName: string;
+  positionStatus: 'RECRUITING' | 'CLOSED';
+  headcount: number;
+}
+
+// 지원서 정보
+export interface ApplicationItem {
+  applicationId: number;
+  applicationStatus: 'PENDING' | 'OFFERED' | 'REJECTED' | 'COMPLETED';
+  createdAt: number[];
+  applicant: ApplicantInfo;
+  position: PositionInfo;
+  contract?: {
+    contractId: number;
+    contractStatus: 'PENDING' | 'ACCEPTED' | 'ARTIST_SIGNED' | 'PAYMENT_PENDING' | 'CANCELED' | 'REJECTED' | 'COMPLETED' | 'SETTLED';
+  };
+}
+
+// 지원서 목록 응답
+export interface ApplicationsResponse {
+  applications: ApplicationItem[];
+}

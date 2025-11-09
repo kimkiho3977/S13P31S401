@@ -6,6 +6,7 @@ import type {
   CreateProjectResponse,
   ProjectListResponse,
   ProjectItem,
+  ApplicationsResponse,
 } from '@/types/project';
 
 /**
@@ -168,4 +169,16 @@ export const updateProject = async (
  */
 export const deleteProject = async (projectId: number): Promise<void> => {
   await apiClient.delete(`/projects/${projectId}`);
+};
+
+/**
+ * 프로젝트 지원서 목록 조회
+ */
+export const getProjectApplications = async (
+  projectId: number
+): Promise<ApplicationsResponse> => {
+  const response = await apiClient.get<ApplicationsResponse>(
+    `/projects/${projectId}/applications`
+  );
+  return response.data;
 };
