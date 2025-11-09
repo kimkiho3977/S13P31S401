@@ -532,7 +532,7 @@ COMMENT = '직무 포지션';
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `moas_db`.`project_application` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '지원 ID',
-  `project_position_id` INT UNSIGNED NOT NULL COMMENT '프로젝트 직무 ID',
+  `project_position_id` BIGINT UNSIGNED NOT NULL COMMENT '프로젝트 직무 ID',
   `member_id` INT UNSIGNED NOT NULL COMMENT '지원자 회원 ID',
   `portfolio_id` BIGINT UNSIGNED NOT NULL COMMENT '포트폴리오 ID',
   `contract_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '계약 ID',

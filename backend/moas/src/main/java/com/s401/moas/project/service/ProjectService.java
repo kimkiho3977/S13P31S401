@@ -329,7 +329,7 @@ public class ProjectService {
 
         boolean hasBlockingApplications = projectApplicationRepository
                 .existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(
-                        positionId.intValue(), blockingStatuses);
+                        positionId, blockingStatuses);
 
         // 6. PENDING 또는 OFFERED 상태의 지원서가 있으면 예외 발생
         if (hasBlockingApplications) {
@@ -812,7 +812,7 @@ public class ProjectService {
         for (ProjectPosition projectPosition : projectPositions) {
             boolean hasBlockingApplications = projectApplicationRepository
                     .existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(
-                            projectPosition.getId().intValue(), blockingStatuses);
+                            projectPosition.getId(), blockingStatuses);
 
             if (hasBlockingApplications) {
                 throw ProjectException.cannotDeletePositionWithApplications();

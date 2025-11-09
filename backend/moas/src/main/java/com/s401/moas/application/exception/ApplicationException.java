@@ -54,4 +54,8 @@ public class ApplicationException extends BaseException {
     public static ApplicationException contractIdMustNotBeNullForOffer() {
         return new ApplicationException(ApplicationErrorCode.CONTRACT_ID_REQUIRED);
     }
+
+    public static ApplicationException applicationClosed(){
+        return new ApplicationException(ApplicationErrorCode.APPLICATION_CLOSED);
+    }
 }
