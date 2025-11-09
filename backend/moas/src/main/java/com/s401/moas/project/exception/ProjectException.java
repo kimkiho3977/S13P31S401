@@ -61,5 +61,26 @@ public class ProjectException extends BaseException {
     public static ProjectException cannotDeletePositionWithApplications() {
         return new ProjectException(ProjectErrorCode.CANNOT_DELETE_POSITION_WITH_APPLICATIONS);
     }
+
+    /**
+     * 날짜 관계가 올바르지 않음
+     */
+    public static ProjectException invalidDateRange() {
+        return new ProjectException(ProjectErrorCode.INVALID_DATE_RANGE);
+    }
+
+    /**
+     * 중복된 포지션 ID
+     */
+    public static ProjectException duplicatePositionIds() {
+        return new ProjectException(ProjectErrorCode.DUPLICATE_POSITION_IDS);
+    }
+
+    /**
+     * 마감 또는 종료된 프로젝트
+     */
+    public static ProjectException projectAlreadyClosed() {
+        return new ProjectException(ProjectErrorCode.PROJECT_ALREADY_CLOSED);
+    }
 }
 
