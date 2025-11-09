@@ -727,6 +727,41 @@ public class ProjectService {
     }
 
     /**
+     * 프로젝트 마감 처리
+     * 
+     * @param projectId 프로젝트 ID
+     * @param memberId  회원 ID (프로젝트 소유권 확인용)
+     * @throws ProjectException 프로젝트를 찾을 수 없거나, 마감 불가능한 경우
+     */
+    @Transactional
+    public void closeProject(Long projectId, Integer memberId) {
+        // 1. 프로젝트 조회 및 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 프로젝트 소유권 확인
+        if (!project.getMemberId().equals(memberId)) {
+            throw ProjectException.projectAccessDenied();
+        }
+
+        // 3. 삭제된 프로젝트 확인
+        if (project.getDeletedAt() != null) {
+            throw ProjectException.projectNotFound(projectId);
+        }
+
+        // 4. 이미 마감된 프로젝트 확인
+        if (project.getClosedAt() != null) {
+            throw ProjectException.projectAlreadyClosed();
+        }
+
+        // 5. 프로젝트 마감 처리
+        project.close();
+        projectRepository.save(project);
+
+        log.info("프로젝트 마감 처리 완료 - projectId: {}, memberId: {}", projectId, memberId);
+    }
+
+    /**
      * 프로젝트 삭제
      * 
      * @param projectId 프로젝트 ID

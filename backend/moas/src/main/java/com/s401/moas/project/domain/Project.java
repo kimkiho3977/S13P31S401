@@ -121,4 +121,11 @@ public class Project extends BaseTimeEntity {
     public void incrementViewCount() {
         this.viewCount++;
     }
+
+    /**
+     * 프로젝트 마감 처리
+     */
+    public void close() {
+        this.closedAt = LocalDateTime.now();
+    }
 }
