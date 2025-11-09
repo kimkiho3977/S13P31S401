@@ -3,19 +3,33 @@ package com.s401.moas.application.service;
 import com.s401.moas.application.controller.response.ApplicantDetailResponse;
 import com.s401.moas.application.controller.response.ApplicantListResponse;
 import com.s401.moas.application.domain.ProjectApplication;
+import com.s401.moas.application.exception.ApplicationErrorCode;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
+import com.s401.moas.application.service.dto.ApplicantDetailBaseDto;
 import com.s401.moas.application.service.dto.ApplicationDto;
 import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
-import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.member.domain.Member;
+import com.s401.moas.member.domain.MemberRole;
+import com.s401.moas.member.exception.MemberException;
+import com.s401.moas.member.repository.MemberRepository;
+import com.s401.moas.portfolio.exception.PortfolioException;
+import com.s401.moas.portfolio.repository.PortfolioRepository;
+import com.s401.moas.portfolio.service.PortfolioService;
+import com.s401.moas.portfolio.service.dto.PortfolioDetailDto;
+import com.s401.moas.project.domain.Position;
+import com.s401.moas.project.domain.Project;
+import com.s401.moas.project.domain.ProjectPosition;
+import com.s401.moas.project.exception.ProjectErrorCode;
+import com.s401.moas.project.exception.ProjectException;
+import com.s401.moas.project.repository.ProjectPositionRepository;
+import com.s401.moas.project.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +38,11 @@ public class ApplicationService {
 
     private final ProjectApplicationRepository projectApplicationRepository;
     private final ContractRepository contractRepository;
+    private final ProjectPositionRepository projectPositionRepository;
+    private final ProjectRepository projectRepository;
+    private final MemberRepository memberRepository;
+    private final PortfolioRepository portfolioRepository;
+    private final PortfolioService portfolioService;
 
     /**
      * 프로젝트에 지원합니다.
@@ -36,16 +55,41 @@ public class ApplicationService {
      */
     @Transactional
     public ApplicationDto applyToProject(Integer projectPositionId, Integer memberId, Long portfolioId, String message) {
-        // 1. 중복 지원 검증 (409 Conflict)
+        // 1. 지원자 및 포트폴리오 유효성 검증
+        Member applicant = memberRepository.findByIdAndDeletedAtIsNull(memberId)
+                .orElseThrow(MemberException::memberNotFound);
+
+        // 1-1. 지원 자격 확인 (아티스트 역할)
+        if (applicant.getRole() != MemberRole.ARTIST) {
+            throw ApplicationException.leaderCannotApply();
+        }
+
+        // 1-2. 포트폴리오 소유권 확인
+        if (!portfolioRepository.existsByIdAndMemberIdAndDeletedAtIsNull(portfolioId, memberId)) {
+            throw PortfolioException.portfolioAccessDenied();
+        }
+
+        // 2. 프로젝트 포지션 유효성 검증
+        ProjectPosition projectPosition = projectPositionRepository.findById(projectPositionId.longValue()) // projectPositionId가 Integer이므로 Long으로 변환
+                .orElseThrow(() -> new ProjectException(ProjectErrorCode.PROJECT_POSITION_NOT_FOUND));
+
+        // 2-1. 포지션 모집 상태 확인 (모집 중인지)
+        if (projectPosition.getStatus() != ProjectPosition.PositionStatus.RECRUITING) {
+            throw ApplicationException.applicationClosed();
+        }
+
+        // 3. 리더 본인 프로젝트 지원 방지
+        Project project = projectRepository.findById(projectPosition.getProjectId())
+                .orElseThrow();
+
+        if (project.getMemberId().equals(memberId)) {
+            throw new ApplicationException(ApplicationErrorCode.LEADER_CANNOT_APPLY);
+        }
+
+        // 4. 중복 지원 검증
         validateDuplicateApplication(projectPositionId, memberId);
 
-        // TODO: 2. 프로젝트, 포트폴리오 유효성 및 권한 검증
-        // 예시: 프로젝트 리더 본인 지원 방지 (403 Forbidden)
-        // if (isLeaderOfProject(memberId, projectId)) {
-        //     throw ApplicationException.leaderCannotApply();
-        // }
-
-        // 3. 지원서 엔티티 생성
+        // 5. 지원서 생성 및 저장
         ProjectApplication newApplication = ProjectApplication.builder()
                 .projectPositionId(projectPositionId)
                 .memberId(memberId)
@@ -53,10 +97,9 @@ public class ApplicationService {
                 .message(message)
                 .build();
 
-        // 4. 지원서 저장
         ProjectApplication savedApplication = projectApplicationRepository.save(newApplication);
 
-        // 5. DTO로 변환하여 반환
+        // 6. DTO로 변환하여 반환
         return ApplicationDto.from(savedApplication);
     }
 
@@ -79,8 +122,6 @@ public class ApplicationService {
 
         // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
         application.cancel();
-
-        // @Transactional에 의해 메서드 종료 시 Dirty Checking으로 UPDATE 쿼리 자동 실행
     }
 
     private void validateDuplicateApplication(Integer projectPositionId, Integer memberId) {
@@ -103,11 +144,18 @@ public class ApplicationService {
                 .orElseThrow(ApplicationException::applicationNotFound);
 
         // 2. 권한 검증: 요청자가 해당 프로젝트의 리더인지 확인 (403 Forbidden)
-        // TODO: 아래 로직은 Project, ProjectPosition 엔티티 및 리포지토리가 구현되어야 완성 가능합니다.
-        // Project project = findProjectByApplication(application);
-        // if (!project.getLeaderId().equals(leaderMemberId)) {
-        //     throw ApplicationException.notProjectLeader();
-        // }
+        // 2-1. 지원서(application)에서 project_position_id를 가져와 ProjectPosition을 조회합니다.
+        ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId().longValue())
+                .orElseThrow(() -> ProjectException.projectPositionNotFound(null)); // 존재하지 않는 포지션에 지원한 경우
+
+        // 2-2. ProjectPosition에서 project_id를 가져와 Project를 조회합니다.
+        Project project = projectRepository.findById(projectPosition.getProjectId())
+                .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId())); // 존재하지 않는 프로젝트에 지원한 경우
+
+        // 2-3. 조회된 프로젝트의 리더 ID와 요청자의 ID를 비교합니다.
+        if (!project.getMemberId().equals(leaderMemberId)) {
+            throw ApplicationException.notProjectLeader(); // 권한 없음 (403 Forbidden)
+        }
 
         // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
         application.reject();
