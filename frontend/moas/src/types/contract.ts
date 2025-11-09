@@ -32,11 +32,14 @@ export interface Contract {
 }
 
 export type ContractStatus =
-  | 'PENDING'     // 제안됨
-  | 'ACCEPTED'    // 수락됨 (진행중)
-  | 'REJECTED'    // 거절됨
-  | 'COMPLETED'   // 완료됨
-  | 'SETTLED';    // 정산 완료
+  | 'PENDING'        // 제안됨
+  | 'ACCEPTED'       // 수락됨 (진행중)
+  | 'ARTIST_SIGNED'  // 아티스트 서명 완료 (리더 최종 수락 대기)
+  | 'PAYMENT_PENDING' // 결제 대기
+  | 'CANCELED'       // 취소됨
+  | 'REJECTED'       // 거절됨
+  | 'COMPLETED'      // 완료됨
+  | 'SETTLED';       // 정산 완료
 
 export interface CategoryConfig {
   name: string;
@@ -85,6 +88,24 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         label: '진행중',
         bgColor: '#E4FFFA',
         textColor: '#258E93',
+      };
+    case 'ARTIST_SIGNED':
+      return {
+        label: '서명 완료',
+        bgColor: '#FFF9E6',
+        textColor: '#FFA940',
+      };
+    case 'PAYMENT_PENDING':
+      return {
+        label: '결제 대기',
+        bgColor: '#F8F8FF',
+        textColor: '#7444E3',
+      };
+    case 'CANCELED':
+      return {
+        label: '취소됨',
+        bgColor: '#F5F5F5',
+        textColor: '#666666',
       };
     case 'REJECTED':
       return {
