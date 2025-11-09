@@ -13,7 +13,6 @@ import {
 
 export default function PortfolioEditor() {
   const {
-    // 상태
     showCategoryModal,
     selectedCategory,
     tempCategory,
@@ -25,14 +24,12 @@ export default function PortfolioEditor() {
     isSubmitting,
     submitError,
     isFormValid,
-
-    // 상태 업데이트
+    isEditMode,
+    isLoading,
     setShowCategoryModal,
     setTempCategory,
     setTitle,
     setContent,
-
-    // 핸들러
     handleCategoryApply,
     openCategoryModal,
     handleThumbnailUpload,
@@ -45,20 +42,33 @@ export default function PortfolioEditor() {
     handleDragOver,
     handleDragEnd,
     handleSubmit,
-
-    // 유틸리티
     getTotalFileSize,
     formatFileSize,
     MAX_FILE_SIZE,
     MAX_IMAGE_COUNT,
   } = usePortfolioEditor();
 
+  if (isLoading) {
+    return (
+      <div className="max-w-5xl mx-auto p-8 font-pretendard flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-moas-main" />
+          <p className="text-moas-gray-6">포트폴리오를 불러오는 중...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-5xl mx-auto p-8 font-pretendard">
-      <PageHeader title="포트폴리오 작성" description="당신의 작품을 소개하고 공유해보세요" />
+      <PageHeader
+        title={isEditMode ? '포트폴리오 수정' : '포트폴리오 작성'}
+        description={
+          isEditMode ? '포트폴리오를 수정해보세요' : '당신의 작품을 소개하고 공유해보세요'
+        }
+      />
 
       <div className="mt-8 space-y-6">
-        {/* 카테고리 선택 */}
         <div>
           <label className="block text-sm font-semibold text-moas-text mb-2">
             카테고리 <span className="text-red-500">*</span>
@@ -75,7 +85,6 @@ export default function PortfolioEditor() {
           </button>
         </div>
 
-        {/* 제목 */}
         <div>
           <label className="block text-sm font-semibold text-moas-text mb-2">
             제목 <span className="text-red-500">*</span>
@@ -89,7 +98,6 @@ export default function PortfolioEditor() {
           />
         </div>
 
-        {/* 내용 */}
         <div>
           <label className="block text-sm font-semibold text-moas-text mb-2">
             내용 <span className="text-red-500">*</span>
@@ -103,14 +111,12 @@ export default function PortfolioEditor() {
           />
         </div>
 
-        {/* 썸네일 이미지 첨부 */}
         <ThumbnailUploadSection
           thumbnail={thumbnail}
           onUpload={handleThumbnailUpload}
           onRemove={removeThumbnail}
         />
 
-        {/* 추가 이미지 첨부 */}
         <ImageUploadSection
           images={images}
           maxCount={MAX_IMAGE_COUNT}
@@ -121,28 +127,24 @@ export default function PortfolioEditor() {
           onDragEnd={handleDragEnd}
         />
 
-        {/* 기타 파일 첨부 */}
         <FileUploadSection
           files={otherFiles}
           onUpload={handleOtherFileUpload}
           onRemove={removeOtherFile}
         />
 
-        {/* 파일 용량 표시 */}
         <FileSizeIndicator
           currentSize={getTotalFileSize()}
           maxSize={MAX_FILE_SIZE}
           formatSize={formatFileSize}
         />
 
-        {/* 에러 메시지 */}
         {submitError && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
             <p className="text-sm text-red-600">{submitError}</p>
           </div>
         )}
 
-        {/* 작성 완료 버튼 */}
         <div className="flex justify-center pt-8">
           <button
             onClick={handleSubmit}
@@ -152,8 +154,10 @@ export default function PortfolioEditor() {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                등록 중...
+                {isEditMode ? '수정 중...' : '등록 중...'}
               </>
+            ) : isEditMode ? (
+              '수정 완료'
             ) : (
               '작성 완료'
             )}
@@ -161,7 +165,6 @@ export default function PortfolioEditor() {
         </div>
       </div>
 
-      {/* 카테고리 선택 모달 */}
       {showCategoryModal && (
         <CategoryModal
           title="카테고리 선택"
