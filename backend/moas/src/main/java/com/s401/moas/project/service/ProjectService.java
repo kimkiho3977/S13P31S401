@@ -642,6 +642,143 @@ public class ProjectService {
     }
 
     /**
+     * 프로젝트 상세 조회
+     * 
+     * @param projectId 프로젝트 ID
+     * @return 프로젝트 상세 정보 (리더 정보 포함)
+     * @throws ProjectException 프로젝트를 찾을 수 없는 경우
+     */
+    @Transactional
+    public com.s401.moas.project.controller.response.ProjectDetailResponse getProjectDetail(Long projectId) {
+        // 1. 프로젝트 조회 및 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 삭제된 프로젝트 확인
+        if (project.getDeletedAt() != null) {
+            throw ProjectException.projectNotFound(projectId);
+        }
+
+        // 3. 조회수 증가
+        project.incrementViewCount();
+        projectRepository.save(project);
+
+        // 4. District 및 Province 조회
+        District district = districtRepository.findById(project.getDistrictId())
+                .orElseThrow(() -> new ResourceNotFoundException("지역", project.getDistrictId()));
+        Province province = provinceRepository.findById(district.getProvinceId())
+                .orElseThrow(() -> new ResourceNotFoundException("시/도", district.getProvinceId()));
+
+        // 5. Member 조회 (리더 정보)
+        Member member = memberRepository.findById(project.getMemberId())
+                .orElseThrow(() -> new ResourceNotFoundException("회원", project.getMemberId()));
+
+        // 6. Positions 조회
+        List<ProjectPosition> projectPositions = projectPositionRepository.findByProjectIdAndDeletedAtIsNull(project.getId());
+        List<com.s401.moas.project.controller.response.ProjectDetailResponse.PositionInfo> positionInfos = projectPositions.stream()
+                .map(pp -> {
+                    Position position = positionRepository.findById(pp.getPositionId())
+                            .orElseThrow(() -> new ResourceNotFoundException("포지션", pp.getPositionId()));
+                    Category category = categoryRepository.findById(position.getCategoryId())
+                            .orElseThrow(() -> new ResourceNotFoundException("카테고리", position.getCategoryId()));
+                    
+                    return com.s401.moas.project.controller.response.ProjectDetailResponse.PositionInfo.builder()
+                            .positionId(pp.getPositionId())
+                            .positionName(position.getPositionName())
+                            .categoryId(position.getCategoryId())
+                            .categoryName(category.getCategoryName())
+                            .budget(pp.getBudget())
+                            .build();
+                })
+                .collect(Collectors.toList());
+
+        // 7. 리뷰 개수 및 평균 평점 조회 (네이티브 쿼리)
+        Object[] reviewStats = projectRepository.findReviewStatsByMemberId(project.getMemberId());
+        Integer reviewCount = 0;
+        Double averageRating = 0.0;
+        
+        if (reviewStats != null && reviewStats.length >= 2) {
+            reviewCount = reviewStats[0] != null ? ((Number) reviewStats[0]).intValue() : 0;
+            averageRating = reviewStats[1] != null ? ((Number) reviewStats[1]).doubleValue() : 0.0;
+        }
+        
+        // 평균 평점을 소수점 아래 1자리로 반올림
+        averageRating = Math.round(averageRating * 10.0) / 10.0;
+
+        // 8. 응답 DTO 생성
+        return com.s401.moas.project.controller.response.ProjectDetailResponse.builder()
+                .projectId(project.getId())
+                .title(project.getTitle())
+                .summary(project.getSummary())
+                .description(project.getDescription())
+                .thumbnailUrl(project.getThumbnailUrl())
+                .province(com.s401.moas.project.controller.response.ProjectDetailResponse.ProvinceInfo.builder()
+                        .id(province.getId())
+                        .nameKo(province.getNameKo())
+                        .build())
+                .district(com.s401.moas.project.controller.response.ProjectDetailResponse.DistrictInfo.builder()
+                        .id(district.getId())
+                        .code(district.getCode())
+                        .nameKo(district.getNameKo())
+                        .build())
+                .positions(positionInfos)
+                .viewCount(project.getViewCount().longValue())
+                .applyDeadline(project.getApplyDeadline() != null ? 
+                        project.getApplyDeadline().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .startAt(project.getStartAt() != null ? 
+                        project.getStartAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .endAt(project.getEndAt() != null ? 
+                        project.getEndAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .leader(com.s401.moas.project.controller.response.ProjectDetailResponse.LeaderInfo.builder()
+                        .userId(member.getId())
+                        .nickname(member.getNickname())
+                        .profileImageUrl(member.getProfileImageUrl())
+                        .reviewCount(reviewCount)
+                        .averageRating(averageRating)
+                        .build())
+                .createdAt(project.getCreatedAt() != null ? 
+                        project.getCreatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .updatedAt(project.getUpdatedAt() != null ? 
+                        project.getUpdatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .build();
+    }
+
+    /**
+     * 프로젝트 마감 처리
+     * 
+     * @param projectId 프로젝트 ID
+     * @param memberId  회원 ID (프로젝트 소유권 확인용)
+     * @throws ProjectException 프로젝트를 찾을 수 없거나, 마감 불가능한 경우
+     */
+    @Transactional
+    public void closeProject(Long projectId, Integer memberId) {
+        // 1. 프로젝트 조회 및 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 프로젝트 소유권 확인
+        if (!project.getMemberId().equals(memberId)) {
+            throw ProjectException.projectAccessDenied();
+        }
+
+        // 3. 삭제된 프로젝트 확인
+        if (project.getDeletedAt() != null) {
+            throw ProjectException.projectNotFound(projectId);
+        }
+
+        // 4. 이미 마감된 프로젝트 확인
+        if (project.getClosedAt() != null) {
+            throw ProjectException.projectAlreadyClosed();
+        }
+
+        // 5. 프로젝트 마감 처리
+        project.close();
+        projectRepository.save(project);
+
+        log.info("프로젝트 마감 처리 완료 - projectId: {}, memberId: {}", projectId, memberId);
+    }
+
+    /**
      * 프로젝트 삭제
      * 
      * @param projectId 프로젝트 ID

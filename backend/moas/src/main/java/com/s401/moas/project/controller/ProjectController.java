@@ -21,6 +21,7 @@ import com.s401.moas.project.controller.request.UpdateProjectRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
 import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
+import com.s401.moas.project.controller.response.ProjectDetailResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
 import com.s401.moas.project.controller.response.UpdateProjectResponse;
 import com.s401.moas.project.service.ProjectService;
@@ -88,6 +89,16 @@ public class ProjectController implements ProjectControllerSpec {
                 status,
                 bookmarked);
         return ResponseEntity.ok(ProjectListResponse.from(dto));
+    }
+
+    @GetMapping("/projects/{projectId}")
+    @Override
+    public ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Long projectId) {
+        log.info("프로젝트 상세 조회 요청 - projectId: {}", projectId);
+
+        ProjectDetailResponse response = projectService.getProjectDetail(projectId);
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/projects")
@@ -189,6 +200,19 @@ public class ProjectController implements ProjectControllerSpec {
         UpdateProjectResponse response = projectService.updateProject(projectId, request, memberId);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/projects/{projectId}/close")
+    @Override
+    public ResponseEntity<Void> closeProject(@PathVariable Long projectId) {
+        log.info("프로젝트 마감 처리 요청 - projectId: {}", projectId);
+
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.closeProject(projectId, memberId);
+
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/projects/{projectId}")
