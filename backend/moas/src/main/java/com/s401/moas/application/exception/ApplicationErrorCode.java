@@ -36,6 +36,9 @@ public enum ApplicationErrorCode implements BaseErrorCode {
     ),
     CONTRACT_ID_REQUIRED(
             "APP_C009", "계약 제안 시 계약 ID는 필수입니다.", HttpStatus.BAD_REQUEST
+    ),
+    APPLICATION_CLOSED(
+            "APP_C010", "이미 모집이 마감된 포지션입니다.", HttpStatus.CONFLICT
     );
 
     // 포트폴리오/프로젝트 Not Found는 각 도메인의 예외를 사용하는 것이 더 적합할 수 있습니다.
