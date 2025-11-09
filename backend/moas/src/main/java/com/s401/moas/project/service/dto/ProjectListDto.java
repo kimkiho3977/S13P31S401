@@ -17,7 +17,7 @@ public class ProjectListDto {
     @Value
     @Builder
     public static class ProjectItemDto {
-        Long id;
+        Integer id;
         String title;
         String summary;
         String thumbnailUrl;
