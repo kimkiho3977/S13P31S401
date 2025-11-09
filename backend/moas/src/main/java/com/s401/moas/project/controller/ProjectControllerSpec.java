@@ -3,6 +3,7 @@ package com.s401.moas.project.controller;
 import com.s401.moas.global.exception.ErrorResponse;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
+import com.s401.moas.project.controller.response.ProjectDetailResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
 import com.s401.moas.project.controller.response.UpdateProjectResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -66,7 +67,41 @@ public interface ProjectControllerSpec {
     );
 
     @Operation(
-            operationId = "2-createProject",
+            operationId = "2-getProjectDetail",
+            summary = "프로젝트 상세 조회",
+            description = "특정 프로젝트의 상세 정보를 조회합니다. 프로젝트 정보와 함께 등록한 리더의 프로필 정보(프로필 이미지, 닉네임, 리뷰 개수, 평균 평점)를 포함합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "프로젝트 상세 조회 성공",
+                    content = @Content(schema = @Schema(implementation = ProjectDetailResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "프로젝트를 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C001\",\"message\":\"프로젝트를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Long projectId);
+
+    @Operation(
+            operationId = "3-createProject",
             summary = "프로젝트 등록",
             description = "새로운 프로젝트 모집공고를 등록합니다. 파일 업로드를 포함할 수 있습니다.\n" +
                     "파일 첨부 등에 대한 원활한 테스트는 postman 사용을 추천합니다."
@@ -134,7 +169,7 @@ public interface ProjectControllerSpec {
     ) throws Exception;
 
     @Operation(
-            operationId = "3-checkPositionDeletable",
+            operationId = "4-checkPositionDeletable",
             summary = "포지션 삭제 가능 여부 확인",
             description = "특정 프로젝트 포지션에 지원자가 있는지 확인하여 삭제 가능 여부를 반환합니다."
     )
@@ -191,7 +226,7 @@ public interface ProjectControllerSpec {
     );
 
     @Operation(
-            operationId = "4-getMyProjects",
+            operationId = "5-getMyProjects",
             summary = "자신이 등록한 프로젝트 목록 조회",
             description = "인증된 리더가 자신이 등록한 프로젝트 모집공고 목록을 페이지네이션, 정렬 및 필터로 조회합니다."
     )
@@ -254,7 +289,7 @@ public interface ProjectControllerSpec {
     );
 
     @Operation(
-            operationId = "5-updateProject",
+            operationId = "6-updateProject",
             summary = "프로젝트 수정",
             description = "프로젝트 모집공고를 수정합니다. 부분 업데이트를 지원하며, 전달된 필드만 수정됩니다.\n" +
                     "positions를 보내면 전체 교체(Replace All) 규칙으로 처리됩니다.\n" +
@@ -334,7 +369,7 @@ public interface ProjectControllerSpec {
     ) throws Exception;
 
     @Operation(
-            operationId = "6-deleteProject",
+            operationId = "7-deleteProject",
             summary = "프로젝트 삭제",
             description = "프로젝트 모집공고를 삭제합니다. 소프트 삭제(Soft Delete) 방식으로 처리되며, " +
                     "PENDING 또는 OFFERED 상태의 지원서가 있는 경우 삭제할 수 없습니다."
