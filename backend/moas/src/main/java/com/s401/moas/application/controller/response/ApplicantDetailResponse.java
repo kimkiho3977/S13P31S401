@@ -1,5 +1,6 @@
 package com.s401.moas.application.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.s401.moas.portfolio.service.dto.PortfolioDetailDto;
 import lombok.Builder;
@@ -15,7 +16,10 @@ public class ApplicantDetailResponse {
     // Application & Contract 정보
     private Long applicationId;
     private String applicationStatus;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
+
     private String message;
     private Long contractId;
     private String contractStatus;

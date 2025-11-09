@@ -1,5 +1,6 @@
 package com.s401.moas.application.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.s401.moas.application.domain.ApplicationStatus; // ENUM 타입 import
 import com.s401.moas.contract.domain.ContractStatus; // ENUM 타입 import
@@ -24,7 +25,10 @@ public class ApplicantListResponse {
     public static class ApplicationSummary {
         private final Long applicationId;
         private final String applicationStatus;
+
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private final LocalDateTime createdAt;
+
         private final String message;
         private final Long contractId;
         private final String contractStatus;
