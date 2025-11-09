@@ -166,112 +166,70 @@ public class ApplicationService {
     /**
      * 지원자 목록 조회 (다른 도메인 데이터는 더미로 제공)
      */
+    @Transactional(readOnly = true)
     public ApplicantListResponse getApplicantList(Integer projectId, Integer leaderMemberId) {
-        // 1. 리더 권한 검증 (실제로는 Project 도메인이 필요)
-        // TODO: Project 도메인 구현 후, 실제 프로젝트 존재 여부 및 리더 권한 검증 로직 추가
-        if (projectId != 42 || !leaderMemberId.equals(2)) { // 임시 하드코딩 검증
-            // throw ApplicationException.notProjectLeader();
+        // 1. 리더 권한 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        if (!project.getMemberId().equals(leaderMemberId)) {
+            throw ApplicationException.notProjectLeader();
         }
 
-        // 2. 실제 DB에서 지원서 목록 조회 (이것만 진짜 데이터)
-        // projectId로 조회하는 메서드가 없으므로, 임시로 findAll() 사용. 실제로는 findByProjectId...로 변경해야 함.
-        List<ProjectApplication> applications = projectApplicationRepository.findAll();
+        // 2. 커스텀 데이터 조회
+        List<ApplicantListResponse.ApplicationSummary> summaries =
+                projectApplicationRepository.findApplicationSummariesByProjectId(projectId);
 
-        Map<Integer, Contract> contractMap = contractRepository.findAll().stream()
-                .collect(Collectors.toMap(Contract::getArtistMemberId, c -> c));
-
-        // 3. TODO: [수정 필요] DTO로 변환하면서, 없는 데이터는 더미 데이터로 채워 넣기
-        List<ApplicantListResponse.ApplicationSummary> summaries = applications.stream()
-                .map(app -> {
-                    // ApplicantInfo DTO 생성 (더미 데이터)
-                    ApplicantListResponse.ApplicantInfo applicantInfo = ApplicantListResponse.ApplicantInfo.builder()
-                            .userId(app.getMemberId())
-                            .nickname("더미 지원자 " + app.getMemberId())
-                            .profileImageUrl("https://s3.bucket/profiles/dummy_user.jpg")
-                            .averageRating(4.5)
-                            .reviewCount(10)
-                            .build();
-
-                    // PositionInfo DTO 생성 (더미 데이터)
-                    ApplicantListResponse.PositionInfo positionInfo = ApplicantListResponse.PositionInfo.builder()
-                            .projectPositionId(app.getProjectPositionId())
-                            .positionName("더미 포지션")
-                            .positionStatus("RECRUITING")
-                            .headcount(3)
-                            .build();
-
-                    // 계약 정보 찾기
-                    Contract contract = contractMap.get(app.getMemberId());
-
-                    return ApplicantListResponse.ApplicationSummary.builder()
-                            .applicationId(app.getId())
-                            .applicationStatus(app.getStatus().name())
-                            .createdAt(app.getCreatedAt())
-                            .message(app.getMessage())
-                            .contractId(contract != null ? contract.getId() : null)
-                            .contractStatus(contract != null ? contract.getStatus().name() : null)
-                            .applicant(applicantInfo)
-                            .position(positionInfo)
-                            .build();
-                }).collect(Collectors.toList());
-
+        // 3. 조회된 DTO 리스트를 최종 응답 객체에 담아 반환
         return ApplicantListResponse.builder().applications(summaries).build();
     }
 
     /**
      * 지원자 상세 조회 (다른 도메인 데이터는 더미로 제공)
      */
+    @Transactional(readOnly = true)
     public ApplicantDetailResponse getApplicantDetail(Long applicationId, Integer leaderMemberId) {
-        // 1. 실제 DB에서 지원서 조회 (이것만 진짜 데이터)
-        ProjectApplication application = projectApplicationRepository.findByIdAndDeletedAtIsNull(applicationId)
+        // 1. JPQL을 사용하여 지원서의 기본 정보를 한 번에 조회
+        ApplicantDetailBaseDto baseInfo = projectApplicationRepository.findApplicationDetailBaseById(applicationId)
                 .orElseThrow(ApplicationException::applicationNotFound);
 
-        // 2. 리더 권한 검증 (실제로는 Project 도메인이 필요)
-        // TODO: Project 도메인 구현 후, 실제 리더 권한 검증 로직 추가
+        // 2. 리더 권한 검증
+        ProjectPosition projectPosition = projectPositionRepository.findById(baseInfo.getProjectPositionId())
+                .orElseThrow(()-> ProjectException.projectPositionNotFound(baseInfo.getProjectPositionId()));
+        Project project = projectRepository.findById(projectPosition.getProjectId())
+                .orElseThrow(()-> ProjectException.projectNotFound(projectPosition.getProjectId()));
 
-        // 3. TODO: [수정 필요] DTO로 변환하면서, 없는 데이터는 더미 데이터로 채워 넣기
+        if (!project.getMemberId().equals(leaderMemberId)) {
+            throw ApplicationException.notProjectLeader();
+        }
 
-        // ApplicantInfo (더미)
         ApplicantListResponse.ApplicantInfo applicantInfo = ApplicantListResponse.ApplicantInfo.builder()
-                .userId(application.getMemberId())
-                .nickname("더미 지원자 " + application.getMemberId())
-                .profileImageUrl("https://s3.bucket/profiles/dummy_user.jpg")
-                .averageRating(4.5)
-                .reviewCount(10)
+                .userId(baseInfo.getUserId())
+                .nickname(baseInfo.getNickname())
+                .profileImageUrl(baseInfo.getProfileImageUrl())
+                .averageRating(baseInfo.getAverageRating() != null ? baseInfo.getAverageRating() : 0.0)
+                .reviewCount(baseInfo.getReviewCount() != null ? baseInfo.getReviewCount().intValue() : 0)
                 .build();
 
-        // PositionInfo (더미)
         ApplicantListResponse.PositionInfo positionInfo = ApplicantListResponse.PositionInfo.builder()
-                .projectPositionId(application.getProjectPositionId())
-                .positionName("더미 포지션")
-                .positionStatus("RECRUITING")
-                .headcount(3)
+                .projectPositionId(baseInfo.getProjectPositionId())
+                .positionName(baseInfo.getPositionName())
+                .positionStatus(baseInfo.getPositionStatus().name())
                 .build();
 
-        // PortfolioDetail (더미)
-        ApplicantDetailResponse.PortfolioDetail portfolioDetail = ApplicantDetailResponse.PortfolioDetail.builder()
-                .portfolioId(application.getPortfolioId())
-                .positionId(1)
-                .positionName("UI/UX 디자이너 (더미)")
-                .categoryId(1)
-                .categoryName("디자인 (더미)")
-                .title("더미 포트폴리오 제목")
-                .description("이것은 더미 포트폴리오 상세 설명입니다.")
-                .thumbnailImageUrl("https://s3.example.com/portfolios/dummy/thumbnail.jpg")
-                .images(List.of(
-                        ApplicantDetailResponse.ImageItem.builder().imageId(1L).imageUrl(".../image1.jpg").imageOrder(1).build(),
-                        ApplicantDetailResponse.ImageItem.builder().imageId(2L).imageUrl(".../image2.jpg").imageOrder(2).build()
-                ))
-                .files(List.of(
-                        ApplicantDetailResponse.FileItem.builder().fileId(1L).originalFileName("dummy.pdf").storedFileUrl(".../dummy.pdf").build()
-                ))
-                .build();
+        // 3. PortfolioService를 호출하여 포트폴리오 상세 정보만 별도로 조회
+        PortfolioDetailDto portfolioDetailDto = portfolioService.getPortfolioDetail(baseInfo.getPortfolioId());
+        ApplicantDetailResponse.PortfolioDetail portfolioDetail =
+                ApplicantDetailResponse.PortfolioDetail.from(portfolioDetailDto);
 
+        // 4. 최종 DTO 조합 및 반환
         return ApplicantDetailResponse.builder()
-                .applicationId(application.getId())
-                .applicationStatus(application.getStatus().name())
-                .createdAt(application.getCreatedAt())
-                .message(application.getMessage())
+                .applicationId(baseInfo.getApplicationId())
+                .applicationStatus(baseInfo.getApplicationStatus().name())
+                .createdAt(baseInfo.getCreatedAt())
+                .message(baseInfo.getMessage())
+                .contractId(baseInfo.getContractId())
+                .contractStatus(baseInfo.getContractStatus() != null ? baseInfo.getContractStatus().name() : null)
                 .applicant(applicantInfo)
                 .position(positionInfo)
                 .portfolio(portfolioDetail)
