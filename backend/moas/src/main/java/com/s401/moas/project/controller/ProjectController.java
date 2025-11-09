@@ -12,15 +12,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.ErrorResponse;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
 import com.s401.moas.project.controller.request.UpdateProjectRequest;
@@ -39,7 +32,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RestController
 @RequestMapping("/api")
-@Tag(name = "Project", description = "프로젝트 관리 API")
 @RequiredArgsConstructor
 public class ProjectController implements ProjectControllerSpec {
 
@@ -204,18 +196,8 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "프로젝트 북마크 등록", description = "아티스트가 마음에 드는 프로젝트를 북마크합니다.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "북마크 등록 성공",
-                    content = @Content(schema = @Schema(implementation = ProjectBookmarkResponse.class))),
-            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "프로젝트를 찾을 수 없는 경우",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "이미 북마크한 프로젝트인 경우",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    })
     @PostMapping("/projects/{projectId}/bookmarks")
+    @Override
     public ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Long projectId) {
         log.info("프로젝트 북마크 등록 요청 - projectId: {}", projectId);
 
