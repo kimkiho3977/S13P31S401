@@ -39,7 +39,7 @@ public class ContractCommandListener {
     private final MemberRepository memberRepository;
 
     @Value("${app.metadata.base-uri}")
-    private final String metadataBaseUri;
+    private String metadataBaseUri;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
