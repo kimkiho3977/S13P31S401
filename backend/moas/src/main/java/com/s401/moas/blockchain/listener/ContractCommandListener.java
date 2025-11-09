@@ -38,8 +38,8 @@ public class ContractCommandListener {
     private final OnchainRecordRepository onchainRecordRepository;
     private final MemberRepository memberRepository;
 
-    //@Value("${moas.metadata.base-uri}")
-    private final String metadataBaseUri = "https://k13s401.p.ssafy.io";
+    @Value("${app.metadata.base-uri}")
+    private final String metadataBaseUri;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

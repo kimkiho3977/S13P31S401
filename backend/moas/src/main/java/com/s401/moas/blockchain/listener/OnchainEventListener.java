@@ -37,7 +37,7 @@ public class OnchainEventListener {
     private Disposable contractCanceledSubscription;
 
     public OnchainEventListener(
-            @Qualifier("moasContract") MOASContract moasContract, // <-- 여기에 @Qualifier를 붙입니다.
+            @Qualifier("moasContract") MOASContract moasContract,
             OnchainRecordRepository onchainRecordRepository,
             ContractNftRepository contractNftRepository,
             ContractRepository contractRepository,
@@ -109,7 +109,6 @@ public class OnchainEventListener {
     }
 
     private void handleStatusUpdatedEvent(MOASContract.ContractStatusUpdatedEventResponse event) {
-        // 스마트 컨트랙트에 따르면, 이 이벤트는 newStatus가 무조건 'Completed'일 때 발생합니다.
         log.info("[Onchain Event] ContractStatusUpdated 감지! TokenId: {}, NewStatus: {}", event.tokenId, event.newStatus);
 
         executeInNewTransaction(status -> {
