@@ -59,7 +59,7 @@ function LeaderProjectList() {
   // 필터링된 프로젝트 (클라이언트 사이드 필터링)
   const filteredProjects = projects.filter((project) => {
     const now = Math.floor(Date.now() / 1000); // 현재 시간을 Unix timestamp로 변환
-    const isRecruiting = project.endAt > now;
+    const isRecruiting = Number(project.endAt) > now;
 
     if (activeFilter === 'all') return true;
     if (activeFilter === 'recruiting') return isRecruiting;

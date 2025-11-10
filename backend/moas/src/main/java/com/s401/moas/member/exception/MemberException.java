@@ -90,4 +90,12 @@ public class MemberException extends BaseException {
     public static MemberException cannotUpdateRoleNotPending() {
         return new MemberException(MemberErrorCode.CANNOT_UPDATE_ROLE_NOT_PENDING);
     }
+
+    /**
+     * 잘못된 리뷰 타입
+     * 400 BAD_REQUEST
+     */
+    public static MemberException invalidReviewType() {
+        return new MemberException(MemberErrorCode.INVALID_REVIEW_TYPE);
+    }
 }

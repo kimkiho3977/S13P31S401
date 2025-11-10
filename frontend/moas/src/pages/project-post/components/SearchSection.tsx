@@ -1,18 +1,19 @@
 // src/pages/project-post/components/SearchSection.tsx
 import { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
-import { Search, ChevronDown } from 'lucide-react';
-import { FilterModal } from '@/components/common/FilterModal';
+import { Search, ChevronDown, X } from 'lucide-react';
+import { CategoryModal } from './CategoryModal';
+import { RegionModal } from './RegionModal';
+import { getCategoryList, getCategoryName } from '@/constants/categories';
+import { PROVINCES, DISTRICTS } from '@/constants/regions';
 
-const CATEGORIES = ['전체', '음악 / 공연', '사진 / 영상 / 미디어', '디자인', '기타'];
-
-const FILTER_OPTIONS = {
-  position: ['프론트엔드', '백엔드', '디자이너', '기획자', '마케터'],
-  skills: ['1', '2', '3', '4', '5', '6'],
-  additonal1: ['1', '2', '3', '4'],
-} as const;
-
-type FilterType = keyof typeof FILTER_OPTIONS;
+const CATEGORY_TABS = [
+  { name: '전체', positionIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+  { name: '음악 / 공연', positionIds: [1, 2, 3, 4] },
+  { name: '사진 / 영상 / 미디어', positionIds: [5, 6, 7, 8, 9] },
+  { name: '디자인', positionIds: [10, 11, 12, 13, 14] },
+  { name: '기타', positionIds: [15] },
+];
 
 interface SearchSectionProps {
   selectedKeywords: string[];
@@ -21,54 +22,93 @@ interface SearchSectionProps {
   onSearchChange: (query: string) => void;
 }
 
-//오류일단 무시 - api 구현 후 해결
-export function SearchSection({
-  // selectedKeywords,
-  // onKeywordToggle,
-  searchQuery,
-  onSearchChange,
-}: SearchSectionProps) {
-  const [selectedCategory, setSelectedCategory] = useState('전체');
-  const [openModal, setOpenModal] = useState<FilterType | null>(null);
-  const [selectedFilters, setSelectedFilters] = useState<Record<FilterType, string[]>>({
-    position: [],
-    skills: [],
-    additonal1: [],
-  });
+type ModalType = 'position' | 'region' | null;
+
+export function SearchSection({ searchQuery, onSearchChange }: SearchSectionProps) {
+  const [selectedTabIndex, setSelectedTabIndex] = useState(0);
+  const [openModal, setOpenModal] = useState<ModalType>(null);
+  const [selectedPositions, setSelectedPositions] = useState<number[]>([]);
+  const [selectedRegions, setSelectedRegions] = useState<
+    Array<{
+      provinceCode: string;
+      districtCode: string;
+    }>
+  >([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [underlineStyle, setUnderlineStyle] = useState({ left: 0, width: 0 });
 
-  // 선택된 카테고인 밑줄 위치 및 너비 계산
-  // 밑줄 위치 계산 useEffect 내부
+  // 현재 탭에서 사용 가능한 포지션만 필터링
+  const availablePositions = getCategoryList().filter((pos) =>
+    CATEGORY_TABS[selectedTabIndex].positionIds.includes(pos.id),
+  );
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const selectedButton = Array.from(container.children).find(
-      (child) => (child as HTMLElement).textContent === selectedCategory,
-    ) as HTMLElement;
-
+    const selectedButton = container.children[selectedTabIndex] as HTMLElement;
     if (selectedButton) {
       const fullWidth = selectedButton.offsetWidth;
       const underlineWidth = fullWidth * 0.75;
-      const left = selectedButton.offsetLeft + fullWidth * 0.125; // 중앙 정렬
+      const left = selectedButton.offsetLeft + fullWidth * 0.125;
       setUnderlineStyle({ left, width: underlineWidth });
     }
-  }, [selectedCategory]);
+  }, [selectedTabIndex]);
 
-  const handleFilterToggle = (filterType: FilterType, value: string) => {
-    setSelectedFilters((prev) => ({
-      ...prev,
-      [filterType]: prev[filterType].includes(value)
-        ? prev[filterType].filter((item) => item !== value)
-        : [...prev[filterType], value],
-    }));
+  const handleTabChange = (index: number) => {
+    setSelectedTabIndex(index);
+    // 탭 변경 시 모든 필터 초기화
+    setSelectedPositions([]);
+    setSelectedRegions([]);
   };
 
-  const handleModalClose = () => setOpenModal(null);
-  const handleModalApply = () => setOpenModal(null);
-  const isFilterActive = (filterType: FilterType) => selectedFilters[filterType].length > 0;
+  const handlePositionSelect = (positionId: number) => {
+    setSelectedPositions((prev) =>
+      prev.includes(positionId) ? prev.filter((id) => id !== positionId) : [...prev, positionId],
+    );
+  };
+
+  const handlePositionApply = () => {
+    console.log('선택된 포지션:', selectedPositions);
+    setOpenModal(null);
+  };
+
+  const handleRegionSelect = (region: { provinceCode: string; districtCode: string }) => {
+    setSelectedRegions((prev) => {
+      const exists = prev.some(
+        (r) => r.provinceCode === region.provinceCode && r.districtCode === region.districtCode,
+      );
+      if (exists) {
+        return prev.filter(
+          (r) =>
+            !(r.provinceCode === region.provinceCode && r.districtCode === region.districtCode),
+        );
+      }
+      return [...prev, region];
+    });
+  };
+
+  const handleRegionApply = () => {
+    console.log('선택된 지역:', selectedRegions);
+    setOpenModal(null);
+  };
+
+  const removePosition = (positionId: number) => {
+    setSelectedPositions((prev) => prev.filter((id) => id !== positionId));
+  };
+
+  const removeRegion = (provinceCode: string, districtCode: string) => {
+    setSelectedRegions((prev) =>
+      prev.filter((r) => !(r.provinceCode === provinceCode && r.districtCode === districtCode)),
+    );
+  };
+
+  const getRegionName = (provinceCode: string, districtCode: string) => {
+    const province = PROVINCES.find((p) => p.code === provinceCode);
+    const district = DISTRICTS[provinceCode]?.find((d) => d.code === districtCode);
+    return district ? `${province?.name} ${district.name}` : '';
+  };
 
   return (
     <div className="w-full font-pretendard space-y-5">
@@ -76,20 +116,19 @@ export function SearchSection({
       <div className="space-y-4">
         <div className="relative">
           <div className="flex items-center gap-8" ref={containerRef}>
-            {CATEGORIES.map((category) => (
+            {CATEGORY_TABS.map((tab, index) => (
               <button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
+                key={tab.name}
+                onClick={() => handleTabChange(index)}
                 className="relative pb-2 text-xl font-semibold text-moas-gray-5 hover:text-moas-gray-7 transition-colors"
               >
-                <span className={selectedCategory === category ? 'text-moas-text' : ''}>
-                  {category}
+                <span className={selectedTabIndex === index ? 'text-moas-text' : ''}>
+                  {tab.name}
                 </span>
               </button>
             ))}
           </div>
 
-          {/* 밑줄 */}
           <div
             className="absolute bottom-0 h-1 bg-moas-main transition-all duration-300 ease-in-out"
             style={{ left: underlineStyle.left, width: underlineStyle.width }}
@@ -99,23 +138,64 @@ export function SearchSection({
 
       {/* 필터 버튼들 */}
       <div className="flex items-center gap-3">
-        {(['position', 'skills', 'additonal1'] as FilterType[]).map((filter) => (
-          <button
-            key={filter}
-            onClick={() => setOpenModal(filter)}
-            className={`px-2 py-1.5 rounded-lg border transition-all flex items-center gap-2 ${
-              isFilterActive(filter) || openModal === filter
-                ? 'border-moas-main text-moas-text bg-moas-main/5'
-                : 'border-moas-gray-3 text-moas-gray-7 hover:border-moas-gray-4'
-            }`}
-          >
-            <span className="font-medium">
-              {filter === 'position' ? '포지션' : filter === 'skills' ? '지역' : '추가1'}
-            </span>
-            <ChevronDown className="w-4 h-4" />
-          </button>
-        ))}
+        <button
+          onClick={() => setOpenModal('position')}
+          className={`px-2 py-1.5 rounded-lg border transition-all flex items-center gap-2 ${
+            selectedPositions.length > 0 || openModal === 'position'
+              ? 'border-moas-main text-moas-text bg-moas-main/5'
+              : 'border-moas-gray-3 text-moas-gray-7 hover:border-moas-gray-4'
+          }`}
+        >
+          <span className="font-medium">포지션</span>
+          <ChevronDown className="w-4 h-4" />
+        </button>
+
+        <button
+          onClick={() => setOpenModal('region')}
+          className={`px-2 py-1.5 rounded-lg border transition-all flex items-center gap-2 ${
+            selectedRegions.length > 0 || openModal === 'region'
+              ? 'border-moas-main text-moas-text bg-moas-main/5'
+              : 'border-moas-gray-3 text-moas-gray-7 hover:border-moas-gray-4'
+          }`}
+        >
+          <span className="font-medium">지역</span>
+          <ChevronDown className="w-4 h-4" />
+        </button>
       </div>
+
+      {/* 선택된 필터 표시 */}
+      {(selectedPositions.length > 0 || selectedRegions.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {selectedPositions.map((positionId) => (
+            <div
+              key={positionId}
+              className="flex items-center gap-1 px-3 py-1.5 bg-moas-main/10 text-moas-text rounded-lg text-sm font-medium"
+            >
+              <span>{getCategoryName(positionId)}</span>
+              <button
+                onClick={() => removePosition(positionId)}
+                className="hover:bg-moas-main/20 rounded-full p-0.5"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+          {selectedRegions.map((region, index) => (
+            <div
+              key={`${region.provinceCode}-${region.districtCode}-${index}`}
+              className="flex items-center gap-1 px-3 py-1.5 bg-moas-main/10 text-moas-text rounded-lg text-sm font-medium"
+            >
+              <span>{getRegionName(region.provinceCode, region.districtCode)}</span>
+              <button
+                onClick={() => removeRegion(region.provinceCode, region.districtCode)}
+                className="hover:bg-moas-main/20 rounded-full p-0.5"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* 검색창 */}
       <div className="relative">
@@ -129,15 +209,25 @@ export function SearchSection({
         />
       </div>
 
-      {/* 필터 모달 */}
-      {openModal && (
-        <FilterModal
-          title={openModal === 'position' ? '포지션' : openModal === 'skills' ? '지역' : '추가1'}
-          options={FILTER_OPTIONS[openModal]}
-          selectedOptions={selectedFilters[openModal]}
-          onToggle={(value) => handleFilterToggle(openModal, value)}
-          onClose={handleModalClose}
-          onApply={handleModalApply}
+      {/* 포지션 모달 */}
+      {openModal === 'position' && (
+        <CategoryModal
+          title="포지션 선택"
+          options={availablePositions}
+          selectedOptions={selectedPositions}
+          onSelect={handlePositionSelect}
+          onClose={() => setOpenModal(null)}
+          onApply={handlePositionApply}
+        />
+      )}
+
+      {/* 지역 모달 */}
+      {openModal === 'region' && (
+        <RegionModal
+          selectedRegions={selectedRegions}
+          onSelect={handleRegionSelect}
+          onClose={() => setOpenModal(null)}
+          onApply={handleRegionApply}
         />
       )}
     </div>

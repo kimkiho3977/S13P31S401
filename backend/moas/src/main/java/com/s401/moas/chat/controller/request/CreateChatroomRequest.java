@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 public class CreateChatroomRequest {
 
     @NotNull(message = "projectId must not be null.")
-    private Long projectId;
+    private Integer projectId;
 
     @NotNull(message = "otherMemberId must not be null.")
     private Integer otherMemberId;

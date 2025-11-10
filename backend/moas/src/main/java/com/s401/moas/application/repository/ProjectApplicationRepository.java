@@ -111,6 +111,16 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
             "GROUP BY pa.id")
     Optional<ApplicantDetailBaseDto> findApplicationDetailBaseById(@Param("applicationId") Long applicationId);
 
+    @Query("SELECT pa.status, p.positionName " +
+            "FROM ProjectApplication pa " +
+            "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+            "JOIN Position p ON pp.positionId = p.id " +
+            "WHERE pp.projectId = :projectId " +
+            "AND pa.memberId = :memberId " +
+            "AND pa.deletedAt IS NULL")
+    List<Object[]> findMyApplicationInfoByProjectId(@Param("projectId") Integer projectId, @Param("memberId") Integer memberId
+    );
+
     /**
      * 특정 회원의 지원서를 단일 상태에 따라 페이지 단위로 조회하며,
      * JPQL 프로젝션을 사용하여 서비스 계층의 DTO로 직접 매핑합니다.

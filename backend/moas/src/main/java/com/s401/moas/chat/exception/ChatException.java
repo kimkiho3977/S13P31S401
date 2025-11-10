@@ -30,7 +30,7 @@ public class ChatException extends BaseException {
     /**
      * 프로젝트를 찾을 수 없음
      */
-    public static ChatException projectNotFound(Long projectId) {
+    public static ChatException projectNotFound(Integer projectId) {
         return new ChatException(ChatErrorCode.PROJECT_NOT_FOUND, projectId);
     }
 

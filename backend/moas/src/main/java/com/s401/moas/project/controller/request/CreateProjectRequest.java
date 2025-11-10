@@ -16,6 +16,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.s401.moas.global.validation.DateRange;
+import com.s401.moas.global.validation.ValidDateRange;
+
 /**
  * 프로젝트 등록 요청 DTO
  */
@@ -23,7 +26,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class CreateProjectRequest {
+@ValidDateRange
+public class CreateProjectRequest implements DateRange {
 
     @NotBlank(message = "지역 코드는 필수입니다.")
     @Size(max = 10, message = "지역 코드는 10자 이하여야 합니다.")

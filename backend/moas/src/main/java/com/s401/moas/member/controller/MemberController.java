@@ -21,6 +21,7 @@ import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
+import com.s401.moas.member.controller.response.ReviewListResponse;
 import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
 import com.s401.moas.member.controller.response.UpdateMemberRoleResponse;
 import com.s401.moas.member.domain.Member;
@@ -29,6 +30,8 @@ import com.s401.moas.member.service.MemberService;
 import com.s401.moas.member.service.dto.ArtistMyProfileDto;
 import com.s401.moas.member.service.dto.LeaderMyProfileDto;
 import com.s401.moas.member.service.dto.NicknameCheckResultDto;
+import com.s401.moas.review.service.ReviewService;
+import com.s401.moas.review.service.dto.ReviewListDto;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +47,7 @@ import lombok.extern.slf4j.Slf4j;
 public class MemberController implements MemberControllerSpec {
 
     private final MemberService memberService;
+    private final ReviewService reviewService;
 
     /**
      * 타인 공개 프로필 조회
@@ -216,6 +220,39 @@ public class MemberController implements MemberControllerSpec {
                 .build();
 
         log.info("회원 역할 변경 성공: memberId={}, role={}", memberId, member.getRole());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 내 리뷰 목록 조회
+     * 인증된 사용자가 받은 리뷰 또는 작성한 리뷰 목록을 조회합니다.
+     *
+     * @param type 리뷰 타입 ("received": 받은 리뷰, "sent": 작성한 리뷰, 기본값: "received")
+     * @param page 페이지 번호 (기본값: 1)
+     * @param size 페이지 크기 (기본값: 10)
+     * @return 리뷰 목록
+     */
+    @GetMapping("/me/reviews")
+    @Override
+    public ResponseEntity<ReviewListResponse> getMyReviews(
+            @RequestParam(required = false, defaultValue = "received") String type,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        log.info("내 리뷰 목록 조회 요청: type={}, page={}, size={}", type, page, size);
+
+        // type 검증
+        if (!"received".equals(type) && !"sent".equals(type)) {
+            log.warn("잘못된 type 값: type={}", type);
+            throw MemberException.invalidReviewType();
+        }
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        ReviewListDto dto = reviewService.getMyReviews(memberId, type, page, size);
+        ReviewListResponse response = ReviewListResponse.from(dto);
+
+        log.info("내 리뷰 목록 조회 성공: type={}, total={}", type, dto.getTotal());
 
         return ResponseEntity.ok(response);
     }
