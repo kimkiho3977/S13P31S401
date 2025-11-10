@@ -645,10 +645,10 @@ INSERT INTO `moas_db`.`province` (`code`, `name_ko`) VALUES
 ('3100000000', '울산광역시'),
 ('3600000000', '세종특별자치시'),
 ('4100000000', '경기도'),
-('4200000000', '강원특별자치도'),
+('5100000000', '강원특별자치도'),
 ('4300000000', '충청북도'),
 ('4400000000', '충청남도'),
-('4500000000', '전북특별자치도'),
+('5200000000', '전북특별자치도'),
 ('4600000000', '전라남도'),
 ('4700000000', '경상북도'),
 ('4800000000', '경상남도'),
@@ -1361,110 +1361,110 @@ INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
 SELECT p.id, '5013000000', '제주특별자치도 서귀포시' FROM `moas_db`.`province` p WHERE p.code = '5000000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 
--- 강원특별자치도 (주의: 스키마의 광역코드 4200000000 사용)
+-- 강원특별자치도 (주의: 스키마의 광역코드 5100000000 사용)
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5111000000', '강원특별자치도 춘천시' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5111000000', '강원특별자치도 춘천시' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5113000000', '강원특별자치도 원주시' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5113000000', '강원특별자치도 원주시' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5115000000', '강원특별자치도 강릉시' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5115000000', '강원특별자치도 강릉시' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5117000000', '강원특별자치도 동해시' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5117000000', '강원특별자치도 동해시' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5119000000', '강원특별자치도 태백시' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5119000000', '강원특별자치도 태백시' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5121000000', '강원특별자치도 속초시' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5121000000', '강원특별자치도 속초시' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5123000000', '강원특별자치도 삼척시' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5123000000', '강원특별자치도 삼척시' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5172000000', '강원특별자치도 홍천군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5172000000', '강원특별자치도 홍천군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5173000000', '강원특별자치도 횡성군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5173000000', '강원특별자치도 횡성군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5175000000', '강원특별자치도 영월군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5175000000', '강원특별자치도 영월군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5176000000', '강원특별자치도 평창군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5176000000', '강원특별자치도 평창군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5177000000', '강원특별자치도 정선군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5177000000', '강원특별자치도 정선군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5178000000', '강원특별자치도 철원군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5178000000', '강원특별자치도 철원군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5179000000', '강원특별자치도 화천군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5179000000', '강원특별자치도 화천군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5180000000', '강원특별자치도 양구군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5180000000', '강원특별자치도 양구군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5181000000', '강원특별자치도 인제군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5181000000', '강원특별자치도 인제군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5182000000', '강원특별자치도 고성군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5182000000', '강원특별자치도 고성군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5183000000', '강원특별자치도 양양군' FROM `moas_db`.`province` p WHERE p.code = '4200000000'
+SELECT p.id, '5183000000', '강원특별자치도 양양군' FROM `moas_db`.`province` p WHERE p.code = '5100000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 
--- 전북특별자치도 (주의: 스키마의 광역코드 4500000000 사용)
+-- 전북특별자치도 (주의: 스키마의 광역코드 5200000000 사용)
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5211000000', '전북특별자치도 전주시' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5211000000', '전북특별자치도 전주시' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5211100000', '전북특별자치도 전주시 완산구' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5211100000', '전북특별자치도 전주시 완산구' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5211300000', '전북특별자치도 전주시 덕진구' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5211300000', '전북특별자치도 전주시 덕진구' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5213000000', '전북특별자치도 군산시' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5213000000', '전북특별자치도 군산시' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5214000000', '전북특별자치도 익산시' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5214000000', '전북특별자치도 익산시' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5218000000', '전북특별자치도 정읍시' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5218000000', '전북특별자치도 정읍시' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5219000000', '전북특별자치도 남원시' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5219000000', '전북특별자치도 남원시' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5221000000', '전북특별자치도 김제시' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5221000000', '전북특별자치도 김제시' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5271000000', '전북특별자치도 완주군' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5271000000', '전북특별자치도 완주군' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5272000000', '전북특별자치도 진안군' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5272000000', '전북특별자치도 진안군' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5273000000', '전북특별자치도 무주군' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5273000000', '전북특별자치도 무주군' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5274000000', '전북특별자치도 장수군' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5274000000', '전북특별자치도 장수군' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5275000000', '전북특별자치도 임실군' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5275000000', '전북특별자치도 임실군' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5277000000', '전북특별자치도 순창군' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5277000000', '전북특별자치도 순창군' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5279000000', '전북특별자치도 고창군' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5279000000', '전북특별자치도 고창군' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 INSERT INTO `moas_db`.`district` AS new (province_id, code, name_ko)
-SELECT p.id, '5280000000', '전북특별자치도 부안군' FROM `moas_db`.`province` p WHERE p.code = '4500000000'
+SELECT p.id, '5280000000', '전북특별자치도 부안군' FROM `moas_db`.`province` p WHERE p.code = '5200000000'
 ON DUPLICATE KEY UPDATE name_ko = new.name_ko, province_id = new.province_id;
 
 
