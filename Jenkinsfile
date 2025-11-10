@@ -1,12 +1,10 @@
 pipeline {
     agent any
-
+    
     environment {
         SPRING_PROFILES_ACTIVE = 'dev'
-        // 현재 브랜치에 따라 사용할 docker-compose 파일을 동적으로 결정합니다.
-        COMPOSE_FILE = "${env.BRANCH_NAME == 'release' ? 'docker-compose.release.yml' : 'docker-compose.develop.yml'}"
     }
-
+    
     stages {
         stage('Checkout') {
             steps {
@@ -14,24 +12,17 @@ pipeline {
                 checkout scm
             }
         }
-
-        stage('Stop Previous Containers') {
+        
+        stage('Stop Containers') {
             steps {
-                echo '🛑 기존 컨테이너 중지 및 네트워크 정리'
-                // .env 파일이 없어도 에러가 나지 않도록 touch 명령어를 먼저 실행합니다.
-                sh '''
-                    touch .env
-                    docker-compose -f ${COMPOSE_FILE} down || true
-                '''
+                echo '🛑 기존 컨테이너 중지'
+                sh 'docker-compose down || true'
             }
         }
-
-        // =================================================================
-        // =========== 여기가 핵심 변경 사항: 두 스테이지를 하나로 통합 ===========
-        // =================================================================
-        stage('Build & Deploy Application') {
+        
+        stage('Deploy Backend') {
             steps {
-                echo '🔨 애플리케이션 서비스 빌드 및 배포 (Backend, Frontend, Redis)'
+                echo '🔨 백엔드 빌드 & 배포'
                 withCredentials([
                     string(credentialsId: 'DEV_DB_USERNAME', variable: 'DEV_DB_USERNAME'),
                     string(credentialsId: 'DEV_DB_PASSWORD', variable: 'DEV_DB_PASSWORD'),
@@ -51,112 +42,136 @@ pipeline {
                     string(credentialsId: 'REDIS_PASSWORD', variable: 'REDIS_PASSWORD'),
                     string(credentialsId: 'GMS_KEY', variable: 'GMS_KEY')
                 ]) {
-                    // sh 블록을 큰따옴표 세 개로 감싸서 변수 치환이 가능하도록 합니다.
                     sh """
-                        # 1. .env 파일을 먼저 생성합니다.
-                        echo "DEV_DB_USERNAME=${DEV_DB_USERNAME}" > .env
-                        echo "DEV_DB_PASSWORD=${DEV_DB_PASSWORD}" >> .env
-                        echo "JWT_SECRET=${JWT_SECRET}" >> .env
-                        echo "AWS_S3_ACCESS_KEY=${AWS_S3_ACCESS_KEY}" >> .env
-                        echo "AWS_S3_SECRET_KEY=${AWS_S3_SECRET_KEY}" >> .env
-                        echo "AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME}" >> .env
-                        echo "BLOCKCHAIN_RPC_URL=${BLOCKCHAIN_RPC_URL}" >> .env
-                        echo "BLOCKCHAIN_WS_URL=${BLOCKCHAIN_WS_URL}" >> .env
-                        echo "BLOCKCHAIN_CHAIN_ID=${BLOCKCHAIN_CHAIN_ID}" >> .env
-                        echo "WEB3AUTH_AUDIENCE=${WEB3AUTH_AUDIENCE}" >> .env
-                        echo "SERVER_WALLET_PRIVATE_KEY=${SERVER_WALLET_PRIVATE_KEY}" >> .env
-                        echo "MOAS_CONTRACT_ADDRESS=${MOAS_CONTRACT_ADDRESS}" >> .env
-                        echo "FORWARDER_CONTRACT_ADDRESS=${FORWARDER_CONTRACT_ADDRESS}" >> .env
-                        echo "TOSS_PAYMENTS_SECRET_KEY=${TOSS_PAYMENTS_SECRET_KEY}" >> .env
-                        echo "TOSS_PAYMENTS_API_URL=${TOSS_PAYMENTS_API_URL}" >> .env
-                        echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> .env
-                        echo "GMS_KEY=${GMS_KEY}" >> .env
-
-                        echo "[INFO] .env 파일 생성이 완료되었습니다."
-
-                        # 2. 한 번의 명령어로 모든 애플리케이션 서비스를 빌드하고 실행합니다.
-                        # --build 옵션은 소스 변경이 있는 이미지만 다시 빌드합니다.
-                        docker-compose -f ${COMPOSE_FILE} up -d --build
+                        echo 'DEV_DB_USERNAME=${DEV_DB_USERNAME}' > .env
+                        echo 'DEV_DB_PASSWORD=${DEV_DB_PASSWORD}' >> .env
+                        echo 'JWT_SECRET=${JWT_SECRET}' >> .env
+                        echo 'AWS_S3_ACCESS_KEY=${AWS_S3_ACCESS_KEY}' >> .env
+                        echo 'AWS_S3_SECRET_KEY=${AWS_S3_SECRET_KEY}' >> .env
+                        echo 'AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME}' >> .env
+                        echo 'BLOCKCHAIN_RPC_URL=${BLOCKCHAIN_RPC_URL}' >> .env
+                        echo 'BLOCKCHAIN_WS_URL=${BLOCKCHAIN_WS_URL}' >> .env
+                        echo 'BLOCKCHAIN_CHAIN_ID=${BLOCKCHAIN_CHAIN_ID}' >> .env
+                        echo 'WEB3AUTH_AUDIENCE=${WEB3AUTH_AUDIENCE}' >> .env
+                        echo 'SERVER_WALLET_PRIVATE_KEY=${SERVER_WALLET_PRIVATE_KEY}' >> .env
+                        echo 'MOAS_CONTRACT_ADDRESS=${MOAS_CONTRACT_ADDRESS}' >> .env
+                        echo 'FORWARDER_CONTRACT_ADDRESS=${FORWARDER_CONTRACT_ADDRESS}' >> .env
+                        echo 'TOSS_PAYMENTS_SECRET_KEY=${TOSS_PAYMENTS_SECRET_KEY}' >> .env
+                        echo 'TOSS_PAYMENTS_API_URL=${TOSS_PAYMENTS_API_URL}' >> .env
+                        echo 'REDIS_PASSWORD=${REDIS_PASSWORD}' >> .env
+                        echo 'GMS_KEY=${GMS_KEY}' >> .env
+                        
+                        docker-compose down
+                        docker-compose up -d --build backend redis
                     """
                 }
-                echo '✅ 애플리케이션 서비스 배포 완료'
+                echo '✅ 백엔드 배포 완료'
+            }
+        }
+        
+        stage('Deploy Frontend') {
+            steps {
+                echo '🔨 프론트엔드 빌드 & 배포'
+                
+                withCredentials([
+                    string(credentialsId: 'VITE_TOSS_CLIENT_KEY', variable: 'VITE_TOSS_CLIENT_KEY')
+                ]) {
+                    sh """
+                        # 백엔드 단계에서 생성된 .env 파일에 프론트엔드 환경변수를 추가합니다. (>>)
+                        echo 'VITE_TOSS_CLIENT_KEY=${VITE_TOSS_CLIENT_KEY}' >> .env
+                        
+                        # .env 파일을 참조하여 frontend 서비스를 빌드하고 실행합니다.
+                        docker-compose up -d --build frontend
+                    """
+                }
+                
+                echo '✅ 프론트엔드 배포 완료'
             }
         }
 
+        
         stage('Deploy Monitoring') {
             steps {
-                echo '🔨 모니터링 스택 배포 (Loki, Grafana, Promtail)'
+                echo '🔨 모니터링 스택 배포'
+                
                 sh '''
+                    # 디렉토리로 생성된 경우만 제거
+                    [ -d promtail-config.yml ] && rm -rf promtail-config.yml
+                    
                     # promtail-config.yml 파일 존재 확인
                     if [ ! -f promtail-config.yml ]; then
                         echo "❌ promtail-config.yml 파일이 없습니다!"
                         exit 1
                     fi
+                    
+                    echo "📋 Promtail 설정 파일:"
+                    ls -lh promtail-config.yml
                     mkdir -p backend-logs
                 '''
+                
                 withCredentials([
                     string(credentialsId: 'GRAFANA_ADMIN_PASSWORD', variable: 'GRAFANA_ADMIN_PASSWORD')
                 ]) {
-                    sh """
-                        # Grafana 비밀번호를 .env 파일에 추가합니다.
-                        echo "GRAFANA_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}" >> .env
-
-                        # Loki, Grafana, Promtail 서비스를 실행합니다.
-                        docker-compose -f ${COMPOSE_FILE} up -d loki grafana promtail
-                    """
+                    sh '''
+                        # Loki & Grafana만 시작
+                        docker-compose up -d loki grafana 2>/dev/null || echo "Loki/Grafana already running"
+                        
+                        # Promtail이 없을 때만 시작 (있으면 그냥 놔둠)
+                        if ! docker ps | grep -q moas-promtail; then
+                            echo "🚀 Promtail 시작"
+                            docker run -d \
+                            --name moas-promtail \
+                            --network moas_release_moas-network \
+                            --restart unless-stopped \
+                            -v /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro \
+                            -v /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro \
+                            grafana/promtail:latest \
+                            -config.file=/tmp/promtail-config.yml
+                        else
+                            echo "✅ Promtail 이미 실행 중 - 재시작 건너뜀"
+                        fi
+                    '''
                 }
+                
                 sh '''
                     sleep 3
                     echo "🔍 모니터링 스택 상태:"
                     docker ps | grep -E "promtail|loki|grafana"
                 '''
+                
                 echo '✅ 모니터링 스택 배포 완료'
             }
         }
-
+        
         stage('Cleanup') {
             steps {
                 echo '🧹 미사용 Docker 리소스 정리'
                 sh '''
-                    # 보안을 위해 .env 파일을 즉시 삭제합니다.
                     rm -f .env
-                    
-                    # 사용하지 않는 도커 컨테이너, 네트워크, 이미지를 정리합니다.
                     docker system prune -f
-                    docker image prune -af
+                    docker image prune -f
                 '''
             }
         }
     }
-
+    
     post {
         success {
             echo '''
             ========================================
-            ✅ MOAS 환경 배포 성공! (${env.BRANCH_NAME} branch)
+            ✅ MOAS 환경 배포 성공!
             ========================================
-            🔗 Release:
-               - 프론트: https://k13s401.p.ssafy.io/
-               - API: https://k13s401.p.ssafy.io/api
-               - Swagger: https://k13s401.p.ssafy.io/swagger-ui
-               - Grafana: https://k13s401.p.ssafy.io/grafana/
-
-            🔗 Develop:
-               - 프론트: https://k13s401.p.ssafy.io/dev
-               - API: https://k13s401.p.ssafy.io/dev/api
-               - Swagger: https://k13s401.p.ssafy.io/dev/swagger-ui
-               - Grafana: https://k13s401.p.ssafy.io/dev/grafana/
+            🔗 백엔드:     http://K13S401.p.ssafy.io:8081
+            🔗 프론트엔드: http://K13S401.p.ssafy.io:3000
+            🔗 Grafana:    http://K13S401.p.ssafy.io:3001
             ========================================
             '''
         }
         failure {
             echo '❌ 배포 실패!'
-            // 실패 원인 파악을 위해 로그를 더 길게 출력합니다.
-            sh "docker-compose -f ${COMPOSE_FILE} logs --tail=200 || true"
+            sh 'docker-compose logs --tail=50 || true'
         }
         always {
-            // 빌드 완료 후 항상 현재 실행 중인 컨테이너 목록을 보여줍니다.
-            echo "--- 최종 컨테이너 상태 ---"
             sh 'docker ps || true'
         }
     }
