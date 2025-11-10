@@ -2,14 +2,15 @@
 
 // API 응답의 Position 타입
 export interface ProjectPosition {
-  projectPositionId?: number; // API에서 실제로 사용하는 ID 필드
-  positionId?: number;
+  projectPositionId: number; // ⭐ API에서 실제로 사용하는 ID - 필수
+  positionId: number; // ⭐ constants/categories.ts와 매핑되는 ID
+  categoryId: number;
   categoryName: string;
   positionName: string;
   budget: number;
 }
 
-// API 응답의 ProjectItem 타입
+// API 응답의 ProjectItem 타입 (리스트에서 사용)
 export interface ProjectItem {
   id: number;
   title: string;
@@ -28,6 +29,38 @@ export interface ProjectItem {
   createdAt: number;
   updatedAt: number;
   bookmarked: boolean;
+}
+
+// ⭐ 프로젝트 상세 조회 API 응답 타입 (NEW)
+export interface ProjectDetailResponse {
+  projectId: number;
+  title: string;
+  summary: string;
+  description: string;
+  thumbnailUrl: string | null;
+  province: {
+    id: number;
+    nameKo: string;
+  } | null;
+  district: {
+    id: number;
+    code: string;
+    nameKo: string;
+  } | null;
+  positions: ProjectPosition[]; // projectPositionId와 positionId 모두 포함
+  viewCount: number;
+  applyDeadline: string; // ISO 8601 형식
+  startAt: string; // ISO 8601 형식
+  endAt: string; // ISO 8601 형식
+  leader: {
+    userId: number;
+    nickname: string;
+    profileImageUrl: string | null;
+    reviewCount: number;
+    averageRating: number;
+  };
+  createdAt: string; // ISO 8601 형식
+  updatedAt: string; // ISO 8601 형식
 }
 
 // API 응답 타입

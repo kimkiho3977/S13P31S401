@@ -9,7 +9,7 @@
  * Description:
  * 페이지네이션 UI 컴포넌트
  */
-
+// src/pages/leader-project-list/components/Pagination.tsx
 import arrowLeftIcon from '@/assets/icons/arrow-left.svg';
 import arrowRightIcon from '@/assets/icons/arrow-right.svg';
 
