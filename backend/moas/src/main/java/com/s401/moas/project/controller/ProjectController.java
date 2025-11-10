@@ -271,6 +271,7 @@ public class ProjectController implements ProjectControllerSpec {
     }
 
     @PostMapping("/assistants/describe")
+    @Override
     public ResponseEntity<GenerateDescriptionResponse> generateDescription(
             @Valid @RequestBody GenerateDescriptionRequest request) {
         log.info("프로젝트 설명 생성 요청 - 제목: {}, 분야: {}", request.getTitle(), request.getCategory());
