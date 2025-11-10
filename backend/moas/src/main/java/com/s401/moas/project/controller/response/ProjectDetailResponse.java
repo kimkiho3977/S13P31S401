@@ -71,6 +71,7 @@ public class ProjectDetailResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PositionInfo {
+        private Long projectPositionId;
         private Integer positionId;
         private String positionName;
         private Integer categoryId;
