@@ -5,7 +5,6 @@ import type {
   CreateProjectRequest,
   CreateProjectResponse,
   ProjectListResponse,
-  ProjectItem,
   ApplicationsResponse,
   ProjectDetailResponse, // 추가
 } from '@/types/project';

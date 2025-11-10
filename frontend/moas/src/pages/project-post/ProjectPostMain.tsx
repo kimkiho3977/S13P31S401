@@ -35,8 +35,11 @@ const DUMMY_PROJECTS: Project[] = [
     endAt: '2025.12.31',
     positions: [
       {
-        categoryName: '개발',
-        positionName: '프론트엔드 개발자',
+        projectPositionId: 1, // ⭐ 추가
+        positionId: 2, // 뮤지션
+        categoryId: 1, // ⭐ 추가: 음악/공연
+        categoryName: '음악/공연',
+        positionName: '뮤지션',
         budget: 500000,
       },
     ],
@@ -45,8 +48,8 @@ const DUMMY_PROJECTS: Project[] = [
     createdAt: Date.now() / 1000,
     updatedAt: Date.now() / 1000,
     bookmarked: false,
-    categoryName: '개발',
-    positionName: '프론트엔드 개발자',
+    categoryName: '음악/공연',
+    positionName: '뮤지션',
   },
   {
     id: 2,
@@ -72,8 +75,11 @@ const DUMMY_PROJECTS: Project[] = [
     endAt: '2025.11.30',
     positions: [
       {
-        categoryName: '개발',
-        positionName: 'AI 엔지니어',
+        projectPositionId: 2, // ⭐ 추가
+        positionId: 7, // 크리에이터
+        categoryId: 2, // ⭐ 추가: 사진/영상/미디어
+        categoryName: '사진/영상/미디어',
+        positionName: '크리에이터',
         budget: 800000,
       },
     ],
@@ -82,8 +88,8 @@ const DUMMY_PROJECTS: Project[] = [
     createdAt: Date.now() / 1000,
     updatedAt: Date.now() / 1000,
     bookmarked: true,
-    categoryName: '개발',
-    positionName: 'AI 엔지니어',
+    categoryName: '사진/영상/미디어',
+    positionName: '크리에이터',
   },
   {
     id: 3,
@@ -109,6 +115,9 @@ const DUMMY_PROJECTS: Project[] = [
     endAt: '2025.12.15',
     positions: [
       {
+        projectPositionId: 3, // ⭐ 추가
+        positionId: 13, // 그래픽 디자이너
+        categoryId: 3, // ⭐ 추가: 디자인
         categoryName: '디자인',
         positionName: '그래픽 디자이너',
         budget: 600000,
@@ -146,8 +155,11 @@ const DUMMY_PROJECTS: Project[] = [
     endAt: '2025.11.20',
     positions: [
       {
-        categoryName: '기획',
-        positionName: '기획자',
+        projectPositionId: 4, // ⭐ 추가
+        positionId: 10, // 디자이너
+        categoryId: 3, // ⭐ 추가: 디자인
+        categoryName: '디자인',
+        positionName: '디자이너',
         budget: 400000,
       },
     ],
@@ -156,8 +168,8 @@ const DUMMY_PROJECTS: Project[] = [
     createdAt: Date.now() / 1000,
     updatedAt: Date.now() / 1000,
     bookmarked: false,
-    categoryName: '기획',
-    positionName: '기획자',
+    categoryName: '디자인',
+    positionName: '디자이너',
   },
 ];
 
