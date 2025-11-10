@@ -11,7 +11,7 @@ services:
     environment:
       - SPRING_DATA_REDIS_HOST=redis  # ← 수정
       - SPRING_DATA_REDIS_PORT=6379
-      - SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD}
+      #- SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
       - /var/jenkins_home/workspace/moas_release/backend-logs:/logs
     depends_on:
