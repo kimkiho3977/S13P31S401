@@ -113,3 +113,34 @@ export const confirmPayment = async (
   );
   return response.data;
 };
+
+/**
+ * 계약 거절 (아티스트)
+ * @param contractId - 계약 ID
+ * @returns 거절 처리 결과
+ */
+export const declineContract = async (
+  contractId: number,
+): Promise<{ applicationId: number; status: string }> => {
+  const response = await apiClient.post<{ applicationId: number; status: string }>(
+    `/contracts/${contractId}/decline`,
+  );
+  return response.data;
+};
+
+/**
+ * 계약 수락 (아티스트)
+ * @param contractId - 계약 ID
+ * @param artistSignature - 아티스트 EIP-712 서명
+ * @returns 계약 수락 결과
+ */
+export const acceptContract = async (
+  contractId: number,
+  artistSignature: string,
+): Promise<{ contractId: number; status: string }> => {
+  const response = await apiClient.post<{ contractId: number; status: string }>(
+    `/contracts/${contractId}/accept`,
+    { artistSignature },
+  );
+  return response.data;
+};

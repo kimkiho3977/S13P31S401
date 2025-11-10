@@ -13,29 +13,42 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle } from 'lucide-react';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment } from '@/api/contract';
+import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Eip712Signer } from '@/components/contract/Eip712Signer';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
   const positionFromState = location.state?.position as { id: number; category: string; position: string } | undefined;
+  const { getUserInfoFromStorage } = useAuth();
+
+  // 현재 로그인한 사용자 정보
+  const userInfo = getUserInfoFromStorage();
+  const currentUserId = userInfo?.memberId;
+  const currentUserRole = userInfo?.role;
 
   const [contract, setContract] = useState<Contract | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // 리더용 state
   const [showSettlementConfirm, setShowSettlementConfirm] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [showAcceptConfirm, setShowAcceptConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasArtistSignature, setHasArtistSignature] = useState(false);
   const [isCheckingSignature, setIsCheckingSignature] = useState(false);
+
+  // 아티스트용 state
+  const [showArtistDeclineModal, setShowArtistDeclineModal] = useState(false);
+  const [showArtistAcceptModal, setShowArtistAcceptModal] = useState(false);
 
   useEffect(() => {
     const fetchContract = async () => {
@@ -275,6 +288,71 @@ export default function ContractViewPage() {
     setShowAcceptConfirm(false);
   }, []);
 
+  // 아티스트: 계약 거절
+  const handleArtistDeclineClick = () => {
+    setShowArtistDeclineModal(true);
+  };
+
+  const handleArtistDeclineConfirm = async () => {
+    if (!contract) return;
+
+    try {
+      console.log('[ContractView] Artist declining contract...');
+      await declineContract(contract.contractId);
+
+      alert('계약이 거절되었습니다.');
+      setShowArtistDeclineModal(false);
+      navigate('/artist-project-list');
+    } catch (err: any) {
+      console.error('[ContractView] Decline failed:', err);
+      alert(err.response?.data?.message || '계약 거절에 실패했습니다.');
+      setShowArtistDeclineModal(false);
+    }
+  };
+
+  const handleArtistDeclineCancel = () => {
+    setShowArtistDeclineModal(false);
+  };
+
+  // 아티스트: 계약 수락 (서명)
+  const handleArtistAcceptClick = () => {
+    setShowArtistAcceptModal(true);
+  };
+
+  const handleArtistSignSuccess = useCallback(async (signature: `0x${string}`) => {
+    if (!contract) return;
+
+    setIsSubmitting(true);
+    try {
+      console.log('[ContractView] Artist signing contract...');
+      const response = await acceptContract(contract.contractId, signature);
+
+      console.log('[ContractView] Sign response:', response);
+
+      alert('계약서에 서명이 완료되었습니다. 리더가 최종 수락 시 계약이 체결됩니다.');
+      setShowArtistAcceptModal(false);
+
+      // 계약 정보 새로고침
+      const updatedContract = await getContractById(contract.contractId);
+      setContract(updatedContract);
+    } catch (err: any) {
+      console.error('[ContractView] Artist sign failed:', err);
+      alert(err.response?.data?.message || '서명에 실패했습니다.');
+    } finally {
+      setIsSubmitting(false);
+      setShowArtistAcceptModal(false);
+    }
+  }, [contract]);
+
+  const handleArtistSignError = useCallback((err: Error) => {
+    alert(`서명 오류: ${err.message}`);
+    setShowArtistAcceptModal(false);
+  }, []);
+
+  const handleArtistAcceptCancel = () => {
+    setShowArtistAcceptModal(false);
+  };
+
   const handleRejectClick = () => {
     // TODO: 계약 거절 API 호출
     if (window.confirm('계약을 거절하시겠습니까?')) {
@@ -459,62 +537,96 @@ export default function ContractViewPage() {
 
               {/* 버튼 */}
               <div className="mt-6 flex gap-3">
-                {contract.status === 'PENDING' ? (
+                {/* 아티스트용 UI */}
+                {currentUserId === contract.artist.userId && (
                   <>
-                    <button
-                      disabled
-                      className="flex-1 cursor-not-allowed rounded-lg border-2 border-moas-gray-2 bg-moas-gray-1 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
-                    >
-                      아티스트 응답 대기 중
-                    </button>
-                    <button
-                      disabled
-                      className="flex-1 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
-                    >
-                      아티스트 응답 대기 중
-                    </button>
+                    {contract.status === 'PENDING' ? (
+                      <>
+                        <button
+                          onClick={handleArtistDeclineClick}
+                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                        >
+                          계약 거절
+                        </button>
+                        <button
+                          onClick={handleArtistAcceptClick}
+                          className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                        >
+                          계약 서명
+                        </button>
+                      </>
+                    ) : contract.status === 'ARTIST_SIGNED' ? (
+                      <button
+                        disabled
+                        className="flex-1 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                      >
+                        리더의 최종 수락 대기 중
+                      </button>
+                    ) : null}
                   </>
-                ) : contract.status === 'ACCEPTED' || contract.status === 'ARTIST_SIGNED' ? (
+                )}
+
+                {/* 리더용 UI */}
+                {currentUserId === contract.leader.userId && (
                   <>
-                    <button
-                      onClick={handleRejectClick}
-                      className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
-                    >
-                      거절하기
-                    </button>
-                    <button
-                      onClick={handleAcceptClick}
-                      className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
-                    >
-                      최종 수락
-                    </button>
-                  </>
-                ) : contract.status === 'PAYMENT_PENDING' ? (
-                  <>
-                    <button
-                      onClick={handleRejectClick}
-                      className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
-                    >
-                      계약 취소
-                    </button>
-                    <button
-                      onClick={handleRetryPayment}
-                      className="flex-1 rounded-lg bg-moas-main px-6 py-3 text-base font-bold text-moas-text transition-opacity hover:opacity-90"
-                    >
-                      예산 결제
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1">
-                      취소하기
-                    </button>
-                    <button
-                      onClick={handleSettlementClick}
-                      className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
-                    >
-                      정산하기
-                    </button>
+                    {contract.status === 'PENDING' ? (
+                      <>
+                        <button
+                          disabled
+                          className="flex-1 cursor-not-allowed rounded-lg border-2 border-moas-gray-2 bg-moas-gray-1 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                        >
+                          아티스트 응답 대기 중
+                        </button>
+                        <button
+                          disabled
+                          className="flex-1 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                        >
+                          아티스트 응답 대기 중
+                        </button>
+                      </>
+                    ) : contract.status === 'ACCEPTED' || contract.status === 'ARTIST_SIGNED' ? (
+                      <>
+                        <button
+                          onClick={handleRejectClick}
+                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                        >
+                          거절하기
+                        </button>
+                        <button
+                          onClick={handleAcceptClick}
+                          className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                        >
+                          최종 수락
+                        </button>
+                      </>
+                    ) : contract.status === 'PAYMENT_PENDING' ? (
+                      <>
+                        <button
+                          onClick={handleRejectClick}
+                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                        >
+                          계약 취소
+                        </button>
+                        <button
+                          onClick={handleRetryPayment}
+                          className="flex-1 rounded-lg bg-moas-main px-6 py-3 text-base font-bold text-moas-text transition-opacity hover:opacity-90"
+                        >
+                          예산 결제
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1">
+                          취소하기
+                        </button>
+                        <button
+                          onClick={handleSettlementClick}
+                          className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                        >
+                          정산하기
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
               </div>
@@ -662,6 +774,61 @@ export default function ContractViewPage() {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* 아티스트: 계약 거절 모달 */}
+      {showArtistDeclineModal && (
+        <ConfirmModal
+          title="계약 거절"
+          message="계약을 거절하시겠습니까?"
+          confirmText="예"
+          cancelText="아니오"
+          type="danger"
+          onConfirm={handleArtistDeclineConfirm}
+          onCancel={handleArtistDeclineCancel}
+        />
+      )}
+
+      {/* 아티스트: 계약 서명 모달 */}
+      {showArtistAcceptModal && contract && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="mb-4 text-xl font-bold text-moas-text">계약서 서명</h2>
+
+            <div className="space-y-4">
+              <p className="text-sm text-moas-gray-7">
+                계약에 서명하면 수정할 수 없습니다. 계약 내용을 다시 한 번 확인해 주세요.
+              </p>
+              <div className="rounded-lg bg-moas-gray-1 p-4">
+                <p className="mb-2 text-sm font-semibold text-moas-text">계약 정보</p>
+                <p className="text-sm text-moas-gray-7">금액: {formatAmount(contract.totalAmount)}원</p>
+                <p className="text-sm text-moas-gray-7">
+                  기간: {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                </p>
+              </div>
+              <p className="text-xs text-moas-gray-6">
+                "서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 리더의 최종 수락을 기다려야 합니다.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={handleArtistAcceptCancel}
+                  disabled={isSubmitting}
+                  className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1 disabled:opacity-60"
+                >
+                  취소
+                </button>
+                <Eip712Signer
+                  contractId={contract.contractId}
+                  buttonText="서명하기"
+                  onSignSuccess={handleArtistSignSuccess}
+                  onSignError={handleArtistSignError}
+                  disabled={isSubmitting}
+                  className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}
