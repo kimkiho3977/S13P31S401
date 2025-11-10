@@ -538,7 +538,7 @@ export default function ContractViewPage() {
               {/* 버튼 */}
               <div className="mt-6 flex gap-3">
                 {/* 아티스트용 UI */}
-                {currentUserId === contract.artist.userId && (
+                {currentUserId === contract.artist.userId && currentUserRole === 'ARTIST' && (
                   <>
                     {contract.status === 'PENDING' ? (
                       <>
@@ -567,7 +567,7 @@ export default function ContractViewPage() {
                 )}
 
                 {/* 리더용 UI */}
-                {currentUserId === contract.leader.userId && (
+                {currentUserId === contract.leader.userId && currentUserRole === 'LEADER' && (
                   <>
                     {contract.status === 'PENDING' ? (
                       <>

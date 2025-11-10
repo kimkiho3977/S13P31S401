@@ -81,7 +81,10 @@ export function Eip712Signer({
       // 3. 서명 요청
       console.log('[Eip712Signer] Calling signTypedDataAsync...');
       const signature = await signTypedDataAsync({
-        domain: typedData.domain,
+        domain: {
+          ...typedData.domain,
+          verifyingContract: typedData.domain.verifyingContract as `0x${string}`,
+        },
         types: types,
         primaryType: typedData.primaryType,
         message: messageForSigner,
