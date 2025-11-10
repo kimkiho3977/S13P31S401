@@ -17,6 +17,8 @@ import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -56,21 +58,31 @@ public class LlmClient {
     @SuppressWarnings("unchecked")
     public String generate(String systemPrompt, String userPrompt) {
         int attempt = 0;
-        Exception lastException = null;
 
         while (attempt <= maxRetries) {
             try {
                 // 요청 본문 구성 (input 배열 형식)
                 Map<String, Object> requestBody = buildRequestBody(systemPrompt, userPrompt);
 
+                // 요청 본문을 JSON 문자열로 변환
+                ObjectMapper objectMapper = new ObjectMapper();
+                String requestBodyJson = objectMapper.writeValueAsString(requestBody);
+                
+                // 로깅 (디버깅용)
+                log.debug("GMS API 호출 시작 - 모델: {}, 시도: {}/{}\n요청 본문:\n{}", 
+                        model, attempt + 1, maxRetries + 1, requestBodyJson);
+
                 // HTTP 헤더 설정
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
-                headers.setBearerAuth(apiKey);
+                headers.set("Authorization", "Bearer " + apiKey);
+                
+                // 헤더 로깅 (디버깅용)
+                log.debug("GMS API 요청 헤더 - Content-Type: {}, Authorization: Bearer {}", 
+                        headers.getContentType(), apiKey != null && !apiKey.isEmpty() ? "***" : "null");
 
-                HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(requestBody, headers);
-
-                log.debug("GMS API 호출 시작 - 모델: {}, 시도: {}/{}", model, attempt + 1, maxRetries + 1);
+                // JSON 문자열을 직접 전송 (Map 대신 String 사용)
+                HttpEntity<String> requestEntity = new HttpEntity<>(requestBodyJson, headers);
 
                 @SuppressWarnings("unchecked")
                 ResponseEntity<Map> responseEntity = restTemplate.exchange(
@@ -81,7 +93,7 @@ public class LlmClient {
 
                 // 응답 파싱
                 @SuppressWarnings("unchecked")
-                Map<String, Object> response = responseEntity.getBody();
+                Map<String, Object> response = (Map<String, Object>) responseEntity.getBody();
                 if (response == null) {
                     throw new RuntimeException("GMS API 응답이 비어있습니다.");
                 }
@@ -97,8 +109,9 @@ public class LlmClient {
 
             } catch (HttpClientErrorException e) {
                 // 4xx 오류는 재시도 금지
-                log.error("GMS API 클라이언트 오류 (4xx) - 시도: {}/{}, 상태: {}, 메시지: {}", 
-                        attempt + 1, maxRetries + 1, e.getStatusCode(), e.getMessage());
+                String responseBody = e.getResponseBodyAsString();
+                log.error("GMS API 클라이언트 오류 (4xx) - 시도: {}/{}, 상태: {}, 응답 본문: {}", 
+                        attempt + 1, maxRetries + 1, e.getStatusCode(), responseBody);
                 throw new RuntimeException("GMS API 호출 실패: " + e.getMessage(), e);
             } catch (HttpServerErrorException e) {
                 // 5xx 오류는 재시도
@@ -132,38 +145,35 @@ public class LlmClient {
     }
 
     /**
-     * 요청 본문 구성 (input 배열 형식)
+     * 요청 본문 구성
+     * GMS API chat/completions 엔드포인트 형식 사용
+     * messages 배열에 role과 content를 문자열로 전달
      */
     private Map<String, Object> buildRequestBody(String systemPrompt, String userPrompt) {
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("model", model);
 
-        // input 배열 형식 구성
-        List<Map<String, Object>> inputArray = new ArrayList<>();
+        // messages 배열 형식 구성
+        List<Map<String, Object>> messages = new ArrayList<>();
 
-        // 시스템 메시지
-        Map<String, Object> systemMessage = new HashMap<>();
-        systemMessage.put("role", "system");
-        List<Map<String, Object>> systemContent = new ArrayList<>();
-        Map<String, Object> systemText = new HashMap<>();
-        systemText.put("type", "text");
-        systemText.put("text", systemPrompt);
-        systemContent.add(systemText);
-        systemMessage.put("content", systemContent);
-        inputArray.add(systemMessage);
+        // developer 역할로 시스템 프롬프트 전달
+        Map<String, Object> developerMessage = new HashMap<>();
+        developerMessage.put("role", "developer");
+        developerMessage.put("content", systemPrompt);
+        messages.add(developerMessage);
 
-        // 사용자 메시지
+        // user 역할로 사용자 프롬프트 전달
         Map<String, Object> userMessage = new HashMap<>();
         userMessage.put("role", "user");
-        List<Map<String, Object>> userContent = new ArrayList<>();
-        Map<String, Object> userText = new HashMap<>();
-        userText.put("type", "text");
-        userText.put("text", userPrompt);
-        userContent.add(userText);
-        userMessage.put("content", userContent);
-        inputArray.add(userMessage);
+        userMessage.put("content", userPrompt);
+        messages.add(userMessage);
 
-        requestBody.put("input", inputArray);
+        requestBody.put("messages", messages);
+        
+        // temperature, top_p, max_tokens 추가
+        requestBody.put("temperature", 0.4);
+        requestBody.put("top_p", 0.9);
+        requestBody.put("max_tokens", 4000);
 
         return requestBody;
     }

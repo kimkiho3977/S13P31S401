@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import com.s401.moas.project.controller.request.GenerateDescriptionRequest;
 import com.s401.moas.project.repository.PositionRepository;
 import com.s401.moas.project.domain.Position;
+import com.s401.moas.region.repository.DistrictRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,16 +24,18 @@ import lombok.extern.slf4j.Slf4j;
 public class PromptBuilder {
 
     private final PositionRepository positionRepository;
+    private final DistrictRepository districtRepository;
 
     private static final String SYSTEM_PROMPT_TEMPLATE = """
             당신은 공연·전시·창작 등 예술 프로젝트의 공고 문안을 작성하는 전문 문화예술 기획자/큐레이터입니다.
+            
+            이 프로젝트는 예술 분야(공연, 전시, 창작 등) 관련 프로젝트입니다.
             
             - 한국어 존댓말, 과장 표현 금지, 사실 기반.
             - 헤더/번호/불릿은 모두 '일반 텍스트'로, 기호 없이 문장으로 나열하세요.
             - 마크다운 문법(#, *, `, [] 등)을 절대 사용하지 마세요.
             - 누락된 입력은 "(선택사항)" 같은 표기 없이도 자연스럽게 보완하되,
               예산/기간/장소 등 수치·확정 정보는 임의 추정하지 말고 "협의 가능"으로 표현하세요.
-            - 개발 기술 스택, 엔지니어링 용어, IT 제품 마케팅 문구를 사용하지 마세요.
             - 저작권/초상권/라이선스·크레딧 표기·안전/보안·정산 관련 안내는 명확하고 중립적으로 서술하세요.
             - 길이 제한: 10,000자 이내. 이모지, 광고성 수사는 금지합니다.
             """;
@@ -81,7 +84,11 @@ public class PromptBuilder {
 
         // 장소/협업 방식 안내 (예술 맥락)
         if (request.getDistrictCode() != null && !request.getDistrictCode().isBlank()) {
-            prompt.append("[장소] 오프라인, 지역코드: ").append(request.getDistrictCode()).append("\n");
+            // DB에서 지역명 조회
+            String districtName = districtRepository.findByCode(request.getDistrictCode())
+                    .map(d -> d.getNameKo())
+                    .orElse(request.getDistrictCode());
+            prompt.append("[장소] 오프라인, 지역: ").append(districtName).append("\n");
             prompt.append("[협업 방식 안내] 오프라인 프로젝트로 현장 중심 운영입니다. 리허설/작업실 대면 진행, 주 1~2회 대면 조율을 기본으로 하며, 안전·보안 및 장비 반입 안내는 별도 공지합니다.\n");
         } else {
             prompt.append("[장소] 온라인\n");

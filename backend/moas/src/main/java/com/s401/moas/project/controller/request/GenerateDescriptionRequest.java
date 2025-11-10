@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.s401.moas.global.validation.DateRange;
 import com.s401.moas.global.validation.ValidDateRange;
 
@@ -25,6 +26,7 @@ import com.s401.moas.global.validation.ValidDateRange;
 @NoArgsConstructor
 @AllArgsConstructor
 @ValidDateRange
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class GenerateDescriptionRequest implements DateRange {
 
     @NotBlank(message = "제목은 필수입니다.")
