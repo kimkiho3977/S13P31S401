@@ -1,5 +1,5 @@
 // src/pages/project-post-detail/components/ProjectPostApply.tsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Calendar, DollarSign, MapPin, Wifi, Building } from 'lucide-react';
 import { ApplyCheckModal } from './ApplyCheckModal';
 
@@ -35,6 +35,52 @@ interface ProjectPostApplyProps {
 
 export function ProjectPostApply({ project }: ProjectPostApplyProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  // 사용자 정보 확인
+  useEffect(() => {
+    const checkUserStatus = () => {
+      const accessToken = localStorage.getItem('accessToken');
+      const userInfoStr = localStorage.getItem('userInfo');
+
+      if (!accessToken) {
+        setIsLoggedIn(false);
+        return;
+      }
+
+      setIsLoggedIn(true);
+
+      if (userInfoStr) {
+        try {
+          const userInfo = JSON.parse(userInfoStr);
+          setUserRole(userInfo.role);
+        } catch (error) {
+          console.error('사용자 정보 파싱 실패:', error);
+          setUserRole(null);
+        }
+      }
+    };
+
+    checkUserStatus();
+  }, []);
+
+  const handleApplyClick = () => {
+    // 로그인하지 않은 경우
+    if (!isLoggedIn) {
+      alert('로그인이 필요합니다.');
+      return;
+    }
+
+    // 로그인은 했지만 리더인 경우 (버튼이 보이지 않아야 하지만 안전장치)
+    if (userRole === 'LEADER') {
+      alert('리더는 프로젝트에 지원할 수 없습니다');
+      return;
+    }
+
+    // 정상적으로 모달 열기
+    setIsModalOpen(true);
+  };
 
   // ISO 8601 형식을 YYYY.MM.DD 형식으로 변환
   const formatDate = (isoString: string): string => {
@@ -47,6 +93,9 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
 
   const startDate = formatDate(project.startAt);
   const endDate = formatDate(project.endAt);
+
+  // 리더인 경우 버튼을 숨김
+  const showApplyButton = userRole !== 'LEADER';
 
   return (
     <>
@@ -107,13 +156,15 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
           </div>
         )}
 
-        {/* 지원하기 버튼 */}
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="w-full bg-moas-main font-bold text-base py-2 rounded-lg hover:bg-moas-main/90 transition-colors"
-        >
-          프로젝트 지원하기
-        </button>
+        {/* 지원하기 버튼 - 리더가 아닌 경우에만 표시 */}
+        {showApplyButton && (
+          <button
+            onClick={handleApplyClick}
+            className="w-full bg-moas-main font-bold text-base py-2 rounded-lg hover:bg-moas-main/90 transition-colors"
+          >
+            프로젝트 지원하기
+          </button>
+        )}
       </div>
 
       <ApplyCheckModal

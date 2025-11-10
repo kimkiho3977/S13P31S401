@@ -314,6 +314,26 @@ export default function ContractViewPage() {
     setShowArtistDeclineModal(false);
   };
 
+  // NFT 블록체인 탐색기에서 보기
+  const handleViewNFTExplorer = () => {
+    if (!contract) return;
+
+    // NFT 정보가 있는지 체크
+    if (!contract.nftInfo) {
+      alert('NFT가 아직 발행되지 않았습니다.');
+      return;
+    }
+
+    // explorerUrl이 있는지 체크
+    if (!contract.nftInfo.explorerUrl) {
+      alert('블록체인 탐색기 URL을 찾을 수 없습니다.');
+      return;
+    }
+
+    // 새 창에서 NFT 탐색기 열기
+    window.open(contract.nftInfo.explorerUrl, '_blank', 'noopener,noreferrer');
+  };
+
   // 아티스트: 계약 수락 (서명)
   const handleArtistAcceptClick = () => {
     setShowArtistAcceptModal(true);
@@ -528,7 +548,10 @@ export default function ContractViewPage() {
                     <div className="mb-1 text-sm text-moas-gray-6">
                       NFT 토큰 ID: #{contract.nftInfo.tokenId}
                     </div>
-                    <button className="text-sm text-moas-leader hover:underline">
+                    <button
+                      onClick={handleViewNFTExplorer}
+                      className="text-sm text-moas-leader hover:underline"
+                    >
                       블록체인 탐색기에서 보기
                     </button>
                   </div>
@@ -686,15 +709,13 @@ export default function ContractViewPage() {
               </div>
             </div>
             <div className="mt-6">
-              <a
-                href={contract.nftInfo.explorerUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={handleViewNFTExplorer}
                 className="inline-flex items-center gap-2 text-moas-leader hover:underline"
               >
                 블록체인 탐색기에서 확인하기
                 <ExternalLink className="h-4 w-4" />
-              </a>
+              </button>
             </div>
           </div>
         )} */}

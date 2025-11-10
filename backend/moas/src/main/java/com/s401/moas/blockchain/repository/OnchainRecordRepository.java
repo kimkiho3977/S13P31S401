@@ -13,4 +13,5 @@ public interface OnchainRecordRepository extends JpaRepository<OnchainRecord, Lo
     // 특정 계약 ID, 액션 타입, 상태에 맞는 레코드를 찾는 메소드
     Optional<OnchainRecord> findByContractIdAndActionTypeAndStatus(Long contractId, ActionType actionType, OnchainStatus status);
 
+    Optional<OnchainRecord> findTopByContractIdAndActionTypeOrderByIdDesc(Long contractId, ActionType actionType);
 }
