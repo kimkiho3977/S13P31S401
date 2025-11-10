@@ -194,3 +194,55 @@ html {
 .animate-shimmer {
   animation: shimmer 2s infinite;
 }
+
+/* Hologram effect for AI assistant button */
+@keyframes hologram-sweep {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.hologram-effect {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 25%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0.1) 75%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: hologram-sweep 3s linear infinite;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.6;
+}
+
+.hologram-rainbow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 0, 150, 0.1) 0%,
+    rgba(0, 255, 255, 0.1) 25%,
+    rgba(150, 255, 0, 0.1) 50%,
+    rgba(255, 200, 0, 0.1) 75%,
+    rgba(255, 0, 150, 0.1) 100%
+  );
+  background-size: 200% 100%;
+  animation: hologram-sweep 4s linear infinite;
+  pointer-events: none;
+  border-radius: inherit;
+  mix-blend-mode: overlay;
+}

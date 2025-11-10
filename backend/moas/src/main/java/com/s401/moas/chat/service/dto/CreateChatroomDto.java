@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 public class CreateChatroomDto {
 
     private Long chatroomId;
-    private Long projectId;
+    private Integer projectId;
     private String projectTitle;
     private Integer otherMemberId;
     private String otherMemberName;

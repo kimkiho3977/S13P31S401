@@ -1,7 +1,9 @@
 package com.s401.moas.project.controller;
 
 import com.s401.moas.global.exception.ErrorResponse;
+import com.s401.moas.project.controller.request.GenerateDescriptionRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
+import com.s401.moas.project.controller.response.GenerateDescriptionResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
 import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
 import com.s401.moas.project.controller.response.ProjectDetailResponse;
@@ -607,5 +609,74 @@ public interface ProjectControllerSpec {
             )
     })
     ResponseEntity<Void> unbookmarkProject(@PathVariable Integer projectId);
+
+    @Operation(
+            operationId = "9-generateDescription",
+            summary = "프로젝트 설명 생성 (AI 어시스턴트)",
+            description = "AI 어시스턴트를 사용하여 예술 프로젝트의 공고 설명을 자동으로 생성합니다.\n" +
+                    "입력된 프로젝트 정보를 바탕으로 전문적인 공고 문안을 작성합니다.\n" +
+                    "districtCode가 null이면 온라인 프로젝트, 값이 있으면 오프라인 프로젝트로 처리됩니다.\n" +
+                    "응답 생성에는 시간이 걸릴 수 있습니다 (최대 60초)."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "프로젝트 설명 생성 성공",
+                    content = @Content(schema = @Schema(implementation = GenerateDescriptionResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (유효성 검증 실패, 날짜 관계 오류 등) - errorCode: BAD_REQUEST",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "지역 또는 포지션을 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"요청한 리소스를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 또는 LLM API 호출 실패 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "504",
+                    description = "LLM API 응답 시간 초과 - errorCode: GATEWAY_TIMEOUT",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"GATEWAY_TIMEOUT\",\"message\":\"LLM API 응답 시간이 초과되었습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<GenerateDescriptionResponse> generateDescription(
+            @org.springframework.web.bind.annotation.RequestBody GenerateDescriptionRequest request
+    );
 }
 

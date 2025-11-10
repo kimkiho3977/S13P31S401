@@ -11,7 +11,7 @@ import java.util.List;
 @Builder
 public class GetChatMessagesDto {
     private final Long chatroomId;
-    private final Long projectId;
+    private final Integer projectId;
     private final String projectTitle;
     private final Integer otherMemberId;
     private final String otherMemberName;

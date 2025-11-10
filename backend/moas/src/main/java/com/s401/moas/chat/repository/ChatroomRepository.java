@@ -28,7 +28,7 @@ public interface ChatroomRepository extends JpaRepository<Chatroom, Long> {
         )
         """)
     Optional<Chatroom> findByProjectIdAndTwoMembers(
-            @Param("projectId") Long projectId,
+            @Param("projectId") Integer projectId,
             @Param("memberId1") Integer memberId1,
             @Param("memberId2") Integer memberId2
     );

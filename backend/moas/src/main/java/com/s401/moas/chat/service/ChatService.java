@@ -1,5 +1,8 @@
 package com.s401.moas.chat.service;
 
+import com.s401.moas.application.domain.ApplicationStatus;
+import com.s401.moas.application.domain.ProjectApplication;
+import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.chat.controller.request.CreateChatroomRequest;
 import com.s401.moas.chat.controller.request.SendMessageRequest;
 import com.s401.moas.chat.domain.ChatMember;
@@ -16,6 +19,8 @@ import com.s401.moas.global.sse.service.SseService;
 import com.s401.moas.global.sse.service.dto.ChatMessageEventDto;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.repository.MemberRepository;
+import com.s401.moas.project.domain.Project;
+import com.s401.moas.project.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -40,14 +45,14 @@ public class ChatService {
     private final ChatMessageRepository chatMessageRepository;
     private final ChatMessageFileRepository chatMessageFileRepository;
     private final MemberRepository memberRepository;
+    private final ProjectRepository projectRepository;
+    private final ProjectApplicationRepository projectApplicationRepository;
     private final S3Service s3Service;
     private final SseService sseService;
-    // private final ProjectRepository projectRepository;
-    // TODO: ProjectRepository 추가 필요
 
     @Transactional
     public CreateChatroomDto createChatroom(Integer myMemberId, CreateChatroomRequest request) {
-        Long projectId = request.getProjectId();
+        Integer projectId = request.getProjectId();
         Integer otherMemberId = request.getOtherMemberId();
 
         log.info("채팅방 생성 요청: myMemberId={}, projectId={}, otherMemberId={}",
@@ -60,8 +65,8 @@ public class ChatService {
         }
 
         // 1. 프로젝트 존재 여부 확인
-        // TODO: Project project = projectRepository.findById(projectId)
-        //       .orElseThrow(() -> ChatException.projectNotFound(projectId));
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ChatException.projectNotFound(projectId));
 
         // 2. 상대방 회원 존재 여부 확인
         Member otherMember = memberRepository.findById(otherMemberId)
@@ -104,10 +109,8 @@ public class ChatService {
 
             return CreateChatroomDto.builder()
                     .chatroomId(chatroom.getId())
-                    //.projectId(projectId)
-                    // .projectTitle(project.getTitle())  // TODO
-                    .projectId(1L)
-                    .projectTitle("알파 프로젝트")  // 임시
+                    .projectId(projectId)
+                    .projectTitle(project.getTitle())
                     .otherMemberId(otherMemberId)
                     .otherMemberName(otherMember.getNickname())
                     .otherMemberProfileUrl(otherMember.getProfileImageUrl())
@@ -143,10 +146,8 @@ public class ChatService {
 
         return CreateChatroomDto.builder()
                 .chatroomId(newChatroom.getId())
-                // .projectId(projectId)
-                // .projectTitle(project.getTitle())  // TODO
-                .projectId(1L)
-                .projectTitle("알파 프로젝트")  // 임시
+                .projectId(projectId)
+                .projectTitle(project.getTitle())
                 .otherMemberId(otherMemberId)
                 .otherMemberName(otherMember.getNickname())
                 .otherMemberProfileUrl(otherMember.getProfileImageUrl())
@@ -171,9 +172,9 @@ public class ChatService {
                     Chatroom chatroom = chatroomRepository.findById(chatroomId)
                             .orElseThrow(() -> ChatException.chatroomNotFound(chatroomId));
 
-                    // 프로젝트 정보 (TODO: ProjectRepository 사용)
-                    Long projectId = chatroom.getProjectId().longValue();
-                    String projectTitle = "알파 프로젝트"; // 임시
+                    // 프로젝트 정보
+                    Integer projectId = chatroom.getProjectId();
+                    String projectTitle = projectRepository.findTitleById(projectId).orElse(null);
 
                     // 상대방 정보 조회
                     ChatMember otherChatMember = chatMemberRepository.findByChatroomId(chatroomId).stream()
@@ -195,9 +196,16 @@ public class ChatService {
                             myChatMember.getLastReadMessageId()
                     );
 
-                    // 내 지원 정보 조회 (TODO: ProjectApplicationRepository 사용)
-                    String myApplicationStatus = null; // 임시
-                    String myApplicationPosition = null; // 임시
+                    String myApplicationStatus = null;
+                    String myApplicationPosition = null;
+
+                    List<Object[]> results = projectApplicationRepository.findMyApplicationInfoByProjectId(projectId, myMemberId);
+
+                    if (!results.isEmpty()) {
+                        Object[] data = results.get(0);  // 첫 번째 결과 가져오기
+                        myApplicationStatus = ((ApplicationStatus) data[0]).name();
+                        myApplicationPosition = (String) data[1];
+                    }
 
                     return ChatroomListDto.ChatroomItemDto.builder()
                             .chatroomId(chatroomId)
@@ -631,9 +639,9 @@ public class ChatService {
         // 14. 메시지 전송 가능 여부 판단
         boolean canSendMessage = !myChatMember.getIsBlocked() && !otherChatMember.getIsBlocked();
 
-        // 15. 프로젝트 정보 (TODO: ProjectRepository 사용)
-        Long projectId = chatroom.getProjectId().longValue();
-        String projectTitle = "알파 프로젝트"; // 임시
+        // 15. 프로젝트 정보
+        Integer projectId = chatroom.getProjectId();
+        String projectTitle = projectRepository.findTitleById(projectId).orElse(null);
 
         log.info("채팅방 메시지 조회 완료: chatroomId={}, messageCount={}, hasNext={}",
                 chatroomId, messageDtos.size(), hasNext);
