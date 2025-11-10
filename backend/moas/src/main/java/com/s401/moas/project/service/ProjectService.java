@@ -683,6 +683,7 @@ public class ProjectService {
                             .orElseThrow(() -> new ResourceNotFoundException("카테고리", position.getCategoryId()));
                     
                     return com.s401.moas.project.controller.response.ProjectDetailResponse.PositionInfo.builder()
+                            .projectPositionId(pp.getId())
                             .positionId(pp.getPositionId())
                             .positionName(position.getPositionName())
                             .categoryId(position.getCategoryId())

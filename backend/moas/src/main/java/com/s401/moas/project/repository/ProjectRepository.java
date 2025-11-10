@@ -3,6 +3,7 @@ package com.s401.moas.project.repository;
 import java.sql.Timestamp;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -522,4 +523,11 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             WHERE reviewee_member_id = :memberId
             """, nativeQuery = true)
     Object[] findReviewStatsByMemberId(@Param("memberId") Integer memberId);
+
+    /**
+     * 프로젝트 ID로 제목 조회
+     */
+    @Query("SELECT p.title FROM Project p WHERE p.id = :id")
+    Optional<String> findTitleById(@Param("id") Integer id);
+
 }

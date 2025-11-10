@@ -52,7 +52,7 @@ public class GetChatMessagesResponse {
         private final Long chatroomId;
 
         @Schema(description = "프로젝트 ID", example = "123")
-        private final Long projectId;
+        private final Integer projectId;
 
         @Schema(description = "프로젝트 제목", example = "알파 프로젝트")
         private final String projectTitle;

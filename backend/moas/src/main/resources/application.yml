@@ -64,3 +64,14 @@ springdoc:
     operations-sorter: alpha # operationId 기준 알파벳 순 정렬
     tags-sorter: alpha
     try-it-out-enabled: true
+
+# LLM (GMS) 설정
+llm:
+  gms:
+    api-key: ${GMS_KEY}
+    model: gpt-4.1
+    api-url: https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions
+  max-retries: 2
+  timeout:
+    connect: 10000 # 10초
+    read: 60000 # 60초 (LLM 응답 대기 시간)

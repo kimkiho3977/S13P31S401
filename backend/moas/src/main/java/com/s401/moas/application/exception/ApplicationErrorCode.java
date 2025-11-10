@@ -39,6 +39,9 @@ public enum ApplicationErrorCode implements BaseErrorCode {
     ),
     APPLICATION_CLOSED(
             "APP_C010", "이미 모집이 마감된 포지션입니다.", HttpStatus.CONFLICT
+    ),
+    INVALID_APPLICATION_STATUS(
+            "APP_C011", "유효하지 않은 지원 상태 값입니다.", HttpStatus.BAD_REQUEST
     );
 
     // 포트폴리오/프로젝트 Not Found는 각 도메인의 예외를 사용하는 것이 더 적합할 수 있습니다.

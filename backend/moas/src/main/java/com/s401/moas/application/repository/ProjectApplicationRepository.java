@@ -5,6 +5,9 @@ import java.util.Optional;
 
 import com.s401.moas.application.controller.response.ApplicantListResponse;
 import com.s401.moas.application.service.dto.ApplicantDetailBaseDto;
+import com.s401.moas.application.service.dto.MyApplicationListDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.s401.moas.application.domain.ApplicationStatus;
@@ -107,4 +110,48 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
             "WHERE pa.id = :applicationId AND pa.deletedAt IS NULL " +
             "GROUP BY pa.id")
     Optional<ApplicantDetailBaseDto> findApplicationDetailBaseById(@Param("applicationId") Long applicationId);
+
+    @Query("SELECT pa.status, p.positionName " +
+            "FROM ProjectApplication pa " +
+            "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+            "JOIN Position p ON pp.positionId = p.id " +
+            "WHERE pp.projectId = :projectId " +
+            "AND pa.memberId = :memberId " +
+            "AND pa.deletedAt IS NULL")
+    List<Object[]> findMyApplicationInfoByProjectId(@Param("projectId") Integer projectId, @Param("memberId") Integer memberId
+    );
+
+    /**
+     * 특정 회원의 지원서를 단일 상태에 따라 페이지 단위로 조회하며,
+     * JPQL 프로젝션을 사용하여 서비스 계층의 DTO로 직접 매핑합니다.
+     * DELETED된 지원서와 COMPLETED 상태의 지원서는 제외됩니다.
+     * status 파라미터가 null이면 COMPLETED를 제외한 모든 상태의 지원서를 조회합니다.
+     *
+     * @param memberId 지원자 회원 ID
+     * @param status   조회할 지원 상태 (null이면 모든 상태 조회, 단 COMPLETED는 제외)
+     * @param pageable 페이징 정보
+     * @return 페이지 처리된 MyApplicationListDto.MyApplicationDto 목록
+     */
+    @Query(value = "SELECT NEW com.s401.moas.application.service.dto.MyApplicationListDto$MyApplicationDto(" +
+            "pa.id, pa.status, pa.createdAt, " +
+            "pp.id, pos.positionName, " +
+            "proj.id, proj.title, proj.thumbnailUrl, " +
+            "leader.id, leader.nickname, leader.profileImageUrl, " +
+            "c.id, c.status) " +
+            "FROM ProjectApplication pa " +
+            "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+            "JOIN Position pos ON pp.positionId = pos.id " +
+            "JOIN Project proj ON pp.projectId = proj.id " +
+            "JOIN Member leader ON proj.memberId = leader.id " +
+            "LEFT JOIN Contract c ON pa.contractId = c.id " +
+            "WHERE pa.memberId = :memberId " +
+            "AND pa.deletedAt IS NULL " +
+            "AND pa.status != 'COMPLETED' " +
+            "AND (:status IS NULL OR pa.status = :status)" +
+            "ORDER BY pa.createdAt DESC")
+    Page<MyApplicationListDto.MyApplicationDto> findMyApplicationsProjectionByMemberId( // 반환 타입 변경
+                                                                                        @Param("memberId") Integer memberId,
+                                                                                        @Param("status") ApplicationStatus status,
+                                                                                        Pageable pageable);
+
 }

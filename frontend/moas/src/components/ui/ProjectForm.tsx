@@ -10,7 +10,7 @@
 
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle, Trash2, ArrowLeft } from 'lucide-react';
+import { CheckCircle, XCircle, Trash2, ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,9 +18,11 @@ import { ImageCropModal } from '@/components/ui/ImageCropModal';
 
 import imageIcon from '@/assets/icons/image-icon.svg';
 
-import { CATEGORIES } from '@/pages/leader-project-post/constants/categories';
-import { REGIONS } from '@/pages/leader-project-post/constants/regions';
+import { CATEGORIES, POSITION_CATEGORIES } from '@/constants/categories';
+import { PROVINCES, DISTRICTS } from '@/constants/regions';
 import { SelectModal } from '@/pages/leader-project-post/components/SelectModal';
+import { describeProject, type DescribeProjectRequest } from '@/api/project';
+import { getPositionId } from '@/constants/categories';
 
 interface Position {
   id: number;
@@ -96,24 +98,58 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const [openModal, setOpenModal] = useState<ModalType>(null);
   const [activePositionId, setActivePositionId] = useState<number | null>(null);
 
+  // AI assistant 상태
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
+
   // 선택된 시/도에 따른 구/군 목록
   const availableDistricts = useMemo(() => {
-    const selectedRegion = REGIONS.find((r) => r.province === province);
-    return selectedRegion?.districts || [];
+    const selectedProvince = PROVINCES.find((p) => p.name === province);
+    if (!selectedProvince) return [];
+    return DISTRICTS[selectedProvince.code] || [];
   }, [province]);
+
+  // 카테고리 목록 (중복 제거)
+  const categoryOptions = useMemo(() => {
+    const categoryMap = new Map<number, string>();
+    Object.entries(CATEGORIES).forEach(([_, categoryName]) => {
+      // 카테고리 ID 찾기
+      const categoryId = Object.entries(CATEGORIES).find(
+        ([__, name]) => name === categoryName,
+      )?.[0];
+      if (categoryId) {
+        categoryMap.set(Number(categoryId), categoryName);
+      }
+    });
+    return Array.from(categoryMap.values());
+  }, []);
 
   // 선택된 카테고리에 따른 포지션 목록
   const getAvailablePositions = (category: string) => {
-    const selectedCategory = CATEGORIES.find((c) => c.category === category);
-    return selectedCategory?.positions || [];
+    // 카테고리명에 해당하는 모든 포지션 찾기
+    const categoryId = Object.entries(CATEGORIES).find(([_, name]) => name === category)?.[0];
+    if (!categoryId) return [];
+
+    // 해당 카테고리의 모든 포지션 찾기
+    const positions: string[] = [];
+    Object.entries(POSITION_CATEGORIES).forEach(([posId, posName]) => {
+      const posIdNum = Number(posId);
+      // 카테고리 ID 범위로 필터링
+      if (categoryId === '1' && posIdNum >= 1 && posIdNum <= 4) {
+        positions.push(posName);
+      } else if (categoryId === '2' && posIdNum >= 5 && posIdNum <= 9) {
+        positions.push(posName);
+      } else if (categoryId === '3' && posIdNum >= 10 && posIdNum <= 14) {
+        positions.push(posName);
+      } else if (categoryId === '4' && posIdNum === 15) {
+        positions.push(posName);
+      }
+    });
+    return positions;
   };
 
   // 포지션 추가
   const handleAddPosition = () => {
-    setPositions([
-      ...positions,
-      { id: Date.now(), category: '', position: '', budget: '' },
-    ]);
+    setPositions([...positions, { id: Date.now(), category: '', position: '', budget: '' }]);
   };
 
   // 포지션 삭제
@@ -324,6 +360,101 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const getSummaryError = () => submitted && !isSummaryValid;
   const getDescriptionError = () => submitted && !isDescriptionValid;
 
+  /**
+   * AI assistant를 사용하여 프로젝트 설명 자동 생성
+   */
+  const handleGenerateDescription = async () => {
+    // 필수 필드 검증
+    if (!title.trim()) {
+      alert('제목을 먼저 입력해주세요.');
+      return;
+    }
+    if (!summary.trim()) {
+      alert('요약을 먼저 입력해주세요.');
+      return;
+    }
+    if (!startDate) {
+      alert('프로젝트 시작일을 먼저 선택해주세요.');
+      return;
+    }
+    if (!endDate) {
+      alert('프로젝트 종료일을 먼저 선택해주세요.');
+      return;
+    }
+
+    setIsGeneratingDescription(true);
+
+    try {
+      // 날짜를 ISO 8601 형식으로 변환 (LocalDateTime)
+      const formatLocalDateTime = (dateString: string): string => {
+        const date = new Date(dateString);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}T00:00:00`;
+      };
+
+      const startAt = formatLocalDateTime(startDate);
+      const endAt = formatLocalDateTime(endDate);
+
+      // positions 변환
+      const requestPositions = positions
+        .filter((p) => p.position && p.budget)
+        .map((p) => {
+          const positionId = getPositionId(p.position);
+          if (!positionId) return null;
+
+          // 예산에서 콤마 제거하고 숫자로 변환
+          const budget = p.budget ? parseInt(p.budget.replace(/,/g, ''), 10) : undefined;
+
+          return {
+            positionId,
+            budget: budget && budget > 0 ? budget : undefined,
+          };
+        })
+        .filter((p) => p !== null) as Array<{ positionId: number; budget?: number }>;
+
+      // 카테고리는 첫 번째 포지션의 카테고리 사용
+      const category = positions.length > 0 ? positions[0].category : undefined;
+
+      // districtCode: 오프라인일 경우 district code 사용
+      let districtCode: string | undefined;
+      if (locationType === 'offline' && province && district) {
+        const selectedProvince = PROVINCES.find((p) => p.name === province);
+        if (selectedProvince) {
+          const selectedDistrict = DISTRICTS[selectedProvince.code]?.find(
+            (d) => d.name === district,
+          );
+          if (selectedDistrict) {
+            districtCode = selectedDistrict.code;
+          }
+        }
+      }
+
+      // applyDeadline 변환
+      const applyDeadline = deadline ? formatLocalDateTime(deadline) : undefined;
+
+      const requestData: DescribeProjectRequest = {
+        title: title.trim(),
+        summary: summary.trim(),
+        startAt,
+        endAt,
+        ...(districtCode && { districtCode }),
+        ...(requestPositions.length > 0 && { positions: requestPositions }),
+        ...(category && { category }),
+        ...(applyDeadline && { applyDeadline }),
+      };
+
+      const response = await describeProject(requestData);
+      setDescription(response.description);
+    } catch (error: any) {
+      console.error('AI 설명 생성 실패:', error);
+      alert(error.response?.data?.message || '설명 생성에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setIsGeneratingDescription(false);
+    }
+  };
+
   return (
     <div className="mx-auto min-h-screen max-w-[1200px] px-8 font-pretendard">
       {/* 헤더 */}
@@ -525,7 +656,42 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
       {/* 설명 */}
       <section className="mb-8" id="description">
-        <label className="mb-2 block text-[24px] font-bold text-moas-text">설명</label>
+        <div className="mb-2 flex items-center justify-between">
+          <label className="block text-[24px] font-bold text-moas-text">설명</label>
+          <button
+            type="button"
+            onClick={handleGenerateDescription}
+            disabled={
+              isGeneratingDescription || !title.trim() || !summary.trim() || !startDate || !endDate
+            }
+            className={`relative flex items-center gap-2 rounded-lg border px-4 py-2 text-[14px] font-medium transition-all duration-200 overflow-hidden ${
+              isGeneratingDescription || !title.trim() || !summary.trim() || !startDate || !endDate
+                ? 'border-moas-gray-3 bg-white text-moas-gray-5 cursor-not-allowed opacity-50 hover:border-moas-gray-3 hover:bg-white'
+                : 'border-moas-main bg-moas-main text-white cursor-pointer hover:bg-moas-main/90 hover:border-moas-main/90 hover:scale-105 hover:shadow-lg hover:shadow-moas-main/50 active:scale-100'
+            }`}
+          >
+            {/* 홀로그램 효과 - 활성화 상태일 때만 표시 */}
+            {!isGeneratingDescription && title.trim() && summary.trim() && startDate && endDate && (
+              <>
+                <div className="hologram-rainbow" />
+                <div className="hologram-effect" />
+              </>
+            )}
+            <span className="relative z-10 flex items-center gap-2">
+              {isGeneratingDescription ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>생성 중...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  <span>AI로 설명 작성</span>
+                </>
+              )}
+            </span>
+          </button>
+        </div>
         <div className="relative">
           <textarea
             placeholder="프로젝트 내용 자세한 설명을 작성해주세요 (최대 10000자)"
@@ -687,9 +853,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       {/* 대표 이미지 */}
       <section className="mb-8" id="thumbnail">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">대표 이미지</label>
-        <p className="mb-4 text-[14px] text-moas-gray-6">
-          이미지는 4:3 비율로 크롭됩니다.
-        </p>
+        <p className="mb-4 text-[14px] text-moas-gray-6">이미지는 4:3 비율로 크롭됩니다.</p>
         {thumbnailPreview ? (
           <div className="space-y-4">
             <div
@@ -761,7 +925,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       {openModal === 'category' && activePositionId && (
         <SelectModal
           title="분야 선택"
-          options={CATEGORIES.map((c) => c.category)}
+          options={categoryOptions}
           selectedValue={positions.find((p) => p.id === activePositionId)?.category || ''}
           onSelect={handleModalSelect}
           onClose={() => setOpenModal(null)}
@@ -783,7 +947,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       {openModal === 'province' && (
         <SelectModal
           title="시/도 선택"
-          options={REGIONS.map((r) => r.province)}
+          options={PROVINCES.map((p) => p.name)}
           selectedValue={province}
           onSelect={handleModalSelect}
           onClose={() => setOpenModal(null)}
@@ -793,7 +957,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       {openModal === 'district' && (
         <SelectModal
           title="구/군 선택"
-          options={availableDistricts}
+          options={availableDistricts.map((d) => d.name)}
           selectedValue={district}
           onSelect={handleModalSelect}
           onClose={() => setOpenModal(null)}

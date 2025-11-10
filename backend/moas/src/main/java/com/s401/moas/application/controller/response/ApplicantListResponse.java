@@ -15,10 +15,24 @@ import java.util.List;
 
 @Getter
 @Builder
-@NoArgsConstructor // Builder와 AllArgsConstructor를 함께 사용하기 위해 추가
-@AllArgsConstructor // Builder와 AllArgsConstructor를 함께 사용하기 위해 추가
+@NoArgsConstructor
+@AllArgsConstructor
 public class ApplicantListResponse {
+
+    private List<ProjectPositionInfo> positions;
+
     private List<ApplicationSummary> applications;
+
+    @Getter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ProjectPositionInfo {
+        private String categoryName;
+        private String positionName;
+        private Long projectPositionId;
+        private Long budget;
+    }
 
     @Getter
     @JsonInclude(JsonInclude.Include.NON_NULL)

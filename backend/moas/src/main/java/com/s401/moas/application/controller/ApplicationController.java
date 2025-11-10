@@ -3,6 +3,8 @@ package com.s401.moas.application.controller;
 import com.s401.moas.application.controller.request.ApplicationCreateRequest;
 import com.s401.moas.application.controller.request.ContractOfferRequest;
 import com.s401.moas.application.controller.response.*;
+import com.s401.moas.application.domain.ApplicationStatus;
+import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.service.ApplicationService;
 import com.s401.moas.application.service.dto.ApplicationDto;
 import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
@@ -18,6 +20,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
@@ -206,6 +210,49 @@ public class ApplicationController {
         ApplicantDetailResponse response = applicationService.getApplicantDetail(applicationId, leaderMemberId);
 
         log.info("지원자 상세 조회 성공: applicationId={}", applicationId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "내 지원 현황 조회", description = "아티스트 본인이 지원한 프로젝트 현황을 페이지 단위로 조회합니다. (COMPLETED 상태 제외)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "지원 현황 목록 조회 성공",
+                    content = @Content(schema = @Schema(implementation = MyApplicationListResponse.class))),
+            @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터 (유효하지 않은 status 값)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/applications/me")
+    public ResponseEntity<MyApplicationListResponse> getMyApplications(
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size) {
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        ApplicationStatus queryStatus = null; // 서비스 계층으로 전달할 단일 상태 (생략 시 null)
+
+        if (status != null && !status.trim().isEmpty()) {
+            try {
+                ApplicationStatus parsedStatus = ApplicationStatus.valueOf(status.trim().toUpperCase());
+
+                // COMPLETED 상태는 조회에서 항상 제외되어야 하므로, 명시적으로 요청 시 예외 처리
+                if (parsedStatus == ApplicationStatus.COMPLETED) {
+                    throw ApplicationException.invalidApplicationStatus();
+                }
+                queryStatus = parsedStatus;
+            } catch (IllegalArgumentException e) {
+                // 유효하지 않은 status 값이거나 Enum에 없는 값인 경우 예외 발생
+                throw ApplicationException.invalidApplicationStatus();
+            }
+        }
+        // statusString이 null 또는 empty인 경우 "모든 상태 조회"
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        // 서비스 계층에 단일 ApplicationStatus (또는 null) 전달
+        MyApplicationListResponse response = applicationService.getApplicationsForArtist(memberId, queryStatus, pageable);
 
         return ResponseEntity.ok(response);
     }

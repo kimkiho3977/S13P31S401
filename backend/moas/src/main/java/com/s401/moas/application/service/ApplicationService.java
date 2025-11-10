@@ -2,6 +2,8 @@ package com.s401.moas.application.service;
 
 import com.s401.moas.application.controller.response.ApplicantDetailResponse;
 import com.s401.moas.application.controller.response.ApplicantListResponse;
+import com.s401.moas.application.controller.response.MyApplicationListResponse;
+import com.s401.moas.application.domain.ApplicationStatus;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationErrorCode;
 import com.s401.moas.application.exception.ApplicationException;
@@ -9,7 +11,9 @@ import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.application.service.dto.ApplicantDetailBaseDto;
 import com.s401.moas.application.service.dto.ApplicationDto;
 import com.s401.moas.application.service.dto.ApplicationStatusUpdateDto;
+import com.s401.moas.application.service.dto.MyApplicationListDto;
 import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.global.util.PageInfo;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
@@ -18,14 +22,16 @@ import com.s401.moas.portfolio.exception.PortfolioException;
 import com.s401.moas.portfolio.repository.PortfolioRepository;
 import com.s401.moas.portfolio.service.PortfolioService;
 import com.s401.moas.portfolio.service.dto.PortfolioDetailDto;
-import com.s401.moas.project.domain.Position;
 import com.s401.moas.project.domain.Project;
 import com.s401.moas.project.domain.ProjectPosition;
 import com.s401.moas.project.exception.ProjectErrorCode;
 import com.s401.moas.project.exception.ProjectException;
+import com.s401.moas.project.repository.PositionRepository;
 import com.s401.moas.project.repository.ProjectPositionRepository;
 import com.s401.moas.project.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +49,7 @@ public class ApplicationService {
     private final MemberRepository memberRepository;
     private final PortfolioRepository portfolioRepository;
     private final PortfolioService portfolioService;
+    private final PositionRepository positionRepository;
 
     /**
      * 프로젝트에 지원합니다.
@@ -70,7 +77,7 @@ public class ApplicationService {
         }
 
         // 2. 프로젝트 포지션 유효성 검증
-        ProjectPosition projectPosition = projectPositionRepository.findById(projectPositionId.longValue()) // projectPositionId가 Integer이므로 Long으로 변환
+        ProjectPosition projectPosition = projectPositionRepository.findById(projectPositionId)
                 .orElseThrow(() -> new ProjectException(ProjectErrorCode.PROJECT_POSITION_NOT_FOUND));
 
         // 2-1. 포지션 모집 상태 확인 (모집 중인지)
@@ -145,7 +152,7 @@ public class ApplicationService {
 
         // 2. 권한 검증: 요청자가 해당 프로젝트의 리더인지 확인 (403 Forbidden)
         // 2-1. 지원서(application)에서 project_position_id를 가져와 ProjectPosition을 조회합니다.
-        ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId().longValue())
+        ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId())
                 .orElseThrow(() -> ProjectException.projectPositionNotFound(null)); // 존재하지 않는 포지션에 지원한 경우
 
         // 2-2. ProjectPosition에서 project_id를 가져와 Project를 조회합니다.
@@ -176,12 +183,15 @@ public class ApplicationService {
             throw ApplicationException.notProjectLeader();
         }
 
+        List<ApplicantListResponse.ProjectPositionInfo> positions =
+                projectPositionRepository.findProjectPositionsForDto(projectId);
+
         // 2. 커스텀 데이터 조회
-        List<ApplicantListResponse.ApplicationSummary> summaries =
+        List<ApplicantListResponse.ApplicationSummary> applications =
                 projectApplicationRepository.findApplicationSummariesByProjectId(projectId);
 
         // 3. 조회된 DTO 리스트를 최종 응답 객체에 담아 반환
-        return ApplicantListResponse.builder().applications(summaries).build();
+        return ApplicantListResponse.builder().positions(positions).applications(applications).build();
     }
 
     /**
@@ -234,5 +244,22 @@ public class ApplicationService {
                 .position(positionInfo)
                 .portfolio(portfolioDetail)
                 .build();
+    }
+
+    public MyApplicationListResponse getApplicationsForArtist(Integer memberId, ApplicationStatus status, Pageable pageable) {
+        // 1. 단일 JPQL 쿼리로 서비스 계층의 DTO 페이지를 직접 조회
+        Page<MyApplicationListDto.MyApplicationDto> applicationPage = projectApplicationRepository.findMyApplicationsProjectionByMemberId(
+                memberId, status, pageable
+        );
+
+        List<MyApplicationListDto.MyApplicationDto> myApplicationDtos = applicationPage.getContent();
+
+        // 2. 서비스 DTO (MyApplicationListDto) 생성
+        MyApplicationListDto serviceDto = MyApplicationListDto.builder()
+                .applications(myApplicationDtos)
+                .pageInfo(PageInfo.from(applicationPage))
+                .build();
+
+        return MyApplicationListResponse.from(serviceDto);
     }
 }
