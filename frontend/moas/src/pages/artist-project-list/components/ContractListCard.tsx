@@ -17,9 +17,9 @@ import { POSITION_CATEGORIES } from '@/constants/categories';
 interface ContractListCardProps {
   application: ApplicationProject;
   onSignContract?: (contractId: number) => void;
+  onViewContract?: (contractId: number) => void; // ⭐ 추가
 }
 
-// ⭐ 포지션명으로 카테고리 찾기
 const getCategoryByPosition = (positionName: string): string => {
   const positionEntry = Object.entries(POSITION_CATEGORIES).find(
     ([_, name]) => name === positionName,
@@ -35,7 +35,6 @@ const getCategoryByPosition = (positionName: string): string => {
   return '기타';
 };
 
-// ⭐ 카테고리별 스타일
 const CATEGORY_STYLES: Record<string, string> = {
   '사진/영상/미디어': 'bg-moas-main text-white',
   '음악/공연': 'bg-moas-artist text-white',
@@ -43,7 +42,6 @@ const CATEGORY_STYLES: Record<string, string> = {
   기타: 'bg-moas-gray-5 text-white',
 };
 
-// ⭐ 계약 상태별 스타일
 const CONTRACT_STATUS_STYLES: Record<string, string> = {
   PENDING: 'text-moas-main font-bold',
   DECLINED: 'text-moas-error',
@@ -55,10 +53,13 @@ const CONTRACT_STATUS_STYLES: Record<string, string> = {
   CANCELLATION_REQUESTED: 'text-moas-error',
 };
 
-export function ContractListCard({ application, onSignContract }: ContractListCardProps) {
+export function ContractListCard({
+  application,
+  onSignContract,
+  onViewContract, // 추가
+}: ContractListCardProps) {
   const navigate = useNavigate();
 
-  // 계약이 없으면 렌더링하지 않음
   if (!application.contract) return null;
 
   const category = getCategoryByPosition(application.positionName);
@@ -68,7 +69,6 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
   const statusText = CONTRACT_STATUS_TEXT[contractStatus];
   const statusStyle = CONTRACT_STATUS_STYLES[contractStatus] || 'text-moas-gray-7';
 
-  // ISO 8601 날짜를 YYYY.MM.DD HH:mm 형식으로 변환
   const formatDateTime = (isoString: string): string => {
     const date = new Date(isoString);
     const year = date.getFullYear();
@@ -81,28 +81,25 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
 
   const appliedDate = formatDateTime(application.appliedAt);
 
-  // 카드 클릭 - 프로젝트 상세로 이동
   const handleCardClick = () => {
     navigate(`/project-post/${application.project.projectId}`);
   };
 
-  // 계약서 보기
+  // 계약서 보기 수정
   const handleViewContract = (e: React.MouseEvent) => {
     e.stopPropagation();
-    alert('계약서 보기 기능 (구현 예정)');
+    if (onViewContract) {
+      onViewContract(application.contract!.contractId);
+    }
   };
 
-  // 계약서 서명하기 (PENDING 상태)
   const handleSignContract = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (onSignContract) {
       onSignContract(application.contract!.contractId);
-    } else {
-      alert('계약서 서명하기 기능 (구현 예정)');
     }
   };
 
-  // 채팅 문의하기
   const handleChat = (e: React.MouseEvent) => {
     e.stopPropagation();
     alert('채팅 문의하기 기능 (구현 예정)');
@@ -117,7 +114,6 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
       onClick={handleCardClick}
     >
       <div className="flex gap-4">
-        {/* 썸네일 */}
         <div className="relative shrink-0">
           <img
             src={thumbnailSrc}
@@ -126,14 +122,10 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
           />
         </div>
 
-        {/* 프로젝트 정보 */}
         <div className="flex flex-1 flex-col justify-between">
           <div className="flex flex-1 justify-between">
-            {/* 좌측: 프로젝트 정보 */}
             <div className="flex flex-col justify-between flex-1">
-              {/* 상단 정보 */}
               <div>
-                {/* 포지션 뱃지 */}
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   <Badge
                     className={`h-[22px] rounded-[20px] px-2.5 font-pretendard text-xs font-medium ${categoryStyle}`}
@@ -142,12 +134,10 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
                   </Badge>
                 </div>
 
-                {/* 프로젝트명 */}
                 <h3 className="mb-2 font-pretendard text-xl font-bold leading-tight text-moas-black transition-colors group-hover:text-moas-main">
                   {application.project.title}
                 </h3>
 
-                {/* 지원일시 */}
                 <div className="mb-3 space-y-1.5">
                   <div className="flex items-center gap-1.5">
                     <img src={calendarIcon} alt="지원일시" className="size-4" />
@@ -158,7 +148,6 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
                 </div>
               </div>
 
-              {/* 리더 정보 */}
               <div className="flex items-center gap-2 mb-3">
                 <img
                   src={profileImageSrc}
@@ -171,17 +160,14 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
               </div>
             </div>
 
-            {/* 우측: 계약 상태 표시 */}
             <div className="flex items-start">
-              <span className={`font-pretendard text-lg font-semibold ${statusStyle}`}>
+              <span className={`font-pretendard text-sm font-medium ${statusStyle}`}>
                 {statusText}
               </span>
             </div>
           </div>
 
-          {/* 하단 버튼 */}
           <div className="mt-4 flex gap-2">
-            {/* 좌측 버튼 그룹 */}
             <div className="flex gap-2 flex-1">
               <Button
                 onClick={handleViewContract}
@@ -199,7 +185,6 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
               )}
             </div>
 
-            {/* 채팅 문의하기 버튼 */}
             <Button
               onClick={handleChat}
               className="h-9 px-4 rounded-lg bg-moas-gray-3 font-pretendard text-sm font-bold text-moas-black hover:bg-moas-gray-4 flex items-center gap-1.5"

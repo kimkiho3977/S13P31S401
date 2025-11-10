@@ -81,12 +81,12 @@ export function ProjectListCard({
 
   const handleViewApplication = (e: React.MouseEvent) => {
     e.stopPropagation();
-    alert('지원서 확인 기능 (구현 예정)');
+    alert('지원서 확인 기능');
   };
 
   const handleChat = (e: React.MouseEvent) => {
     e.stopPropagation();
-    alert('채팅 문의하기 기능 (구현 예정)');
+    alert('채팅 문의하기 기능');
   };
 
   // 계약서 확인 및 서명 핸들러 추가

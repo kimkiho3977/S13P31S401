@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { ProjectListCard } from './components/ProjectListCard';
 import { ContractListCard } from './components/ContractListCard';
 import { ContractStatusGuide } from './components/ContractStatusGuide';
+import { ContractDetailModal } from './components/ContractDetailModal'; // 추가
 import { ArtistSidebar } from './components/ArtistSidebar';
 import { Pagination } from './components/Pagination';
 import { FilterButton } from './components/FilterButton';
@@ -24,6 +25,10 @@ function ArtistProjectList() {
   const [contracts, setContracts] = useState<ApplicationProject[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+
+  // 계약서 상세 모달 상태
+  const [contractModalOpen, setContractModalOpen] = useState(false);
+  const [selectedContractId, setSelectedContractId] = useState<number | null>(null);
 
   useEffect(() => {
     if (activeSection === 'applications') {
@@ -127,7 +132,6 @@ function ArtistProjectList() {
     }
   };
 
-  // 계약서 서명하기 (계약 수락)
   const handleSignContract = async (contractId: number) => {
     if (!confirm('계약서에 서명하시겠습니까?')) {
       return;
@@ -137,11 +141,17 @@ function ArtistProjectList() {
       const response = await acceptContract(contractId);
       console.log('계약 수락 성공:', response);
       alert('계약서 서명이 완료되었습니다.');
-      fetchContracts(); // 목록 새로고침
+      fetchContracts();
     } catch (error: any) {
       console.error('계약 수락 실패:', error);
       alert(error.response?.data?.message || '계약 수락에 실패했습니다.');
     }
+  };
+
+  // 계약서 보기
+  const handleViewContract = (contractId: number) => {
+    setSelectedContractId(contractId);
+    setContractModalOpen(true);
   };
 
   const currentFilters = activeSection === 'applications' ? APPLICATION_FILTERS : CONTRACT_FILTERS;
@@ -213,6 +223,7 @@ function ArtistProjectList() {
                       key={contract.applicationId}
                       application={contract}
                       onSignContract={handleSignContract}
+                      onViewContract={handleViewContract} // 추가
                     />
                   ))}
                 </div>
@@ -229,6 +240,16 @@ function ArtistProjectList() {
           )}
         </main>
       </div>
+
+      {/* 계약서 상세 모달 */}
+      <ContractDetailModal
+        isOpen={contractModalOpen}
+        contractId={selectedContractId}
+        onClose={() => {
+          setContractModalOpen(false);
+          setSelectedContractId(null);
+        }}
+      />
     </div>
   );
 }
