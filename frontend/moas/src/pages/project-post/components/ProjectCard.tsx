@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 
 import { Card } from '@/components/ui/card';
 import type { Project } from '@/types/project';
-import { CATEGORIES, POSITION_CATEGORIES } from '@/constants/categories';
 
 // 이미지 import
 import thumbnail1 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail1.png';

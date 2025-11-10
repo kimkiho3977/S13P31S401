@@ -7,27 +7,6 @@ import { ProjectPostDetailBottom } from './components/ProjectPostDetailBottom';
 import type { ProjectItem, Project } from '@/types/project';
 import { getProjects } from '@/api/project';
 
-// Unix timestamp를 날짜 문자열로 변환
-function formatDate(timestamp: string | number | undefined): string {
-  if (!timestamp) return '미정';
-
-  // 이미 문자열 형식인 경우
-  if (typeof timestamp === 'string' && timestamp.includes('.')) {
-    return timestamp;
-  }
-
-  // "X월 X일" 형식인 경우
-  if (typeof timestamp === 'string' && timestamp.includes('월')) {
-    return timestamp;
-  }
-
-  const date = new Date(Number(timestamp) * 1000);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}.${month}.${day}`;
-}
-
 function ProjectPostDetail() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -121,11 +100,6 @@ function ProjectPostDetail() {
   }
 
   // 여기서부터는 projectData와 positions가 확실히 존재함
-  // Project 타입인 경우 startDate/endDate, ProjectItem 타입인 경우 startAt/endAt 처리
-  const startDate =
-    'startDate' in projectData ? projectData.startDate : formatDate(projectData.startAt);
-  const endDate = 'endDate' in projectData ? projectData.endDate : formatDate(projectData.endAt);
-
   // createdAt을 등록일자로 사용
   const registeredDate = projectData.createdAt
     ? new Date(Number(projectData.createdAt) * 1000).toISOString().split('T')[0].replace(/-/g, '.')
