@@ -9,16 +9,17 @@
  * Route: /contract/:contractId
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle } from 'lucide-react';
 import type { Contract } from '@/types/contract';
-import { getContractById } from '@/api/contract';
+import { getContractById, getSignatureData, finalizeContract, confirmPayment } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Eip712Signer } from '@/components/contract/Eip712Signer';
 
 export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
@@ -32,6 +33,9 @@ export default function ContractViewPage() {
   const [showSettlementConfirm, setShowSettlementConfirm] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [showAcceptConfirm, setShowAcceptConfirm] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasArtistSignature, setHasArtistSignature] = useState(false);
+  const [isCheckingSignature, setIsCheckingSignature] = useState(false);
 
   useEffect(() => {
     const fetchContract = async () => {
@@ -83,11 +87,30 @@ export default function ContractViewPage() {
     setShowSettlementConfirm(true);
   };
 
-  const handleSettlementConfirm = () => {
-    setShowSettlementConfirm(false);
-    // TODO: 정산 API 호출
-    // 정산 완료 후 리뷰 모달 표시
-    setShowReviewModal(true);
+  const handleSettlementConfirm = async () => {
+    if (!contract) return;
+
+    try {
+      // 계약 완료 및 구매 확정 API 호출
+      console.log('[ContractView] Confirming payment...');
+      const response = await confirmPayment(contract.contractId);
+
+      console.log('[ContractView] Payment confirmed:', response);
+
+      setShowSettlementConfirm(false);
+
+      // 정산 완료 후 리뷰 모달 표시
+      setShowReviewModal(true);
+
+      // 계약 정보 새로고침
+      const updatedContract = await getContractById(contract.contractId);
+      setContract(updatedContract);
+
+    } catch (err: any) {
+      console.error('[ContractView] Payment confirmation failed:', err);
+      alert(err.response?.data?.message || '정산 요청에 실패했습니다.');
+      setShowSettlementConfirm(false);
+    }
   };
 
   const handleSettlementCancel = () => {
@@ -107,20 +130,142 @@ export default function ContractViewPage() {
     setShowReviewModal(false);
   };
 
+  // 아티스트 서명 확인
+  const checkArtistSignature = useCallback(async () => {
+    if (!contractId || contract?.status !== 'ARTIST_SIGNED') return;
+
+    setIsCheckingSignature(true);
+    try {
+      await getSignatureData(Number(contractId));
+      setHasArtistSignature(true);
+      console.log('[ContractView] Artist signature confirmed');
+    } catch (err) {
+      console.error('[ContractView] Artist signature check failed:', err);
+      setHasArtistSignature(false);
+    } finally {
+      setIsCheckingSignature(false);
+    }
+  }, [contractId, contract?.status]);
+
+  // 계약서 로드 후 ARTIST_SIGNED 상태면 서명 확인
+  useEffect(() => {
+    if (contract?.status === 'ARTIST_SIGNED') {
+      checkArtistSignature();
+    }
+  }, [contract?.status, checkArtistSignature]);
+
   const handleAcceptClick = () => {
     setShowAcceptConfirm(true);
-  };
-
-  const handleAcceptConfirm = () => {
-    setShowAcceptConfirm(false);
-    // TODO: 계약 수락 API 호출
-    alert('계약이 수락되었습니다.');
-    navigate('/contract-list');
   };
 
   const handleAcceptCancel = () => {
     setShowAcceptConfirm(false);
   };
+
+  // 결제 재시도 (PAYMENT_PENDING 상태에서)
+  const handleRetryPayment = async () => {
+    if (!contract) return;
+
+    try {
+      // 1. finalize API를 다시 호출해서 실제 paymentInfo 받아오기
+      console.log('[ContractView] Retrying payment - fetching payment info...');
+      const response = await finalizeContract(contract.contractId, {
+        leaderSignature: '0x0', // PAYMENT_PENDING 상태에 정보 다시 받아오기
+      });
+
+      console.log('[ContractView] Payment info received:', response);
+
+      if (!response || !response.paymentInfo) {
+        throw new Error('백엔드로부터 올바른 결제 정보를 받지 못했습니다.');
+      }
+
+      // 2. 토스페이먼츠 결제창 호출
+      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+
+      // TossPayments 스크립트 로드 확인
+      if (!window.TossPayments) {
+        throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
+      }
+
+      const tossPayments = window.TossPayments(tossClientKey);
+
+      if (!tossPayments || typeof tossPayments.requestPayment !== 'function') {
+        throw new Error('Toss Payments SDK가 제대로 로드되지 않았습니다.');
+      }
+
+      // 실제 paymentInfo로 결제창 호출
+      console.log('[ContractView] Opening payment window with:', response.paymentInfo);
+
+      tossPayments.requestPayment('카드', {
+        amount: response.paymentInfo.amount,
+        orderId: response.paymentInfo.orderId,
+        orderName: response.paymentInfo.productName,
+        customerName: response.paymentInfo.customerName,
+        successUrl: `${window.location.origin}/payment-success`,
+        failUrl: `${window.location.origin}/payment-fail`,
+      });
+
+    } catch (err: any) {
+      console.error('[ContractView] Payment retry failed:', err);
+      console.error('[ContractView] Error response data:', err.response?.data);
+      console.error('[ContractView] Error response status:', err.response?.status);
+      alert('결제창 호출에 실패했습니다: ' + (err.response?.data?.message || err.message || ''));
+    }
+  };
+
+  // 최종 서명 성공 시 처리
+  const handleFinalizeSuccess = useCallback(async (signature: `0x${string}`) => {
+    if (!contract) return;
+
+    setIsSubmitting(true);
+    try {
+      // 1. 계약 체결 및 결제 정보 받기
+      const response = await finalizeContract(contract.contractId, {
+        leaderSignature: signature,
+      });
+
+      console.log('[ContractView] Finalize response:', response);
+
+      if (!response || !response.paymentInfo) {
+        throw new Error('백엔드로부터 올바른 결제 정보를 받지 못했습니다.');
+      }
+
+      // 2. 토스페이먼츠 결제창 호출
+      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+
+      // TossPayments 스크립트 로드 확인
+      if (!window.TossPayments) {
+        throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
+      }
+
+      const tossPayments = window.TossPayments(tossClientKey);
+
+      if (!tossPayments || typeof tossPayments.requestPayment !== 'function') {
+        throw new Error('Toss Payments SDK가 제대로 로드되지 않았습니다.');
+      }
+
+      // 결제창 호출
+      tossPayments.requestPayment('카드', {
+        amount: response.paymentInfo.amount,
+        orderId: response.paymentInfo.orderId,
+        orderName: response.paymentInfo.productName,
+        customerName: response.paymentInfo.customerName,
+        successUrl: `${window.location.origin}/payment-success`,
+        failUrl: `${window.location.origin}/payment-fail`,
+      });
+
+    } catch (err: any) {
+      alert('계약 체결 또는 결제창 호출에 실패했습니다: ' + (err.message || ''));
+    } finally {
+      setIsSubmitting(false);
+      setShowAcceptConfirm(false);
+    }
+  }, [contract]);
+
+  const handleSignError = useCallback((err: Error) => {
+    alert(`서명 오류: ${err.message}`);
+    setShowAcceptConfirm(false);
+  }, []);
 
   const handleRejectClick = () => {
     // TODO: 계약 거절 API 호출
@@ -336,6 +481,21 @@ export default function ContractViewPage() {
                       최종 수락
                     </button>
                   </>
+                ) : contract.status === 'PAYMENT_PENDING' ? (
+                  <>
+                    <button
+                      onClick={handleRejectClick}
+                      className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                    >
+                      계약 취소
+                    </button>
+                    <button
+                      onClick={handleRetryPayment}
+                      className="flex-1 rounded-lg bg-moas-main px-6 py-3 text-base font-bold text-moas-text transition-opacity hover:opacity-90"
+                    >
+                      예산 결제
+                    </button>
+                  </>
                 ) : (
                   <>
                     <button className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1">
@@ -432,16 +592,70 @@ export default function ContractViewPage() {
         />
       )}
 
-      {/* 계약 수락 확인 모달 */}
-      {showAcceptConfirm && (
-        <ConfirmModal
-          title="계약을 체결하시겠습니까?"
-          message="계약이 체결되면 수정할 수 없습니다. 최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다."
-          confirmText="예"
-          cancelText="아니오"
-          onConfirm={handleAcceptConfirm}
-          onCancel={handleAcceptCancel}
-        />
+      {/* 계약 수락 및 최종 서명 모달 */}
+      {showAcceptConfirm && contract && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="mb-4 text-xl font-bold text-moas-text">최종 서명 및 결제</h2>
+
+            {isCheckingSignature ? (
+              <div className="py-8 text-center">
+                <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-moas-main border-t-transparent" />
+                <p className="text-sm text-moas-gray-7">아티스트 서명 확인 중...</p>
+              </div>
+            ) : !hasArtistSignature ? (
+              <div className="space-y-4">
+                <p className="text-sm text-moas-artist">
+                  ⚠️ 아티스트의 서명이 확인되지 않았습니다. 아티스트가 먼저 계약서에 서명해야 합니다.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleAcceptCancel}
+                    className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                  >
+                    닫기
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm text-moas-gray-7">
+                  계약이 체결되면 수정할 수 없습니다. 최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다.
+                </p>
+                <p className="text-sm font-semibold text-moas-text">
+                  ✓ 아티스트 서명 확인 완료
+                </p>
+                <div className="rounded-lg bg-moas-gray-1 p-4">
+                  <p className="mb-2 text-sm font-semibold text-moas-text">계약 정보</p>
+                  <p className="text-sm text-moas-gray-7">금액: {formatAmount(contract.totalAmount)}원</p>
+                  <p className="text-sm text-moas-gray-7">
+                    기간: {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                  </p>
+                </div>
+                <p className="text-xs text-moas-gray-6">
+                  "최종 서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 자동으로 결제 페이지로 이동합니다.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleAcceptCancel}
+                    disabled={isSubmitting}
+                    className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1 disabled:opacity-60"
+                  >
+                    취소
+                  </button>
+                  <Eip712Signer
+                    contractId={contract.contractId}
+                    buttonText="최종 서명하기"
+                    onSignSuccess={handleFinalizeSuccess}
+                    onSignError={handleSignError}
+                    disabled={isSubmitting}
+                    className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* 리뷰 작성 모달 */}

@@ -181,6 +181,15 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
                 계약서 보기
               </button>
             );
+          case 'PAYMENT_PENDING':
+            return (
+              <button
+                onClick={handleViewContract}
+                className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+              >
+                계약서 보기
+              </button>
+            );
           default:
             // contractStatus가 없는 경우 기본 UI
             return (
@@ -246,6 +255,12 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
                     <>
                       <div className="h-2 w-2 rounded-full bg-[#52C41A]"></div>
                       <span className="text-[13px] font-medium text-[#52C41A]">아티스트 서명 완료</span>
+                    </>
+                  )}
+                  {applicant.contractStatus === 'PAYMENT_PENDING' && (
+                    <>
+                      <div className="h-2 w-2 rounded-full bg-moas-state-3"></div>
+                      <span className="text-[13px] font-medium text-moas-state-3">프로젝트 예산 미결제</span>
                     </>
                   )}
                 </>

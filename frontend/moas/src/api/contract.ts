@@ -6,6 +6,12 @@ import type {
   ProjectApplicationsResponse,
   OfferContractRequest,
   OfferContractResponse,
+  TypedDataResponse,
+  FinalizeContractRequest,
+  FinalizeContractResponse,
+  ConfirmPaymentResponse,
+  PaymentApproveRequest,
+  PaymentApproveResponse,
 } from '@/types/contract';
 
 /**
@@ -44,6 +50,66 @@ export const offerContract = async (
   const response = await apiClient.post<OfferContractResponse>(
     `/applications/${applicationId}/offer-contract`,
     contractData,
+  );
+  return response.data;
+};
+
+/**
+ * EIP-712 서명 데이터 조회
+ * @param contractId - 계약 ID
+ * @returns EIP-712 형식의 서명 데이터
+ */
+export const getSignatureData = async (
+  contractId: number,
+): Promise<TypedDataResponse> => {
+  const response = await apiClient.get<TypedDataResponse>(
+    `/contracts/${contractId}/signature-data`,
+  );
+  return response.data;
+};
+
+/**
+ * 계약 체결 및 결제 요청 (리더)
+ * @param contractId - 계약 ID
+ * @param data - 리더 서명 데이터
+ * @returns 결제 정보
+ */
+export const finalizeContract = async (
+  contractId: number,
+  data: FinalizeContractRequest,
+): Promise<FinalizeContractResponse> => {
+  const response = await apiClient.post<FinalizeContractResponse>(
+    `/contracts/${contractId}/finalize`,
+    data,
+  );
+  return response.data;
+};
+
+/**
+ * 결제 승인 (토스페이먼츠)
+ * @param data - 결제 승인 데이터
+ * @returns 결제 승인 결과
+ */
+export const approvePayment = async (
+  data: PaymentApproveRequest,
+): Promise<PaymentApproveResponse> => {
+  const response = await apiClient.post<PaymentApproveResponse>(
+    '/payments/approve',
+    data,
+  );
+  return response.data;
+};
+
+/**
+ * 계약 완료 및 구매 확정 (리더)
+ * @param contractId - 계약 ID
+ * @returns 계약 완료 정보
+ */
+export const confirmPayment = async (
+  contractId: number,
+): Promise<ConfirmPaymentResponse> => {
+  const response = await apiClient.post<ConfirmPaymentResponse>(
+    `/contracts/${contractId}/confirm-payment`,
   );
   return response.data;
 };
