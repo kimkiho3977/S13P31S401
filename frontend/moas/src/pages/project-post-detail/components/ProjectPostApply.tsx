@@ -1,28 +1,44 @@
-// pages/project-post-detail/components/ProjectPostApply.tsx
+// src/pages/project-post-detail/components/ProjectPostApply.tsx
 import { useState } from 'react';
 import { Calendar, DollarSign, MapPin, Wifi, Building } from 'lucide-react';
 import { ApplyCheckModal } from './ApplyCheckModal';
-import type { ProjectItem } from '@/types/project';
+
+interface ProjectPosition {
+  projectPositionId: number;
+  positionId: number;
+  categoryId: number;
+  categoryName: string;
+  positionName: string;
+  budget: number;
+}
 
 interface ProjectPostApplyProps {
-  project: ProjectItem;
+  project: {
+    projectId: number;
+    title: string;
+    summary: string;
+    description: string;
+    thumbnailUrl: string | null;
+    isOnline: boolean;
+    province: string;
+    district: string;
+    startAt: string; // ISO 8601
+    endAt: string; // ISO 8601
+    applyDeadline: string;
+    positions: ProjectPosition[];
+    totalBudget: number;
+    viewCount: number;
+    createdAt: string;
+    updatedAt: string;
+  };
 }
 
 export function ProjectPostApply({ project }: ProjectPostApplyProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // 첫 번째 포지션의 예산 사용
-  const budget = project.positions[0]?.budget || 0;
-
-  // Unix timestamp를 날짜 문자열로 변환하는 함수
-  const formatDate = (timestamp: string | number): string => {
-    // 이미 문자열 형식인 경우 (YYYY.MM.DD)
-    if (typeof timestamp === 'string' && timestamp.includes('.')) {
-      return timestamp;
-    }
-
-    // Unix timestamp인 경우 변환
-    const date = new Date(Number(timestamp) * 1000);
+  // ISO 8601 형식을 YYYY.MM.DD 형식으로 변환
+  const formatDate = (isoString: string): string => {
+    const date = new Date(isoString);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
@@ -54,9 +70,11 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-moas-gray-6">
             <DollarSign className="h-5 w-5" />
-            <span className="font-semibold">금액</span>
+            <span className="font-semibold">총 예산</span>
           </div>
-          <div className="pl-7 text-xl font-bold text-moas-text">{budget.toLocaleString()}원</div>
+          <div className="pl-7 text-xl font-bold text-moas-text">
+            {project.totalBudget.toLocaleString()}원
+          </div>
         </div>
 
         {/* 온오프라인 여부 */}

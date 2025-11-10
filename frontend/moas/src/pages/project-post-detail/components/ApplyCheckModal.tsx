@@ -2,13 +2,24 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { getPositionId } from '@/constants/categories';
-import type { ProjectItem, ProjectPosition } from '@/types/project';
+
+interface ProjectPosition {
+  projectPositionId: number; // ⭐ API 호출에 사용
+  positionId: number; // ⭐ constants/categories.ts와 매핑
+  categoryId: number;
+  categoryName: string;
+  positionName: string;
+  budget: number;
+}
 
 interface ApplyCheckModalProps {
   isOpen: boolean;
   onClose: () => void;
-  project: ProjectItem;
+  project: {
+    projectId: number;
+    title: string;
+    positions: ProjectPosition[];
+  };
 }
 
 export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalProps) {
@@ -19,19 +30,18 @@ export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalPro
 
   const handleConfirm = () => {
     if (selectedPosition) {
-      // positionName으로 positionId 찾기
-      const positionId = getPositionId(selectedPosition.positionName);
-
       console.log('Selected position:', selectedPosition);
-      console.log('Position ID from mapping:', positionId);
-      console.log('Project Position ID:', selectedPosition.projectPositionId);
+      console.log('Position ID (for category mapping):', selectedPosition.positionId);
+      console.log('Project Position ID (for API):', selectedPosition.projectPositionId);
 
       navigate('/project-apply', {
         state: {
-          project: project,
+          projectId: project.projectId, // ⭐ projectId 추가
+          projectTitle: project.title,
           position: selectedPosition.positionName,
-          positionId: positionId, // ⭐ 카테고리 매핑 ID 사용
-          projectPositionId: selectedPosition.projectPositionId, // ⭐ API용 프로젝트 포지션 ID 추가
+          positionId: selectedPosition.positionId, // ⭐ 카테고리 매핑용
+          projectPositionId: selectedPosition.projectPositionId, // ⭐ API 호출용
+          budget: selectedPosition.budget,
         },
       });
     }
@@ -69,17 +79,22 @@ export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalPro
           <label className="block text-sm font-semibold text-moas-gray-6">지원 포지션 선택</label>
           <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
             {project.positions.length > 0 ? (
-              project.positions.map((position, index) => (
+              project.positions.map((position) => (
                 <button
-                  key={`${position.projectPositionId || position.positionId || index}`}
+                  key={position.projectPositionId}
                   onClick={() => setSelectedPosition(position)}
                   className={`w-full px-4 py-3 rounded-lg border-2 font-semibold transition-all text-left ${
-                    selectedPosition?.positionName === position.positionName
+                    selectedPosition?.projectPositionId === position.projectPositionId
                       ? 'border-moas-main bg-moas-main/10 text-moas-main'
                       : 'border-moas-gray-3 text-moas-gray-6 hover:border-moas-gray-4'
                   }`}
                 >
-                  {position.positionName}
+                  <div className="flex justify-between items-center">
+                    <span>{position.positionName}</span>
+                    <span className="text-sm text-moas-gray-6">
+                      {position.budget.toLocaleString()}원
+                    </span>
+                  </div>
                 </button>
               ))
             ) : (

@@ -1,4 +1,4 @@
-// pages/project-post-detail/components/ProjectPostInfo.tsx
+// src/pages/project-post-detail/components/ProjectPostInfo.tsx
 import { Users } from 'lucide-react';
 
 interface RecruitArtist {
