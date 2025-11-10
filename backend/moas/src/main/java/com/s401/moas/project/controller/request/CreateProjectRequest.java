@@ -29,9 +29,8 @@ import com.s401.moas.global.validation.ValidDateRange;
 @ValidDateRange
 public class CreateProjectRequest implements DateRange {
 
-    @NotBlank(message = "지역 코드는 필수입니다.")
     @Size(max = 10, message = "지역 코드는 10자 이하여야 합니다.")
-    private String districtCode;
+    private String districtCode; // null 또는 공백이면 온라인 프로젝트
 
     @NotBlank(message = "제목은 필수입니다.")
     @Size(max = 30, message = "제목은 30자 이하여야 합니다.")

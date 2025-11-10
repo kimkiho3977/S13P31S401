@@ -14,6 +14,8 @@ public class ContractDetailResponse {
     private Long contractId;
     private String title;
     private String description;
+    private String leaderSignature;
+    private String artistSignature;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime startAt;
@@ -85,6 +87,8 @@ public class ContractDetailResponse {
                 .contractId(dto.getContractId())
                 .title(dto.getTitle())
                 .description(dto.getDescription())
+                .leaderSignature(dto.getLeaderSignature())
+                .artistSignature(dto.getArtistSignature())
                 .startAt(dto.getStartAt())
                 .endAt(dto.getEndAt())
                 .totalAmount(dto.getTotalAmount())

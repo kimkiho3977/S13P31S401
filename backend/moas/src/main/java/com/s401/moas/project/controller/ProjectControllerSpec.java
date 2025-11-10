@@ -119,6 +119,7 @@ public interface ProjectControllerSpec {
             operationId = "3-createProject",
             summary = "프로젝트 등록",
             description = "새로운 프로젝트 모집공고를 등록합니다. 파일 업로드를 포함할 수 있습니다.\n" +
+                    "districtCode가 null 또는 공백이면 온라인 프로젝트로 등록되며, 장소 정보는 생략됩니다.\n" +
                     "파일 첨부 등에 대한 원활한 테스트는 postman 사용을 추천합니다."
     )
     @ApiResponses({
