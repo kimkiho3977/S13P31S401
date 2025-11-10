@@ -11,8 +11,9 @@ services:
     environment:
       - SPRING_DATA_REDIS_HOST=moas-redis
       - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
-      - /var/jenkins_home/workspace/moas_release/backend-logs:/logs  # 절대 경로로 변경!
+      - /var/jenkins_home/workspace/moas_release/backend-logs:/logs
     depends_on:
       - redis
     networks:
@@ -38,12 +39,14 @@ services:
     container_name: moas-redis
     ports:
       - "127.0.0.1:6379:6379"
-    command: redis-server
+    command: redis-server --requirepass ${REDIS_PASSWORD}
     volumes:
       - redis-data:/data
     networks:
       - moas-network
     restart: unless-stopped
+    env_file:
+      - .env
 
   loki:
     image: grafana/loki:latest
