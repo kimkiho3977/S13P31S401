@@ -58,7 +58,7 @@ const DUMMY_PORTFOLIOS: PortfolioItem[] = [
 export function ArtistPortfolioModal({
   isOpen,
   onClose,
-  artistId,
+  artistId: _artistId,
   artistName,
 }: ArtistPortfolioModalProps) {
   const [portfolios] = useState<PortfolioItem[]>(DUMMY_PORTFOLIOS);
