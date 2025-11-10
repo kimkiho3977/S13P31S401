@@ -26,7 +26,7 @@ import java.util.Optional;
 @Component
 public class OnchainEventListener {
 
-    private final MOASContract moasContract;
+    private final MOASContract moasContractListener;
     private final OnchainRecordRepository onchainRecordRepository;
     private final ContractNftRepository contractNftRepository;
     private final ContractRepository contractRepository;
@@ -37,13 +37,13 @@ public class OnchainEventListener {
     private Disposable contractCanceledSubscription;
 
     public OnchainEventListener(
-            @Qualifier("moasContract") MOASContract moasContract,
+            @Qualifier("moasContractListener") MOASContract moasContractListener,
             OnchainRecordRepository onchainRecordRepository,
             ContractNftRepository contractNftRepository,
             ContractRepository contractRepository,
             PlatformTransactionManager transactionManager
     ) {
-        this.moasContract = moasContract;
+        this.moasContractListener = moasContractListener;
         this.onchainRecordRepository = onchainRecordRepository;
         this.contractNftRepository = contractNftRepository;
         this.contractRepository = contractRepository;
@@ -54,17 +54,21 @@ public class OnchainEventListener {
     public void startListening() {
         log.info("===== 블록체인 이벤트 리스너를 시작합니다. =====");
 
-        this.contractCreatedSubscription = moasContract.contractCreatedEventFlowable(
+        this.contractCreatedSubscription = moasContractListener.contractCreatedEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
                 .subscribe(
+                        this::handleContractCreatedEvent,
+                        error -> log.error("## ContractCreated 이벤트 구독 중 오류 발생", error)
                 );
 
-        this.statusUpdatedSubscription = moasContract.contractStatusUpdatedEventFlowable(
+        this.statusUpdatedSubscription = moasContractListener.contractStatusUpdatedEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
                 .subscribe(
+                        this::handleStatusUpdatedEvent,
+                        error -> log.error("## ContractStatusUpdated 이벤트 구독 중 오류 발생", error)
                 );
 
-        this.contractCanceledSubscription = moasContract.contractCanceledEventFlowable(
+        this.contractCanceledSubscription = moasContractListener.contractCanceledEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
                 .subscribe(
                         this::handleContractCanceledEvent,
