@@ -2,24 +2,31 @@ package com.s401.moas.blockchain.config;
 
 import com.s401.moas.blockchain.wrapper.MOASContract;
 import com.s401.moas.blockchain.wrapper.MOASForwarder;
+import lombok.extern.slf4j.Slf4j;
+import org.java_websocket.client.WebSocketClient;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.http.HttpService;
+import org.web3j.protocol.websocket.WebSocketService;
 import org.web3j.tx.gas.DefaultGasProvider;
 
-/**
- * 블록체인 연동에 필요한 Web3j 관련 Bean들을 설정하고 Spring Application Context에 등록합니다.
- * 이 클래스를 통해 서버의 다른 부분에서는 설정 값 없이 편리하게 블록체인과 상호작용할 수 있습니다.
- */
+import java.net.ConnectException;
+import java.net.URI;
+
+@Slf4j
 @Configuration
 public class BlockchainConfig {
 
-    // application.yml을 통해 .env 파일에서 주입된 값들입니다.
     @Value("${blockchain.network.rpc-url}")
     private String rpcUrl;
+
+    @Value("${blockchain.network.ws-url}")
+    private String wsUrl;
 
     @Value("${blockchain.wallet.private-key}")
     private String privateKey;
@@ -30,52 +37,59 @@ public class BlockchainConfig {
     @Value("${blockchain.contract.forwarder-address}")
     private String forwarderContractAddress;
 
+
     /**
-     * 이더리움 노드와 JSON-RPC 통신을 담당하는 Web3j 인스턴스를 Bean으로 등록합니다.
-     * 모든 블록체인 통신의 기본 관문입니다.
+     * [HTTP 기반 Web3j] 일반적인 RPC 요청(트랜잭션 전송, 상태 조회 등)을 위한 기본 Web3j 인스턴스입니다.
+     * @Primary 어노테이션을 통해, 별도 지정이 없을 경우 이 Bean이 우선적으로 주입됩니다.
      */
-    @Bean
-    public Web3j web3j() {
+    @Primary
+    @Bean("httpWeb3j")
+    public Web3j httpWeb3j() {
+        log.info("HTTP Web3j Bean을 생성합니다. RPC URL: {}", rpcUrl);
         return Web3j.build(new HttpService(rpcUrl));
     }
 
     /**
-     * 트랜잭션 서명에 사용될 서버 지갑의 자격 증명(Credentials)을 Bean으로 등록합니다.
-     * privateKey를 사용하여 생성됩니다.
+     * [WebSocket 기반 Web3j] 오직 '이벤트 리스닝'만을 위한 Web3j 인스턴스입니다.
+     * 안정적인 연결을 유지하여 'filter not found' 오류를 방지합니다.
      */
+    @Bean("webSocketWeb3j")
+    public Web3j webSocketWeb3j() {
+        log.info("WebSocket Web3j Bean을 생성합니다. WS URL: {}", wsUrl);
+        try {
+            WebSocketService webSocketService = new WebSocketService(wsUrl, false);
+            webSocketService.connect();
+            return Web3j.build(webSocketService);
+        } catch (ConnectException e) {
+            log.error("WebSocket 연결에 실패했습니다. URL: {}", wsUrl, e);
+            // WebSocket 연결 실패 시 예외를 던져 애플리케이션 시작을 막는 것이 안전할 수 있습니다.
+            throw new RuntimeException("WebSocket Web3j Bean 생성에 실패했습니다.", e);
+        }
+    }
+
     @Bean
     public Credentials credentials() {
         return Credentials.create(privateKey);
     }
 
     /**
-     * [쓰기용/트랜잭션용] MOASForwarder Wrapper를 Bean으로 등록합니다.
-     * 서버는 이 인스턴스를 통해 트랜잭션을 전송하여 가스비를 대납합니다. (Meta-transaction)
-     * 실제 트랜잭션을 실행하므로 서버 지갑(Credentials)이 필요합니다.
-     *
-     * @param web3j 위에서 등록한 Web3j Bean
-     * @param credentials 위에서 등록한 Credentials Bean
-     * @return 쓰기 작업용 MOASForwarder 인스턴스
+     * [쓰기용] MOASForwarder Wrapper를 Bean으로 등록합니다.
+     * 트랜잭션 전송 등 쓰기 작업에는 안정적인 HTTP 기반 Web3j를 사용합니다.
      */
     @Bean("moasForwarder")
-    public MOASForwarder moasForwarder(Web3j web3j, Credentials credentials) {
-        // 일반적인 트랜잭션에 대한 가스 가격과 한도를 자동으로 설정해줍니다.
+    public MOASForwarder moasForwarder(@Qualifier("httpWeb3j") Web3j web3j, Credentials credentials) {
         DefaultGasProvider gasProvider = new DefaultGasProvider();
         return MOASForwarder.load(forwarderContractAddress, web3j, credentials, gasProvider);
     }
 
     /**
-     * [읽기용/조회용] MOASContract Wrapper를 Bean으로 등록합니다.
-     * 컨트랙트의 상태(e.g., contractStatus) 조회 등 가스비가 들지 않는
-     * view, pure 함수(read-only)를 호출할 때 사용됩니다.
-     *
-     * @param web3j 위에서 등록한 Web3j Bean
-     * @return 읽기 작업용 MOASContract 인스턴스
+     * [읽기/이벤트용] MOASContract Wrapper를 Bean으로 등록합니다.
+     * 'OnchainEventListener'에서 이벤트를 구독하기 위해 WebSocket 기반 Web3j를 사용해야 합니다.
+     * 일반적인 상태 조회(read)에도 사용할 수 있습니다.
      */
     @Bean("moasContract")
-    public MOASContract moasContract(Web3j web3j) {
-        // 읽기 전용 함수 호출에는 서명이 필요 없으므로, 유효한 형식의 더미 Credentials 객체를 전달합니다.
-        // Web3j Wrapper의 load 메소드 시그니처를 맞추기 위한 목적입니다.
+    public MOASContract moasContract(@Qualifier("webSocketWeb3j") Web3j web3j) {
+        // 읽기/이벤트용이므로 더미 Credentials를 사용합니다.
         Credentials dummyCredentials = Credentials.create("0x0000000000000000000000000000000000000000000000000000000000000001");
         return MOASContract.load(moasContractAddress, web3j, dummyCredentials, new DefaultGasProvider());
     }

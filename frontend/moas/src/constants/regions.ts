@@ -189,7 +189,7 @@ export const DISTRICTS: Record<string, Array<{ code: string; name: string }>> = 
     { code: '4183000000', name: '양평군' },
   ],
 
-  // 강원특별자치도
+  // 강원특별자치도 (백엔드 DB 코드: 51로 시작)
   '4200000000': [
     { code: '5111000000', name: '춘천시' },
     { code: '5113000000', name: '원주시' },
@@ -251,7 +251,7 @@ export const DISTRICTS: Record<string, Array<{ code: string; name: string }>> = 
     { code: '4482500000', name: '태안군' },
   ],
 
-  // 전북특별자치도
+  // 전북특별자치도 (백엔드 DB 코드: 52로 시작)
   '4500000000': [
     { code: '5211000000', name: '전주시' },
     { code: '5211100000', name: '전주시 완산구' },

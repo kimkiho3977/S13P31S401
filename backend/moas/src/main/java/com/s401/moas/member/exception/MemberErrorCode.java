@@ -42,7 +42,11 @@ public enum MemberErrorCode implements BaseErrorCode {
 
     // 409 CONFLICT: 역할 변경 불가 (PENDING 상태가 아닌 경우)
     CANNOT_UPDATE_ROLE_NOT_PENDING(
-            "CONFLICT", "PENDING 상태에서만 역할을 변경할 수 있습니다.", HttpStatus.CONFLICT);
+            "CONFLICT", "PENDING 상태에서만 역할을 변경할 수 있습니다.", HttpStatus.CONFLICT),
+
+    // 400 BAD_REQUEST: 잘못된 리뷰 타입
+    INVALID_REVIEW_TYPE(
+            "BAD_REQUEST", "type은 'received' 또는 'sent'만 가능합니다.", HttpStatus.BAD_REQUEST);
 
     private final String code;
     private final String message;
