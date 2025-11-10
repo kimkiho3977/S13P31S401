@@ -1,5 +1,6 @@
 package com.s401.moas.chat.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.s401.moas.chat.service.dto.CreateChatroomDto;
 import lombok.Builder;
@@ -19,11 +20,12 @@ public class CreateChatroomResponse {
     @Builder
     public static class ChatroomData {
         private Long chatroomId;
-        private Long projectId;
+        private Integer projectId;
         private String projectTitle;
         private Integer otherMemberId;
         private String otherMemberName;
         private String otherMemberProfileUrl;
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private LocalDateTime createdAt;
     }
 

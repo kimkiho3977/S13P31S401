@@ -107,4 +107,14 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
             "WHERE pa.id = :applicationId AND pa.deletedAt IS NULL " +
             "GROUP BY pa.id")
     Optional<ApplicantDetailBaseDto> findApplicationDetailBaseById(@Param("applicationId") Long applicationId);
+
+    @Query("SELECT pa.status, p.positionName " +
+            "FROM ProjectApplication pa " +
+            "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+            "JOIN Position p ON pp.positionId = p.id " +
+            "WHERE pp.projectId = :projectId " +
+            "AND pa.memberId = :memberId " +
+            "AND pa.deletedAt IS NULL")
+    List<Object[]> findMyApplicationInfoByProjectId(@Param("projectId") Integer projectId, @Param("memberId") Integer memberId
+    );
 }
