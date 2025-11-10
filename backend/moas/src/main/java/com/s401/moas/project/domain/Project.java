@@ -31,7 +31,7 @@ public class Project extends BaseTimeEntity {
     @Column(name = "member_id", nullable = false)
     private Integer memberId;
 
-    @Column(name = "district_id", nullable = false)
+    @Column(name = "district_id")
     private Integer districtId;
 
     @Column(name = "title", nullable = false, length = 30)

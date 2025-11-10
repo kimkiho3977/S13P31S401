@@ -25,7 +25,7 @@ spring:
   # JPA 설정
   jpa:
     hibernate:
-      ddl-auto: update # 개발 중에는 update, 나중에 validate로 변경
+      ddl-auto: validate # 개발 중에는 update, 나중에 validate로 변경
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect

@@ -186,9 +186,13 @@ public class ProjectService {
                 throw MemberException.invalidMemberRole();
             }
 
-            // 1. District 조회 및 검증
-            District district = districtRepository.findByCode(request.getDistrictCode())
-                    .orElseThrow(() -> new ResourceNotFoundException("지역", request.getDistrictCode()));
+            // 1. District 조회 및 검증 (null이면 온라인 프로젝트)
+            Integer districtId = null;
+            if (request.getDistrictCode() != null && !request.getDistrictCode().isBlank()) {
+                District district = districtRepository.findByCode(request.getDistrictCode())
+                        .orElseThrow(() -> new ResourceNotFoundException("지역", request.getDistrictCode()));
+                districtId = district.getId();
+            }
 
             // 2. Position 검증
             for (CreateProjectRequest.PositionRequest positionRequest : request.getPositions()) {
@@ -213,7 +217,7 @@ public class ProjectService {
             // 5. Project 생성 및 저장
             Project project = Project.builder()
                     .memberId(memberId)
-                    .districtId(district.getId())
+                    .districtId(districtId)
                     .title(request.getTitle())
                     .description(request.getDescription())
                     .summary(request.getSummary())
@@ -577,11 +581,17 @@ public class ProjectService {
      * UpdateProjectResponse 생성
      */
     private UpdateProjectResponse buildUpdateProjectResponse(Project project) {
-        // District 및 Province 조회
-        District district = districtRepository.findById(project.getDistrictId())
-                .orElseThrow(() -> new ResourceNotFoundException("지역", project.getDistrictId()));
-        Province province = provinceRepository.findById(district.getProvinceId())
-                .orElseThrow(() -> new ResourceNotFoundException("시/도", district.getProvinceId()));
+        // District 및 Province 조회 (온라인 프로젝트인 경우 null)
+        final Integer districtId = project.getDistrictId();
+        final District district = districtId != null
+                ? districtRepository.findById(districtId)
+                        .orElseThrow(() -> new ResourceNotFoundException("지역", districtId))
+                : null;
+        final Province province = district != null
+                ? provinceRepository.findById(district.getProvinceId())
+                        .orElseThrow(() -> new ResourceNotFoundException("시/도", district.getProvinceId()))
+                : null;
+        final boolean isOnline = district == null;
 
         // Member 조회
         Member member = memberRepository.findById(project.getMemberId())
@@ -613,14 +623,19 @@ public class ProjectService {
                 .summary(project.getSummary())
                 .description(project.getDescription())
                 .thumbnailUrl(project.getThumbnailUrl())
-                .province(UpdateProjectResponse.ProvinceInfo.builder()
-                        .id(province.getId())
-                        .nameKo(province.getNameKo())
-                        .build())
-                .district(UpdateProjectResponse.DistrictInfo.builder()
-                        .id(district.getId())
-                        .nameKo(district.getNameKo())
-                        .build())
+                .isOnline(isOnline)
+                .province(province != null
+                        ? UpdateProjectResponse.ProvinceInfo.builder()
+                                .id(province.getId())
+                                .nameKo(province.getNameKo())
+                                .build()
+                        : null)
+                .district(district != null
+                        ? UpdateProjectResponse.DistrictInfo.builder()
+                                .id(district.getId())
+                                .nameKo(district.getNameKo())
+                                .build()
+                        : null)
                 .positions(positionInfos)
                 .viewCount(project.getViewCount().longValue())
                 .applyDeadline(project.getApplyDeadline() != null ? 
@@ -663,11 +678,17 @@ public class ProjectService {
         project.incrementViewCount();
         projectRepository.save(project);
 
-        // 4. District 및 Province 조회
-        District district = districtRepository.findById(project.getDistrictId())
-                .orElseThrow(() -> new ResourceNotFoundException("지역", project.getDistrictId()));
-        Province province = provinceRepository.findById(district.getProvinceId())
-                .orElseThrow(() -> new ResourceNotFoundException("시/도", district.getProvinceId()));
+        // 4. District 및 Province 조회 (온라인 프로젝트인 경우 null)
+        final Integer districtId = project.getDistrictId();
+        final District district = districtId != null
+                ? districtRepository.findById(districtId)
+                        .orElseThrow(() -> new ResourceNotFoundException("지역", districtId))
+                : null;
+        final Province province = district != null
+                ? provinceRepository.findById(district.getProvinceId())
+                        .orElseThrow(() -> new ResourceNotFoundException("시/도", district.getProvinceId()))
+                : null;
+        final boolean isOnline = district == null;
 
         // 5. Member 조회 (리더 정보)
         Member member = memberRepository.findById(project.getMemberId())
@@ -713,15 +734,20 @@ public class ProjectService {
                 .summary(project.getSummary())
                 .description(project.getDescription())
                 .thumbnailUrl(project.getThumbnailUrl())
-                .province(com.s401.moas.project.controller.response.ProjectDetailResponse.ProvinceInfo.builder()
-                        .id(province.getId())
-                        .nameKo(province.getNameKo())
-                        .build())
-                .district(com.s401.moas.project.controller.response.ProjectDetailResponse.DistrictInfo.builder()
-                        .id(district.getId())
-                        .code(district.getCode())
-                        .nameKo(district.getNameKo())
-                        .build())
+                .isOnline(isOnline)
+                .province(province != null
+                        ? com.s401.moas.project.controller.response.ProjectDetailResponse.ProvinceInfo.builder()
+                                .id(province.getId())
+                                .nameKo(province.getNameKo())
+                                .build()
+                        : null)
+                .district(district != null
+                        ? com.s401.moas.project.controller.response.ProjectDetailResponse.DistrictInfo.builder()
+                                .id(district.getId())
+                                .code(district.getCode())
+                                .nameKo(district.getNameKo())
+                                .build()
+                        : null)
                 .positions(positionInfos)
                 .viewCount(project.getViewCount().longValue())
                 .applyDeadline(project.getApplyDeadline() != null ? 

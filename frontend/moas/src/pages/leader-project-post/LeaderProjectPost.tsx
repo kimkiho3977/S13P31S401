@@ -11,7 +11,7 @@ import { ProjectForm } from '@/components/ui/ProjectForm';
 import { createProject } from '@/api/project';
 import type { CreateProjectRequest } from '@/types/project';
 import { getPositionId } from '@/constants/categories';
-import { getDistrictCode } from '@/constants/districts';
+import { PROVINCES, DISTRICTS } from '@/constants/regions';
 
 function LeaderProjectPost() {
   const navigate = useNavigate();
@@ -48,15 +48,30 @@ function LeaderProjectPost() {
       // districtCode 조회
       let districtCode: string;
       if (data.locationType === 'online') {
-        districtCode = '3611000000'; // 세종특별자치시
+        districtCode = ''; // 온라인일 경우 빈 문자열
       } else {
-        const code = getDistrictCode(data.province, data.district);
-        if (!code) {
-          alert('지역 정보를 확인해주세요.');
+        // 시/도 코드 찾기
+        const selectedProvince = PROVINCES.find((p) => p.name === data.province);
+        console.log('선택한 시/도:', data.province, '찾은 코드:', selectedProvince);
+        if (!selectedProvince) {
+          alert('시/도 정보를 확인해주세요.');
           setIsSubmitting(false);
           return;
         }
-        districtCode = code;
+
+        // 구/군 코드 찾기
+        const districts = DISTRICTS[selectedProvince.code];
+        console.log('사용 가능한 구/군 목록:', districts);
+        const selectedDistrict = districts?.find((d) => d.name === data.district);
+        console.log('선택한 구/군:', data.district, '찾은 코드:', selectedDistrict);
+        if (!selectedDistrict) {
+          alert(`구/군 정보를 확인해주세요. 선택: ${data.district}`);
+          setIsSubmitting(false);
+          return;
+        }
+
+        districtCode = selectedDistrict.code;
+        console.log('최종 districtCode:', districtCode);
       }
 
       // positions를 positionId로 변환 (constants/categories.ts 사용)

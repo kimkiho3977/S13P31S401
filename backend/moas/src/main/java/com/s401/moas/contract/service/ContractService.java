@@ -137,6 +137,8 @@ public class ContractService {
                 .contractId(contract.getId())
                 .title(contract.getTitle())
                 .description(contract.getDescription())
+                .leaderSignature(contract.getLeaderSignature())
+                .artistSignature(contract.getArtistSignature())
                 .startAt(contract.getStartAt())
                 .endAt(contract.getEndAt())
                 .totalAmount(contract.getTotalAmount())
@@ -155,14 +157,14 @@ public class ContractService {
         );
 
         if (nftVisibleStatus.contains(contract.getStatus())) {
-            ContractNft contractNft = contractNftRepository.findByContractIdAndOwnerMemberIdAndDeletedAtIsNull(contractId, memberId)
-                            .orElseThrow(ContractNftException::contractNftNotFound);
+//            ContractNft contractNft = contractNftRepository.findByContractIdAndOwnerMemberIdAndDeletedAtIsNull(contractId, memberId)
+//                            .orElseThrow(ContractNftException::contractNftNotFound);
 
             // TODO: 실제 explorerUrl 전달하기
-            String explorerUrl = "https://sepolia.etherscan.io/nft/0xabc..." + contractNft.getContractId().toString();
+            String explorerUrl = "https://sepolia.etherscan.io/nft/0xabc..." + contract.getId().toString();
 
-            builder.nftTokenId(contractNft.getContractId().toString())
-                    .nftMintTxHash(contractNft.getMintTxHash())
+            builder.nftTokenId(contract.getId().toString())
+                    .nftMintTxHash("0x00000000")
                     .nftExplorerUrl(explorerUrl);
         }
 
@@ -504,7 +506,7 @@ public class ContractService {
 
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(ContractException::contractNotFound);
-
+        log.info("contractId: {}", contractId);
         Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
                 .orElseThrow(PaymentException::relatedOrderNotFound);
 

@@ -69,7 +69,7 @@ public class ContractCommandListener {
             record.setTxHash(txHash); // 전송 후 받은 txHash를 기록
             log.info(">> NFT 발행 트랜잭션 전송 완료. Contract ID: {}, TxHash: {}", contract.getId(), txHash);
         } catch (Exception e) {
-            log.error("NFT 발행 트랜잭션 '전송' 중 오류 발생.");
+            log.error("NFT 발행 트랜잭션 '전송' 중 오류 발생.", e);
             record.setFailed();
         }
     }

@@ -34,10 +34,6 @@ public class BlockchainConfig {
     @Value("${blockchain.contract.moas-address}")
     private String moasContractAddress;
 
-    @Value("${blockchain.contract.forwarder-address}")
-    private String forwarderContractAddress;
-
-
     /**
      * [HTTP 기반 Web3j] 일반적인 RPC 요청(트랜잭션 전송, 상태 조회 등)을 위한 기본 Web3j 인스턴스입니다.
      * @Primary 어노테이션을 통해, 별도 지정이 없을 경우 이 Bean이 우선적으로 주입됩니다.
@@ -73,23 +69,24 @@ public class BlockchainConfig {
     }
 
     /**
-     * [쓰기용] MOASForwarder Wrapper를 Bean으로 등록합니다.
-     * 트랜잭션 전송 등 쓰기 작업에는 안정적인 HTTP 기반 Web3j를 사용합니다.
+     * [★★★★★ 최종 핵심 변경 1 ★★★★★]
+     * [쓰기용] MOASContract Bean을 등록합니다.
+     * 트랜잭션 전송에는 안정적인 HTTP 기반 Web3j와 실제 서버 지갑(Credentials)을 사용합니다.
      */
-    @Bean("moasForwarder")
-    public MOASForwarder moasForwarder(@Qualifier("httpWeb3j") Web3j web3j, Credentials credentials) {
+    @Bean("moasContractWriter")
+    public MOASContract moasContractWriter(@Qualifier("httpWeb3j") Web3j web3j, Credentials credentials) {
         DefaultGasProvider gasProvider = new DefaultGasProvider();
-        return MOASForwarder.load(forwarderContractAddress, web3j, credentials, gasProvider);
+        return MOASContract.load(moasContractAddress, web3j, credentials, gasProvider);
     }
 
     /**
-     * [읽기/이벤트용] MOASContract Wrapper를 Bean으로 등록합니다.
-     * 'OnchainEventListener'에서 이벤트를 구독하기 위해 WebSocket 기반 Web3j를 사용해야 합니다.
-     * 일반적인 상태 조회(read)에도 사용할 수 있습니다.
+     * [★★★★★ 최종 핵심 변경 2 ★★★★★]
+     * [읽기/이벤트용] MOASContract Bean을 등록합니다.
+     * OnchainEventListener에서 안정적인 이벤트 구독을 위해 WebSocket 기반 Web3j를 사용합니다.
+     * 읽기 전용이므로 더미 Credentials를 사용합니다.
      */
-    @Bean("moasContract")
-    public MOASContract moasContract(@Qualifier("webSocketWeb3j") Web3j web3j) {
-        // 읽기/이벤트용이므로 더미 Credentials를 사용합니다.
+    @Bean("moasContractListener")
+    public MOASContract moasContractListener(@Qualifier("webSocketWeb3j") Web3j web3j) {
         Credentials dummyCredentials = Credentials.create("0x0000000000000000000000000000000000000000000000000000000000000001");
         return MOASContract.load(moasContractAddress, web3j, dummyCredentials, new DefaultGasProvider());
     }

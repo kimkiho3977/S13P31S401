@@ -37,27 +37,30 @@ public class JWTFilter extends OncePerRequestFilter {
 
         String requestURI = request.getRequestURI();
         String method = request.getMethod();
-        
-        log.info("필터 요청: {} {}", method, requestURI);
+        String clientIp = resolveClientIp(request);
+        String clientRegion = resolveClientRegion(request);
+        String requestSignature = String.format("%s %s | ip=%s region=%s", method, requestURI, clientIp, clientRegion);
+
+        log.info("필터 요청: {}", requestSignature);
 
         // 화이트리스트 경로 체크 (JWT 토큰 검증 불필요)
         boolean isWhitelisted = SecurityWhitelist.isWhitelisted(method, requestURI);
-        log.info("화이트리스트 체크 결과: {} - {} {}", isWhitelisted, method, requestURI);
+        log.info("화이트리스트 체크 결과: {} - {}", isWhitelisted, requestSignature);
         
         if (isWhitelisted) {
-            log.info("화이트리스트 경로 - 필터 체인 통과: {} {}", method, requestURI);
+            log.info("화이트리스트 경로 - 필터 체인 통과: {}", requestSignature);
             filterChain.doFilter(request, response);
             return;
         }
 
-        log.info("화이트리스트 아님 - 인증 필요: {} {}", method, requestURI);
+        log.info("화이트리스트 아님 - 인증 필요: {}", requestSignature);
         
         // Authorization 헤더 가져오기
         String authorization = request.getHeader("Authorization");
 
         // Authorization 헤더 검증
         if (authorization == null || !authorization.startsWith("Bearer ")) {
-            log.warn("인증 실패: Authorization 헤더 없음 - {} {}", method, requestURI);
+            log.warn("인증 실패: Authorization 헤더 없음 - {}", requestSignature);
             sendErrorResponse(response, AuthException.accessTokenNotFound());
             return;
         }
@@ -72,12 +75,12 @@ public class JWTFilter extends OncePerRequestFilter {
             // 토큰 소멸 시간 검증
             try {
                 if (jwtUtil.isExpired(token)) {
-                    log.warn("인증 실패: 토큰 만료 - {} {}", method, requestURI);
+                    log.warn("인증 실패: 토큰 만료 - {}", requestSignature);
                     sendErrorResponse(response, AuthException.accessTokenExpired());
                     return;
                 }
             } catch (io.jsonwebtoken.ExpiredJwtException e) {
-                log.warn("인증 실패: 토큰 만료 - {} {}", method, requestURI);
+                log.warn("인증 실패: 토큰 만료 - {}", requestSignature);
                 sendErrorResponse(response, AuthException.accessTokenExpired());
                 return;
             }
@@ -88,7 +91,7 @@ public class JWTFilter extends OncePerRequestFilter {
             
             // memberId나 role이 null이면 토큰이 유효하지 않음
             if (memberId == null || role == null) {
-                log.warn("인증 실패: 토큰에서 memberId 또는 role 추출 불가 - {} {}", method, requestURI);
+                log.warn("인증 실패: 토큰에서 memberId 또는 role 추출 불가 - {}", requestSignature);
                 sendErrorResponse(response, AuthException.accessTokenInvalid());
                 return;
             }
@@ -102,23 +105,23 @@ public class JWTFilter extends OncePerRequestFilter {
                 int currentVersion = refreshTokenService.getFamilyVersion(familyId);
                 
                 if (tokenFver != currentVersion) {
-                    log.warn("인증 실패: 토큰 버전 불일치 (재사용 감지) - {} {} | memberId: {}, fid: {}", 
-                            method, requestURI, memberId, familyId);
+                    log.warn("인증 실패: 토큰 버전 불일치 (재사용 감지) - {} | memberId: {}, fid: {}", 
+                            requestSignature, memberId, familyId);
                     sendErrorResponse(response, AuthException.refreshTokenReuseDetected());
                     return;
                 }
             }
 
         } catch (io.jsonwebtoken.ExpiredJwtException e) {
-            log.warn("인증 실패: 토큰 만료 - {} {}", method, requestURI);
+            log.warn("인증 실패: 토큰 만료 - {}", requestSignature);
             sendErrorResponse(response, AuthException.accessTokenExpired());
             return;
         } catch (io.jsonwebtoken.JwtException e) {
-            log.warn("인증 실패: JWT 예외 - {} {} | {}", method, requestURI, e.getClass().getSimpleName());
+            log.warn("인증 실패: JWT 예외 - {} | {}", requestSignature, e.getClass().getSimpleName());
             sendErrorResponse(response, AuthException.accessTokenInvalid());
             return;
         } catch (Exception e) {
-            log.warn("인증 실패: 토큰 검증 오류 - {} {} | {}", method, requestURI, e.getClass().getSimpleName());
+            log.warn("인증 실패: 토큰 검증 오류 - {} | {}", requestSignature, e.getClass().getSimpleName());
             sendErrorResponse(response, AuthException.accessTokenInvalid());
             return;
         }
@@ -162,4 +165,40 @@ public class JWTFilter extends OncePerRequestFilter {
         objectMapper.writeValue(response.getWriter(), errorResponse);
     }
 
+    private static final List<String> CLIENT_IP_HEADER_CANDIDATES = List.of(
+            "X-Forwarded-For",
+            "X-Real-IP",
+            "Proxy-Client-IP",
+            "WL-Proxy-Client-IP",
+            "HTTP_CLIENT_IP",
+            "HTTP_X_FORWARDED_FOR"
+    );
+
+    private static final List<String> CLIENT_REGION_HEADER_CANDIDATES = List.of(
+            "CF-IPCountry",
+            "X-AppEngine-Country",
+            "X-Geo-Country",
+            "X-Country-Code",
+            "X-Forwarded-Country"
+    );
+
+    private String resolveClientIp(HttpServletRequest request) {
+        for (String header : CLIENT_IP_HEADER_CANDIDATES) {
+            String headerValue = request.getHeader(header);
+            if (headerValue != null && !headerValue.isBlank() && !"unknown".equalsIgnoreCase(headerValue)) {
+                return headerValue.split(",")[0].trim();
+            }
+        }
+        return request.getRemoteAddr();
+    }
+
+    private String resolveClientRegion(HttpServletRequest request) {
+        for (String header : CLIENT_REGION_HEADER_CANDIDATES) {
+            String headerValue = request.getHeader(header);
+            if (headerValue != null && !headerValue.isBlank() && !"unknown".equalsIgnoreCase(headerValue)) {
+                return headerValue.trim();
+            }
+        }
+        return "unknown";
+    }
 }

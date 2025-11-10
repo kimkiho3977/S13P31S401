@@ -12,6 +12,8 @@ export interface Contract {
   totalAmount: number;
   status: ContractStatus;
   createdAt: string; // ISO 8601 format
+  artistSignature?: string; // 아티스트 서명 (ARTIST_SIGNED 상태 이후 존재)
+  leaderSignature?: string; // 리더 서명 (PAYMENT_PENDING 상태 이후 존재)
   project: {
     projectId: number;
     title: string;
@@ -126,6 +128,58 @@ export const CATEGORY_CONFIG: Record<string, CategoryConfig> = {
   },
 };
 
+// 계약서 제시 요청 타입
+export interface OfferContractRequest {
+  title: string;
+  description: string;
+  startAt: string; // ISO 8601 format
+  endAt: string; // ISO 8601 format
+  totalAmount: number;
+}
+
+// 계약서 제시 응답 타입
+export interface OfferContractResponse {
+  contractId: number;
+  applicationId: number;
+  contractStatus: string;
+  applicationStatus: string;
+}
+
+// EIP-712 서명 데이터 조회 응답
+export interface TypedDataResponse {
+  domain: {
+    name: string;
+    version: string;
+    chainId: number;
+    verifyingContract: string;
+  };
+  types: Record<string, Array<{ name: string; type: string }>>;
+  primaryType: string;
+  message: Record<string, any>;
+}
+
+// 계약 체결 및 결제 요청 (리더)
+export interface FinalizeContractRequest {
+  leaderSignature: string;
+}
+
+export interface FinalizeContractResponse {
+  contractId: number;
+  status: string;
+  paymentInfo: {
+    orderId: string;
+    amount: number;
+    productName: string;
+    customerName: string;
+  };
+}
+
+// 계약 완료 및 구매 확정 응답
+export interface ConfirmPaymentResponse {
+  contractId: number;
+  status: string;
+}
+
 export function getStatusBadgeStyle(status: ContractStatus) {
   switch (status) {
     case 'PENDING':
@@ -177,4 +231,17 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         textColor: '#FFC952',
       };
   }
+}
+
+// 결제 승인 요청 (토스페이먼츠)
+export interface PaymentApproveRequest {
+  paymentKey: string;
+  orderId: string;
+  amount: number;
+}
+
+export interface PaymentApproveResponse {
+  orderId: string;
+  contractId: number;
+  status: string;
 }

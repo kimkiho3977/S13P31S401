@@ -1,7 +1,15 @@
-// pages/project-post-detail/components/ProjectPostDetailBottom.tsx
+// src/pages/project-post-detail/components/ProjectPostDetailBottom.tsx
 import { ProjectPostInfo } from './ProjectPostInfo';
 import { ProjectPostApply } from './ProjectPostApply';
-import type { ProjectItem } from '@/types/project';
+
+interface ProjectPosition {
+  projectPositionId: number;
+  positionId: number;
+  categoryId: number;
+  categoryName: string;
+  positionName: string;
+  budget: number;
+}
 
 interface RecruitArtist {
   role: string;
@@ -9,8 +17,24 @@ interface RecruitArtist {
 }
 
 interface ProjectBottomProps {
-  project: ProjectItem; // ProjectItem 타입으로 변경
-  // 추가 필드 (ProjectItem에 없는 경우)
+  project: {
+    projectId: number;
+    title: string;
+    summary: string;
+    description: string;
+    thumbnailUrl: string | null;
+    isOnline: boolean;
+    province: string;
+    district: string;
+    startAt: string;
+    endAt: string;
+    applyDeadline: string;
+    positions: ProjectPosition[];
+    totalBudget: number;
+    viewCount: number;
+    createdAt: string;
+    updatedAt: string;
+  };
   description?: string;
   recruitArtists?: RecruitArtist[];
 }
@@ -25,7 +49,9 @@ export function ProjectPostDetailBottom({
       {/* 좌측: 프로젝트 소개 (2/3 width) */}
       <div className="lg:col-span-2">
         <ProjectPostInfo
-          description={description || project.summary || '프로젝트 설명이 없습니다.'}
+          description={
+            description || project.description || project.summary || '프로젝트 설명이 없습니다.'
+          }
           recruitArtists={
             recruitArtists ||
             project.positions.map((p) => ({
