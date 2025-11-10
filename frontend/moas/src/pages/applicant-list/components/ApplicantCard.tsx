@@ -298,7 +298,7 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
               <span>{applicant.appliedDate} 지원</span>
               <span className="text-moas-gray-4">|</span>
               <Badge className={`${statusStyle.badgeClass} text-[11px] px-2 py-0.5`}>
-                {statusStyle.badgeLabel}
+                {applicant.statusLabel}
               </Badge>
             </div>
           </div>
