@@ -84,6 +84,39 @@ public class JWTUtil {
         return jwt;
     }
 
+    // ✅ 관리자용 Access Token 생성 (familyId, sessionId 불필요)
+    public String createAdminAccessToken(Integer adminId) {
+        long now = System.currentTimeMillis();
+
+        String jwt = Jwts.builder()
+                .claim("memberId", adminId)  // memberId 키 그대로 사용 (기존 필터 호환)
+                .claim("role", "ADMIN")
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + accessTtlMs))
+                .signWith(key)
+                .compact();
+
+        log.debug("Admin Access Token 생성: adminId={}", adminId);
+        return jwt;
+    }
+
+    // 관리자용 Refresh Token 생성
+    public String createAdminRefreshToken(Integer adminId, String jti) {
+        long now = System.currentTimeMillis();
+
+        String jwt = Jwts.builder()
+                .claim("memberId", adminId)  // memberId 키 그대로 사용
+                .claim("role", "ADMIN")
+                .id(jti)
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + refreshTtlMs))
+                .signWith(key)
+                .compact();
+
+        log.debug("Admin Refresh Token 생성: adminId={}, jti={}", adminId, jti);
+        return jwt;
+    }
+
     public Integer getMemberId(String token) {
         Number memberIdNumber = parse(token).get("memberId", Number.class);
         if (memberIdNumber == null) {

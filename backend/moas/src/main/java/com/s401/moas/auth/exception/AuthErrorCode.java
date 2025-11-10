@@ -41,6 +41,11 @@ public enum AuthErrorCode implements BaseErrorCode {
     ACCESS_TOKEN_INVALID(
             "UNAUTHORIZED", "인증이 필요합니다.", HttpStatus.UNAUTHORIZED
     ),
+
+    // 403 FORBIDDEN: 권한 부족
+    FORBIDDEN(
+            "FORBIDDEN", "접근 권한이 없습니다.", HttpStatus.FORBIDDEN
+    ),
     
     // 409 CONFLICT: RT 패밀리 불일치(도난 의심)
     REFRESH_TOKEN_REUSE_DETECTED(
