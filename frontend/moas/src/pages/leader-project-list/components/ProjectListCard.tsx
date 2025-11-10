@@ -42,7 +42,7 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
 
   // 모집 상태 계산 (Unix timestamp 사용)
   const now = Math.floor(Date.now() / 1000);
-  const isRecruiting = project.endAt > now;
+  const isRecruiting = Number(project.endAt) > now;
   const status = isRecruiting ? 'recruiting' : 'closed';
 
   // 카테고리 추출 (중복 제거)
@@ -60,7 +60,7 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
     }).replace(/\. /g, '.').replace(/\.$/, '');
   };
 
-  const dateRange = `${formatDate(project.startAt)} - ${formatDate(project.endAt)}`;
+  const dateRange = `${formatDate(Number(project.startAt))} - ${formatDate(Number(project.endAt))}`;
   const location = `${project.province} ${project.district}`;
 
   // 총 예산 포맷팅
