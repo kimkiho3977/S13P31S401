@@ -593,7 +593,7 @@ COMMENT = '프로젝트 포지션별 모집';
 CREATE TABLE IF NOT EXISTS `moas_db`.`project` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '프로젝트 ID',
   `member_id` INT UNSIGNED NOT NULL COMMENT '작성자 회원 ID',
-  `district_id` INT UNSIGNED NOT NULL COMMENT '지역 ID',
+  `district_id` INT UNSIGNED NULL DEFAULT NULL COMMENT '지역 ID',
   `title` VARCHAR(30) NOT NULL COMMENT '제목',
   `description` TEXT NULL DEFAULT NULL COMMENT '상세 설명',
   `summary` VARCHAR(100) NULL DEFAULT NULL COMMENT '요약',
