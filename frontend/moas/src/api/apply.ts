@@ -14,13 +14,12 @@ export interface ApplicationResponse {
   createdAt: string;
 }
 
-// ⭐ 내 지원 현황 조회용 타입
 export type ApplicationStatus = 'PENDING' | 'OFFERED' | 'REJECTED';
 
 export interface MyApplicationItem {
   applicationId: number;
   status: ApplicationStatus;
-  appliedAt: string; // ISO 8601 형식
+  appliedAt: string;
   projectPositionId: number;
   positionName: string;
   project: {
@@ -44,7 +43,40 @@ export interface MyApplicationsResponse {
   };
 }
 
-// 프로젝트 지원
+export interface AcceptContractResponse {
+  contractId: number;
+  status: string;
+}
+
+// 계약서 상세 조회 타입
+export interface ContractDetail {
+  contractId: number;
+  title: string;
+  description: string;
+  leaderSignature: string;
+  artistSignature: string | null;
+  startAt: string;
+  endAt: string;
+  totalAmount: number;
+  status: string;
+  createdAt: string;
+  project: {
+    projectId: number;
+    title: string;
+    projectPositionId: number | null;
+    positionName: string | null;
+    categoryName: string | null;
+  };
+  leader: {
+    userId: number;
+    nickname: string;
+  };
+  artist: {
+    userId: number;
+    nickname: string;
+  };
+}
+
 export const applyToProject = async (
   projectId: number,
   data: ApplicationRequest
@@ -56,7 +88,6 @@ export const applyToProject = async (
   return response.data;
 };
 
-// ⭐ 내 지원 현황 조회
 export const getMyApplications = async (params: {
   status?: ApplicationStatus | 'all';
   page?: number;
@@ -67,7 +98,6 @@ export const getMyApplications = async (params: {
     size: params.size || 10,
   };
 
-  // status가 'all'이 아닌 경우에만 추가
   if (params.status && params.status !== 'all') {
     queryParams.status = params.status;
   }
@@ -79,7 +109,19 @@ export const getMyApplications = async (params: {
   return response.data;
 };
 
-// ⭐ 지원 취소 (Soft Delete)
 export const cancelApplication = async (applicationId: number): Promise<void> => {
   await apiClient.delete(`/applications/${applicationId}`);
+};
+
+export const acceptContract = async (contractId: number): Promise<AcceptContractResponse> => {
+  const response = await apiClient.post<AcceptContractResponse>(
+    `/contracts/${contractId}/accept`
+  );
+  return response.data;
+};
+
+// 계약서 상세 조회
+export const getContractDetail = async (contractId: number): Promise<ContractDetail> => {
+  const response = await apiClient.get<ContractDetail>(`/contracts/${contractId}`);
+  return response.data;
 };
