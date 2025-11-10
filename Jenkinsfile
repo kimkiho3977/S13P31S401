@@ -17,7 +17,10 @@ pipeline {
         stage('Stop Containers') {
             steps {
                 echo '🛑 기존 컨테이너 중지'
-                sh "docker-compose -f \${COMPOSE_FILE} down || true"
+                sh '''
+                    touch .env
+                    docker-compose -f ${COMPOSE_FILE} down || true
+                '''
             }
         }
         
@@ -138,9 +141,17 @@ pipeline {
             ========================================
             ✅ MOAS 환경 배포 성공!
             ========================================
-            🔗 백엔드:     http://K13S401.p.ssafy.io:8081 (release) / 8082 (develop)
-            🔗 프론트엔드: http://K13S401.p.ssafy.io:3000 (release) / 3010 (develop)
-            🔗 Grafana:    http://K13S401.p.ssafy.io:3001 (release) / 3011 (develop)
+            🔗 Release:
+               - 프론트: https://k13s401.p.ssafy.io/
+               - API: https://k13s401.p.ssafy.io/api
+               - Swagger: https://k13s401.p.ssafy.io/swagger-ui
+               - Grafana: https://k13s401.p.ssafy.io/grafana/
+            
+            🔗 Develop:
+               - 프론트: https://k13s401.p.ssafy.io/dev
+               - API: https://k13s401.p.ssafy.io/dev/api
+               - Swagger: https://k13s401.p.ssafy.io/dev/swagger-ui
+               - Grafana: https://k13s401.p.ssafy.io/dev/grafana/
             ========================================
             '''
         }

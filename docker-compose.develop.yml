@@ -24,7 +24,7 @@ services:
     build:
       context: ./frontend/moas
       args:
-        - VITE_API_URL=http://K13S401.p.ssafy.io:8082
+        - VITE_API_URL=https://k13s401.p.ssafy.io/dev/api
     container_name: moas-frontend-develop
     ports:
       - "3010:80"
