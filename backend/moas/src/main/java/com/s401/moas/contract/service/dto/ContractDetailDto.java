@@ -12,6 +12,8 @@ public class ContractDetailDto {
     private Long contractId;
     private String title;
     private String description;
+    private String leaderSignature;
+    private String artistSignature;
     private LocalDateTime startAt;
     private LocalDateTime endAt;
     private Long totalAmount;

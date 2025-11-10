@@ -137,6 +137,8 @@ public class ContractService {
                 .contractId(contract.getId())
                 .title(contract.getTitle())
                 .description(contract.getDescription())
+                .leaderSignature(contract.getLeaderSignature())
+                .artistSignature(contract.getArtistSignature())
                 .startAt(contract.getStartAt())
                 .endAt(contract.getEndAt())
                 .totalAmount(contract.getTotalAmount())
