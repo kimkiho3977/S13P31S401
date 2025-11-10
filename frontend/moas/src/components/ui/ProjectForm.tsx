@@ -18,8 +18,8 @@ import { ImageCropModal } from '@/components/ui/ImageCropModal';
 
 import imageIcon from '@/assets/icons/image-icon.svg';
 
-import { CATEGORIES } from '@/pages/leader-project-post/constants/categories';
-import { REGIONS } from '@/pages/leader-project-post/constants/regions';
+import { CATEGORIES, POSITION_CATEGORIES } from '@/constants/categories';
+import { PROVINCES, DISTRICTS } from '@/constants/regions';
 import { SelectModal } from '@/pages/leader-project-post/components/SelectModal';
 import { describeProject, type DescribeProjectRequest } from '@/api/project';
 import { getPositionId } from '@/constants/categories';
@@ -103,22 +103,53 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
   // 선택된 시/도에 따른 구/군 목록
   const availableDistricts = useMemo(() => {
-    const selectedRegion = REGIONS.find((r) => r.province === province);
-    return selectedRegion?.districts || [];
+    const selectedProvince = PROVINCES.find((p) => p.name === province);
+    if (!selectedProvince) return [];
+    return DISTRICTS[selectedProvince.code] || [];
   }, [province]);
+
+  // 카테고리 목록 (중복 제거)
+  const categoryOptions = useMemo(() => {
+    const categoryMap = new Map<number, string>();
+    Object.entries(CATEGORIES).forEach(([_, categoryName]) => {
+      // 카테고리 ID 찾기
+      const categoryId = Object.entries(CATEGORIES).find(
+        ([__, name]) => name === categoryName,
+      )?.[0];
+      if (categoryId) {
+        categoryMap.set(Number(categoryId), categoryName);
+      }
+    });
+    return Array.from(categoryMap.values());
+  }, []);
 
   // 선택된 카테고리에 따른 포지션 목록
   const getAvailablePositions = (category: string) => {
-    const selectedCategory = CATEGORIES.find((c) => c.category === category);
-    return selectedCategory?.positions || [];
+    // 카테고리명에 해당하는 모든 포지션 찾기
+    const categoryId = Object.entries(CATEGORIES).find(([_, name]) => name === category)?.[0];
+    if (!categoryId) return [];
+
+    // 해당 카테고리의 모든 포지션 찾기
+    const positions: string[] = [];
+    Object.entries(POSITION_CATEGORIES).forEach(([posId, posName]) => {
+      const posIdNum = Number(posId);
+      // 카테고리 ID 범위로 필터링
+      if (categoryId === '1' && posIdNum >= 1 && posIdNum <= 4) {
+        positions.push(posName);
+      } else if (categoryId === '2' && posIdNum >= 5 && posIdNum <= 9) {
+        positions.push(posName);
+      } else if (categoryId === '3' && posIdNum >= 10 && posIdNum <= 14) {
+        positions.push(posName);
+      } else if (categoryId === '4' && posIdNum === 15) {
+        positions.push(posName);
+      }
+    });
+    return positions;
   };
 
   // 포지션 추가
   const handleAddPosition = () => {
-    setPositions([
-      ...positions,
-      { id: Date.now(), category: '', position: '', budget: '' },
-    ]);
+    setPositions([...positions, { id: Date.now(), category: '', position: '', budget: '' }]);
   };
 
   // 포지션 삭제
@@ -355,7 +386,6 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
     try {
       // 날짜를 ISO 8601 형식으로 변환 (LocalDateTime)
-      // LocalDateTime 형식: YYYY-MM-DDTHH:mm:ss (타임존 없음)
       const formatLocalDateTime = (dateString: string): string => {
         const date = new Date(dateString);
         const year = date.getFullYear();
@@ -382,13 +412,24 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
             budget: budget && budget > 0 ? budget : undefined,
           };
         })
-        .filter((p): p is { positionId: number; budget?: number } => p !== null);
+        .filter((p) => p !== null) as Array<{ positionId: number; budget?: number }>;
 
       // 카테고리는 첫 번째 포지션의 카테고리 사용
       const category = positions.length > 0 ? positions[0].category : undefined;
 
-      // districtCode: 오프라인일 경우 district를 사용 (현재는 이름만 있으므로 빈 문자열)
-      const districtCode = locationType === 'offline' && district ? district : undefined;
+      // districtCode: 오프라인일 경우 district code 사용
+      let districtCode: string | undefined;
+      if (locationType === 'offline' && province && district) {
+        const selectedProvince = PROVINCES.find((p) => p.name === province);
+        if (selectedProvince) {
+          const selectedDistrict = DISTRICTS[selectedProvince.code]?.find(
+            (d) => d.name === district,
+          );
+          if (selectedDistrict) {
+            districtCode = selectedDistrict.code;
+          }
+        }
+      }
 
       // applyDeadline 변환
       const applyDeadline = deadline ? formatLocalDateTime(deadline) : undefined;
@@ -620,7 +661,9 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           <button
             type="button"
             onClick={handleGenerateDescription}
-            disabled={isGeneratingDescription || !title.trim() || !summary.trim() || !startDate || !endDate}
+            disabled={
+              isGeneratingDescription || !title.trim() || !summary.trim() || !startDate || !endDate
+            }
             className={`relative flex items-center gap-2 rounded-lg border px-4 py-2 text-[14px] font-medium transition-all duration-200 overflow-hidden ${
               isGeneratingDescription || !title.trim() || !summary.trim() || !startDate || !endDate
                 ? 'border-moas-gray-3 bg-white text-moas-gray-5 cursor-not-allowed opacity-50 hover:border-moas-gray-3 hover:bg-white'
@@ -810,9 +853,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       {/* 대표 이미지 */}
       <section className="mb-8" id="thumbnail">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">대표 이미지</label>
-        <p className="mb-4 text-[14px] text-moas-gray-6">
-          이미지는 4:3 비율로 크롭됩니다.
-        </p>
+        <p className="mb-4 text-[14px] text-moas-gray-6">이미지는 4:3 비율로 크롭됩니다.</p>
         {thumbnailPreview ? (
           <div className="space-y-4">
             <div
@@ -884,7 +925,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       {openModal === 'category' && activePositionId && (
         <SelectModal
           title="분야 선택"
-          options={CATEGORIES.map((c) => c.category)}
+          options={categoryOptions}
           selectedValue={positions.find((p) => p.id === activePositionId)?.category || ''}
           onSelect={handleModalSelect}
           onClose={() => setOpenModal(null)}
@@ -906,7 +947,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       {openModal === 'province' && (
         <SelectModal
           title="시/도 선택"
-          options={REGIONS.map((r) => r.province)}
+          options={PROVINCES.map((p) => p.name)}
           selectedValue={province}
           onSelect={handleModalSelect}
           onClose={() => setOpenModal(null)}
@@ -916,7 +957,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       {openModal === 'district' && (
         <SelectModal
           title="구/군 선택"
-          options={availableDistricts}
+          options={availableDistricts.map((d) => d.name)}
           selectedValue={district}
           onSelect={handleModalSelect}
           onClose={() => setOpenModal(null)}
