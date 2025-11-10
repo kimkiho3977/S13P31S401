@@ -72,53 +72,35 @@ function ApplicantListPage() {
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
 
-  // 계약 상태를 UI 상태로 매핑
-  const mapContractStatusToUIStatus = (
-    contractStatus: string,
+  // applicationStatus를 UI 상태로 매핑 (통계 카드용)
+  const mapApplicationStatusToUIStatus = (
+    applicationStatus: string,
   ): 'pending' | 'waiting' | 'rejected' | 'contracted' => {
-    switch (contractStatus) {
+    switch (applicationStatus) {
       case 'PENDING':
-        return 'pending';
-      case 'ACCEPTED':
-      case 'ARTIST_SIGNED':
-      case 'PAYMENT_PENDING':
-        return 'waiting';
-      case 'DECLINED':
-      case 'WITHDRAWN':
-      case 'CANCELED':
-      case 'CANCELLATION_REQUESTED':
-        return 'rejected';
+        return 'pending'; // 미결정
+      case 'OFFERED':
+        return 'waiting'; // 협의중
+      case 'REJECTED':
+        return 'rejected'; // 거절
       case 'COMPLETED':
-      case 'SETTLED':
-        return 'contracted';
+        return 'contracted'; // 계약완료
       default:
         return 'pending';
     }
   };
 
-  // 계약 상태를 라벨로 변환
-  const getStatusLabel = (contractStatus: string): string => {
-    switch (contractStatus) {
+  // applicationStatus를 라벨로 변환
+  const getApplicationStatusLabel = (applicationStatus: string): string => {
+    switch (applicationStatus) {
       case 'PENDING':
-        return '제안됨';
-      case 'ACCEPTED':
-        return '진행중';
-      case 'ARTIST_SIGNED':
-        return '서명 완료';
-      case 'PAYMENT_PENDING':
-        return '결제 대기';
-      case 'DECLINED':
-        return '거절됨';
-      case 'WITHDRAWN':
-        return '철회됨';
-      case 'CANCELED':
-        return '취소됨';
-      case 'CANCELLATION_REQUESTED':
-        return '취소 요청';
+        return '미결정';
+      case 'OFFERED':
+        return '협의중';
+      case 'REJECTED':
+        return '거절';
       case 'COMPLETED':
-        return '완료';
-      case 'SETTLED':
-        return '정산 완료';
+        return '계약완료';
       default:
         return '알 수 없음';
     }
@@ -172,35 +154,9 @@ function ApplicantListPage() {
 
           const position = positionMap.get(positionId)!;
 
-          // applicationStatus와 contractStatus를 기반으로 UI 상태 결정
-          let uiStatus: 'pending' | 'waiting' | 'rejected' | 'contracted' = 'pending';
-          let statusLabel = '미결정';
-
-          if (application.contractStatus) {
-            // 계약이 있는 경우
-            uiStatus = mapContractStatusToUIStatus(application.contractStatus);
-            statusLabel = getStatusLabel(application.contractStatus);
-          } else {
-            // 계약이 없는 경우 applicationStatus 기반
-            switch (application.applicationStatus) {
-              case 'PENDING':
-                uiStatus = 'pending';
-                statusLabel = '미결정';
-                break;
-              case 'OFFERED':
-                uiStatus = 'waiting';
-                statusLabel = '제안됨';
-                break;
-              case 'REJECTED':
-                uiStatus = 'rejected';
-                statusLabel = '거절됨';
-                break;
-              case 'COMPLETED':
-                uiStatus = 'contracted';
-                statusLabel = '완료';
-                break;
-            }
-          }
+          // applicationStatus를 기반으로 UI 상태 결정 (통계 카드용)
+          const uiStatus = mapApplicationStatusToUIStatus(application.applicationStatus);
+          const statusLabel = getApplicationStatusLabel(application.applicationStatus);
 
           position.applicants.push({
             id: application.applicationId,
@@ -254,14 +210,14 @@ function ApplicantListPage() {
   }, [projectId]);
 
   // 필터 옵션
-  const STATUS_OPTIONS = ['전체', '제안됨', '진행중', '거절/취소', '완료'] as const;
+  const STATUS_OPTIONS = ['전체', '미결정', '협의중', '거절', '계약완료'] as const;
 
-  // 상태 매핑
+  // 상태 매핑 (applicationStatus 기반)
   const STATUS_LABEL_MAP: Record<string, string> = {
-    pending: '제안됨',
-    waiting: '진행중',
-    rejected: '거절/취소',
-    contracted: '완료',
+    pending: '미결정',
+    waiting: '협의중',
+    rejected: '거절',
+    contracted: '계약완료',
   };
 
   // 상태별 필터링
@@ -372,7 +328,7 @@ function ApplicantListPage() {
       {/* 통계 카드 */}
       <div className="mb-6 flex items-center justify-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
         <StatsCard
-          label="제안됨"
+          label="미결정"
           count={stats.pending}
           iconType="text"
           bgColor="bg-[#E5F8FF]"
@@ -382,7 +338,7 @@ function ApplicantListPage() {
         <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
 
         <StatsCard
-          label="진행중"
+          label="협의중"
           count={stats.waiting}
           iconType="image"
           iconSrc={hourglassIcon}
@@ -393,7 +349,7 @@ function ApplicantListPage() {
         <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
 
         <StatsCard
-          label="거절/취소"
+          label="거절"
           count={stats.rejected}
           iconType="image"
           iconSrc={xMarkIcon}
@@ -404,7 +360,7 @@ function ApplicantListPage() {
         <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
 
         <StatsCard
-          label="완료"
+          label="계약완료"
           count={stats.contracted}
           iconType="image"
           iconSrc={checkIcon}
@@ -437,7 +393,15 @@ function ApplicantListPage() {
             onCloseRecruit={handleCloseRecruit}
           >
             {position.applicants.map((applicant) => (
-              <ApplicantCard key={applicant.id} applicant={applicant} />
+              <ApplicantCard
+                key={applicant.id}
+                applicant={applicant}
+                position={{
+                  id: position.id,
+                  category: position.category,
+                  position: position.position
+                }}
+              />
             ))}
           </PositionCard>
         ))}

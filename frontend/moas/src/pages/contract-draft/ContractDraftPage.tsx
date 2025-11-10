@@ -13,6 +13,8 @@ import { ArrowLeft, CheckCircle, XCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { offerContract } from '@/api/contract';
+import type { OfferContractRequest } from '@/types/contract';
 
 function ContractDraftPage() {
   // 라우팅 훅
@@ -29,6 +31,7 @@ function ContractDraftPage() {
   const [endDate, setEndDate] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // 뒤로가기
   const handleBack = () => {
@@ -80,31 +83,78 @@ function ContractDraftPage() {
   };
 
   // 폼 제출
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setSubmitted(true);
 
     if (!validateForm()) {
       return;
     }
 
-    // TODO: API 호출
-    // POST /api/applications/{applicationId}/offer-contract
-    const contractData = {
+    if (!applicationId) {
+      alert('지원서 ID가 없습니다.');
+      return;
+    }
+
+    // API 호출 준비
+    const contractData: OfferContractRequest = {
       title,
       description,
-      startAt: new Date(startDate).toISOString(),
-      endAt: new Date(endDate).toISOString(),
+      startAt: `${startDate}:00`, // datetime-local은 "2025-01-10T09:00" 형식 → ":00" 추가
+      endAt: `${endDate}:00`, // datetime-local은 "2025-01-10T18:00" 형식 → ":00" 추가
       totalAmount: parseInt(totalAmount.replace(/,/g, '')),
     };
 
-    console.log('계약서 제출:', {
-      applicationId,
-      ...contractData,
-    });
+    try {
+      setIsSubmitting(true);
 
-    // 목업: 성공 시 이전 페이지로 이동
-    alert('계약서가 성공적으로 제출되었습니다.');
-    navigate(-1);
+      // 디버깅: 요청 데이터 출력
+      console.log('📤 계약서 제출 요청:', {
+        applicationId: Number(applicationId),
+        contractData,
+      });
+
+      // API 호출
+      const response = await offerContract(Number(applicationId), contractData);
+
+      console.log('✅ 계약서 제출 성공:', response);
+
+      // 성공 메시지 표시
+      alert('계약서가 성공적으로 제출되었습니다.');
+
+      // 이전 페이지로 이동
+      navigate(-1);
+    } catch (error: any) {
+      console.error('❌ 계약서 제출 실패:', error);
+      console.error('❌ 에러 응답:', error.response?.data);
+      console.error('❌ 에러 상태:', error.response?.status);
+
+      // 에러 메시지 처리
+      if (error.response) {
+        const { status, data } = error.response;
+
+        switch (status) {
+          case 400:
+            alert('입력 값이 올바르지 않습니다. 다시 확인해주세요.');
+            break;
+          case 403:
+            alert('해당 프로젝트의 리더만 계약서를 제시할 수 있습니다.');
+            break;
+          case 404:
+            alert('지원서를 찾을 수 없습니다.');
+            break;
+          case 409:
+            // 백엔드 에러 메시지를 그대로 표시
+            alert(data?.message || '이미 처리된 지원서입니다.\n대기중인 지원서에만 계약을 제시할 수 있습니다.');
+            break;
+          default:
+            alert('계약서 제출에 실패했습니다. 잠시 후 다시 시도해주세요.');
+        }
+      } else {
+        alert('네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -254,15 +304,17 @@ function ContractDraftPage() {
       <div className="flex justify-center gap-4">
         <Button
           onClick={handleBack}
-          className="h-[56px] w-[200px] rounded-xl bg-moas-gray-3 text-[18px] font-bold text-moas-text hover:bg-moas-gray-4"
+          disabled={isSubmitting}
+          className="h-[56px] w-[200px] rounded-xl bg-moas-gray-3 text-[18px] font-bold text-moas-text hover:bg-moas-gray-4 disabled:cursor-not-allowed disabled:opacity-50"
         >
           취소
         </Button>
         <Button
           onClick={handleSubmit}
-          className="h-[56px] w-[200px] rounded-xl bg-moas-main text-[18px] font-bold text-moas-text hover:bg-moas-main/90"
+          disabled={isSubmitting}
+          className="h-[56px] w-[200px] rounded-xl bg-moas-main text-[18px] font-bold text-moas-text hover:bg-moas-main/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          제출
+          {isSubmitting ? '제출 중...' : '제출'}
         </Button>
       </div>
     </div>

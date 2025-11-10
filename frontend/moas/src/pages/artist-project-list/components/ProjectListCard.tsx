@@ -92,7 +92,13 @@ export function ProjectListCard({
   // 계약서 확인 및 서명 핸들러 추가
   const handleViewContract = (e: React.MouseEvent) => {
     e.stopPropagation();
-    alert('계약서 확인 및 서명 기능 (구현 예정)');
+
+    // contract 정보가 있고 contractId가 있는 경우 계약 상세 페이지로 이동
+    if (application.contract && application.contract.contractId) {
+      navigate(`/contract/${application.contract.contractId}`);
+    } else {
+      alert('계약 정보를 찾을 수 없습니다.');
+    }
   };
 
   const thumbnailSrc = application.project.thumbnailUrl || thumbnailImg;
