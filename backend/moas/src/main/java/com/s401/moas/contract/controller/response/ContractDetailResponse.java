@@ -39,6 +39,9 @@ public class ContractDetailResponse {
     public static class ProjectInfo {
         private Integer projectId;
         private String title;
+        private Long projectPositionId;
+        private String positionName;
+        private String categoryName;
     }
 
     @Getter
@@ -51,6 +54,7 @@ public class ContractDetailResponse {
     @Getter
     @Builder
     public static class NftInfo {
+        private String onchainStatus;
         private String tokenId;
         private String mintTxHash;
         private String explorerUrl;
@@ -61,6 +65,9 @@ public class ContractDetailResponse {
         ProjectInfo projectInfo = ProjectInfo.builder()
                 .projectId(dto.getProjectId())
                 .title(dto.getProjectTitle())
+                .projectPositionId(dto.getProjectPositionId())
+                .positionName(dto.getPositionName())
+                .categoryName(dto.getCategoryName())
                 .build();
 
         ParticipantInfo leaderInfo = ParticipantInfo.builder()
@@ -73,10 +80,10 @@ public class ContractDetailResponse {
                 .nickname(dto.getArtistNickname())
                 .build();
 
-        // nftInfo는 null일 수 있으므로 null 체크 후 빌드
         NftInfo nftInfo = null;
-        if (dto.getNftTokenId() != null) {
+        if (dto.getNftTokenId() != null || dto.getOnchainStatus() != null) {
             nftInfo = NftInfo.builder()
+                    .onchainStatus(dto.getOnchainStatus())
                     .tokenId(dto.getNftTokenId())
                     .mintTxHash(dto.getNftMintTxHash())
                     .explorerUrl(dto.getNftExplorerUrl())

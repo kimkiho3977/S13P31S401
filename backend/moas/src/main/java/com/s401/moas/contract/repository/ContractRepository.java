@@ -2,27 +2,31 @@ package com.s401.moas.contract.repository;
 
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.contract.service.dto.ContractDetailDto;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ContractRepository extends JpaRepository<Contract, Long> {
     /**
      * 특정 회원이 리더로 참여한 진행중인 계약이 있는지 확인합니다.
      * 인덱스 활용을 위해 리더와 아티스트를 분리합니다.
-     * 
+     * <p>
      * 진행중 상태: ARTIST_SIGNED, PAYMENT_PENDING, PAYMENT_COMPLETED, CANCELLATION_REQUESTED
-     * 
+     *
      * @param memberId 회원 ID
      * @param statuses 진행중인 계약 상태 목록
      * @return 진행중인 계약이 있으면 true, 없으면 false
      */
     boolean existsByLeaderMemberIdAndStatusIn(Integer memberId, List<ContractStatus> statuses);
-    
+
     /**
      * 특정 회원이 아티스트로 참여한 진행중인 계약이 있는지 확인합니다.
      * 인덱스 활용을 위해 리더와 아티스트를 분리합니다.
-     * 
+     *
      * @param memberId 회원 ID
      * @param statuses 진행중인 계약 상태 목록
      * @return 진행중인 계약이 있으면 true, 없으면 false
@@ -42,7 +46,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     /**
      * 특정 회원이 리더로 참여한 계약을 조회합니다.
      * 인덱스 활용을 위해 리더와 아티스트를 분리합니다.
-     * 
+     *
      * @param memberId 회원 ID
      * @param statuses 조회할 계약 상태 목록
      * @return 해당 회원이 리더로 참여한 계약 목록
@@ -52,10 +56,29 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     /**
      * 특정 회원이 아티스트로 참여한 계약을 조회합니다.
      * 인덱스 활용을 위해 리더와 아티스트를 분리합니다.
-     * 
+     *
      * @param memberId 회원 ID
      * @param statuses 조회할 계약 상태 목록
      * @return 해당 회원이 아티스트로 참여한 계약 목록
      */
     List<Contract> findByArtistMemberIdAndStatusIn(Integer memberId, List<ContractStatus> statuses);
+
+    @Query(value = "SELECT NEW com.s401.moas.contract.service.dto.ContractDetailDto(" +
+            "c.id, c.title, c.description, c.leaderSignature, c.artistSignature, " +
+            "c.startAt, c.endAt, c.totalAmount, c.status, c.createdAt, " +
+            "p.id, p.title, " +
+            "leader.id, leader.nickname, " +
+            "artist.id, artist.nickname, " +
+            "pp.id, pos.positionName, cat.categoryName, " +
+            "NULL, NULL, NULL, NULL) " + // <-- NFT 관련 4개 필드를 NULL로 명시적으로 SELECT
+            "FROM Contract c " +
+            "JOIN Project p ON c.projectId = p.id " +
+            "JOIN Member leader ON c.leaderMemberId = leader.id " +
+            "JOIN Member artist ON c.artistMemberId = artist.id " +
+            "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id AND pa.status = 'COMPLETED' " +
+            "LEFT JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+            "LEFT JOIN Position pos ON pp.positionId = pos.id " +
+            "LEFT JOIN Category cat ON pos.categoryId = cat.id " +
+            "WHERE c.id = :contractId")
+    Optional<ContractDetailDto> findContractDetailProjectionById(@Param("contractId") Long contractId);
 }
