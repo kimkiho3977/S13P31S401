@@ -23,6 +23,8 @@ import { ProjectApplyPage } from '@/pages/project-apply/ProjectApplyPage';
 import ArtistProjectList from '@/pages/artist-project-list/ArtistProjectList';
 import SelectRole from '@/pages/sign-up/SelectRole';
 import SetupMyProfile from '@/pages/sign-up/SetupMyProfile';
+import PaymentSuccessPage from '@/pages/payment/PaymentSuccessPage';
+import PaymentFailPage from '@/pages/payment/PaymentFailPage';
 
 export const router = createBrowserRouter([
   {
@@ -57,6 +59,8 @@ export const router = createBrowserRouter([
       { path: 'contract-draft', element: <ContractDraftPage /> },
       { path: 'contract-list', element: <ContractList /> },
       { path: 'project-apply', element: <ProjectApplyPage /> },
+      { path: 'payment-success', element: <PaymentSuccessPage /> },
+      { path: 'payment-fail', element: <PaymentFailPage /> },
       { path: 'select-role', element: <SelectRole /> },
       { path: 'setup-profile', element: <SetupMyProfile /> },
       {

@@ -36,6 +36,11 @@ interface Applicant {
 
 interface ApplicantCardProps {
   applicant: Applicant;
+  position?: {
+    id: number;
+    category: string;
+    position: string;
+  };
 }
 
 const STATUS_STYLES = {
@@ -57,7 +62,7 @@ const STATUS_STYLES = {
   },
 };
 
-export function ApplicantCard({ applicant }: ApplicantCardProps) {
+export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
   const navigate = useNavigate();
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
@@ -80,58 +85,14 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
   const handleViewContract = () => {
     // contractId가 있으면 사용
     if (applicant.contractId) {
-      navigate(`/contract/${applicant.contractId}`);
+      navigate(`/contract/${applicant.contractId}`, {
+        state: { position }
+      });
       return;
     }
 
-    // contractStatus에 따라 실제 DB contract ID 매핑
-    // DB contract 테이블:
-    // - id 1: ARTIST_SIGNED (아티스트 서명 완료, 리더 최종 수락 대기)
-    // - id 2: PAYMENT_PENDING (결제 대기)
-    // - id 3: ARTIST_SIGNED (아티스트 서명 완료, 리더 최종 수락 대기)
-    // - id 4: CANCELED (취소됨)
-    let contractId = 1; // 기본값: ARTIST_SIGNED 상태 계약서
-
-    if (applicant.contractStatus) {
-      switch (applicant.contractStatus) {
-        case 'PENDING':
-          // 리더가 계약서 전송, 아티스트 응답 대기 - 더미 계약서 사용
-          contractId = 105;
-          break;
-        case 'DECLINED':
-          // 아티스트가 거절 - 더미 계약서 사용
-          contractId = 106;
-          break;
-        case 'ARTIST_SIGNED':
-          // 아티스트 서명 완료 - 실제 DB 계약서 사용 (id 1 or 3)
-          contractId = 1; // ARTIST_SIGNED 상태 계약서
-          break;
-        case 'WITHDRAWN':
-          // 리더가 철회 - 취소된 계약서 사용
-          contractId = 4; // CANCELED 상태 계약서
-          break;
-        default:
-          contractId = 1;
-      }
-    } else {
-      // contractStatus가 없으면 status 기반으로 매핑
-      switch (applicant.status) {
-        case 'pending':
-          contractId = 105; // PENDING
-          break;
-        case 'waiting':
-          contractId = 1; // ARTIST_SIGNED (응답 대기)
-          break;
-        case 'rejected':
-          contractId = 4; // CANCELED
-          break;
-        case 'contracted':
-          contractId = 2; // PAYMENT_PENDING
-          break;
-      }
-    }
-
-    navigate(`/contract/${contractId}`);
+    // contractId가 없으면 오류 표시
+    alert('계약서 정보를 찾을 수 없습니다.');
   };
 
   const handleContractOffer = () => {
@@ -220,6 +181,15 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
                 계약서 보기
               </button>
             );
+          case 'PAYMENT_PENDING':
+            return (
+              <button
+                onClick={handleViewContract}
+                className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
+              >
+                계약서 보기
+              </button>
+            );
           default:
             // contractStatus가 없는 경우 기본 UI
             return (
@@ -287,6 +257,12 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
                       <span className="text-[13px] font-medium text-[#52C41A]">아티스트 서명 완료</span>
                     </>
                   )}
+                  {applicant.contractStatus === 'PAYMENT_PENDING' && (
+                    <>
+                      <div className="h-2 w-2 rounded-full bg-moas-state-3"></div>
+                      <span className="text-[13px] font-medium text-moas-state-3">프로젝트 예산 미결제</span>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -298,7 +274,7 @@ export function ApplicantCard({ applicant }: ApplicantCardProps) {
               <span>{applicant.appliedDate} 지원</span>
               <span className="text-moas-gray-4">|</span>
               <Badge className={`${statusStyle.badgeClass} text-[11px] px-2 py-0.5`}>
-                {statusStyle.badgeLabel}
+                {applicant.statusLabel}
               </Badge>
             </div>
           </div>
