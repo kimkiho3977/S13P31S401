@@ -1,70 +1,15 @@
 // src/pages/artist-project-list/ArtistProjectList.tsx
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ProjectListCard } from './components/ProjectListCard';
 import { ArtistSidebar } from './components/ArtistSidebar';
-import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { Pagination } from './components/Pagination';
 import { FilterButton } from './components/FilterButton';
-import type { Section, ProjectStatus, ContractStatus } from './types';
+import type { Section, ApplicationStatus, ContractStatus, ApplicationProject } from './types';
 import { APPLICATION_FILTERS, CONTRACT_FILTERS } from './types';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { getMyApplications, cancelApplication } from '@/api/apply';
 
-// Dummy Data - 지원한 프로젝트
-const DUMMY_PROJECTS = [
-  {
-    id: 1,
-    title: '2025 신년 음악 축제 프로젝트',
-    summary:
-      '새해를 맞이하는 대규모 음악 축제 프로젝트입니다. 다양한 장르의 음악인들과 함께합니다.',
-    categories: ['음악/공연', '사진/영상/미디어'],
-    date: '2025.01.15 - 2025.01.20',
-    location: '서울특별시 강남구',
-    budget: '3,000,000원/인원',
-    status: 'recruiting' as ProjectStatus,
-    applicants: 17,
-  },
-  {
-    id: 2,
-    title: '재즈 바 오픈 공연',
-    summary: '신규 오픈하는 재즈 바의 첫 공연을 함께 만들어갈 보컬리스트를 찾습니다.',
-    categories: ['음악/공연'],
-    date: '2025.02.01 - 2025.02.05',
-    location: '서울특별시 마포구',
-    budget: '2,500,000원/인원',
-    status: 'recruiting' as ProjectStatus,
-    applicants: 3,
-  },
-  {
-    id: 3,
-    title: '브랜드 리뉴얼 디자인 프로젝트',
-    summary: '기업 브랜드 아이덴티티 리뉴얼을 위한 그래픽 디자이너를 모집합니다.',
-    categories: ['디자인'],
-    date: '2025.01.10 - 2025.01.25',
-    location: '서울특별시 강남구',
-    budget: '4,000,000원/인원',
-    status: 'closed' as ProjectStatus,
-    applicants: 2,
-  },
-  ...Array.from({ length: 37 }, (_, i) => ({
-    id: i + 4,
-    title: `프로젝트 ${i + 4}`,
-    summary: '프로젝트 설명입니다. 프로젝트 설명입니다.',
-    categories:
-      i % 3 === 0
-        ? ['사진/영상/미디어', '음악/공연']
-        : i % 3 === 1
-          ? ['디자인']
-          : ['사진/영상/미디어'],
-    date: '2025.01.01 - 2025.01.07',
-    location: '서울특별시 강남구',
-    budget: '2,747,664원/인원',
-    status: (i % 3 === 0 ? 'closed' : 'recruiting') as ProjectStatus,
-    applicants: Math.floor(Math.random() * 20),
-  })),
-];
-
-// Dummy Data - 계약
 const DUMMY_CONTRACTS = [
   {
     id: 101,
@@ -88,67 +33,105 @@ const DUMMY_CONTRACTS = [
     status: 'pending' as ContractStatus,
     applicants: 0,
   },
-  {
-    id: 103,
-    title: '패션 브랜드 화보 촬영',
-    summary: '2025 봄 시즌 화보 촬영 계약',
-    categories: ['사진/영상/미디어'],
-    date: '2025.03.10 - 2025.03.15',
-    location: '서울특별시 청담동',
-    budget: '3,500,000원',
-    status: 'settled' as ContractStatus,
-    applicants: 0,
-  },
-  ...Array.from({ length: 15 }, (_, i) => ({
-    id: i + 104,
-    title: `계약 프로젝트 ${i + 4}`,
-    summary: '계약 프로젝트 설명입니다.',
-    categories: i % 2 === 0 ? ['음악/공연'] : ['디자인'],
-    date: '2025.03.01 - 2025.03.15',
-    location: '서울특별시',
-    budget: '3,000,000원',
-    status: (i % 3 === 0 ? 'ongoing' : i % 3 === 1 ? 'pending' : 'settled') as ContractStatus,
-    applicants: 0,
-  })),
 ];
 
 const ITEMS_PER_PAGE = 10;
 
-// Main Component
+// ⭐ 상태별 카운트 인터페이스
+interface StatusCounts {
+  all: number;
+  PENDING?: number;
+  OFFERED?: number;
+  REJECTED?: number;
+  ongoing?: number;
+  pending?: number;
+  settled?: number;
+}
+
 function ArtistProjectList() {
   const [activeSection, setActiveSection] = useState<Section>('applications');
-  const [applicationFilter, setApplicationFilter] = useState<ProjectStatus | 'all'>('all');
+  const [applicationFilter, setApplicationFilter] = useState<ApplicationStatus>('all');
   const [contractFilter, setContractFilter] = useState<ContractStatus | 'all'>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [projects, setProjects] = useState(DUMMY_PROJECTS);
+
+  const [applications, setApplications] = useState<ApplicationProject[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // ⭐ 상태별 개수 저장
+  const [applicationCounts, setApplicationCounts] = useState<StatusCounts>({ all: 0 });
+  const [contractCounts, setContractCounts] = useState<StatusCounts>({ all: 0 });
+
   const [contracts] = useState(DUMMY_CONTRACTS);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [projectToDelete, setProjectToDelete] = useState<number | null>(null);
 
-  // 필터링 로직
-  const filteredProjects =
-    activeSection === 'applications'
-      ? projects.filter((project) => {
-          if (applicationFilter === 'all') return true;
-          return project.status === applicationFilter;
-        })
-      : contracts.filter((contract) => {
-          if (contractFilter === 'all') return true;
-          return contract.status === contractFilter;
+  useEffect(() => {
+    if (activeSection === 'applications') {
+      fetchApplications();
+      fetchApplicationCounts();
+    } else {
+      calculateContractCounts();
+    }
+  }, [activeSection, applicationFilter, currentPage]);
+
+  const fetchApplications = async () => {
+    try {
+      setIsLoading(true);
+      const response = await getMyApplications({
+        status: applicationFilter,
+        page: currentPage - 1,
+        size: ITEMS_PER_PAGE,
+      });
+
+      setApplications(response.applications);
+      setTotalPages(response.pageInfo.totalPages);
+    } catch (error) {
+      console.error('지원 현황 조회 실패:', error);
+      alert('지원 현황을 불러오는데 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ⭐ 지원 현황 상태별 개수 조회
+  const fetchApplicationCounts = async () => {
+    try {
+      const counts: StatusCounts = { all: 0 };
+
+      // 각 상태별로 API 호출해서 개수 확인
+      const statuses: ApplicationStatus[] = ['PENDING', 'OFFERED', 'REJECTED'];
+
+      for (const status of statuses) {
+        const response = await getMyApplications({
+          status: status,
+          page: 0,
+          size: 1, // 개수만 확인하면 되므로 1개만 요청
         });
+        counts[status] = response.pageInfo.totalElements;
+        counts.all += response.pageInfo.totalElements;
+      }
 
-  // 페이지네이션
-  const totalPages = Math.ceil(filteredProjects.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedItems = filteredProjects.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+      setApplicationCounts(counts);
+    } catch (error) {
+      console.error('지원 현황 카운트 조회 실패:', error);
+    }
+  };
 
-  // 페이지 변경 핸들러
+  // ⭐ 계약 현황 상태별 개수 계산 (더미 데이터)
+  const calculateContractCounts = () => {
+    const counts: StatusCounts = {
+      all: contracts.length,
+      ongoing: contracts.filter((c) => c.status === 'ongoing').length,
+      pending: contracts.filter((c) => c.status === 'pending').length,
+      settled: contracts.filter((c) => c.status === 'settled').length,
+    };
+    setContractCounts(counts);
+  };
+
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // 섹션 변경 핸들러
   const handleSectionChange = (section: Section) => {
     setActiveSection(section);
     setCurrentPage(1);
@@ -159,38 +142,39 @@ function ArtistProjectList() {
     }
   };
 
-  // 필터 변경 핸들러
-  const handleFilterChange = (filter: ProjectStatus | ContractStatus | 'all') => {
+  const handleFilterChange = (filter: ApplicationStatus | ContractStatus | 'all') => {
     if (activeSection === 'applications') {
-      setApplicationFilter(filter as ProjectStatus | 'all');
+      setApplicationFilter(filter as ApplicationStatus);
     } else {
       setContractFilter(filter as ContractStatus | 'all');
     }
     setCurrentPage(1);
   };
 
-  // 프로젝트 삭제
-  const handleDeleteClick = (projectId: number) => {
-    setProjectToDelete(projectId);
-    setDeleteModalOpen(true);
-  };
+  const handleCancelApplication = async (applicationId: number) => {
+    if (!confirm('정말 지원을 취소하시겠습니까?')) {
+      return;
+    }
 
-  const handleDeleteConfirm = () => {
-    if (projectToDelete !== null) {
-      setProjects(projects.filter((project) => project.id !== projectToDelete));
-      setDeleteModalOpen(false);
-      setProjectToDelete(null);
+    try {
+      await cancelApplication(applicationId);
+      alert('지원이 취소되었습니다.');
+      fetchApplications();
+      fetchApplicationCounts(); // 카운트도 다시 조회
+    } catch (error) {
+      console.error('지원 취소 실패:', error);
+      alert('지원 취소에 실패했습니다.');
     }
   };
 
-  const handleDeleteCancel = () => {
-    setDeleteModalOpen(false);
-    setProjectToDelete(null);
-  };
-
-  // 현재 필터
   const currentFilters = activeSection === 'applications' ? APPLICATION_FILTERS : CONTRACT_FILTERS;
   const currentFilter = activeSection === 'applications' ? applicationFilter : contractFilter;
+  const currentCounts = activeSection === 'applications' ? applicationCounts : contractCounts;
+
+  const filteredContracts = contracts.filter((contract) => {
+    if (contractFilter === 'all') return true;
+    return contract.status === contractFilter;
+  });
 
   return (
     <div className="min-h-screen bg-white">
@@ -205,32 +189,63 @@ function ArtistProjectList() {
         <ArtistSidebar activeSection={activeSection} onSectionChange={handleSectionChange} />
 
         <main className="flex-1 py-4 pl-4">
-          {/* 필터 버튼 영역 */}
+          {/* ⭐ 필터 버튼 영역 - 카운트와 비활성화 추가 */}
           <div className="mb-4 flex gap-2">
-            {currentFilters.map((filter) => (
-              <FilterButton
-                key={filter.value}
-                label={filter.label}
-                isActive={currentFilter === filter.value}
-                onClick={() => handleFilterChange(filter.value)}
-              />
-            ))}
+            {currentFilters.map((filter) => {
+              const count = currentCounts[filter.value] ?? 0;
+              const isDisabled = filter.value !== 'all' && count === 0;
+
+              return (
+                <FilterButton
+                  key={filter.value}
+                  label={`${filter.label} (${count})`}
+                  isActive={currentFilter === filter.value}
+                  disabled={isDisabled}
+                  onClick={() => !isDisabled && handleFilterChange(filter.value)}
+                />
+              );
+            })}
           </div>
 
-          {/* 프로젝트/계약 카드 리스트 */}
-          <div className="space-y-4">
-            {paginatedItems.map((item) => (
-              <ProjectListCard
-                key={item.id}
-                project={item}
-                section={activeSection}
-                onDelete={handleDeleteClick}
-              />
-            ))}
-          </div>
+          {isLoading && (
+            <div className="flex justify-center items-center py-20">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-moas-main"></div>
+            </div>
+          )}
 
-          {/* 페이지네이션 */}
-          {totalPages > 1 && (
+          {!isLoading && activeSection === 'applications' && (
+            <>
+              {applications.length === 0 ? (
+                <div className="text-center py-20">
+                  <p className="text-moas-gray-6">지원한 프로젝트가 없습니다.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {applications.map((application) => (
+                    <ProjectListCard
+                      key={application.applicationId}
+                      application={application}
+                      section={activeSection}
+                      onCancelApplication={handleCancelApplication}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {!isLoading && activeSection === 'contracts' && (
+            <div className="space-y-4">
+              {filteredContracts.map((contract) => (
+                <div key={contract.id} className="p-4 bg-moas-gray-1 rounded-lg">
+                  <p className="text-moas-text">{contract.title}</p>
+                  <p className="text-sm text-moas-gray-6">계약 현황 (구현 예정)</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!isLoading && totalPages > 1 && activeSection === 'applications' && (
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
@@ -239,12 +254,6 @@ function ArtistProjectList() {
           )}
         </main>
       </div>
-
-      <DeleteConfirmModal
-        isOpen={deleteModalOpen}
-        onConfirm={handleDeleteConfirm}
-        onCancel={handleDeleteCancel}
-      />
     </div>
   );
 }

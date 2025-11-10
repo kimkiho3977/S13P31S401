@@ -1,8 +1,26 @@
 // src/pages/artist-project-list/types.ts
 
-export type ProjectStatus = 'recruiting' | 'closed';
+export type ApplicationStatus = 'PENDING' | 'OFFERED' | 'REJECTED' | 'all';
 export type ContractStatus = 'ongoing' | 'pending' | 'settled';
 export type Section = 'applications' | 'contracts';
+
+// ⭐ API 응답 데이터 구조
+export interface ApplicationProject {
+  applicationId: number;
+  status: ApplicationStatus;
+  appliedAt: string;
+  projectPositionId: number;
+  positionName: string;
+  project: {
+    projectId: number;
+    title: string;
+    thumbnailUrl: string | null;
+    leaderId: number;
+    leaderNickname: string;
+    leaderProfileUrl: string | null;
+  };
+  contract: any | null;
+}
 
 export interface Project {
   id: number;
@@ -12,19 +30,21 @@ export interface Project {
   date: string;
   location: string;
   budget: string;
-  status: ProjectStatus | ContractStatus;
+  status: ApplicationStatus | ContractStatus;
   applicants: number;
 }
 
 export interface FilterConfig {
   label: string;
-  value: ProjectStatus | ContractStatus | 'all';
+  value: ApplicationStatus | ContractStatus;
 }
 
+// ⭐ 지원 현황 필터 (4개로 변경)
 export const APPLICATION_FILTERS: FilterConfig[] = [
   { label: '전체', value: 'all' },
-  { label: '모집 중', value: 'recruiting' },
-  { label: '마감', value: 'closed' },
+  { label: '대기중', value: 'PENDING' },
+  { label: '계약제안', value: 'OFFERED' },
+  { label: '거절됨', value: 'REJECTED' },
 ];
 
 export const CONTRACT_FILTERS: FilterConfig[] = [
