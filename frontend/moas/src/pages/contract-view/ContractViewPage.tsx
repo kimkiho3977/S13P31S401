@@ -166,11 +166,19 @@ export default function ContractViewPage() {
   const handleRetryPayment = async () => {
     if (!contract) return;
 
+    // leaderSignature가 없으면 에러
+    if (!contract.leaderSignature) {
+      alert('리더 서명 정보가 없습니다. 계약서를 다시 확인해주세요.');
+      return;
+    }
+
     try {
       // 1. finalize API를 다시 호출해서 실제 paymentInfo 받아오기
       console.log('[ContractView] Retrying payment - fetching payment info...');
+      console.log('[ContractView] Using leaderSignature:', contract.leaderSignature);
+
       const response = await finalizeContract(contract.contractId, {
-        leaderSignature: '0x0', // PAYMENT_PENDING 상태에 정보 다시 받아오기
+        leaderSignature: contract.leaderSignature,
       });
 
       console.log('[ContractView] Payment info received:', response);

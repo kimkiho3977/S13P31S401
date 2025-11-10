@@ -12,6 +12,7 @@ export interface Contract {
   totalAmount: number;
   status: ContractStatus;
   createdAt: string; // ISO 8601 format
+  leaderSignature?: string; // 리더 서명 (PAYMENT_PENDING 상태 이후 존재)
   project: {
     projectId: number;
     title: string;
