@@ -10,31 +10,27 @@ import { FilterButton } from './components/FilterButton';
 import type { Section, ApplicationStatus, ContractFilterType, ApplicationProject } from './types';
 import { APPLICATION_FILTERS, CONTRACT_FILTERS, CONTRACT_STATUS_GROUPS } from './types';
 import { PageHeader } from '../../components/layout/PageHeader';
-import { getMyApplications, cancelApplication } from '@/api/apply';
+import { getMyApplications, cancelApplication, acceptContract } from '@/api/apply';
 
 const ITEMS_PER_PAGE = 10;
 
-// Main Component
 function ArtistProjectList() {
   const [activeSection, setActiveSection] = useState<Section>('applications');
   const [applicationFilter, setApplicationFilter] = useState<ApplicationStatus>('all');
   const [contractFilter, setContractFilter] = useState<ContractFilterType>('all');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // ⭐ API 데이터 상태
   const [applications, setApplications] = useState<ApplicationProject[]>([]);
   const [contracts, setContracts] = useState<ApplicationProject[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
 
-  // ⭐ 지원 현황 데이터 조회
   useEffect(() => {
     if (activeSection === 'applications') {
       fetchApplications();
     }
   }, [activeSection, applicationFilter, currentPage]);
 
-  // ⭐ 계약 현황 데이터 조회
   useEffect(() => {
     if (activeSection === 'contracts') {
       fetchContracts();
@@ -64,16 +60,13 @@ function ArtistProjectList() {
     try {
       setIsLoading(true);
 
-      // ⭐ 계약이 있는 항목만 조회 (status 파라미터 없이)
       const response = await getMyApplications({
         page: currentPage - 1,
-        size: 100, // 일단 많이 가져온 후 필터링
+        size: 100,
       });
 
-      // contract가 있는 항목만 필터링
       let filteredContracts = response.applications.filter((app) => app.contract !== null);
 
-      // ⭐ 계약 필터 적용
       if (contractFilter !== 'all') {
         const statusGroup = CONTRACT_STATUS_GROUPS[contractFilter];
         filteredContracts = filteredContracts.filter(
@@ -81,7 +74,6 @@ function ArtistProjectList() {
         );
       }
 
-      // 페이지네이션 직접 처리
       const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
       const endIndex = startIndex + ITEMS_PER_PAGE;
       const paginatedContracts = filteredContracts.slice(startIndex, endIndex);
@@ -96,13 +88,11 @@ function ArtistProjectList() {
     }
   };
 
-  // 페이지 변경 핸들러
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // 섹션 변경 핸들러
   const handleSectionChange = (section: Section) => {
     setActiveSection(section);
     setCurrentPage(1);
@@ -113,7 +103,6 @@ function ArtistProjectList() {
     }
   };
 
-  // 필터 변경 핸들러
   const handleFilterChange = (filter: ApplicationStatus | ContractFilterType) => {
     if (activeSection === 'applications') {
       setApplicationFilter(filter as ApplicationStatus);
@@ -123,7 +112,6 @@ function ArtistProjectList() {
     setCurrentPage(1);
   };
 
-  // ⭐ 지원 취소
   const handleCancelApplication = async (applicationId: number) => {
     if (!confirm('정말 지원을 취소하시겠습니까?')) {
       return;
@@ -139,13 +127,23 @@ function ArtistProjectList() {
     }
   };
 
-  // ⭐ 계약서 서명하기
-  const handleSignContract = (contractId: number) => {
-    alert(`계약서 서명 기능 (contractId: ${contractId})`);
-    // TODO: 계약서 서명 페이지로 이동
+  // 계약서 서명하기 (계약 수락)
+  const handleSignContract = async (contractId: number) => {
+    if (!confirm('계약서에 서명하시겠습니까?')) {
+      return;
+    }
+
+    try {
+      const response = await acceptContract(contractId);
+      console.log('계약 수락 성공:', response);
+      alert('계약서 서명이 완료되었습니다.');
+      fetchContracts(); // 목록 새로고침
+    } catch (error: any) {
+      console.error('계약 수락 실패:', error);
+      alert(error.response?.data?.message || '계약 수락에 실패했습니다.');
+    }
   };
 
-  // 현재 필터
   const currentFilters = activeSection === 'applications' ? APPLICATION_FILTERS : CONTRACT_FILTERS;
   const currentFilter = activeSection === 'applications' ? applicationFilter : contractFilter;
 
@@ -162,7 +160,6 @@ function ArtistProjectList() {
         <ArtistSidebar activeSection={activeSection} onSectionChange={handleSectionChange} />
 
         <main className="flex-1 py-4 pl-4">
-          {/* 필터 버튼 영역 */}
           <div className="mb-4 flex gap-2">
             {currentFilters.map((filter) => (
               <FilterButton
@@ -174,17 +171,14 @@ function ArtistProjectList() {
             ))}
           </div>
 
-          {/* ⭐ 계약 현황 - 상태 가이드 */}
           {activeSection === 'contracts' && <ContractStatusGuide currentFilter={contractFilter} />}
 
-          {/* 로딩 상태 */}
           {isLoading && (
             <div className="flex justify-center items-center py-20">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-moas-main"></div>
             </div>
           )}
 
-          {/* 지원 현황 카드 리스트 */}
           {!isLoading && activeSection === 'applications' && (
             <>
               {applications.length === 0 ? (
@@ -206,7 +200,6 @@ function ArtistProjectList() {
             </>
           )}
 
-          {/* ⭐ 계약 현황 카드 리스트 */}
           {!isLoading && activeSection === 'contracts' && (
             <>
               {contracts.length === 0 ? (
@@ -227,7 +220,6 @@ function ArtistProjectList() {
             </>
           )}
 
-          {/* 페이지네이션 */}
           {!isLoading && totalPages > 1 && (
             <Pagination
               currentPage={currentPage}

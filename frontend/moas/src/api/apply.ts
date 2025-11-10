@@ -14,13 +14,13 @@ export interface ApplicationResponse {
   createdAt: string;
 }
 
-// ⭐ 내 지원 현황 조회용 타입
+// 내 지원 현황 조회용 타입
 export type ApplicationStatus = 'PENDING' | 'OFFERED' | 'REJECTED';
 
 export interface MyApplicationItem {
   applicationId: number;
   status: ApplicationStatus;
-  appliedAt: string; // ISO 8601 형식
+  appliedAt: string;
   projectPositionId: number;
   positionName: string;
   project: {
@@ -44,6 +44,12 @@ export interface MyApplicationsResponse {
   };
 }
 
+// 계약 수락 응답 타입
+export interface AcceptContractResponse {
+  contractId: number;
+  status: string;
+}
+
 // 프로젝트 지원
 export const applyToProject = async (
   projectId: number,
@@ -56,7 +62,7 @@ export const applyToProject = async (
   return response.data;
 };
 
-// ⭐ 내 지원 현황 조회
+// 내 지원 현황 조회
 export const getMyApplications = async (params: {
   status?: ApplicationStatus | 'all';
   page?: number;
@@ -67,7 +73,6 @@ export const getMyApplications = async (params: {
     size: params.size || 10,
   };
 
-  // status가 'all'이 아닌 경우에만 추가
   if (params.status && params.status !== 'all') {
     queryParams.status = params.status;
   }
@@ -79,7 +84,15 @@ export const getMyApplications = async (params: {
   return response.data;
 };
 
-// ⭐ 지원 취소 (Soft Delete)
+// 지원 취소
 export const cancelApplication = async (applicationId: number): Promise<void> => {
   await apiClient.delete(`/applications/${applicationId}`);
+};
+
+// 계약 수락 (아티스트 서명)
+export const acceptContract = async (contractId: number): Promise<AcceptContractResponse> => {
+  const response = await apiClient.post<AcceptContractResponse>(
+    `/contracts/${contractId}/accept`
+  );
+  return response.data;
 };

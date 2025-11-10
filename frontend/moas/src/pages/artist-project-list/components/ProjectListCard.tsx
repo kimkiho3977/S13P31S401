@@ -43,8 +43,8 @@ const CATEGORY_STYLES: Record<string, string> = {
 
 const STATUS_CONFIG: Record<string, { text: string; style: string }> = {
   PENDING: { text: '대기', style: 'text-moas-gray-7' },
-  OFFERED: { text: '계약 진행', style: 'text-moas-main font-bold' },
-  REJECTED: { text: '거절', style: 'text-moas-error' },
+  OFFERED: { text: '계약제안', style: 'text-moas-main font-bold' },
+  REJECTED: { text: '거절됨', style: 'text-moas-error' },
 };
 
 export function ProjectListCard({
@@ -151,7 +151,7 @@ export function ProjectListCard({
                 </div>
               </div>
 
-              {/* ⭐ 리더 정보 + 채팅 버튼 */}
+              {/* 리더 정보 + 채팅 버튼 */}
               <div className="flex items-center gap-2 mb-3">
                 <img
                   src={profileImageSrc}
@@ -162,7 +162,7 @@ export function ProjectListCard({
                   {application.project.leaderNickname}
                 </span>
 
-                {/* ⭐ 채팅 문의하기 버튼 - 작게 */}
+                {/* 채팅 문의하기 버튼 - 작게 */}
                 <Button
                   onClick={handleChat}
                   className="h-7 px-2.5 rounded-lg bg-moas-gray-3 font-pretendard text-xs font-medium text-moas-black hover:bg-moas-gray-4 flex items-center gap-1"
@@ -175,13 +175,13 @@ export function ProjectListCard({
 
             {/* 우측: 상태 표시 */}
             <div className="flex items-start">
-              <span className={`font-pretendard text-sm font-medium ${statusConfig.style}`}>
+              <span className={`font-pretendard text-lg font-semibold ${statusConfig.style}`}>
                 {statusConfig.text}
               </span>
             </div>
           </div>
 
-          {/* ⭐ 하단 버튼 - 상태별 조건부 렌더링 */}
+          {/* 하단 버튼 - 상태별 조건부 렌더링 */}
           {section === 'applications' && (
             <div className="mt-4 flex gap-2">
               <Button
@@ -207,7 +207,7 @@ export function ProjectListCard({
                   onClick={handleViewContract}
                   className="h-9 flex-1 rounded-lg bg-moas-leader font-pretendard text-sm font-bold text-white hover:bg-moas-leader/90"
                 >
-                  계약서 확인 및 서명
+                  수신 계약서 확인
                 </Button>
               )}
             </div>

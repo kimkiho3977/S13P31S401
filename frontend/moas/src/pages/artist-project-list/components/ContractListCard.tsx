@@ -173,7 +173,7 @@ export function ContractListCard({ application, onSignContract }: ContractListCa
 
             {/* 우측: 계약 상태 표시 */}
             <div className="flex items-start">
-              <span className={`font-pretendard text-sm font-medium ${statusStyle}`}>
+              <span className={`font-pretendard text-lg font-semibold ${statusStyle}`}>
                 {statusText}
               </span>
             </div>
