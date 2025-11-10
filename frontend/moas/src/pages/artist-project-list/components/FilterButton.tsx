@@ -3,6 +3,7 @@
 interface FilterButtonProps {
   label: string;
   isActive: boolean;
+  disabled?: boolean; // ⭐ 추가
   onClick: () => void;
 }
 
