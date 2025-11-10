@@ -9,14 +9,20 @@ import { ApplyConfirmModal } from './components/ApplyConfirmModal';
 import { getMyPortfolios, getMyPortfolioByPosition } from '@/api/portfolio';
 import type { MyPortfolioItem } from '@/types/portfolio';
 import { applyToProject } from '@/api/apply';
-import type { ProjectItem } from '@/types/project';
+
+interface LocationState {
+  projectId: number;
+  projectTitle: string;
+  position: string;
+  positionId: number; // ⭐ 포트폴리오 조회용 (constants/categories.ts 매핑)
+  projectPositionId: number; // ⭐ API 지원 요청용
+  budget: number;
+}
 
 export function ProjectApplyPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { project, position, positionId, projectPositionId } = location.state || {};
-
-  const projectData = project as ProjectItem | undefined;
+  const state = location.state as LocationState | undefined;
 
   const [selectedPortfolio, setSelectedPortfolio] = useState<MyPortfolioItem | null>(null);
   const [allPortfolios, setAllPortfolios] = useState<MyPortfolioItem[]>([]);
@@ -26,10 +32,11 @@ export function ProjectApplyPage() {
   const [hasPositionPortfolio, setHasPositionPortfolio] = useState(true);
 
   useEffect(() => {
-    console.log('ProjectApplyPage state:', { project, position, positionId, projectPositionId });
+    console.log('ProjectApplyPage state:', state);
 
-    if (!projectData || (!projectPositionId && !positionId)) {
-      console.error('Missing required data:', { projectData, positionId, projectPositionId });
+    // 필수 데이터 검증
+    if (!state || !state.projectId || !state.projectPositionId) {
+      console.error('Missing required data:', state);
       alert('프로젝트 정보가 올바르지 않습니다.');
       navigate('/project-post');
       return;
@@ -44,9 +51,9 @@ export function ProjectApplyPage() {
         setAllPortfolios(allPortfoliosResponse.data);
 
         // 2. positionId가 있으면 해당 포지션의 포트폴리오 조회 시도
-        if (positionId) {
+        if (state.positionId) {
           try {
-            const positionPortfolio = await getMyPortfolioByPosition(positionId);
+            const positionPortfolio = await getMyPortfolioByPosition(state.positionId);
             console.log('Position portfolio found:', positionPortfolio);
 
             // 해당 포지션의 포트폴리오가 있으면 기본 선택
@@ -76,32 +83,30 @@ export function ProjectApplyPage() {
     };
 
     fetchPortfolios();
-  }, [projectData, positionId, projectPositionId, navigate]);
+  }, [state, navigate]);
 
   const handleApplyConfirm = async () => {
-    if (!selectedPortfolio || !projectData) {
+    if (!selectedPortfolio || !state) {
       alert('지원 정보가 올바르지 않습니다.');
       return;
     }
 
-    // projectPositionId가 있으면 사용, 없으면 positionId 사용
-    const finalPositionId = projectPositionId || positionId;
-
-    if (!finalPositionId) {
+    // ⭐ projectPositionId 검증 (필수)
+    if (!state.projectPositionId) {
       alert('포지션 정보가 올바르지 않습니다.');
       return;
     }
 
     try {
-      console.log('Applying with:', {
-        projectId: projectData.id,
-        projectPositionId: finalPositionId,
+      console.log('Applying to project with:', {
+        projectId: state.projectId,
+        projectPositionId: state.projectPositionId, // ⭐ API에 projectPositionId 사용
         portfolioId: selectedPortfolio.portfolioId,
         message,
       });
 
-      await applyToProject(projectData.id, {
-        projectPositionId: finalPositionId,
+      await applyToProject(state.projectId, {
+        projectPositionId: state.projectPositionId, // ⭐ projectPositionId 사용
         portfolioId: selectedPortfolio.portfolioId,
         message,
       });
@@ -119,13 +124,9 @@ export function ProjectApplyPage() {
     navigate(-1);
   };
 
-  if (!projectData) {
+  if (!state) {
     return null;
   }
-
-  // 선택한 포지션 정보 찾기
-  const selectedPositionInfo =
-    projectData.positions.find((p) => p.positionName === position) || projectData.positions[0];
 
   return (
     <>
@@ -140,13 +141,13 @@ export function ProjectApplyPage() {
             {/* 프로젝트 정보 */}
             <ProjectInfo
               project={{
-                name: projectData.title,
-                description: projectData.summary,
-                price: selectedPositionInfo?.budget || 0,
-                isOnline: projectData.isOnline,
-                location: projectData.district || projectData.province,
-                recruitFields: projectData.positions.map((p) => p.positionName).join(', '),
-                selectedField: position || selectedPositionInfo?.positionName || '',
+                name: state.projectTitle,
+                description: `${state.position} 포지션으로 지원합니다.`,
+                price: state.budget,
+                isOnline: true, // state에서 전달받지 않으므로 기본값
+                location: '', // state에서 전달받지 않으므로 기본값
+                recruitFields: state.position,
+                selectedField: state.position,
               }}
             />
 

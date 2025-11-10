@@ -22,6 +22,7 @@ public class UpdateProjectResponse {
     private String summary;
     private String description;
     private String thumbnailUrl;
+    private Boolean isOnline;
     
     private ProvinceInfo province;
     private DistrictInfo district;

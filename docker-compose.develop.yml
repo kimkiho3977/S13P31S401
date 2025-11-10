@@ -11,7 +11,7 @@ services:
     environment:
       - SPRING_DATA_REDIS_HOST=redis  # ← 수정
       - SPRING_DATA_REDIS_PORT=6379
-      - SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD}
+      #- SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
       - /var/jenkins_home/workspace/moas_release/backend-logs:/logs
     depends_on:
@@ -25,6 +25,7 @@ services:
       context: ./frontend/moas
       args:
         - VITE_API_URL=https://k13s401.p.ssafy.io/dev/api
+        - VITE_BASE_URL=/dev/
     container_name: moas-frontend-develop
     ports:
       - "3010:80"
@@ -39,7 +40,7 @@ services:
     container_name: moas-redis-develop
     ports:
       - "127.0.0.1:6380:6379"
-    command: redis-server --requirepass ${REDIS_PASSWORD}
+    #command: redis-server --requirepass ${REDIS_PASSWORD}
     volumes:
       - redis-data-develop:/data  # ← 수정
     networks:

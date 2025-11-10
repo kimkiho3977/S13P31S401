@@ -36,9 +36,8 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
   const subCategories = project.positionName ? [project.positionName] : [];
 
   const handleCardClick = () => {
-    navigate(`/project-post/${project.id}`, {
-      state: { project },
-    });
+    // ⭐ 변경: 프로젝트 데이터를 전달하지 않고 ID만 전달
+    navigate(`/project-post/${project.id}`);
   };
 
   return (
