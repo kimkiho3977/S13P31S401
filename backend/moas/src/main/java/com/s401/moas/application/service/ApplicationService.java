@@ -176,12 +176,15 @@ public class ApplicationService {
             throw ApplicationException.notProjectLeader();
         }
 
+        List<ApplicantListResponse.ProjectPositionInfo> positions =
+                projectPositionRepository.findProjectPositionsForDto(projectId);
+
         // 2. 커스텀 데이터 조회
-        List<ApplicantListResponse.ApplicationSummary> summaries =
+        List<ApplicantListResponse.ApplicationSummary> applications =
                 projectApplicationRepository.findApplicationSummariesByProjectId(projectId);
 
         // 3. 조회된 DTO 리스트를 최종 응답 객체에 담아 반환
-        return ApplicantListResponse.builder().applications(summaries).build();
+        return ApplicantListResponse.builder().positions(positions).applications(applications).build();
     }
 
     /**
