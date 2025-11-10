@@ -1,5 +1,7 @@
 package com.s401.moas.notification.service;
 
+import com.s401.moas.global.sse.service.SseService;
+import com.s401.moas.global.sse.service.dto.NotificationEventDto;
 import com.s401.moas.notification.domain.Notification;
 import com.s401.moas.notification.exception.NotificationException;
 import com.s401.moas.notification.repository.NotificationRepository;
@@ -19,7 +21,7 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
-
+    private final SseService sseService;
     /**
      *  알림 생성 (다른 도메인에서 호출)
      */
@@ -36,6 +38,19 @@ public class NotificationService {
         notificationRepository.save(notification);
 
         log.info("알림 생성 완료: notificationId={}", notification.getId());
+
+        // ✅ SSE로 알림 전송
+        sseService.send(
+                memberId,
+                "notification",
+                NotificationEventDto.builder()
+                        .notificationId(notification.getId())
+                        .alarmType(alarmType)
+                        .relatedId(relatedId)
+                        .build()
+        );
+
+        log.info("SSE 알림 전송 완료: memberId={}, notificationId={}", memberId, notification.getId());
     }
 
     /**

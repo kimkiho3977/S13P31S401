@@ -4,6 +4,7 @@ html {
   overflow-y: scroll; /* 항상 수직 스크롤바 확보 */
 }
 
+
 @theme {
   /* 폰트 패밀리 */
   --font-pretendard: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;

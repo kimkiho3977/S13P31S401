@@ -100,7 +100,7 @@ public class ProjectController implements ProjectControllerSpec {
 
     @GetMapping("/{projectId}")
     @Override
-    public ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Long projectId) {
+    public ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Integer projectId) {
         log.info("프로젝트 상세 조회 요청 - projectId: {}", projectId);
 
         ProjectDetailResponse response = projectService.getProjectDetail(projectId);
@@ -134,7 +134,7 @@ public class ProjectController implements ProjectControllerSpec {
     @GetMapping("/{projectId}/positions/{positionId}/deletable")
     @Override
     public ResponseEntity<PositionDeletableResponse> checkPositionDeletable(
-            @PathVariable Long projectId,
+            @PathVariable Integer projectId,
             @PathVariable Long positionId) {
         log.info("포지션 삭제 가능 여부 확인 요청 - projectId: {}, positionId: {}", projectId, positionId);
 
@@ -191,7 +191,7 @@ public class ProjectController implements ProjectControllerSpec {
     @PatchMapping(value = "/{projectId}", consumes = "multipart/form-data")
     @Override
     public ResponseEntity<UpdateProjectResponse> updateProject(
-            @PathVariable Long projectId,
+            @PathVariable Integer projectId,
             @RequestPart("data") String data,
             @RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail) throws Exception {
         // JSON 파트 수동 파싱
@@ -211,7 +211,7 @@ public class ProjectController implements ProjectControllerSpec {
 
     @PatchMapping("/{projectId}/close")
     @Override
-    public ResponseEntity<Void> closeProject(@PathVariable Long projectId) {
+    public ResponseEntity<Void> closeProject(@PathVariable Integer projectId) {
         log.info("프로젝트 마감 처리 요청 - projectId: {}", projectId);
 
         // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
@@ -224,7 +224,7 @@ public class ProjectController implements ProjectControllerSpec {
 
     @DeleteMapping("/{projectId}")
     @Override
-    public ResponseEntity<Void> deleteProject(@PathVariable Long projectId) {
+    public ResponseEntity<Void> deleteProject(@PathVariable Integer projectId) {
         log.info("프로젝트 삭제 요청 - projectId: {}", projectId);
 
         // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
@@ -237,7 +237,7 @@ public class ProjectController implements ProjectControllerSpec {
 
     @PostMapping("/{projectId}/bookmarks")
     @Override
-    public ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Long projectId) {
+    public ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Integer projectId) {
         log.info("프로젝트 북마크 등록 요청 - projectId: {}", projectId);
 
         Integer memberId = SecurityUtil.getCurrentMemberId();
@@ -247,7 +247,7 @@ public class ProjectController implements ProjectControllerSpec {
 
         ProjectBookmarkResponse response = ProjectBookmarkResponse.of(
                 bookmark.getMemberId(),
-                bookmark.getProjectId().longValue(),
+                bookmark.getProjectId(),
                 bookmark.getCreatedAt()
         );
 
@@ -258,7 +258,7 @@ public class ProjectController implements ProjectControllerSpec {
 
     @DeleteMapping("/{projectId}/bookmarks")
     @Override
-    public ResponseEntity<Void> unbookmarkProject(@PathVariable Long projectId) {
+    public ResponseEntity<Void> unbookmarkProject(@PathVariable Integer projectId) {
         log.info("프로젝트 북마크 해제 요청 - projectId: {}", projectId);
 
         Integer memberId = SecurityUtil.getCurrentMemberId();

@@ -26,7 +26,7 @@ public class Project extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(name = "member_id", nullable = false)
     private Integer memberId;

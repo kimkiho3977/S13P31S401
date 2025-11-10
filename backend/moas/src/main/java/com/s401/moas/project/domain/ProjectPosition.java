@@ -30,7 +30,7 @@ public class ProjectPosition {
     private Long id;
 
     @Column(name = "project_id", nullable = false)
-    private Long projectId;
+    private Integer projectId;
 
     @Column(name = "position_id", nullable = false)
     private Integer positionId;

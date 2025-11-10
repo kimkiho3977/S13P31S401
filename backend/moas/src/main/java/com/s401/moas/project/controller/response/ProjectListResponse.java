@@ -29,7 +29,7 @@ public class ProjectListResponse {
     @Value
     @Builder
     public static class ProjectCardResponse {
-        Long id;
+        Integer id;
         String title;
         String summary;
         String thumbnailUrl;

@@ -1,5 +1,6 @@
 package com.s401.moas.application.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.application.service.dto.ApplicationDto;
 import lombok.Builder;
 import lombok.Getter;
@@ -10,6 +11,8 @@ import java.time.LocalDateTime;
 public class ApplicationCreateResponse {
     private final Long applicationId;
     private final String status;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private final LocalDateTime createdAt;
 
     @Builder

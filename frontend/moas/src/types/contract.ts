@@ -32,11 +32,65 @@ export interface Contract {
 }
 
 export type ContractStatus =
-  | 'PENDING'     // 제안됨
-  | 'ACCEPTED'    // 수락됨 (진행중)
-  | 'REJECTED'    // 거절됨
-  | 'COMPLETED'   // 완료됨
-  | 'SETTLED';    // 정산 완료
+  | 'PENDING'        // 제안됨
+  | 'ACCEPTED'       // 수락됨 (진행중)
+  | 'ARTIST_SIGNED'  // 아티스트 서명 완료 (리더 최종 수락 대기)
+  | 'PAYMENT_PENDING' // 결제 대기
+  | 'CANCELED'       // 취소됨
+  | 'DECLINED'       // 거절됨 (아티스트가 거절)
+  | 'WITHDRAWN'      // 철회됨 (리더가 철회)
+  | 'REJECTED'       // 거절됨
+  | 'COMPLETED'      // 완료됨
+  | 'CANCELLATION_REQUESTED' // 취소 요청
+  | 'SETTLED';       // 정산 완료
+
+// 프로젝트 지원 목록 조회용 타입 (실제 API 응답)
+export interface ProjectApplicationItem {
+  applicationId: number;
+  applicationStatus: 'PENDING' | 'OFFERED' | 'REJECTED' | 'COMPLETED';
+  createdAt: string;
+  message?: string;
+  contractId?: number;
+  contractStatus?: ContractStatus;
+  applicant: {
+    userId: number;
+    nickname: string;
+    profileImageUrl: string | null;
+    averageRating: number;
+    reviewCount: number;
+  };
+  position: {
+    projectPositionId: number;
+    positionName: string;
+    positionStatus: 'RECRUITING' | 'CLOSED';
+    categoryName?: string; // 카테고리 이름 추가
+  };
+}
+
+export interface ProjectApplicationsResponse {
+  applications: ProjectApplicationItem[];
+}
+
+// 프로젝트 계약 목록 조회용 타입 (이전 버전 - 사용 안 함)
+export interface ProjectContractItem {
+  contractId: number;
+  status: ContractStatus;
+  artist: {
+    userId: number;
+    nickname: string;
+    profileImageUrl: string;
+  };
+  position: {
+    id: number;
+    name: string;
+  };
+  totalAmount: number;
+  createdAt: string;
+}
+
+export interface ProjectContractsResponse {
+  contracts: ProjectContractItem[];
+}
 
 export interface CategoryConfig {
   name: string;
@@ -85,6 +139,24 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         label: '진행중',
         bgColor: '#E4FFFA',
         textColor: '#258E93',
+      };
+    case 'ARTIST_SIGNED':
+      return {
+        label: '서명 완료',
+        bgColor: '#FFF9E6',
+        textColor: '#FFA940',
+      };
+    case 'PAYMENT_PENDING':
+      return {
+        label: '결제 대기',
+        bgColor: '#F8F8FF',
+        textColor: '#7444E3',
+      };
+    case 'CANCELED':
+      return {
+        label: '취소됨',
+        bgColor: '#F5F5F5',
+        textColor: '#666666',
       };
     case 'REJECTED':
       return {

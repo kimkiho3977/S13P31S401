@@ -117,7 +117,7 @@ public class ProjectService {
             }
         }
 
-        Map<Long, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
+        Map<Integer, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
                 rows.stream().map(ProjectRepository.ProjectRow::getId).collect(Collectors.toSet()));
 
         List<ProjectListDto.ProjectItemDto> items = rows.stream().map(r -> {
@@ -264,17 +264,17 @@ public class ProjectService {
     /**
      * 프로젝트별 포지션 정보 조회
      */
-    private Map<Long, List<ProjectListDto.PositionBriefDto>> findPositionsByProjectIds(
-            java.util.Collection<Long> projectIds) {
+    private Map<Integer, List<ProjectListDto.PositionBriefDto>> findPositionsByProjectIds(
+            java.util.Collection<Integer> projectIds) {
         if (projectIds == null || projectIds.isEmpty()) {
             return Map.of();
         }
 
         List<Object[]> results = projectRepository.findPositionsByProjectIdsRaw(projectIds);
-        Map<Long, List<ProjectListDto.PositionBriefDto>> map = new HashMap<>();
+        Map<Integer, List<ProjectListDto.PositionBriefDto>> map = new HashMap<>();
 
         for (Object[] row : results) {
-            Long projectId = ((Number) row[0]).longValue();
+            Integer projectId = ((Number) row[0]).intValue();
             String categoryName = (String) row[1];
             String positionName = (String) row[2];
             Long budget = row[3] != null ? ((Number) row[3]).longValue() : null;
@@ -301,7 +301,7 @@ public class ProjectService {
      * @throws ProjectException 프로젝트 또는 포지션을 찾을 수 없거나, 삭제 불가능한 경우
      */
     @Transactional(readOnly = true)
-    public boolean isPositionDeletable(Long projectId, Long positionId, Integer memberId) {
+    public boolean isPositionDeletable(Integer projectId, Long positionId, Integer memberId) {
         // 1. 프로젝트 존재 확인
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> ProjectException.projectNotFound(projectId));
@@ -329,7 +329,7 @@ public class ProjectService {
 
         boolean hasBlockingApplications = projectApplicationRepository
                 .existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(
-                        positionId.intValue(), blockingStatuses);
+                        positionId, blockingStatuses);
 
         // 6. PENDING 또는 OFFERED 상태의 지원서가 있으면 예외 발생
         if (hasBlockingApplications) {
@@ -382,7 +382,7 @@ public class ProjectService {
                     memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
         }
 
-        Map<Long, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
+        Map<Integer, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
                 rows.stream().map(ProjectRepository.ProjectRow::getId).collect(Collectors.toSet()));
 
         List<ProjectListDto.ProjectItemDto> items = rows.stream().map(r -> {
@@ -422,7 +422,7 @@ public class ProjectService {
      * positions를 보내면 전체 교체(Replace All) 규칙으로 처리
      */
     @Transactional
-    public UpdateProjectResponse updateProject(Long projectId, UpdateProjectRequest request, Integer memberId) {
+    public UpdateProjectResponse updateProject(Integer projectId, UpdateProjectRequest request, Integer memberId) {
         try {
             // 1. 프로젝트 조회 및 검증
             Project project = projectRepository.findById(projectId)
@@ -649,7 +649,7 @@ public class ProjectService {
      * @throws ProjectException 프로젝트를 찾을 수 없는 경우
      */
     @Transactional
-    public com.s401.moas.project.controller.response.ProjectDetailResponse getProjectDetail(Long projectId) {
+    public com.s401.moas.project.controller.response.ProjectDetailResponse getProjectDetail(Integer projectId) {
         // 1. 프로젝트 조회 및 검증
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> ProjectException.projectNotFound(projectId));
@@ -751,7 +751,7 @@ public class ProjectService {
      * @throws ProjectException 프로젝트를 찾을 수 없거나, 마감 불가능한 경우
      */
     @Transactional
-    public void closeProject(Long projectId, Integer memberId) {
+    public void closeProject(Integer projectId, Integer memberId) {
         // 1. 프로젝트 조회 및 검증
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> ProjectException.projectNotFound(projectId));
@@ -786,7 +786,7 @@ public class ProjectService {
      * @throws ProjectException 프로젝트를 찾을 수 없거나, 삭제 불가능한 경우
      */
     @Transactional
-    public void deleteProject(Long projectId, Integer memberId) {
+    public void deleteProject(Integer projectId, Integer memberId) {
         // 1. 프로젝트 조회 및 검증
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> ProjectException.projectNotFound(projectId));
@@ -812,7 +812,7 @@ public class ProjectService {
         for (ProjectPosition projectPosition : projectPositions) {
             boolean hasBlockingApplications = projectApplicationRepository
                     .existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(
-                            projectPosition.getId().intValue(), blockingStatuses);
+                            projectPosition.getId(), blockingStatuses);
 
             if (hasBlockingApplications) {
                 throw ProjectException.cannotDeletePositionWithApplications();
@@ -863,7 +863,7 @@ public class ProjectService {
      * @throws ProjectException 프로젝트를 찾을 수 없거나, 이미 북마크한 경우
      */
     @Transactional
-    public ProjectBookmark bookmarkProject(Long projectId, Integer memberId) {
+    public ProjectBookmark bookmarkProject(Integer projectId, Integer memberId) {
         // 1. 프로젝트 조회 및 검증
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> ProjectException.projectNotFound(projectId));
@@ -874,14 +874,14 @@ public class ProjectService {
         }
 
         // 3. 이미 북마크한 프로젝트인지 확인 (409 Conflict)
-        if (projectBookmarkRepository.existsByMemberIdAndProjectId(memberId, projectId.intValue())) {
+        if (projectBookmarkRepository.existsByMemberIdAndProjectId(memberId, projectId)) {
             throw ProjectException.projectBookmarkAlreadyExists();
         }
 
         // 4. 북마크 엔티티 생성 및 저장
         ProjectBookmark bookmark = ProjectBookmark.builder()
                 .memberId(memberId)
-                .projectId(projectId.intValue())
+                .projectId(projectId)
                 .build();
 
         ProjectBookmark savedBookmark = projectBookmarkRepository.save(bookmark);
@@ -900,10 +900,10 @@ public class ProjectService {
      * @throws ProjectException 북마크를 찾을 수 없는 경우
      */
     @Transactional
-    public void unbookmarkProject(Long projectId, Integer memberId) {
+    public void unbookmarkProject(Integer projectId, Integer memberId) {
         // 1. 북마크 엔티티 조회 (404 Not Found)
         ProjectBookmark bookmark = projectBookmarkRepository
-                .findByMemberIdAndProjectId(memberId, projectId.intValue())
+                .findByMemberIdAndProjectId(memberId, projectId)
                 .orElseThrow(() -> ProjectException.projectBookmarkNotFound());
 
         // 2. 북마크 삭제

@@ -31,7 +31,7 @@ export function ProjectPostDetailTop({ project, onBookmark, onChat }: ProjectTop
     <div className="bg-white rounded-lg p-0 mb-0">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-x-8">
         {/* 좌측: 프로젝트 정보 */}
-        <div className="flex flex-col gap-0">
+        <div className="flex flex-col justify-between gap-0">
           <ProjectPostTitle
             title={project.title}
             category={project.category}
