@@ -126,6 +126,23 @@ export const CATEGORY_CONFIG: Record<string, CategoryConfig> = {
   },
 };
 
+// 계약서 제시 요청 타입
+export interface OfferContractRequest {
+  title: string;
+  description: string;
+  startAt: string; // ISO 8601 format
+  endAt: string; // ISO 8601 format
+  totalAmount: number;
+}
+
+// 계약서 제시 응답 타입
+export interface OfferContractResponse {
+  contractId: number;
+  applicationId: number;
+  contractStatus: string;
+  applicationStatus: string;
+}
+
 export function getStatusBadgeStyle(status: ContractStatus) {
   switch (status) {
     case 'PENDING':
