@@ -393,7 +393,15 @@ function ApplicantListPage() {
             onCloseRecruit={handleCloseRecruit}
           >
             {position.applicants.map((applicant) => (
-              <ApplicantCard key={applicant.id} applicant={applicant} />
+              <ApplicantCard
+                key={applicant.id}
+                applicant={applicant}
+                position={{
+                  id: position.id,
+                  category: position.category,
+                  position: position.position
+                }}
+              />
             ))}
           </PositionCard>
         ))}
