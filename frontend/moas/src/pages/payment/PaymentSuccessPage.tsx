@@ -6,7 +6,7 @@
  * - 성공 시 계약 상세 페이지로 이동
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { approvePayment } from '@/api/contract';
 
@@ -16,8 +16,18 @@ export default function PaymentSuccessPage() {
   const [message, setMessage] = useState('결제 승인 처리 중입니다. 잠시만 기다려주세요...');
   const [error, setError] = useState<string | null>(null);
 
+  // 중복 실행 방지를 위한 ref
+  const isProcessingRef = useRef(false);
+
   useEffect(() => {
     const handlePaymentApproval = async () => {
+      // 이미 처리 중이면 중복 실행 방지
+      if (isProcessingRef.current) {
+        console.log('[PaymentSuccess] Already processing, skipping duplicate request');
+        return;
+      }
+
+      isProcessingRef.current = true;
       // 1. URL 쿼리 파라미터에서 결제 승인에 필요한 정보 추출
       const paymentKey = searchParams.get('paymentKey');
       const orderId = searchParams.get('orderId');
@@ -25,6 +35,7 @@ export default function PaymentSuccessPage() {
 
       if (!paymentKey || !orderId || !amount) {
         setError('결제 승인에 필요한 정보가 누락되었습니다.');
+        isProcessingRef.current = false; // 파라미터 누락은 API 호출 전이므로 리셋
         return;
       }
 
