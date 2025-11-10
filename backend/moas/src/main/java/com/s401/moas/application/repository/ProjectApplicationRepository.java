@@ -108,7 +108,9 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
             "LEFT JOIN Contract c ON c.projectId = pp.projectId AND c.artistMemberId = pa.memberId " +
             "LEFT JOIN Review r ON r.revieweeMemberId = pa.memberId " +
             "WHERE pa.id = :applicationId AND pa.deletedAt IS NULL " +
-            "GROUP BY pa.id")
+            "GROUP BY pa.id, pa.status, pa.createdAt, pa.message, pa.portfolioId, " +
+            "         c.id, c.status, m.id, m.nickname, m.profileImageUrl, " +
+            "         pp.id, p.positionName, pp.status")
     Optional<ApplicantDetailBaseDto> findApplicationDetailBaseById(@Param("applicationId") Long applicationId);
 
     @Query("SELECT pa.status, p.positionName " +
