@@ -26,6 +26,7 @@ const MyReviewsSection = () => {
       // Simulate API delay
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
+      // TODO: data에 프로젝트명, 기간 (시작일, 종료일) 추가하기 - 11/10/2025 1:07pm
       const mockReceivedData: ReviewsResponse = {
         success: true,
         message: '사용자 리뷰 목록 조회를 성공했습니다.',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Send,
@@ -21,6 +21,10 @@ import type {
   Message,
   StatusBadge,
 } from '@/types/chat';
+import { useAuth } from '@/hooks/useAuth';
+import { formatTime } from '@/lib/timeUtils';
+import { formatDate, parseJavaLocalDateTime } from '@/lib/dateUtils';
+import { formatFileSize } from '@/lib/fileUtils';
 
 // New type for pending chat info
 interface PendingChatInfo {
@@ -35,6 +39,10 @@ const ChatPage: React.FC = () => {
   const navigate = useNavigate();
   const { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl } =
     useLocation().state || {};
+
+  const { getUserInfoFromStorage } = useAuth();
+  const userInfo = getUserInfoFromStorage();
+  const userId = userInfo?.memberId;
 
   const [chatRooms, setChatRooms] = useState<ChatRoom[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<ChatRoom | null>(null);
@@ -55,18 +63,7 @@ const ChatPage: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Helper function to convert Java LocalDateTime array to Date string
-  const parseJavaLocalDateTime = (dateArray: number[] | string): string => {
-    if (typeof dateArray === 'string') return dateArray;
-    if (!Array.isArray(dateArray)) return new Date().toISOString();
-
-    // dateArray format: [year, month, day, hour, minute, second, nanosecond]
-    const [year, month, day, hour = 0, minute = 0, second = 0, nano = 0] = dateArray;
-    const date = new Date(year, month - 1, day, hour, minute, second, Math.floor(nano / 1000000));
-    return date.toISOString();
-  };
-
-  // Initialize - load chat rooms or set up pending chat
+  // 초기 데이터 로드
   useEffect(() => {
     const initializeChat = async () => {
       if (projectId && otherMemberId) {
@@ -128,6 +125,8 @@ const ChatPage: React.FC = () => {
         lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
       }));
 
+      // console.log('loadChatRooms response.data: ', JSON.stringify(response.data, null, 2));
+
       setChatRooms(roomsWithDates);
     } catch (err: any) {
       console.error('Failed to load chat rooms:', err);
@@ -142,14 +141,19 @@ const ChatPage: React.FC = () => {
     try {
       const response = await apiClient.get<ChatMessagesResponse>(
         `/chat/rooms/${chatroomId}/messages`,
-        { params: { size: 20 } },
+        { params: { /*lastMessageId: 414,*/ size: 20 } },
       );
 
+      const { messages: rawMessages, otherLastReadMessageId } = response.data.data;
+
       // Transform date arrays to ISO strings
-      const messagesWithDates = response.data.data.messages.map((msg) => ({
+      const messagesWithDates = rawMessages.map((msg) => ({
         ...msg,
         createdAt: parseJavaLocalDateTime(msg.createdAt),
+        isRead: msg.messageId <= otherLastReadMessageId, // Mark as read if other user has read it
       }));
+
+      // console.log('loadMessages response.data: ', JSON.stringify(response.data, null, 2));
 
       setMessages(messagesWithDates.reverse());
       setCanSendMessage(response.data.data.canSendMessage);
@@ -159,10 +163,12 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 스크롤 맨 아래로 이동
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // 채팅 방 선택 핸들러
   const handleRoomSelect = (room: ChatRoom) => {
     setSelectedRoom(room);
     setPendingChat(null); // Clear pending chat
@@ -171,12 +177,14 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 뒤로 가기 핸들러
   const handleBackToList = () => {
     setShowRoomList(true);
     setSelectedRoom(null);
     setPendingChat(null);
   };
 
+  // 파일 선택 핸들러
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     const totalSize = files.reduce((acc, file) => acc + file.size, 0);
@@ -194,10 +202,12 @@ const ChatPage: React.FC = () => {
     setSelectedFiles(files);
   };
 
+  // 파일 제거 핸들러
   const handleRemoveFile = (index: number) => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // 프로필 보기 핸들러
   const handleViewProfile = () => {
     setShowMenu(false);
     if (selectedRoom) {
@@ -205,7 +215,7 @@ const ChatPage: React.FC = () => {
     }
   };
 
-  // Create chat room and send first message
+  // 새 채팅방 생성 후 메시지 전송
   const createRoomAndSendMessage = async (content: string, files: File[]) => {
     if (!pendingChat) return;
 
@@ -259,6 +269,7 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 메시지 전송 핸들러
   const handleSendMessage = async () => {
     if (!inputMessage.trim() && selectedFiles.length === 0) return;
 
@@ -308,6 +319,7 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 사용자 차단 핸들러
   const handleBlockUser = async () => {
     if (!selectedRoom) return;
 
@@ -333,6 +345,7 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 차단 해제 핸들러
   const handleUnblockUser = async () => {
     if (!selectedRoom) return;
 
@@ -358,6 +371,7 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 방 나가기 핸들러
   const handleLeaveRoom = async () => {
     if (!selectedRoom) return;
 
@@ -379,32 +393,6 @@ const ChatPage: React.FC = () => {
     }
   };
 
-  const formatTime = (dateString: string): string => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (date.toDateString() === today.toDateString()) {
-      return '오늘';
-    } else if (date.toDateString() === yesterday.toDateString()) {
-      return '어제';
-    } else {
-      return date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
-    }
-  };
-
-  const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-  };
-
   const getStatusBadge = (
     status: 'OFFERED' | 'PENDING' | 'REJECTED' | null,
   ): StatusBadge | null => {
@@ -417,9 +405,7 @@ const ChatPage: React.FC = () => {
   };
 
   const getCurrentUserId = (): number => {
-    // This should return the actual logged-in user's ID from your auth context
-    // For now, returning a placeholder
-    return 100;
+    return userId || 0;
   };
 
   // Determine what to show in the chat area
@@ -617,6 +603,9 @@ const ChatPage: React.FC = () => {
               ) : (
                 messages.map((msg, idx) => {
                   const isMyMessage = msg.senderId === getCurrentUserId();
+                  // const tempUserId = userInfo?.role === 'ARTIST' ? 3 : 2;
+                  // const isMyMessage = msg.senderId === tempUserId;
+
                   const showDate =
                     idx === 0 ||
                     formatDate(messages[idx - 1].createdAt) !== formatDate(msg.createdAt);
@@ -712,8 +701,11 @@ const ChatPage: React.FC = () => {
                             </div>
                           )}
 
-                          <span className="text-xs text-gray-500 mt-1 mx-1">
+                          <span className="text-xs text-gray-500 mt-1 mx-1 flex items-center gap-1">
                             {formatTime(msg.createdAt)}
+                            {isMyMessage && !msg.isRead && (
+                              <span className="text-xs font-semibold text-yellow-600">1</span>
+                            )}
                           </span>
                         </div>
                       </div>
