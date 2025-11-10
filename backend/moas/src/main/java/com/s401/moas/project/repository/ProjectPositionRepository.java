@@ -25,26 +25,25 @@ public interface ProjectPositionRepository extends JpaRepository<ProjectPosition
     /**
      * 특정 프로젝트의 모든 포지션 정보를 DTO로 조회합니다.
      * (ApplicationService에서 사용할 DTO 프로젝션)
-     *
      * - project_position (pp): id (projectPositionId), budget
      * - position (p): position_name, category_id
      * - category (c): category_name (가정)
      */
     @Query(value = """
-        SELECT
-            c.category_name AS categoryName,
-            p.position_name AS positionName,
-            pp.id AS projectPositionId,
-            CAST(pp.budget AS BIGINT) AS budget
-        FROM
-            project_position pp
-        JOIN
-            position p ON pp.position_id = p.id
-        JOIN
-            category c ON p.category_id = c.id
-        WHERE
-            pp.project_id = :projectId
-            AND pp.deleted_at IS NULL
-        """, nativeQuery = true)
+    SELECT
+        c.category_name AS categoryName,
+        p.position_name AS positionName,
+        pp.id AS projectPositionId,
+        CAST(pp.budget AS SIGNED) AS budget
+    FROM
+        project_position pp
+    JOIN
+        position p ON pp.position_id = p.id
+    JOIN
+        category c ON p.category_id = c.id
+    WHERE
+        pp.project_id = :projectId
+        AND pp.deleted_at IS NULL
+    """, nativeQuery = true)
     List<ApplicantListResponse.ProjectPositionInfo> findProjectPositionsForDto(@Param("projectId") Integer projectId);
 }
