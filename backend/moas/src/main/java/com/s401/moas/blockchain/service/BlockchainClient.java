@@ -1,10 +1,10 @@
-package com.s401.moas.contract.blockchain;
+package com.s401.moas.blockchain.service;
 
-import com.s401.moas.contract.service.dto.CreateContractOnChainCommand;
-import com.s401.moas.contract.service.dto.OnChainContractDto;
+import com.s401.moas.blockchain.service.dto.CreateContractOnChainCommand;
+import com.s401.moas.blockchain.service.dto.OnChainContractDto;
 import com.s401.moas.blockchain.wrapper.MOASContract;
 import com.s401.moas.blockchain.wrapper.MOASForwarder;
-import com.s401.moas.global.exception.BlockchainTransactionException;
+import com.s401.moas.blockchain.exception.BlockchainException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +15,7 @@ import org.web3j.utils.Numeric;
 
 import java.math.BigInteger;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Component
@@ -36,6 +37,57 @@ public class BlockchainClient {
         this.moasContract = moasContract;
         this.credentials = credentials;
     }
+
+    // =========================================================================
+    // =========== [신규] 비동기 트랜잭션 전송 (Send-and-Forget) 메소드들 ===========
+    // =========================================================================
+
+    /**
+     * [비동기] 계약 생성 트랜잭션을 전송하고 즉시 트랜잭션 해시를 반환합니다.
+     */
+    public String sendCreateContractTransaction(CreateContractOnChainCommand command) throws Exception {
+        log.info("[비동기 전송] 계약 생성 트랜잭션을 전송합니다. TokenId: {}", command.tokenId());
+        String encodedFunction = moasContract.createContract(
+                command.tokenId(), command.title(), command.leaderAddress(), command.artistAddress(),
+                command.totalAmount(), command.startsAt(), command.endsAt(), command.tokenUri(),
+                command.sigLeader(), command.sigArtist()
+        ).encodeFunctionCall();
+
+        MOASForwarder.ForwardRequestData requestData = createForwardRequestData(encodedFunction, 700_000L);
+
+        // .send() 대신 .sendAsync()를 사용하여 CompletableFuture를 얻고, 즉시 txHash를 추출합니다.
+        CompletableFuture<TransactionReceipt> future = moasForwarder.execute(requestData, BigInteger.ZERO).sendAsync();
+        return future.get().getTransactionHash(); // get()으로 txHash가 생성될 때까지만 잠시 기다립니다.
+    }
+
+    /**
+     * [비동기] 계약 상태 변경 트랜잭션을 전송하고 즉시 트랜잭션 해시를 반환합니다.
+     */
+    public String sendUpdateContractStatusTransaction(BigInteger tokenId) throws Exception {
+        log.info("[비동기 전송] 계약 상태 변경 트랜잭션을 전송합니다. TokenId: {}", tokenId);
+        String encodedFunction = moasContract.updateContractStatus(tokenId, BigInteger.ONE).encodeFunctionCall();
+        MOASForwarder.ForwardRequestData requestData = createForwardRequestData(encodedFunction, 200_000L);
+
+        CompletableFuture<TransactionReceipt> future = moasForwarder.execute(requestData, BigInteger.ZERO).sendAsync();
+        return future.get().getTransactionHash();
+    }
+
+    /**
+     * [비동기] 계약 취소 트랜잭션을 전송하고 즉시 트랜잭션 해시를 반환합니다.
+     */
+    public String sendCancelContractTransaction(BigInteger tokenId) throws Exception {
+        log.info("[비동기 전송] 계약 취소 트랜잭션을 전송합니다. TokenId: {}", tokenId);
+        String encodedFunction = moasContract.cancelContract(tokenId).encodeFunctionCall();
+        MOASForwarder.ForwardRequestData requestData = createForwardRequestData(encodedFunction, 300_000L);
+
+        CompletableFuture<TransactionReceipt> future = moasForwarder.execute(requestData, BigInteger.ZERO).sendAsync();
+        return future.get().getTransactionHash();
+    }
+
+    // =========================================================================
+    // ================ [기존] 동기 트랜잭션 처리 (Wait-for-Receipt) 메소드들 ================
+    // =========================================================================
+
 
     /**
      * 스마트 컨트랙트의 createContract 함수를 호출합니다. (가스비 대납)
@@ -65,23 +117,23 @@ public class BlockchainClient {
             TransactionReceipt receipt = moasForwarder.execute(requestData, BigInteger.ZERO).send();
 
             if (!receipt.isStatusOK()) {
-                throw new BlockchainTransactionException("블록체인 트랜잭션이 실패했습니다. (Status: " + receipt.getStatus() + ")");
+                throw BlockchainException.transactionFailed();
             }
 
             // 4. [이벤트 검증] 트랜잭션이 성공했는지, 그리고 우리가 보낸 tokenId로 이벤트가 발생했는지 확인합니다.
             List<MOASContract.ContractCreatedEventResponse> events = MOASContract.getContractCreatedEvents(receipt);
-            if (events.isEmpty() || !events.getFirst().tokenId.equals(command.tokenId())) {
-                throw new BlockchainTransactionException("계약 생성 이벤트를 찾을 수 없거나 TokenId가 일치하지 않습니다.");
+            if (events.isEmpty() || !events.get(0).tokenId.equals(command.tokenId())) {
+                throw BlockchainException.eventNotFound();
             }
 
             log.info("블록체인 계약 생성 성공 TxHash: {}, TokenId: {}", receipt.getTransactionHash(), command.tokenId());
 
-            // 5. [Dto 반환] 이제 이벤트에서 tokenId를 파싱할 필요 없이, 우리가 전달한 tokenId를 그대로 반환합니다.
+            // 5. [Dto 반환] tokenId를 파싱할 필요 없이, 우리가 전달한 tokenId를 그대로 반환합니다.
             return new OnChainContractDto(receipt.getTransactionHash(), command.tokenId());
 
         } catch (Exception e) {
             log.error("블록체인 계약 생성 중 심각한 오류 발생", e);
-            throw new BlockchainTransactionException("블록체인 계약 생성 중 오류가 발생했습니다.", e);
+            throw BlockchainException.transactionFailed(e);
         }
     }
 
@@ -101,7 +153,7 @@ public class BlockchainClient {
             return receipt;
         } catch (Exception e) {
             log.error("블록체인 계약 상태 변경 중 오류 발생", e);
-            throw new BlockchainTransactionException("블록체인 계약 상태 변경 중 오류가 발생했습니다.", e);
+            throw BlockchainException.transactionFailed(e);
         }
     }
 
@@ -120,7 +172,7 @@ public class BlockchainClient {
             return receipt;
         } catch (Exception e) {
             log.error("블록체인 계약 취소 중 오류 발생", e);
-            throw new BlockchainTransactionException("블록체인 계약 취소 중 오류가 발생했습니다.", e);
+            throw BlockchainException.transactionFailed(e);
         }
     }
 
@@ -132,7 +184,7 @@ public class BlockchainClient {
             return moasContract.contractStatus(tokenId).send();
         } catch (Exception e) {
             log.error("블록체인 계약 상태 조회 중 오류 발생. TokenId: {}", tokenId, e);
-            throw new BlockchainTransactionException("블록체인 계약 상태 조회 중 오류가 발생했습니다.", e);
+            throw BlockchainException.transactionFailed(e);
         }
     }
 

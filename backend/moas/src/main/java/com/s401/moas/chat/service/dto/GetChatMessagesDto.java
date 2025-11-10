@@ -1,5 +1,6 @@
 package com.s401.moas.chat.service.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -32,6 +33,7 @@ public class GetChatMessagesDto {
         private final String senderName;
         private final String senderProfileUrl;
         private final String content;
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private final LocalDateTime createdAt;
         private final List<FileDto> files;
     }

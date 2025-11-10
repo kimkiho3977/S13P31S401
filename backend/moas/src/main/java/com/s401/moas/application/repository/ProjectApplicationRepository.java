@@ -3,10 +3,14 @@ package com.s401.moas.application.repository;
 import java.util.List;
 import java.util.Optional;
 
+import com.s401.moas.application.controller.response.ApplicantListResponse;
+import com.s401.moas.application.service.dto.ApplicantDetailBaseDto;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.s401.moas.application.domain.ApplicationStatus;
 import com.s401.moas.application.domain.ProjectApplication;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ProjectApplicationRepository extends JpaRepository<ProjectApplication, Long> {
     /**
@@ -17,7 +21,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
      * @param memberId          회원 ID
      * @return 존재하면 true, 그렇지 않으면 false
      */
-    boolean existsByProjectPositionIdAndMemberIdAndDeletedAtIsNull(Integer projectPositionId, Integer memberId);
+    boolean existsByProjectPositionIdAndMemberIdAndDeletedAtIsNull(Long projectPositionId, Integer memberId);
 
     /**
      * 특정 프로젝트 직무에 삭제되지 않은 특정 상태의 지원서가 있는지 확인합니다.
@@ -28,7 +32,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
      * @param statuses          확인할 지원서 상태 목록
      * @return 해당 상태의 지원서가 존재하면 true, 그렇지 않으면 false
      */
-    boolean existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(Integer projectPositionId,
+    boolean existsByProjectPositionIdAndStatusInAndDeletedAtIsNull(Long projectPositionId,
             List<ApplicationStatus> statuses);
 
     /**
@@ -72,4 +76,35 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
      * 특정 회원의 삭제되지 않은 PENDING 상태 지원서 수를 반환합니다.
      */
     int countByMemberIdAndStatusAndDeletedAtIsNull(Integer memberId, ApplicationStatus status);
+
+    @Query("SELECT new com.s401.moas.application.controller.response.ApplicantListResponse$ApplicationSummary(" +
+            "    pa.id, pa.status, pa.createdAt, pa.message, c.id, c.status, " +
+            "    m.id, m.nickname, m.profileImageUrl, " +
+            "    (SELECT AVG(r.rating) FROM Review r WHERE r.revieweeMemberId = m.id), " +
+            "    (SELECT COUNT(r.id) FROM Review r WHERE r.revieweeMemberId = m.id), " +
+            "    pp.id, p.positionName, pp.status" +
+            ") " +
+            "FROM ProjectApplication pa " +
+            "JOIN Member m ON pa.memberId = m.id " +
+            "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+            "JOIN Position p ON pp.positionId = p.id " +
+            "LEFT JOIN Contract c ON c.projectId = pp.projectId AND c.artistMemberId = pa.memberId " +
+            "WHERE pp.projectId = :projectId AND pa.deletedAt IS NULL")
+    List<ApplicantListResponse.ApplicationSummary> findApplicationSummariesByProjectId(@Param("projectId") Integer projectId);
+
+    @Query("SELECT new com.s401.moas.application.service.dto.ApplicantDetailBaseDto(" +
+            "    pa.id, pa.status, pa.createdAt, pa.message, pa.portfolioId, c.id, c.status, " +
+            "    m.id, m.nickname, m.profileImageUrl, " +
+            "    AVG(r.rating), COUNT(r), " +
+            "    pp.id, p.positionName, pp.status" +
+            ") " +
+            "FROM ProjectApplication pa " +
+            "JOIN Member m ON pa.memberId = m.id " +
+            "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+            "JOIN Position p ON pp.positionId = p.id " +
+            "LEFT JOIN Contract c ON c.projectId = pp.projectId AND c.artistMemberId = pa.memberId " +
+            "LEFT JOIN Review r ON r.revieweeMemberId = pa.memberId " +
+            "WHERE pa.id = :applicationId AND pa.deletedAt IS NULL " +
+            "GROUP BY pa.id")
+    Optional<ApplicantDetailBaseDto> findApplicationDetailBaseById(@Param("applicationId") Long applicationId);
 }

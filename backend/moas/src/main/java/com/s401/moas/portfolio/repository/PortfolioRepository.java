@@ -20,5 +20,13 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, Long> {
      */
     Optional<Portfolio> findByMemberIdAndPositionIdAndDeletedAtIsNull(Integer memberId, Integer positionId);
 
+    /**
+     * ID와 회원 ID로 삭제되지 않은 포트폴리오의 존재 여부를 확인합니다.
+     * 포트폴리오의 존재와 소유권을 동시에 검증하는 데 사용됩니다.
+     * @param portfolioId 포트폴리오 ID
+     * @param memberId    회원 ID
+     * @return 존재하면 true, 그렇지 않으면 false
+     */
+    boolean existsByIdAndMemberIdAndDeletedAtIsNull(Long portfolioId, Integer memberId);
 
 }

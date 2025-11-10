@@ -8,67 +8,14 @@
  * - 페이지네이션
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { LeaderSidebar } from './components/LeaderSidebar';
 import { Pagination } from './components/Pagination';
 import { ProjectListCard } from './components/ProjectListCard';
-
-// 더미 데이터
-const DUMMY_PROJECTS = [
-  {
-    id: 1,
-    title: '2025 신년 음악 축제 프로젝트',
-    summary:
-      '새해를 맞이하는 대규모 음악 축제 프로젝트입니다. 다양한 장르의 음악인들과 함께합니다.',
-    categories: ['음악/공연', '사진/영상/미디어', '디자인'],
-    date: '2025.01.15 - 2025.01.20',
-    location: '서울특별시 강남구',
-    budget: '3,000,000원/인원',
-    status: 'recruiting' as const,
-    applicants: 17, // 가수(6) + DJ(3) + 포토그래퍼(2) + 일러스트레이터(3) + 영상편집자(3)
-  },
-  {
-    id: 2,
-    title: '재즈 바 오픈 공연',
-    summary: '신규 오픈하는 재즈 바의 첫 공연을 함께 만들어갈 보컬리스트를 찾습니다.',
-    categories: ['음악/공연'],
-    date: '2025.02.01 - 2025.02.05',
-    location: '서울특별시 마포구',
-    budget: '2,500,000원/인원',
-    status: 'recruiting' as const,
-    applicants: 3, // 가수(3)
-  },
-  {
-    id: 3,
-    title: '브랜드 리뉴얼 디자인 프로젝트',
-    summary: '기업 브랜드 아이덴티티 리뉴얼을 위한 그래픽 디자이너를 모집합니다.',
-    categories: ['디자인'],
-    date: '2025.01.10 - 2025.01.25',
-    location: '서울특별시 강남구',
-    budget: '4,000,000원/인원',
-    status: 'closed' as const,
-    applicants: 2, // 그래픽 디자이너(2) - 모두 계약 완료
-  },
-  // 페이지네이션 테스트를 위해 더미 데이터 추가
-  ...Array.from({ length: 37 }, (_, i) => ({
-    id: i + 4,
-    title: `프로젝트 ${i + 4}`,
-    summary: '프로젝트 설명입니다. 프로젝트 설명입니다.',
-    categories:
-      i % 3 === 0
-        ? ['사진/영상/미디어', '음악/공연']
-        : i % 3 === 1
-          ? ['디자인']
-          : ['사진/영상/미디어'],
-    date: '2025.01.01 - 2025.01.07',
-    location: '서울특별시 강남구',
-    budget: '2,747,664원/인원',
-    status: (i % 3 === 0 ? 'closed' : 'recruiting') as 'recruiting' | 'closed',
-    applicants: Math.floor(Math.random() * 20),
-  })),
-];
+import { getMyProjects, deleteProject } from '@/api/project';
+import type { ProjectItem } from '@/types/project';
 
 type FilterType = 'all' | 'recruiting' | 'closed';
 
@@ -78,20 +25,50 @@ function LeaderProjectList() {
   // 상태 관리
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [projects, setProjects] = useState(DUMMY_PROJECTS);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<number | null>(null);
 
-  // 필터링된 프로젝트
+  // 내가 등록한 프로젝트 목록 불러오기
+  useEffect(() => {
+    const fetchProjects = async () => {
+      setLoading(true);
+      try {
+        const response = await getMyProjects({
+          page: currentPage, // 백엔드가 1-based 페이지네이션을 사용
+          size: ITEMS_PER_PAGE,
+        });
+        console.log('✅ API 응답:', response);
+        setProjects(response.items || []);
+        setTotalCount(response.total || 0);
+      } catch (error: any) {
+        console.error('❌ 내 프로젝트 목록 조회 실패:', error);
+        console.error('❌ 에러 응답 데이터:', error.response?.data);
+        console.error('❌ 에러 상태 코드:', error.response?.status);
+        console.error('❌ 에러 메시지:', error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProjects();
+  }, [currentPage]);
+
+  // 필터링된 프로젝트 (클라이언트 사이드 필터링)
   const filteredProjects = projects.filter((project) => {
+    const now = Math.floor(Date.now() / 1000); // 현재 시간을 Unix timestamp로 변환
+    const isRecruiting = Number(project.endAt) > now;
+
     if (activeFilter === 'all') return true;
-    return project.status === activeFilter;
+    if (activeFilter === 'recruiting') return isRecruiting;
+    if (activeFilter === 'closed') return !isRecruiting;
+    return true;
   });
 
   // 페이지네이션
-  const totalPages = Math.ceil(filteredProjects.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedProjects = filteredProjects.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
   // 페이지 변경 핸들러
   const handlePageChange = (page: number) => {
@@ -112,11 +89,24 @@ function LeaderProjectList() {
   };
 
   // 프로젝트 삭제 확인
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (projectToDelete !== null) {
-      setProjects(projects.filter((project) => project.id !== projectToDelete));
-      setDeleteModalOpen(false);
-      setProjectToDelete(null);
+      try {
+        await deleteProject(projectToDelete);
+        // 목록 새로고침
+        const response = await getMyProjects({
+          page: currentPage, // 백엔드가 1-based 페이지네이션을 사용
+          size: ITEMS_PER_PAGE,
+        });
+        setProjects(response.items || []);
+        setTotalCount(response.total || 0);
+      } catch (error) {
+        console.error('프로젝트 삭제 실패:', error);
+        alert('프로젝트 삭제에 실패했습니다.');
+      } finally {
+        setDeleteModalOpen(false);
+        setProjectToDelete(null);
+      }
     }
   };
 
@@ -133,19 +123,31 @@ function LeaderProjectList() {
 
       {/* 메인 콘텐츠 */}
       <main className="flex-1 px-16 py-8">
-        {/* 프로젝트 카드 리스트 */}
-        <div className="space-y-4">
-          {paginatedProjects.map((project) => (
-            <ProjectListCard key={project.id} project={project} onDelete={handleDeleteClick} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <p className="text-lg text-moas-gray-6">프로젝트를 불러오는 중...</p>
+          </div>
+        ) : filteredProjects.length === 0 ? (
+          <div className="flex items-center justify-center py-20">
+            <p className="text-lg text-moas-gray-6">등록된 프로젝트가 없습니다.</p>
+          </div>
+        ) : (
+          <>
+            {/* 프로젝트 카드 리스트 */}
+            <div className="space-y-4">
+              {filteredProjects.map((project) => (
+                <ProjectListCard key={project.id} project={project} onDelete={handleDeleteClick} />
+              ))}
+            </div>
 
-        {/* 페이지네이션 */}
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-        />
+            {/* 페이지네이션 */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+            />
+          </>
+        )}
       </main>
 
       {/* 삭제 확인 모달 */}

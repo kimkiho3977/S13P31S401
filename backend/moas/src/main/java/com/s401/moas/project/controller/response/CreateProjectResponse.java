@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateProjectResponse {
-    private Long projectId;
+    private Integer projectId;
     private String title;
     private String summary;
     private String thumbnailUrl;

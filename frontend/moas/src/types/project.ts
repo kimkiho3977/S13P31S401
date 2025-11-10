@@ -1,19 +1,36 @@
-export interface Project {
-  id: number;
-  title: string;
-  mainCategoryId: number;
-  subCategoryIds: number[];
-  price: number;
-  startDate: string;
-  endDate: string;
-  isOnline: boolean;
-  region: string;
-  authorProfileImg: string;
-  authorName: string;
-  isBookmarked: boolean;
-  thumbnail?: string;
+// src/types/project.ts
+
+// API 응답의 Position 타입
+export interface ProjectPosition {
+  projectPositionId?: number; // API에서 실제로 사용하는 ID 필드
+  positionId?: number;
+  categoryName: string;
+  positionName: string;
+  budget: number;
 }
 
+// API 응답의 ProjectItem 타입
+export interface ProjectItem {
+  id: number;
+  title: string;
+  summary: string;
+  thumbnailUrl: string | null;
+  isOnline: boolean;
+  provinceCode: string;
+  province: string;
+  districtCode: string;
+  district: string;
+  startAt: string | number; // Unix timestamp 또는 문자열
+  endAt: string | number;   // Unix timestamp 또는 문자열
+  positions: ProjectPosition[];
+  totalBudget: number;
+  viewCount: number;
+  createdAt: number;
+  updatedAt: number;
+  bookmarked: boolean;
+}
+
+// API 응답 타입
 export interface ProjectListResponse {
   page: number;
   size: number;
@@ -21,28 +38,80 @@ export interface ProjectListResponse {
   items: ProjectItem[];
 }
 
-export interface ProjectItem {
-  id: number;
-  title: string;
-  summary: string;
-  thumbnailUrl: string;
-  isOnline: boolean;
-  provinceCode: string;
-  province: string;
-  districtCode: string;
-  district: string;
-  startAt: string;   // ISO 날짜 문자열
-  endAt: string;     
-  positions: ProjectPosition[];
-  totalBudget: number;
-  viewCount: number;
-  createdAt: string;
-  updatedAt: string;
-  bookmarked: boolean;
+// 프론트엔드에서 사용하는 Project 타입 (변환된 형태)
+export interface Project extends Omit<ProjectItem, 'startAt' | 'endAt'> {
+  // 기존 필드
+  mainCategoryId: number;
+  subCategoryIds: number[];
+  price: number;
+  startDate: string;
+  endDate: string;
+  region: string;
+  authorProfileImg: string;
+  authorName: string;
+  isBookmarked: boolean;
+  thumbnail: string;
+  // API에서 추가로 변환된 정보
+  categoryName?: string;
+  positionName?: string;
+  // ProjectItem의 날짜 필드도 유지 (호환성)
+  startAt: string | number;
+  endAt: string | number;
 }
 
-export interface ProjectPosition {
-  categoryName: string;
+// 프로젝트 등록 요청 타입
+export interface CreateProjectRequest {
+  districtCode: string;
+  title: string;
+  summary: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  deadline: string;
+  positions: Array<{
+    positionId: number;
+    budget: string;
+  }>;
+  thumbnail: File;
+}
+
+// 프로젝트 등록 응답 타입
+export interface CreateProjectResponse {
+  projectId: number;
+  message: string;
+}
+
+// 지원자 정보
+export interface ApplicantInfo {
+  userId: number;
+  nickname: string;
+  profileImageUrl: string;
+  averageRating: number;
+  reviewCount: number;
+}
+
+// 포지션 정보
+export interface PositionInfo {
+  projectPositionId: number;
   positionName: string;
-  budget: number;
+  positionStatus: 'RECRUITING' | 'CLOSED';
+  headcount: number;
+}
+
+// 지원서 정보
+export interface ApplicationItem {
+  applicationId: number;
+  applicationStatus: 'PENDING' | 'OFFERED' | 'REJECTED' | 'COMPLETED';
+  createdAt: number[];
+  applicant: ApplicantInfo;
+  position: PositionInfo;
+  contract?: {
+    contractId: number;
+    contractStatus: 'PENDING' | 'ACCEPTED' | 'ARTIST_SIGNED' | 'PAYMENT_PENDING' | 'CANCELED' | 'REJECTED' | 'COMPLETED' | 'SETTLED';
+  };
+}
+
+// 지원서 목록 응답
+export interface ApplicationsResponse {
+  applications: ApplicationItem[];
 }

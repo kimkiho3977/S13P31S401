@@ -3,7 +3,12 @@ package com.s401.moas.contract.service;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
-import com.s401.moas.contract.blockchain.config.Eip712Properties;
+import com.s401.moas.blockchain.config.Eip712Properties;
+import com.s401.moas.blockchain.domain.ContractNft;
+import com.s401.moas.blockchain.event.ContractCanceledEvent;
+import com.s401.moas.blockchain.event.ContractCompletedEvent;
+import com.s401.moas.blockchain.exception.ContractNftException;
+import com.s401.moas.blockchain.repository.ContractNftRepository;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.controller.response.TypedDataResponse;
 import com.s401.moas.contract.domain.ActionLog;
@@ -25,8 +30,14 @@ import com.s401.moas.payment.domain.OrderStatus;
 import com.s401.moas.payment.exception.PaymentException;
 import com.s401.moas.payment.repository.OrderRepository;
 import com.s401.moas.payment.service.PaymentService;
+import com.s401.moas.project.domain.Project;
+import com.s401.moas.project.domain.ProjectPosition;
+import com.s401.moas.project.exception.ProjectException;
+import com.s401.moas.project.repository.ProjectPositionRepository;
+import com.s401.moas.project.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +48,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -44,18 +56,19 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class ContractService {
 
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final ContractRepository contractRepository;
     private final Eip712Properties eip712Properties;
     private final ProjectApplicationRepository applicationRepository;
     private final SignatureVerifier signatureVerifier;
     private final PaymentService paymentService;
-    // TODO: Project, ProjectPosition 도메인의 Repository 주입이 필요합니다.
-    // private final ProjectRepository projectRepository;
+    private final ProjectRepository projectRepository;
     private final MemberRepository memberRepository;
     private final OrderRepository orderRepository;
     private final ActionLogService actionLogService;
     private final ActionLogRepository actionLogRepository;
-    // private final ContractNftRepository contractNftRepository;
+    private final ProjectPositionRepository projectPositionRepository;
+    private final ContractNftRepository contractNftRepository;
 
     @Transactional
     public ContractOfferResponseDto offerContract(Long applicationId, Integer leaderMemberId, String title,
@@ -66,23 +79,23 @@ public class ContractService {
                 .orElseThrow(ApplicationException::applicationNotFound);
 
         // 2. 권한 검증: 요청자가 해당 프로젝트의 리더인지 확인 (403 Forbidden)
-        // TODO: 아래 로직은 Project, ProjectPosition 엔티티 및 리포지토리가 구현되어야 완성 가능합니다.
-        // Project project = findProjectByApplication(application);
-        // if (!project.getLeaderId().equals(leaderMemberId)) {
-        //     throw ApplicationException.notProjectLeader();
-        // }
+        ProjectPosition projectPosition = projectPositionRepository.findByIdAndDeletedAtIsNull(application.getProjectPositionId())
+                .orElseThrow(()-> ProjectException.projectPositionNotFound(null));
+        Project project = projectRepository.findById(projectPosition.getProjectId())
+                .orElseThrow(()-> ProjectException.projectNotFound(projectPosition.getProjectId()));
+
+        if (!project.getMemberId().equals(leaderMemberId)) {
+            throw ApplicationException.notProjectLeader();
+        }
 
         // 3. 계약서 엔티티 생성
         // TODO: 수수료율은 DB나 설정 파일에서 가져오는 로직으로 변경 필요
         BigDecimal feeRate = new BigDecimal("3.5");
 
-        // TODO: projectId는 application -> projectPosition -> project 를 통해 조회해야 함.
-        Integer tempProjectId = 1; // 임시 projectId
-
         Contract newContract = Contract.builder()
-                .projectId(tempProjectId)
+                .projectId(project.getId())
                 .leaderMemberId(leaderMemberId)
-                .artistMemberId(application.getMemberId()) // 지원서에서 아티스트 ID 가져오기
+                .artistMemberId(application.getMemberId())
                 .title(title)
                 .description(description)
                 .startAt(startAt)
@@ -116,7 +129,10 @@ public class ContractService {
         Member artist = memberRepository.findById(contract.getArtistMemberId())
                 .orElseThrow(MemberException::memberNotFound);
 
-        // 3. 관련 데이터 조회 및 DTO 빌드 (미구현 부분은 더미 데이터 사용)
+        Project project = projectRepository.findById(contract.getProjectId())
+                .orElseThrow(()-> ProjectException.projectNotFound(contract.getProjectId()));
+
+        // 3. 관련 데이터 조회 및 DTO 빌드
         ContractDetailDto.ContractDetailDtoBuilder builder = ContractDetailDto.builder()
                 .contractId(contract.getId())
                 .title(contract.getTitle())
@@ -126,9 +142,8 @@ public class ContractService {
                 .totalAmount(contract.getTotalAmount())
                 .status(contract.getStatus())
                 .createdAt(contract.getCreatedAt())
-                // TODO: Project 정보 조회 로직 (현재는 더미)
                 .projectId(contract.getProjectId())
-                .projectTitle("알파 프로젝트 모집 (더미)")
+                .projectTitle(project.getTitle())
                 .leaderId(contract.getLeaderMemberId())
                 .leaderNickname(leader.getNickname())
                 .artistId(contract.getArtistMemberId())
@@ -140,10 +155,15 @@ public class ContractService {
         );
 
         if (nftVisibleStatus.contains(contract.getStatus())) {
-            // TODO: 실제 contract_nft 테이블 조회 로직 (현재는 더미)
-            builder.nftTokenId("101")
-                    .nftMintTxHash("0x123abc...")
-                    .nftExplorerUrl("https://sepolia.etherscan.io/nft/0xabc.../101");
+            ContractNft contractNft = contractNftRepository.findByContractIdAndOwnerMemberIdAndDeletedAtIsNull(contractId, memberId)
+                            .orElseThrow(ContractNftException::contractNftNotFound);
+
+            // TODO: 실제 explorerUrl 전달하기
+            String explorerUrl = "https://sepolia.etherscan.io/nft/0xabc..." + contractNft.getContractId().toString();
+
+            builder.nftTokenId(contractNft.getContractId().toString())
+                    .nftMintTxHash(contractNft.getMintTxHash())
+                    .nftExplorerUrl(explorerUrl);
         }
 
         return builder.build();
@@ -382,13 +402,24 @@ public class ContractService {
         contract.finalizeContract(leaderSignature);
 
         // --- 4. 실제 PaymentService를 호출하여 결제 주문 생성 ---
-        Order newOrder = paymentService.createPendingOrder(contract);
-        // -----------------------------------------------------------
+        // 4-1 (멱등성 추가) 해당 계약에 대해 이미 'PENDING' 상태 주문이 있는지 확인
+        Optional<Order> existingPendingOrder = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PENDING);
+
+        Order orderToPay;
+
+        if(existingPendingOrder.isPresent()){
+            // 이미 PENDING 주문이 있다면 재사용
+            log.info("기존 PENDING 주문 재사용: orderId={}", existingPendingOrder.get().getId());
+            orderToPay = existingPendingOrder.get();
+        } else{
+            log.info("새로운 PENDING 주문 생성: contractId={}", contract.getId());
+            orderToPay = paymentService.createPendingOrder(contract);
+        }
 
         // 5. 프론트엔드에 전달할 결제 정보 DTO 생성
         ContractFinalizeResponseDto.PaymentInfo paymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
-                .orderId(newOrder.getId())
-                .amount(newOrder.getAmount())
+                .orderId(orderToPay.getId())
+                .amount(orderToPay.getAmount())
                 .productName(contract.getTitle())
                 // TODO: 실제 결제 진행할 때는 사용자 실명 필요
                 .customerName(leader.getNickname())
@@ -435,10 +466,7 @@ public class ContractService {
         // c. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
         contract.complete(); // Contract 엔티티의 상태 변경 메서드 호출
 
-        // --- 3. 온체인 데이터 변경 (TODO) ---
-        // TODO: [온체인] 스마트 컨트랙트의 계약 상태를 'Completed'로 변경하는 비동기 로직 호출 필요
-        // - 가스비 추정 및 트랜잭션 전송 모듈을 사용하여 처리
-        // - (예시) onChainService.updateContractStatusAsync(contract.getId(), "Completed");
+        applicationEventPublisher.publishEvent(new ContractCompletedEvent(contractId));
 
         log.info("계약 구매 확정 프로세스 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
@@ -547,7 +575,7 @@ public class ContractService {
                         "refundAmountToLeader", refundAmountToLeader)
         );
 
-        // TODO: [온체인] NFT 소각 로직
+        applicationEventPublisher.publishEvent(new ContractCanceledEvent(contractId));
 
         log.info("관리자 계약 취소 승인 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);

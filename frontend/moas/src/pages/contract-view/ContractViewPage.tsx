@@ -13,6 +13,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle } from 'lucide-react';
 import type { Contract } from '@/types/contract';
+import { getContractById } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -844,44 +845,40 @@ export default function ContractViewPage() {
   const [showAcceptConfirm, setShowAcceptConfirm] = useState(false);
 
   useEffect(() => {
-    // TODO: API 연동
-    // const fetchContract = async () => {
-    //   try {
-    //     setLoading(true);
-    //     const response = await fetch(`/api/contracts/${contractId}`, {
-    //       headers: {
-    //         Authorization: `Bearer ${getAccessToken()}`,
-    //       },
-    //     });
-    //
-    //     if (!response.ok) {
-    //       throw new Error('계약서를 불러오는데 실패했습니다.');
-    //     }
-    //
-    //     const data = await response.json();
-    //     setContract(data);
-    //   } catch (err) {
-    //     setError(err instanceof Error ? err.message : '알 수 없는 오류가 발생했습니다.');
-    //   } finally {
-    //     setLoading(false);
-    //   }
-    // };
-    //
-    // fetchContract();
-
-    // 더미 데이터 사용
-    setTimeout(() => {
-      const foundContract = DUMMY_CONTRACTS.find(
-        (c) => c.contractId.toString() === contractId,
-      );
-
-      if (foundContract) {
-        setContract(foundContract);
-      } else {
-        setError('계약서를 찾을 수 없습니다.');
+    const fetchContract = async () => {
+      if (!contractId) {
+        setError('계약서 ID가 필요합니다.');
+        setLoading(false);
+        return;
       }
-      setLoading(false);
-    }, 300);
+
+      try {
+        setLoading(true);
+        setError(null);
+
+        const data = await getContractById(Number(contractId));
+
+        console.log('계약서 데이터:', data);
+        setContract(data);
+      } catch (err) {
+        console.error('계약서 조회 실패:', err);
+
+        // API 실패 시 더미 데이터 폴백
+        const foundContract = DUMMY_CONTRACTS.find(
+          (c) => c.contractId.toString() === contractId,
+        );
+
+        if (foundContract) {
+          setContract(foundContract);
+        } else {
+          setError('계약서를 불러오는데 실패했습니다.');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchContract();
   }, [contractId]);
 
   const handleBack = () => {
@@ -999,16 +996,24 @@ export default function ContractViewPage() {
   // 상태 배지 스타일
   const getStatusStyle = () => {
     switch (contract.status) {
-      case 'ACCEPTED':
-        return { label: '진행중', className: 'bg-[#E4FFFA] text-[#258E93] border-[#E4FFFA]' };
-      case 'COMPLETED':
-        return { label: '정산 대기', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
-      case 'SETTLED':
-        return { label: '정산 완료', className: 'bg-[#FFF4E6] text-[#FF8A00] border-[#FFF4E6]' };
       case 'PENDING':
         return { label: '제안됨', className: 'bg-[#E5F8FF] text-[#47B8E0] border-[#E5F8FF]' };
+      case 'ACCEPTED':
+        return { label: '진행중', className: 'bg-[#E4FFFA] text-[#258E93] border-[#E4FFFA]' };
+      case 'ARTIST_SIGNED':
+        return { label: '서명 완료', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+      case 'PAYMENT_PENDING':
+        return { label: '결제 대기', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
+      case 'CANCELED':
+        return { label: '취소됨', className: 'bg-[#F5F5F5] text-[#666666] border-[#F5F5F5]' };
       case 'REJECTED':
         return { label: '거절됨', className: 'bg-[#FFEFEF] text-[#E91A27] border-[#FFEFEF]' };
+      case 'COMPLETED':
+        return { label: '완료', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
+      case 'SETTLED':
+        return { label: '정산 완료', className: 'bg-[#FFF9E5] text-[#FFC952] border-[#FFF9E5]' };
+      default:
+        return { label: '알 수 없음', className: 'bg-[#F5F5F5] text-[#666666] border-[#F5F5F5]' };
     }
   };
 
@@ -1120,6 +1125,21 @@ export default function ContractViewPage() {
                 {contract.status === 'PENDING' ? (
                   <>
                     <button
+                      disabled
+                      className="flex-1 cursor-not-allowed rounded-lg border-2 border-moas-gray-2 bg-moas-gray-1 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                    >
+                      아티스트 응답 대기 중
+                    </button>
+                    <button
+                      disabled
+                      className="flex-1 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                    >
+                      아티스트 응답 대기 중
+                    </button>
+                  </>
+                ) : contract.status === 'ACCEPTED' || contract.status === 'ARTIST_SIGNED' ? (
+                  <>
+                    <button
                       onClick={handleRejectClick}
                       className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
                     >
@@ -1129,7 +1149,7 @@ export default function ContractViewPage() {
                       onClick={handleAcceptClick}
                       className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
                     >
-                      수락하기
+                      최종 수락
                     </button>
                   </>
                 ) : (

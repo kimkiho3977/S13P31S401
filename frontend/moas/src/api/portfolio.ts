@@ -5,9 +5,13 @@ import type {
   CreatePortfolioResponse,
   PortfolioListResponse,
   MyPortfolioListResponse,
+  MyPortfolioItem,
   PortfolioDetail,
-  EditPortfolioRequest, // 추가
+  EditPortfolioRequest,
 } from '@/types/portfolio';
+
+// MyPortfolioItem을 다시 export
+export type { MyPortfolioItem } from '@/types/portfolio';
 
 export const createPortfolio = async (
   data: CreatePortfolioRequest
@@ -105,11 +109,20 @@ export const updatePortfolio = async (
 
   return response.data;
 };
+
 export const deletePortfolio = async (portfolioId: number): Promise<void> => {
   await apiClient.delete(`/portfolios/${portfolioId}`);
 };
 
 export const getMyPortfolios = async (): Promise<MyPortfolioListResponse> => {
   const response = await apiClient.get<MyPortfolioListResponse>('/portfolios/me');
+  return response.data;
+};
+
+// 특정 포지션의 내 포트폴리오 조회
+export const getMyPortfolioByPosition = async (positionId: number): Promise<MyPortfolioItem> => {
+  const response = await apiClient.get<MyPortfolioItem>('/portfolios/me/position', {
+    params: { positionId },
+  });
   return response.data;
 };

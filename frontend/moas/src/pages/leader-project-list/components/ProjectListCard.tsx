@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { ProjectItem } from '@/types/project';
 
 import calendarIcon from '@/assets/icons/calendar.svg';
 import edit from '@/assets/icons/edit.svg';
@@ -21,20 +22,8 @@ import moneyBagIcon from '@/assets/icons/money-bag.svg';
 import xCircle from '@/assets/icons/x-circle.svg';
 import thumbnailImg from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
 
-interface Project {
-  id: number;
-  title: string;
-  summary: string;
-  categories: string[];
-  date: string;
-  location: string;
-  budget: string;
-  status: 'recruiting' | 'closed';
-  applicants: number;
-}
-
 interface ProjectListCardProps {
-  project: Project;
+  project: ProjectItem;
   onDelete: (id: number) => void;
 }
 
@@ -49,6 +38,34 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
 
   const getCategoryStyle = (category: string) => {
     return CATEGORY_STYLES[category] || '';
+  };
+
+  // 모집 상태 계산 (Unix timestamp 사용)
+  const now = Math.floor(Date.now() / 1000);
+  const isRecruiting = Number(project.endAt) > now;
+  const status = isRecruiting ? 'recruiting' : 'closed';
+
+  // 카테고리 추출 (중복 제거)
+  const uniqueCategories = Array.from(
+    new Set(project.positions.map((pos) => pos.categoryName))
+  );
+
+  // 날짜 포맷팅 (Unix timestamp를 날짜로 변환)
+  const formatDate = (timestamp: number) => {
+    const date = new Date(timestamp * 1000); // Unix timestamp는 초 단위이므로 1000을 곱함
+    return date.toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).replace(/\. /g, '.').replace(/\.$/, '');
+  };
+
+  const dateRange = `${formatDate(Number(project.startAt))} - ${formatDate(Number(project.endAt))}`;
+  const location = `${project.province} ${project.district}`;
+
+  // 총 예산 포맷팅
+  const formatBudget = (budget: number) => {
+    return budget.toLocaleString('ko-KR') + '원';
   };
 
   const handleEdit = (e: React.MouseEvent) => {
@@ -72,12 +89,12 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
         {/* 썸네일 */}
         <div className="relative shrink-0">
           <img
-            src={thumbnailImg}
+            src={project.thumbnailUrl || thumbnailImg}
             alt={project.title}
             className="h-52 w-[288px] rounded-2xl object-cover"
           />
           {/* 마감된 공고 오버레이 */}
-          {project.status === 'closed' && (
+          {status === 'closed' && (
             <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/80">
               <span className="font-pretendard text-[32px] font-bold text-white">모집 마감</span>
             </div>
@@ -93,7 +110,7 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
               <div>
                 {/* 카테고리 뱃지 */}
                 <div className="mb-2 flex flex-wrap gap-1.5">
-                  {project.categories.map((category) => (
+                  {uniqueCategories.map((category) => (
                     <Badge
                       key={category}
                       className={`h-[22px] rounded-[20px] px-2.5 font-pretendard text-xs font-medium ${getCategoryStyle(category)}`}
@@ -113,24 +130,24 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
                   {project.summary}
                 </p>
 
-                {/* 날짜/지역/금액 정보 */}
+                {/* 날짜/지역/예산 정보 */}
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
                     <img src={calendarIcon} alt="날짜" className="size-4" />
                     <span className="font-pretendard text-xs font-normal text-moas-text">
-                      {project.date}
+                      {dateRange}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <img src={mapPinIcon} alt="지역" className="size-4" />
                     <span className="font-pretendard text-xs font-normal text-moas-text">
-                      {project.location}
+                      {location}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <img src={moneyBagIcon} alt="예산" className="size-4" />
                     <span className="font-pretendard text-xs font-normal text-moas-text">
-                      {project.budget}
+                      {formatBudget(project.totalBudget)}
                     </span>
                   </div>
                 </div>
@@ -139,7 +156,7 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
 
             {/* 우측: 수정/삭제 아이콘 */}
             <div className="flex items-start gap-2">
-              {project.status === 'recruiting' && (
+              {status === 'recruiting' && (
                 <button
                   onClick={handleEdit}
                   className="flex size-5 items-center justify-center transition-transform hover:scale-110"
@@ -158,8 +175,8 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
 
           {/* 하단 버튼 */}
           <div className="mt-4 flex gap-2">
-            
-            {project.status === 'recruiting' && (
+
+            {status === 'recruiting' && (
               <Button className="h-9 flex-1 rounded-lg bg-white font-pretendard text-sm font-bold text-moas-black hover:bg-moas-gray-1">
                 공고 마감하기
               </Button>

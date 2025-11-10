@@ -2,7 +2,9 @@ package com.s401.moas.project.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,10 +15,15 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.global.security.SecurityUtil;
+import com.s401.moas.auth.exception.AuthException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
+import com.s401.moas.project.controller.request.UpdateProjectRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
+import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
+import com.s401.moas.project.controller.response.ProjectDetailResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
+import com.s401.moas.project.controller.response.UpdateProjectResponse;
 import com.s401.moas.project.service.ProjectService;
 import com.s401.moas.project.service.dto.ProjectDto;
 import com.s401.moas.project.service.dto.ProjectListDto;
@@ -41,6 +48,8 @@ public class ProjectController implements ProjectControllerSpec {
             @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Boolean bookmarked,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort) {
@@ -51,6 +60,11 @@ public class ProjectController implements ProjectControllerSpec {
             // 비로그인 허용
         }
 
+        // bookmarked=true일 때는 인증이 필요함
+        if (Boolean.TRUE.equals(bookmarked) && memberId == null) {
+            throw AuthException.accessTokenNotFound();
+        }
+
         int normalizedPage = Math.max(1, page);
         int normalizedSize = Math.min(Math.max(1, size), 100);
         String normalizedSort = switch (sort.toLowerCase()) {
@@ -59,8 +73,8 @@ public class ProjectController implements ProjectControllerSpec {
         };
 
         log.info(
-                "프로젝트 목록 조회 요청: page={}, size={}, sort={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
-                normalizedPage, normalizedSize, normalizedSort, memberId, q, categoryIdsCsv, positionIdsCsv,
+                "프로젝트 목록 조회 요청: page={}, size={}, sort={}, status={}, bookmarked={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
+                normalizedPage, normalizedSize, normalizedSort, status, bookmarked, memberId, q, categoryIdsCsv, positionIdsCsv,
                 provinceCode, districtCodesCsv);
         ProjectListDto dto = projectService.getProjectList(
                 normalizedPage,
@@ -71,8 +85,20 @@ public class ProjectController implements ProjectControllerSpec {
                 categoryIdsCsv,
                 positionIdsCsv,
                 provinceCode,
-                districtCodesCsv);
+                districtCodesCsv,
+                status,
+                bookmarked);
         return ResponseEntity.ok(ProjectListResponse.from(dto));
+    }
+
+    @GetMapping("/projects/{projectId}")
+    @Override
+    public ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Integer projectId) {
+        log.info("프로젝트 상세 조회 요청 - projectId: {}", projectId);
+
+        ProjectDetailResponse response = projectService.getProjectDetail(projectId);
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/projects")
@@ -101,7 +127,7 @@ public class ProjectController implements ProjectControllerSpec {
     @GetMapping("/projects/{projectId}/positions/{positionId}/deletable")
     @Override
     public ResponseEntity<PositionDeletableResponse> checkPositionDeletable(
-            @PathVariable Long projectId,
+            @PathVariable Integer projectId,
             @PathVariable Long positionId) {
         log.info("포지션 삭제 가능 여부 확인 요청 - projectId: {}, positionId: {}", projectId, positionId);
 
@@ -114,5 +140,126 @@ public class ProjectController implements ProjectControllerSpec {
                 .build();
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/projects/me")
+    @Override
+    public ResponseEntity<ProjectListResponse> getMyProjects(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false, name = "categoryIds") String categoryIdsCsv,
+            @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
+            @RequestParam(required = false) String provinceCode,
+            @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "created") String sort) {
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        int normalizedPage = Math.max(1, page);
+        int normalizedSize = Math.min(Math.max(1, size), 100);
+        String normalizedSort = switch (sort.toLowerCase()) {
+            case "views", "created", "start", "amount" -> sort.toLowerCase();
+            default -> "created";
+        };
+
+        log.info(
+                "자신이 등록한 프로젝트 목록 조회 요청: page={}, size={}, sort={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
+                normalizedPage, normalizedSize, normalizedSort, memberId, q, categoryIdsCsv, positionIdsCsv,
+                provinceCode, districtCodesCsv);
+
+        ProjectListDto dto = projectService.getMyProjectList(
+                normalizedPage,
+                normalizedSize,
+                normalizedSort,
+                memberId,
+                q,
+                categoryIdsCsv,
+                positionIdsCsv,
+                provinceCode,
+                districtCodesCsv);
+
+        return ResponseEntity.ok(ProjectListResponse.from(dto));
+    }
+
+    @PatchMapping(value = "/projects/{projectId}", consumes = "multipart/form-data")
+    @Override
+    public ResponseEntity<UpdateProjectResponse> updateProject(
+            @PathVariable Integer projectId,
+            @RequestPart("data") String data,
+            @RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail) throws Exception {
+        // JSON 파트 수동 파싱
+        UpdateProjectRequest request = objectMapper.readValue(data, UpdateProjectRequest.class);
+        log.info("프로젝트 수정 요청 - projectId: {}, 제목: {}", projectId, request.getTitle());
+
+        // thumbnail을 request에 설정
+        request.setThumbnail(thumbnail);
+
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        UpdateProjectResponse response = projectService.updateProject(projectId, request, memberId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/projects/{projectId}/close")
+    @Override
+    public ResponseEntity<Void> closeProject(@PathVariable Integer projectId) {
+        log.info("프로젝트 마감 처리 요청 - projectId: {}", projectId);
+
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.closeProject(projectId, memberId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/projects/{projectId}")
+    @Override
+    public ResponseEntity<Void> deleteProject(@PathVariable Integer projectId) {
+        log.info("프로젝트 삭제 요청 - projectId: {}", projectId);
+
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.deleteProject(projectId, memberId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/projects/{projectId}/bookmarks")
+    @Override
+    public ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Integer projectId) {
+        log.info("프로젝트 북마크 등록 요청 - projectId: {}", projectId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        com.s401.moas.project.domain.ProjectBookmark bookmark = 
+                projectService.bookmarkProject(projectId, memberId);
+
+        ProjectBookmarkResponse response = ProjectBookmarkResponse.of(
+                bookmark.getMemberId(),
+                bookmark.getProjectId(),
+                bookmark.getCreatedAt()
+        );
+
+        log.info("프로젝트 북마크 등록 성공 - projectId: {}, memberId: {}", projectId, memberId);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @DeleteMapping("/projects/{projectId}/bookmarks")
+    @Override
+    public ResponseEntity<Void> unbookmarkProject(@PathVariable Integer projectId) {
+        log.info("프로젝트 북마크 해제 요청 - projectId: {}", projectId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.unbookmarkProject(projectId, memberId);
+
+        log.info("프로젝트 북마크 해제 성공 - projectId: {}, memberId: {}", projectId, memberId);
+
+        return ResponseEntity.noContent().build();
     }
 }
