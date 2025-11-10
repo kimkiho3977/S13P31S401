@@ -42,9 +42,9 @@ const CATEGORY_STYLES: Record<string, string> = {
 };
 
 const STATUS_CONFIG: Record<string, { text: string; style: string }> = {
-  PENDING: { text: '대기중', style: 'text-moas-gray-7' },
-  OFFERED: { text: '계약제안', style: 'text-moas-main font-bold' },
-  REJECTED: { text: '거절됨', style: 'text-moas-error' },
+  PENDING: { text: '대기', style: 'text-moas-gray-7' },
+  OFFERED: { text: '계약 진행', style: 'text-moas-main font-bold' },
+  REJECTED: { text: '거절', style: 'text-moas-error' },
 };
 
 export function ProjectListCard({
