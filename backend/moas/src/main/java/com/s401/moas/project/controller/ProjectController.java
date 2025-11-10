@@ -7,23 +7,29 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.auth.exception.AuthException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
+import com.s401.moas.project.controller.request.GenerateDescriptionRequest;
 import com.s401.moas.project.controller.request.UpdateProjectRequest;
 import com.s401.moas.project.controller.response.CreateProjectResponse;
+import com.s401.moas.project.controller.response.GenerateDescriptionResponse;
 import com.s401.moas.project.controller.response.PositionDeletableResponse;
 import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
 import com.s401.moas.project.controller.response.ProjectDetailResponse;
 import com.s401.moas.project.controller.response.ProjectListResponse;
 import com.s401.moas.project.controller.response.UpdateProjectResponse;
+import com.s401.moas.project.service.ProjectAssistantService;
 import com.s401.moas.project.service.ProjectService;
 import com.s401.moas.project.service.dto.ProjectDto;
 import com.s401.moas.project.service.dto.ProjectListDto;
@@ -33,14 +39,15 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/projects")
 @RequiredArgsConstructor
 public class ProjectController implements ProjectControllerSpec {
 
     private final ProjectService projectService;
+    private final ProjectAssistantService projectAssistantService;
     private final ObjectMapper objectMapper;
 
-    @GetMapping("/projects")
+    @GetMapping
     @Override
     public ResponseEntity<ProjectListResponse> getProjects(
             @RequestParam(required = false) String q,
@@ -91,7 +98,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(ProjectListResponse.from(dto));
     }
 
-    @GetMapping("/projects/{projectId}")
+    @GetMapping("/{projectId}")
     @Override
     public ResponseEntity<ProjectDetailResponse> getProjectDetail(@PathVariable Integer projectId) {
         log.info("프로젝트 상세 조회 요청 - projectId: {}", projectId);
@@ -101,7 +108,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/projects")
+    @PostMapping
     @Override
     public ResponseEntity<CreateProjectResponse> createProject(
             @RequestPart("data") String data,
@@ -124,7 +131,7 @@ public class ProjectController implements ProjectControllerSpec {
                 .body(response);
     }
 
-    @GetMapping("/projects/{projectId}/positions/{positionId}/deletable")
+    @GetMapping("/{projectId}/positions/{positionId}/deletable")
     @Override
     public ResponseEntity<PositionDeletableResponse> checkPositionDeletable(
             @PathVariable Integer projectId,
@@ -142,7 +149,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/projects/me")
+    @GetMapping("/me")
     @Override
     public ResponseEntity<ProjectListResponse> getMyProjects(
             @RequestParam(required = false) String q,
@@ -181,7 +188,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(ProjectListResponse.from(dto));
     }
 
-    @PatchMapping(value = "/projects/{projectId}", consumes = "multipart/form-data")
+    @PatchMapping(value = "/{projectId}", consumes = "multipart/form-data")
     @Override
     public ResponseEntity<UpdateProjectResponse> updateProject(
             @PathVariable Integer projectId,
@@ -202,7 +209,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/projects/{projectId}/close")
+    @PatchMapping("/{projectId}/close")
     @Override
     public ResponseEntity<Void> closeProject(@PathVariable Integer projectId) {
         log.info("프로젝트 마감 처리 요청 - projectId: {}", projectId);
@@ -215,7 +222,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/projects/{projectId}")
+    @DeleteMapping("/{projectId}")
     @Override
     public ResponseEntity<Void> deleteProject(@PathVariable Integer projectId) {
         log.info("프로젝트 삭제 요청 - projectId: {}", projectId);
@@ -228,7 +235,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/projects/{projectId}/bookmarks")
+    @PostMapping("/{projectId}/bookmarks")
     @Override
     public ResponseEntity<ProjectBookmarkResponse> bookmarkProject(@PathVariable Integer projectId) {
         log.info("프로젝트 북마크 등록 요청 - projectId: {}", projectId);
@@ -249,7 +256,7 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @DeleteMapping("/projects/{projectId}/bookmarks")
+    @DeleteMapping("/{projectId}/bookmarks")
     @Override
     public ResponseEntity<Void> unbookmarkProject(@PathVariable Integer projectId) {
         log.info("프로젝트 북마크 해제 요청 - projectId: {}", projectId);
@@ -261,5 +268,15 @@ public class ProjectController implements ProjectControllerSpec {
         log.info("프로젝트 북마크 해제 성공 - projectId: {}, memberId: {}", projectId, memberId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/assistants/describe")
+    public ResponseEntity<GenerateDescriptionResponse> generateDescription(
+            @Valid @RequestBody GenerateDescriptionRequest request) {
+        log.info("프로젝트 설명 생성 요청 - 제목: {}, 분야: {}", request.getTitle(), request.getCategory());
+
+        GenerateDescriptionResponse response = projectAssistantService.generateDescription(request);
+
+        return ResponseEntity.ok(response);
     }
 }

@@ -7,7 +7,7 @@ import { tokenManager } from '@/lib/token';
 // Axios 인스턴스 생성
 const apiClient: AxiosInstance = axios.create({
   baseURL: '/api', // Vite 프록시 사용
-  timeout: 10000,
+  timeout: 60000, // 60초 (AI 설명 생성 등 시간이 오래 걸리는 요청 대응)
   headers: {
     'Content-Type': 'application/json',
   },
