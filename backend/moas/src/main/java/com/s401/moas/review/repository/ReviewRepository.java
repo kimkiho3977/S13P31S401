@@ -22,6 +22,11 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     Page<Review> findByReviewerMemberIdOrderByCreatedAtDesc(Integer reviewerMemberId, Pageable pageable);
     
     /**
+     * 특정 계약에서 특정 대상에 대해 이미 리뷰를 작성했는지 확인합니다.
+     */
+    boolean existsByContractIdAndReviewerMemberIdAndRevieweeMemberId(Long contractId, Integer reviewerMemberId, Integer revieweeMemberId);
+    
+    /**
      * 받은 리뷰의 평균 평점 계산 (revieweeMemberId 기준)
      */
     @Query("SELECT COALESCE(AVG(r.rating), 0.0) FROM Review r WHERE r.revieweeMemberId = :memberId")
