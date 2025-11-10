@@ -5,6 +5,7 @@ import type { ProjectItem } from '@/types/project';
 import { ProjectListSkeleton } from './ProjectCardSkeleton';
 import { ProjectCard } from './ProjectCard';
 import type { Project } from '@/types/project';
+import { Pagination } from '@/pages/leader-project-list/components/Pagination';
 import defaultProfile from '../../../assets/header/default_profile/default_profile_1.png';
 
 // Unix timestamp를 날짜 문자열로 변환하는 함수
@@ -67,8 +68,11 @@ interface AvailableProjectsSectionProps {
   onBookmark?: (id: number) => void;
 }
 
+const ITEMS_PER_PAGE = 16;
+
 export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectionProps) {
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [allProjects, setAllProjects] = useState<Project[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -84,7 +88,7 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
         const convertedProjects = response.items.map((item, index) =>
           convertToProject(item, index),
         );
-        setProjects(convertedProjects);
+        setAllProjects(convertedProjects);
       } catch (error) {
         console.error('프로젝트 목록 조회 실패:', error);
       } finally {
@@ -95,6 +99,23 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
     fetchProjects();
   }, []);
 
+  // 현재 페이지에 표시할 프로젝트 계산
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const currentProjects = allProjects.slice(startIndex, endIndex);
+  const totalPages = Math.ceil(allProjects.length / ITEMS_PER_PAGE);
+
+  // 디버깅용 로그
+  console.log('Total projects:', allProjects.length);
+  console.log('Total pages:', totalPages);
+  console.log('Current page:', currentPage);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    // 페이지 변경 시 스크롤을 상단으로 이동
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="mb-12">
       <h2 className="text-lg font-bold text-moas-text mb-6 font-pretendard">
@@ -103,11 +124,20 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
       {isLoading ? (
         <ProjectListSkeleton />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-6 py-0">
-          {projects.map((project) => (
-            <ProjectCard key={project.id} project={project} onBookmark={onBookmark} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-0">
+            {currentProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} onBookmark={onBookmark} />
+            ))}
+          </div>
+
+          {/* 페이지네이션 - 항상 표시 (디버깅용) */}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+        </>
       )}
     </div>
   );

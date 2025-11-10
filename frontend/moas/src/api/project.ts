@@ -122,7 +122,7 @@ export const getProjects = async (
 export const getAvailableProjects = async (): Promise<ProjectListResponse> => {
   return getProjects({
     page: 1,
-    size: 20,
+    size: 30,
     sort: 'created',
   });
 };
