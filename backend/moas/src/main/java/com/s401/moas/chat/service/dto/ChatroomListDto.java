@@ -15,7 +15,7 @@ public class ChatroomListDto {
     @Builder
     public static class ChatroomItemDto {
         private final Long chatroomId;
-        private final Long projectId;
+        private final Integer projectId;
         private final String projectTitle;
         private final Integer otherMemberId;
         private final String otherMemberName;
