@@ -3,6 +3,7 @@ pipeline {
     
     environment {
         SPRING_PROFILES_ACTIVE = 'dev'
+        COMPOSE_FILE = "${env.BRANCH_NAME == 'release' ? 'docker-compose.release.yml' : 'docker-compose.develop.yml'}"
     }
     
     stages {
@@ -16,7 +17,7 @@ pipeline {
         stage('Stop Containers') {
             steps {
                 echo '🛑 기존 컨테이너 중지'
-                sh 'docker-compose down || true'
+                sh "docker-compose -f \${COMPOSE_FILE} down || true"
             }
         }
         
@@ -43,26 +44,26 @@ pipeline {
                     string(credentialsId: 'GMS_KEY', variable: 'GMS_KEY')
                 ]) {
                     sh """
-                        echo 'DEV_DB_USERNAME=${DEV_DB_USERNAME}' > .env
-                        echo 'DEV_DB_PASSWORD=${DEV_DB_PASSWORD}' >> .env
-                        echo 'JWT_SECRET=${JWT_SECRET}' >> .env
-                        echo 'AWS_S3_ACCESS_KEY=${AWS_S3_ACCESS_KEY}' >> .env
-                        echo 'AWS_S3_SECRET_KEY=${AWS_S3_SECRET_KEY}' >> .env
-                        echo 'AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME}' >> .env
-                        echo 'BLOCKCHAIN_RPC_URL=${BLOCKCHAIN_RPC_URL}' >> .env
-                        echo 'BLOCKCHAIN_WS_URL=${BLOCKCHAIN_WS_URL}' >> .env
-                        echo 'BLOCKCHAIN_CHAIN_ID=${BLOCKCHAIN_CHAIN_ID}' >> .env
-                        echo 'WEB3AUTH_AUDIENCE=${WEB3AUTH_AUDIENCE}' >> .env
-                        echo 'SERVER_WALLET_PRIVATE_KEY=${SERVER_WALLET_PRIVATE_KEY}' >> .env
-                        echo 'MOAS_CONTRACT_ADDRESS=${MOAS_CONTRACT_ADDRESS}' >> .env
-                        echo 'FORWARDER_CONTRACT_ADDRESS=${FORWARDER_CONTRACT_ADDRESS}' >> .env
-                        echo 'TOSS_PAYMENTS_SECRET_KEY=${TOSS_PAYMENTS_SECRET_KEY}' >> .env
-                        echo 'TOSS_PAYMENTS_API_URL=${TOSS_PAYMENTS_API_URL}' >> .env
-                        echo 'REDIS_PASSWORD=${REDIS_PASSWORD}' >> .env
-                        echo 'GMS_KEY=${GMS_KEY}' >> .env
+                        echo 'DEV_DB_USERNAME=\${DEV_DB_USERNAME}' > .env
+                        echo 'DEV_DB_PASSWORD=\${DEV_DB_PASSWORD}' >> .env
+                        echo 'JWT_SECRET=\${JWT_SECRET}' >> .env
+                        echo 'AWS_S3_ACCESS_KEY=\${AWS_S3_ACCESS_KEY}' >> .env
+                        echo 'AWS_S3_SECRET_KEY=\${AWS_S3_SECRET_KEY}' >> .env
+                        echo 'AWS_S3_BUCKET_NAME=\${AWS_S3_BUCKET_NAME}' >> .env
+                        echo 'BLOCKCHAIN_RPC_URL=\${BLOCKCHAIN_RPC_URL}' >> .env
+                        echo 'BLOCKCHAIN_WS_URL=\${BLOCKCHAIN_WS_URL}' >> .env
+                        echo 'BLOCKCHAIN_CHAIN_ID=\${BLOCKCHAIN_CHAIN_ID}' >> .env
+                        echo 'WEB3AUTH_AUDIENCE=\${WEB3AUTH_AUDIENCE}' >> .env
+                        echo 'SERVER_WALLET_PRIVATE_KEY=\${SERVER_WALLET_PRIVATE_KEY}' >> .env
+                        echo 'MOAS_CONTRACT_ADDRESS=\${MOAS_CONTRACT_ADDRESS}' >> .env
+                        echo 'FORWARDER_CONTRACT_ADDRESS=\${FORWARDER_CONTRACT_ADDRESS}' >> .env
+                        echo 'TOSS_PAYMENTS_SECRET_KEY=\${TOSS_PAYMENTS_SECRET_KEY}' >> .env
+                        echo 'TOSS_PAYMENTS_API_URL=\${TOSS_PAYMENTS_API_URL}' >> .env
+                        echo 'REDIS_PASSWORD=\${REDIS_PASSWORD}' >> .env
+                        echo 'GMS_KEY=\${GMS_KEY}' >> .env
                         
-                        docker-compose down
-                        docker-compose up -d --build backend redis
+                        docker-compose -f \${COMPOSE_FILE} down
+                        docker-compose -f \${COMPOSE_FILE} up -d --build backend redis
                     """
                 }
                 echo '✅ 백엔드 배포 완료'
@@ -72,7 +73,7 @@ pipeline {
         stage('Deploy Frontend') {
             steps {
                 echo '🔨 프론트엔드 빌드 & 배포'
-                sh 'docker-compose up -d --build frontend'
+                sh "docker-compose -f \${COMPOSE_FILE} up -d --build frontend"
                 echo '✅ 프론트엔드 배포 완료'
             }
         }
@@ -100,25 +101,13 @@ pipeline {
                 withCredentials([
                     string(credentialsId: 'GRAFANA_ADMIN_PASSWORD', variable: 'GRAFANA_ADMIN_PASSWORD')
                 ]) {
-                    sh '''
-                        # Loki & Grafana만 시작
-                        docker-compose up -d loki grafana 2>/dev/null || echo "Loki/Grafana already running"
+                    sh """
+                        # Loki & Grafana 시작
+                        docker-compose -f \${COMPOSE_FILE} up -d loki grafana 2>/dev/null || echo "Loki/Grafana already running"
                         
-                        # Promtail이 없을 때만 시작 (있으면 그냥 놔둠)
-                        if ! docker ps | grep -q moas-promtail; then
-                            echo "🚀 Promtail 시작"
-                            docker run -d \
-                            --name moas-promtail \
-                            --network moas_release_moas-network \
-                            --restart unless-stopped \
-                            -v /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro \
-                            -v /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro \
-                            grafana/promtail:latest \
-                            -config.file=/tmp/promtail-config.yml
-                        else
-                            echo "✅ Promtail 이미 실행 중 - 재시작 건너뜀"
-                        fi
-                    '''
+                        # Promtail 시작
+                        docker-compose -f \${COMPOSE_FILE} up -d promtail
+                    """
                 }
                 
                 sh '''
@@ -149,15 +138,15 @@ pipeline {
             ========================================
             ✅ MOAS 환경 배포 성공!
             ========================================
-            🔗 백엔드:     http://K13S401.p.ssafy.io:8081
-            🔗 프론트엔드: http://K13S401.p.ssafy.io:3000
-            🔗 Grafana:    http://K13S401.p.ssafy.io:3001
+            🔗 백엔드:     http://K13S401.p.ssafy.io:8081 (release) / 8082 (develop)
+            🔗 프론트엔드: http://K13S401.p.ssafy.io:3000 (release) / 3010 (develop)
+            🔗 Grafana:    http://K13S401.p.ssafy.io:3001 (release) / 3011 (develop)
             ========================================
             '''
         }
         failure {
             echo '❌ 배포 실패!'
-            sh 'docker-compose logs --tail=50 || true'
+            sh "docker-compose -f \${COMPOSE_FILE} logs --tail=50 || true"
         }
         always {
             sh 'docker ps || true'
