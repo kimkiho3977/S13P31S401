@@ -30,19 +30,27 @@ export default function PaymentSuccessPage() {
 
       try {
         // 2. 백엔드에 최종 결제 승인 요청
-        console.log('[PaymentSuccess] Approving payment...', { paymentKey, orderId, amount });
-
-        await approvePayment({
+        console.log('[PaymentSuccess] URL params:', { paymentKey, orderId, amount });
+        console.log('[PaymentSuccess] Request body:', {
           paymentKey,
           orderId,
           amount: Number(amount),
         });
+
+        const response = await approvePayment({
+          paymentKey,
+          orderId,
+          amount: Number(amount),
+        });
+
+        console.log('[PaymentSuccess] Approval response:', response);
 
         // 3. 성공 시 메시지 변경 및 계약 상세 페이지로 이동
         setMessage('결제가 성공적으로 완료되었습니다! 잠시 후 계약 상세 페이지로 이동합니다.');
 
         // orderId에서 contractId 추출 (예: "MOAS_ORD_105_...")
         const contractId = orderId.split('_')[2];
+        console.log('[PaymentSuccess] Extracted contractId:', contractId);
 
         setTimeout(() => {
           navigate(`/contract/${contractId}`);
