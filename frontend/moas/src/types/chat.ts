@@ -14,6 +14,7 @@ export interface Message {
   content: string;
   createdAt: string;
   files: FileAttachment[];
+  isRead?: boolean;
 }
 
 export interface ChatRoom {
@@ -49,13 +50,13 @@ export interface ChatMessagesResponse {
     projectTitle: string;
     otherMemberId: number;
     otherMemberName: string;
-    otherMemberProfileUrl: string;
+    otherMemberProfileUrl: string | null;
     isBlockedByMe: boolean;
     isBlockedByOther: boolean;
     myLeftAt: string | null;
     canSendMessage: boolean;
-    myLastReadMessageId: number | null;
-    otherLastReadMessageId: number | null;
+    myLastReadMessageId: number;
+    otherLastReadMessageId: number;
     messages: Message[];
     hasNext: boolean;
   };

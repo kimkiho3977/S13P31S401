@@ -48,16 +48,24 @@ export const authAPI = {
 export const userAPI = {
   // 사용자 프로필 조회
   getProfile: async (userId: string): Promise<User> => {
-    const response = await api.get<User>(`/users/${userId}`)
-    return response.data
+    const response = await api.get<User>(`/users/${userId}`);
+    return response.data;
   },
 
   // 사용자 프로필 수정
   updateProfile: async (userId: string, data: Partial<User>) => {
-    const response = await api.put(`/users/${userId}`, data)
-    return response.data
+    const response = await api.put(`/users/${userId}`, data);
+    return response.data;
   },
-}
+
+  // 사용자 리뷰 조회
+  getMyReviews: async (page?: number, size?: number) => {
+    const response = await api.get(`/users/me/reviews`, {
+      params: { page, size },
+    });
+    return response.data;
+  },
+};
 
 
 
