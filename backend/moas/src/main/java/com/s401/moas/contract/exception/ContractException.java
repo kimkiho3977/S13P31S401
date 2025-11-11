@@ -63,4 +63,8 @@ public class ContractException extends BaseException {
         String formattedMessage = String.format("필수 활동 기록을 찾을 수 없습니다. (%s)", details);
         return new ContractException(ContractErrorCode.ACTION_LOG_NOT_FOUND, formattedMessage);
     }
+
+    public static ContractException invalidStatusParameter() {
+        return new ContractException(ContractErrorCode.INVALID_STATUS_PARAMETER);
+    }
 }

@@ -21,10 +21,8 @@ import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ActionLogRepository;
 import com.s401.moas.contract.repository.ContractRepository;
-import com.s401.moas.contract.service.dto.ContractDetailDto;
-import com.s401.moas.contract.service.dto.ContractFinalizeResponseDto;
-import com.s401.moas.contract.service.dto.ContractOfferResponseDto;
-import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
+import com.s401.moas.contract.service.dto.*;
+import com.s401.moas.global.util.PageInfo;
 import com.s401.moas.global.util.SignatureVerifier;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.exception.MemberException;
@@ -44,6 +42,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,6 +55,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -738,5 +739,81 @@ public class ContractService {
         log.info("일할 계산 결과: 총 기간={}일, 작업 기간={}일, 진행률={}%", totalDurationDays, workedDurationDays, ratio.movePointRight(2));
 
         return ratio;
+    }
+
+    public MyContractListDto findMyContracts(int memberId, ContractViewStatus viewStatus, Pageable pageable) {
+        String statusFilter = (viewStatus != null) ? viewStatus.name() : null;
+        Page<ContractItemDto> pageResult = contractRepository.findMyContracts(memberId, statusFilter, pageable);
+
+        // DTO 목록을 NFT 정보로 채움
+        List<ContractItemDto> enrichedContracts = enrichContractsWithNftInfo(pageResult.getContent());
+
+        PageInfo pageInfo = PageInfo.from(pageResult);
+        return new MyContractListDto(enrichedContracts, pageInfo);
+    }
+
+    public MyContractListDto findMyCanceledContracts(int memberId, ContractStatus contractStatus, Pageable pageable) {
+        Page<ContractItemDto> pageResult = contractRepository.findMyCanceledContracts(memberId, contractStatus, pageable);
+
+        // DTO 목록을 NFT 정보로 채움
+        List<ContractItemDto> enrichedContracts = enrichContractsWithNftInfo(pageResult.getContent());
+
+        PageInfo pageInfo = PageInfo.from(pageResult);
+        return new MyContractListDto(enrichedContracts, pageInfo);
+    }
+
+    private List<ContractItemDto> enrichContractsWithNftInfo(List<ContractItemDto> contracts) {
+        if (contracts.isEmpty()) {
+            return contracts;
+        }
+
+        // 1. contractId 목록 추출
+        List<Long> contractIds = contracts.stream()
+                .map(ContractItemDto::getContractId)
+                .collect(Collectors.toList());
+
+        // 2. Nft가 발행된 계약 정보 조회 (1번의 쿼리)
+        Map<Long, ContractNft> nftMap = contractNftRepository.findByContractIdIn(contractIds).stream()
+                .collect(Collectors.toMap(
+                        ContractNft::getContractId,
+                        nft -> nft,
+                        (existingNft, newNft) -> existingNft
+                ));
+        // 3. OnchainRecord에 기록이 있는 계약 정보 조회 (1번의 쿼리)
+        Map<Long, OnchainRecord> onchainRecordMap = onchainRecordRepository.findByContractIdInAndActionType(contractIds, ActionType.MINT).stream()
+                // 혹시 모를 중복에 대비해 최신 ID를 가진 기록만 남김
+                .collect(Collectors.toMap(
+                        OnchainRecord::getContractId,
+                        record -> record,
+                        (existing, replacement) -> existing.getId() > replacement.getId() ? existing : replacement
+                ));
+
+        // 4. 원본 DTO 목록을 순회하며 데이터 조합
+        return contracts.stream()
+                .map(contract -> {
+                    ContractItemDto.NftInfo nftInfo = null;
+                    if (nftMap.containsKey(contract.getContractId())) {
+                        // case 1: NFT 발행 성공
+                        ContractNft nft = nftMap.get(contract.getContractId());
+                        nftInfo = ContractItemDto.NftInfo.builder()
+                                .onchainStatus("SUCCEEDED") // ContractNft 테이블에 있으면 성공
+                                .tokenId(nft.getContractId().toString())
+                                .explorerUrl(nft.getMintTxHash()) // 임시로 mintTxHash를 전달
+                                .build();
+                    } else if (onchainRecordMap.containsKey(contract.getContractId())) {
+                        // case 2: NFT 발행 시도 기록 있음 (PENDING or FAILED)
+                        OnchainRecord record = onchainRecordMap.get(contract.getContractId());
+                        nftInfo = ContractItemDto.NftInfo.builder()
+                                .onchainStatus(record.getStatus().name())
+                                .build();
+                    } else {
+                        // case 3: 아직 NFT 발행 처리 시작 전
+                        // nftInfo는 null 그대로 유지
+                    }
+
+                    // toBuilder()로 기존 DTO를 복사하고 nftInfo만 새로 설정하여 반환
+                    return contract.toBuilder().nftInfo(nftInfo).build();
+                })
+                .collect(Collectors.toList());
     }
 }
