@@ -28,26 +28,26 @@ export interface Member {
 }
 
 export interface Review {
-  reviewId: number;
+  id: number;
+  contractId: number;
+  reviewerMemberId: number;
+  revieweeMemberId: number;
   rating: number;
   comment: string;
-  createdAt: string;
-  reviewer?: Member;
-  reviewee?: Member;
+  createdAt: number; // Unix timestamp (seconds)
+  contractTitle: string;
+  contractStartAt: number; // Unix timestamp (seconds)
+  contractEndAt: number; // Unix timestamp (seconds)
 }
 
 export interface ReviewsResponse {
   success: boolean;
   message: string;
   data: {
+    page: number;
+    size: number;
+    total: number;
     averageRating: number;
-    totalReviews: number;
-    reviews: Review[];
-    pageInfo: {
-      page: number;
-      size: number;
-      totalElements: number;
-      totalPages: number;
-    };
+    items: Review[];
   };
 }
