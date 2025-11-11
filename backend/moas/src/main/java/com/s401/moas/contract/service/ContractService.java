@@ -29,6 +29,7 @@ import com.s401.moas.global.util.SignatureVerifier;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.repository.MemberRepository;
+import com.s401.moas.notification.service.NotificationService;
 import com.s401.moas.payment.domain.Order;
 import com.s401.moas.payment.domain.OrderStatus;
 import com.s401.moas.payment.exception.PaymentException;
@@ -79,6 +80,7 @@ public class ContractService {
     private final OnchainRecordRepository onchainRecordRepository;
     private final ContractNftRepository contractNftRepository;
     private final FeePolicyRepository feePolicyRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public ContractOfferResponseDto offerContract(Long applicationId, Integer leaderMemberId, String title,
@@ -121,6 +123,18 @@ public class ContractService {
 
         // 5. 지원서 상태를 OFFERED로 변경 (내부적으로 409 Conflict 검증)
         application.offer(savedContract.getId());
+
+        // [알림] 아티스트에게 계약 제안 알림
+        try {
+            notificationService.createNotification(
+                    savedContract.getArtistMemberId(),
+                    "CONTRACT_OFFERED",
+                    savedContract.getId()
+            );
+        } catch (Exception e) {
+            log.error("계약 제안 알림 전송 실패: contractId={}, artistMemberId={}",
+                    savedContract.getId(), savedContract.getArtistMemberId(), e);
+        }
 
         // 6. 결과 DTO 생성 및 반환
         return ContractOfferResponseDto.of(savedContract, application.getId(), application.getStatus());
@@ -201,6 +215,18 @@ public class ContractService {
         // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
         contract.decline();
 
+        // [알림] 리더에게 계약 거절 알림
+        try {
+            notificationService.createNotification(
+                    contract.getLeaderMemberId(),
+                    "CONTRACT_DECLINED",
+                    contract.getId()
+            );
+        } catch (Exception e) {
+            log.error("계약 거절 알림 전송 실패: contractId={}, leaderMemberId={}",
+                    contract.getId(), contract.getLeaderMemberId(), e);
+        }
+
         return ContractStatusUpdateDto.from(contract);
     }
 
@@ -225,6 +251,18 @@ public class ContractService {
 
         // 3. 엔티티의 비즈니스 메서드 호출 (부분 업데이트, 상태 변경, 409 Conflict 검증)
         contract.updateAndReoffer(request);
+
+        // [알림] 아티스트에게 계약 재제안 알림
+        try {
+            notificationService.createNotification(
+                    contract.getArtistMemberId(),
+                    "CONTRACT_REOFFERED",
+                    contract.getId()
+            );
+        } catch (Exception e) {
+            log.error("계약 재-제안 알림 전송 실패: contractId={}, artistMemberId={}",
+                    contract.getId(), contract.getArtistMemberId(), e);
+        }
 
         return ContractStatusUpdateDto.from(contract);
     }
@@ -256,6 +294,18 @@ public class ContractService {
         application.complete(); // 지원서 상태를 COMPLETED로 변경
 
         log.info("계약(ID: {}) 철회에 따라 지원서(ID: {}) 상태를 COMPLETED로 변경했습니다.", contract.getId(), application.getId());
+
+        // [알림] 아티스트에게 계약 제안 철회 알림
+        try {
+            notificationService.createNotification(
+                    contract.getArtistMemberId(),
+                    "CONTRACT_WITHDRAWN",
+                    contract.getId()
+            );
+        } catch (Exception e) {
+            log.error("계약 철회 알림 전송 실패: contractId={}, artistMemberId={}",
+                    contract.getId(), contract.getArtistMemberId(), e);
+        }
 
         return ContractStatusUpdateDto.from(contract);
     }
@@ -376,7 +426,17 @@ public class ContractService {
         // 4. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
         contract.accept(artistSignature);
 
-        // 5. TODO: 프로젝트 리더에게 알림을 보내는 로직 추가 (예: NotificationService 호출)
+        // [알림] 리더에게 아티스트가 계약에 서명했음을 알림
+        try {
+            notificationService.createNotification(
+                    contract.getLeaderMemberId(),
+                    "CONTRACT_ACCEPTED_BY_ARTIST",
+                    contract.getId()
+            );
+        } catch (Exception e) {
+            log.error("계약 수락 알림 전송 실패: contractId={}, leaderMemberId={}",
+                    contract.getId(), contract.getLeaderMemberId(), e);
+        }
 
         return ContractStatusUpdateDto.from(contract);
     }
@@ -479,6 +539,18 @@ public class ContractService {
 
         applicationEventPublisher.publishEvent(new ContractCompletedEvent(contractId));
 
+        // [알림] 아티스트에게 프로젝트 완료 및 정산 시작 알림
+        try {
+            notificationService.createNotification(
+                    contract.getArtistMemberId(),
+                    "PROJECT_COMPLETED",
+                    contract.getId()
+            );
+        } catch (Exception e) {
+            log.error("프로젝트 완료 알림 전송 실패: contractId={}, artistMemberId={}",
+                    contract.getId(), contract.getArtistMemberId(), e);
+        }
+
         log.info("계약 구매 확정 프로세스 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
     }
@@ -501,6 +573,28 @@ public class ContractService {
 
         actionLogService.recordAction(
                 contract.getId(), "CONTRACT_CANCELLATION_REQUESTED", memberId, Map.of("reason", reason));
+
+        // [알림] 요청자 반대편에게 계약 취소 요청 알림
+        try {
+            // 요청자가 리더이면 아티스트에게 알림
+            if (memberId.equals(contract.getLeaderMemberId())) {
+                notificationService.createNotification(
+                        contract.getArtistMemberId(),
+                        "CANCELLATION_REQUESTED_BY_LEADER",
+                        contract.getId()
+                );
+                // 요청자가 아티스트이면 리더에게 알림
+            } else if (memberId.equals(contract.getArtistMemberId())) {
+                notificationService.createNotification(
+                        contract.getLeaderMemberId(),
+                        "CANCELLATION_REQUESTED_BY_ARTIST",
+                        contract.getId()
+                );
+            }
+        } catch (Exception e) {
+            log.error("계약 취소 요청 알림 전송 실패: contractId={}, requestMemberId={}",
+                    contract.getId(), memberId, e);
+        }
 
         log.info("계약 취소 요청 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
@@ -587,6 +681,24 @@ public class ContractService {
         );
 
         applicationEventPublisher.publishEvent(new ContractCanceledEvent(contractId));
+
+        // [알림] 리더와 아티스트 모두에게 계약 취소 승인 알림
+        try {
+            // 리더에게 알림
+            notificationService.createNotification(
+                    contract.getLeaderMemberId(),
+                    "CANCELLATION_APPROVED",
+                    contract.getId()
+            );
+            // 아티스트에게 알림
+            notificationService.createNotification(
+                    contract.getArtistMemberId(),
+                    "CANCELLATION_APPROVED",
+                    contract.getId()
+            );
+        } catch (Exception e) {
+            log.error("계약 취소 승인 알림 전송 실패: contractId={}", contract.getId(), e);
+        }
 
         log.info("관리자 계약 취소 승인 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);

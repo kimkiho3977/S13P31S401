@@ -7,6 +7,7 @@ import com.s401.moas.blockchain.repository.OnchainRecordRepository;
 import com.s401.moas.blockchain.wrapper.MOASContract;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.retry.annotation.Backoff;
@@ -26,13 +27,14 @@ public class OnchainEventProcessService {
     private final OnchainRecordRepository onchainRecordRepository;
     private final ContractNftRepository contractNftRepository;
     private final ContractRepository contractRepository;
+    private final NotificationService notificationService; // NotificationService 주입
 
     /**
      * ContractCreated 이벤트를 처리합니다.
      * BlockchainException 발생 시, 2초 간격으로 최대 5번 재시도합니다.
      */
     @Retryable(
-            retryFor = { BlockchainException.class }, // [수정됨] 'value' 대신 'retryFor' 사용
+            retryFor = { BlockchainException.class },
             maxAttempts = 5,
             backoff = @Backoff(delay = 2000)
     )
@@ -62,6 +64,24 @@ public class OnchainEventProcessService {
         ContractNft artistNft = ContractNft.builder().contractId(contract.getId()).mintTxHash(event.log.getTransactionHash()).ownerMemberId(contract.getArtistMemberId()).build();
         contractNftRepository.saveAll(List.of(leaderNft, artistNft));
         log.info(">> DB 처리 완료 [MINT]: OnchainRecord SUCCEEDED, ContractNft 생성. TokenId: {}", event.tokenId);
+
+        // [알림] 리더와 아티스트에게 NFT 발행 완료 알림
+        try {
+            // 리더에게 알림
+            notificationService.createNotification(
+                    contract.getLeaderMemberId(),
+                    "NFT_MINTED",
+                    contract.getId()
+            );
+            // 아티스트에게 알림
+            notificationService.createNotification(
+                    contract.getArtistMemberId(),
+                    "NFT_MINTED",
+                    contract.getId()
+            );
+        } catch (Exception e) {
+            log.error("NFT 발행 완료 알림 전송 실패: contractId={}", contract.getId(), e);
+        }
     }
 
 
