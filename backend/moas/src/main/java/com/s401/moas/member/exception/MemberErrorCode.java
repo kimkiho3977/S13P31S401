@@ -46,7 +46,15 @@ public enum MemberErrorCode implements BaseErrorCode {
 
     // 400 BAD_REQUEST: 잘못된 리뷰 타입
     INVALID_REVIEW_TYPE(
-            "BAD_REQUEST", "type은 'received' 또는 'sent'만 가능합니다.", HttpStatus.BAD_REQUEST);
+            "BAD_REQUEST", "type은 'received' 또는 'sent'만 가능합니다.", HttpStatus.BAD_REQUEST),
+
+    // 400 BAD_REQUEST: 잘못된 은행 코드
+    INVALID_BANK_CODE(
+            "BAD_REQUEST", "존재하지 않는 은행 코드입니다.", HttpStatus.BAD_REQUEST),
+
+    // 404 NOT_FOUND: 계좌를 찾을 수 없음
+    BANK_ACCOUNT_NOT_FOUND(
+            "NOT_FOUND", "계좌를 찾을 수 없습니다.", HttpStatus.NOT_FOUND);
 
     private final String code;
     private final String message;

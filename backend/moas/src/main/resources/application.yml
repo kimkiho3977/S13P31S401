@@ -8,6 +8,8 @@ app:
     allowed-headers: [Content-Type, Authorization, X-CSRF-Token]
     allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
     allow-credentials: true
+  encryption:
+    account-key: ${ACCOUNT_ENCRYPTION_KEY}
 
 server:
   port: 8080
