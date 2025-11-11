@@ -124,19 +124,19 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             {/* 헤더 */}
             {/* 카테고리 배지 */}
             <div
-              className="mb-2 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+              className="mb-3 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-base font-semibold"
               style={{ background: categoryConfig.color }}
             >
               {categoryConfig.name}
             </div>
 
             {/* 프로젝트명 */}
-            <h3 className="mb-4 text-3xl font-extrabold leading-tight">
+            <h3 className="mb-5 text-3xl font-extrabold leading-tight">
               {contract.project.title}
             </h3>
 
             {/* 프로젝트 이미지 */}
-            <div className="mb-8">
+            <div className="mb-4">
               <img
                 src={projectThumbnail}
                 alt="프로젝트 썸네일"
@@ -145,7 +145,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             </div>
 
             {/* 참여자 정보 */}
-            <div className="mb-8 space-y-1 text-sm">
+            <div className="mb-5 space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <span className="opacity-70">프로젝트 리더:</span>
                 <span className="font-semibold">{contract.leader.nickname}</span>
@@ -157,38 +157,20 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             </div>
 
             {/* 금액 및 기간 */}
-            <div className="mb-8 space-y-3">
+            <div className="mb-6 space-y-4">
               <div>
-                <div className="mb-1 text-xs opacity-70">계약금</div>
+                <div className="mb-1 text-sm opacity-70">계약금</div>
                 <div className="text-2xl font-bold">{formatAmount(contract.totalAmount)}원</div>
-                <div className="text-xs opacity-70">(수수료 5% 포함)</div>
+                <div className="text-sm opacity-70">(수수료 5% 포함)</div>
               </div>
 
               <div>
-                <div className="mb-1 text-xs opacity-70">계약 기간</div>
+                <div className="mb-1 text-sm opacity-70">계약 기간</div>
                 <div className="text-base font-semibold">
                   {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
                 </div>
               </div>
             </div>
-
-            {/* NFT 블록체인 정보 */}
-            {contract.nftInfo && (
-              <div className="mt-auto rounded-2xl bg-white/10 p-5 backdrop-blur-sm">
-                <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                  <span>🔗</span>
-                  <span>블록체인 인증</span>
-                </div>
-                <div className="space-y-2 text-xs">
-                  <div className="break-all rounded-lg bg-white/10 px-3 py-2 font-mono leading-relaxed opacity-90">
-                    스마트컨트랙트 주소: 0x123 (이런 거 보이나요??)
-                  </div>
-                  <div className="break-all rounded-lg bg-white/10 px-3 py-2 font-mono leading-relaxed opacity-90">
-                    NFT 토큰 ID: #{contract.nftInfo.tokenId}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* 플립 힌트 */}
