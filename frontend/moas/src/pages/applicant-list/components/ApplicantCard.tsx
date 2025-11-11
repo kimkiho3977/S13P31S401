@@ -107,12 +107,10 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
 
   const handleModifyContract = () => {
     if (applicant.contractId) {
-      navigate(`/contract-draft?applicationId=${applicant.id}&contractId=${applicant.contractId}`);
+      navigate(`/contract/${applicant.contractId}`, {
+        state: { position },
+      });
     }
-  };
-
-  const handleCancelContract = () => {
-    console.log('계약 취소:', applicant.id);
   };
 
   const handlePortfolioClick = () => {
@@ -157,16 +155,10 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
             return (
               <>
                 <button
-                  onClick={handleCancelContract}
-                  className="h-10 rounded-lg border-2 border-moas-gray-2 bg-white px-6 text-[14px] font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
-                >
-                  계약 취소
-                </button>
-                <button
                   onClick={handleModifyContract}
                   className="h-10 rounded-lg bg-moas-main px-6 text-[14px] font-bold text-moas-text transition-opacity hover:opacity-90"
                 >
-                  계약서 재작성
+                  계약서 보기
                 </button>
               </>
             );
