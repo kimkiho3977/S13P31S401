@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader2, Upload, X } from 'lucide-react';
 import apiClient from '@/api/axios';
+import { authAPI } from '@/api/auth';
 
 export default function SetupMyProfile() {
   const navigate = useNavigate();
@@ -139,7 +140,15 @@ export default function SetupMyProfile() {
 
       console.log('✅ 프로필 설정 완료:', response.data);
 
-      // ✅ 로컬스토리지 업데이트
+      // 4. 토큰 갱신
+      console.log('🔄 Access Token 갱신 중...');
+      const refreshResponse = await authAPI.refresh();
+      
+      // 5. 새 토큰 저장
+      localStorage.setItem('accessToken', refreshResponse.accessToken);
+      console.log('✅ Access Token 갱신 완료');
+
+      // 6. 로컬스토리지 업데이트
       const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
       userInfo.nickname = response.data.nickname;
       userInfo.biography = response.data.biography;
@@ -148,7 +157,7 @@ export default function SetupMyProfile() {
 
       console.log('💾 로컬스토리지 업데이트 완료');
 
-      // 홈으로 이동
+      // 7. 홈으로 이동
       navigate('/');
     } catch (error: any) {
       console.error('❌ 프로필 설정 실패:', error);

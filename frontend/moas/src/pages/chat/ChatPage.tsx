@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useSearchParams /* useNavigate */ } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Send,
   Paperclip,
@@ -21,12 +21,28 @@ import type {
   Message,
   StatusBadge,
 } from '@/types/chat';
+import { useAuth } from '@/hooks/useAuth';
+import { formatTime } from '@/lib/timeUtils';
+import { formatDate, parseJavaLocalDateTime } from '@/lib/dateUtils';
+import { formatFileSize } from '@/lib/fileUtils';
+
+// New type for pending chat info
+interface PendingChatInfo {
+  projectId: number;
+  otherMemberId: number;
+  projectTitle?: string;
+  otherMemberName?: string;
+  otherMemberProfileUrl?: string;
+}
 
 const ChatPage: React.FC = () => {
-  const [searchParams] = useSearchParams();
-  // const navigate = useNavigate();
-  const projectId = searchParams.get('projectId');
-  const otherMemberId = searchParams.get('otherMemberId');
+  const navigate = useNavigate();
+  const { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl } =
+    useLocation().state || {};
+
+  const { getUserInfoFromStorage } = useAuth();
+  const userInfo = getUserInfoFromStorage();
+  const userId = userInfo?.memberId;
 
   const [chatRooms, setChatRooms] = useState<ChatRoom[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<ChatRoom | null>(null);
@@ -41,83 +57,62 @@ const ChatPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [canSendMessage, setCanSendMessage] = useState<boolean>(true);
 
-  console.log('projectId: ', projectId);
-  console.log('otherMemberId: ', otherMemberId);
-  console.log('chatRooms.length: ', chatRooms.length);
-  console.log('chatRooms: ', JSON.stringify(chatRooms, null, 2));
-  console.log('selectedRoom?.chatroomId: ', selectedRoom?.chatroomId);
-  console.log('messages: ', JSON.stringify(messages, null, 2));
-  console.log('inputMessage: ', inputMessage);
-  console.log('canSendMessage: ', canSendMessage);
-  console.log('===================================');
-  // console.log('inputMessage: ', inputMessage);
-  // console.log('inputMessage: ', inputMessage);
-  // console.log('inputMessage: ', inputMessage);
+  // New state for pending chat (not yet created)
+  const [pendingChat, setPendingChat] = useState<PendingChatInfo | null>(null);
+
+  // const [sseController, setSseController] = useState<AbortController | null>(null);
+  // const [isSSEConnected, setIsSSEConnected] = useState(false);
+  // const sseControllerRef = useRef<AbortController | null>(null);
+  const selectedRoomRef = useRef<ChatRoom | null>(null);
+
+  // Update ref when selectedRoom changes
+  useEffect(() => {
+    selectedRoomRef.current = selectedRoom;
+  }, [selectedRoom]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Initialize - create or get chatroom if coming from project page
+  // 초기 데이터 로드
   useEffect(() => {
     const initializeChat = async () => {
       if (projectId && otherMemberId) {
-        try {
-          const response = await apiClient.post<CreateChatRoomResponse>('/chat/rooms', {
-            projectId: parseInt(projectId),
-            otherMemberId: parseInt(otherMemberId),
-          });
+        // Set up pending chat info instead of creating room
+        setPendingChat({
+          projectId: parseInt(projectId),
+          otherMemberId: parseInt(otherMemberId),
+          projectTitle: projectTitle || '프로젝트',
+          otherMemberName: otherMemberName || '사용자',
+          otherMemberProfileUrl: otherMemberProfileUrl,
+        });
 
-          // After creating/getting chatroom, load all rooms and select this one
-          await loadChatRooms();
-
-          // Find and select the newly created/existing room
-          const roomId = response.data.data.chatroomId;
-          const room = chatRooms.find((r) => r.chatroomId === roomId);
-          if (room) {
-            handleRoomSelect(room);
-          }
-        } catch (err: any) {
-          console.error('Failed to create/get chatroom:', err);
-          setError(err.response?.data?.message || '채팅방을 생성할 수 없습니다.');
+        // Hide room list on mobile when starting new chat
+        if (window.innerWidth < 768) {
+          setShowRoomList(false);
         }
-      } else {
-        await loadChatRooms();
       }
+
+      // Always load existing chat rooms
+      await loadChatRooms();
     };
 
     initializeChat();
   }, []);
 
-  // Load chat rooms
-  const loadChatRooms = async () => {
-    try {
-      setLoading(true);
-      const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
-      setChatRooms(response.data.data);
-    } catch (err: any) {
-      console.error('Failed to load chat rooms:', err);
-      setError(err.response?.data?.message || '채팅방 목록을 불러올 수 없습니다.');
-    } finally {
-      setLoading(false);
+  // 채팅 방 선택 시 메시지 불러오기
+  useEffect(() => {
+    if (selectedRoom) {
+      setPendingChat(null); // Clear pending chat when actual room is selected
+      loadMessages(selectedRoom.chatroomId);
     }
-  };
+  }, [selectedRoom]);
 
-  // Load messages when room is selected
-  const loadMessages = async (chatroomId: number) => {
-    try {
-      const response = await apiClient.get<ChatMessagesResponse>(
-        `/chat/rooms/${chatroomId}/messages`,
-        { params: { size: 20 } },
-      );
+  // 메시지 변경 시 스크롤 맨 아래로 이동
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
-      setMessages(response.data.data.messages.reverse());
-      setCanSendMessage(response.data.data.canSendMessage);
-    } catch (err: any) {
-      console.error('Failed to load messages:', err);
-      setError(err.response?.data?.message || '메시지를 불러올 수 없습니다.');
-    }
-  };
-
+  // 화면 사이즈 관련
   useEffect(() => {
     const checkMobile = () => {
       setIsMobileView(window.innerWidth < 768);
@@ -128,32 +123,240 @@ const ChatPage: React.FC = () => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
+  // // SSE 연결 해제
+  // const disconnectSSE = useCallback(() => {
+  //   if (sseControllerRef.current) {
+  //     sseControllerRef.current.abort();
+  //     sseControllerRef.current = null;
+  //     setIsSSEConnected(false);
+  //     console.log('SSE 연결 해제');
+  //   }
+  // }, []);
+
+  // // SSE 연결
+  // const connectSSE = useCallback(async () => {
+  //   console.log('connectSSE LINE 1');
+  //   // Disconnect existing connection if any
+  //   disconnectSSE();
+
+  //   const controller = new AbortController();
+  //   sseControllerRef.current = controller;
+
+  //   try {
+  //     const token = tokenManager.getAccessToken();
+
+  //     if (!token) {
+  //       console.error('No authorization token found');
+  //       return;
+  //     }
+
+  //     console.log('SSE 연결 시도 중...');
+
+  //     fetch('https://yourwebsite.p.ssafy.io/api/stream', {
+  //       headers: {
+  //         Authorization: `Bearer ${token}`,
+  //         Accept: 'text/event-stream',
+  //       },
+  //       credentials: 'include',
+  //       signal: controller.signal,
+  //     })
+  //       .then((response) => {
+  //         console.log('fetch resolved:', response.status); // Should print 200
+  //         console.log('SSE 연결 성공!');
+  //         if (!response.ok) {
+  //           throw new Error(`SSE 연결 실패: ${response.status}`);
+  //         }
+
+  //         setIsSSEConnected(true);
+  //         const reader = response.body!.getReader();
+  //         const decoder = new TextDecoder();
+  //         if (!reader) {
+  //           throw new Error('ReadableStream을 사용할 수 없습니다');
+  //         }
+  //         let buffer = '';
+
+  //         const readStream = async () => {
+  //           while (true) {
+  //             const { done, value } = await reader.read();
+  //             if (done) {
+  //               console.log('SSE 스트림 종료');
+  //               setIsSSEConnected(false);
+  //               break;
+  //             }
+  //             buffer += decoder.decode(value, { stream: true });
+  //             console.log('chunk received:', buffer);
+
+  //             const events = buffer.split('\n\n');
+  //             console.log('events: ', events);
+  //             buffer = events.pop() || '';
+
+  //             for (const event of events) {
+  //               if (!event.trim()) continue;
+
+  //               const lines = event.split('\n');
+  //               let eventType = '';
+  //               let eventData = '';
+
+  //               for (const line of lines) {
+  //                 if (line.startsWith('event:')) {
+  //                   eventType = line.substring(6).trim();
+  //                 } else if (line.startsWith('data:')) {
+  //                   eventData = line.substring(5).trim();
+  //                 }
+  //               }
+
+  //               if (eventData) {
+  //                 if (eventData === 'connected') {
+  //                   console.log('✅ SSE 초기 연결 확인');
+  //                 } else if (eventType === 'chat_message') {
+  //                   try {
+  //                     const parsed = JSON.parse(eventData);
+  //                     console.log('✅ 채팅 메시지 SSE:', parsed);
+
+  //                     // 채팅방 목록 업데이트
+  //                     loadChatRooms();
+
+  //                     // Use ref to check current selected room
+  //                     if (
+  //                       selectedRoomRef.current &&
+  //                       selectedRoomRef.current.chatroomId === parsed.roomId
+  //                     ) {
+  //                       loadMessages(parsed.roomId);
+  //                     }
+  //                   } catch (error) {
+  //                     console.error('채팅 메시지 파싱 실패:', error);
+  //                   }
+  //                 }
+  //               }
+  //             }
+  //           }
+  //         };
+
+  //         readStream();
+  //       })
+  //       .catch((err) => {
+  //         if (err.name === 'AbortError') {
+  //           console.log('SSE aborted');
+  //         } else {
+  //           console.error(err);
+  //         }
+  //       });
+  //   } catch (error) {
+  //     console.log('ERROR LOL');
+  //     if (error instanceof Error) {
+  //       if (error.name === 'AbortError') {
+  //         console.log('SSE 연결이 사용자에 의해 중단되었습니다');
+  //       } else {
+  //         console.error('SSE 연결 에러:', error);
+  //       }
+  //     }
+  //     setIsSSEConnected(false);
+  //   }
+  // }, [disconnectSSE]); // Only depends on disconnectSSE
+
+  // 초기 데이터 로드
   useEffect(() => {
-    if (selectedRoom) {
-      loadMessages(selectedRoom.chatroomId);
+    const initializeChat = async () => {
+      if (projectId && otherMemberId) {
+        setPendingChat({
+          projectId: parseInt(projectId),
+          otherMemberId: parseInt(otherMemberId),
+          projectTitle: projectTitle || '프로젝트',
+          otherMemberName: otherMemberName || '사용자',
+          otherMemberProfileUrl: otherMemberProfileUrl,
+        });
+
+        if (window.innerWidth < 768) {
+          setShowRoomList(false);
+        }
+      }
+
+      await loadChatRooms();
+
+      // // SSE 연결 시작
+      // connectSSE();
+    };
+
+    initializeChat();
+
+    // // Cleanup on unmount
+    // return () => {
+    //   disconnectSSE();
+    // };
+  }, []);
+
+  // 채팅 방 목록 불러오기
+  const loadChatRooms = async () => {
+    try {
+      setLoading(true);
+      const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
+
+      // Transform date arrays to ISO strings
+      const roomsWithDates = response.data.data.map((room) => ({
+        ...room,
+        lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
+      }));
+
+      // console.log('loadChatRooms response.data: ', JSON.stringify(response.data, null, 2));
+
+      setChatRooms(roomsWithDates);
+    } catch (err: any) {
+      console.error('Failed to load chat rooms:', err);
+      setError(err.response?.data?.message || '채팅방 목록을 불러올 수 없습니다.');
+    } finally {
+      setLoading(false);
     }
-  }, [selectedRoom]);
+  };
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+  // 채팅 방 메시지 불러오기
+  const loadMessages = async (chatroomId: number) => {
+    try {
+      const response = await apiClient.get<ChatMessagesResponse>(
+        `/chat/rooms/${chatroomId}/messages`,
+        { params: { /*lastMessageId: 414,*/ size: 20 } },
+      );
 
+      const { messages: rawMessages, otherLastReadMessageId } = response.data.data;
+
+      // Transform date arrays to ISO strings
+      const messagesWithDates = rawMessages.map((msg) => ({
+        ...msg,
+        createdAt: parseJavaLocalDateTime(msg.createdAt),
+        isRead: msg.messageId <= otherLastReadMessageId, // Mark as read if other user has read it
+      }));
+
+      // console.log('loadMessages response.data: ', JSON.stringify(response.data, null, 2));
+
+      setMessages(messagesWithDates.reverse());
+      setCanSendMessage(response.data.data.canSendMessage);
+    } catch (err: any) {
+      console.error('Failed to load messages:', err);
+      setError(err.response?.data?.message || '메시지를 불러올 수 없습니다.');
+    }
+  };
+
+  // 스크롤 맨 아래로 이동
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // 채팅 방 선택 핸들러
   const handleRoomSelect = (room: ChatRoom) => {
     setSelectedRoom(room);
+    setPendingChat(null); // Clear pending chat
     if (isMobileView) {
       setShowRoomList(false);
     }
   };
 
+  // 뒤로 가기 핸들러
   const handleBackToList = () => {
     setShowRoomList(true);
     setSelectedRoom(null);
+    setPendingChat(null);
   };
 
+  // 파일 선택 핸들러
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     const totalSize = files.reduce((acc, file) => acc + file.size, 0);
@@ -171,12 +374,86 @@ const ChatPage: React.FC = () => {
     setSelectedFiles(files);
   };
 
+  // 파일 제거 핸들러
   const handleRemoveFile = (index: number) => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // 프로필 보기 핸들러
+  const handleViewProfile = () => {
+    setShowMenu(false);
+    if (selectedRoom) {
+      navigate(`/profile/${selectedRoom.otherMemberId}`);
+    }
+  };
+
+  // 새 채팅방 생성 후 메시지 전송
+  const createRoomAndSendMessage = async (content: string, files: File[]) => {
+    if (!pendingChat) return;
+
+    try {
+      setSending(true);
+
+      // First, create the chat room
+      const createResponse = await apiClient.post<CreateChatRoomResponse>('/chat/rooms', {
+        projectId: pendingChat.projectId,
+        otherMemberId: pendingChat.otherMemberId,
+      });
+
+      const newRoomId = createResponse.data.data.chatroomId;
+
+      // Prepare form data for the message
+      const formData = new FormData();
+      if (content.trim()) {
+        formData.append('content', content);
+      }
+      files.forEach((file) => {
+        formData.append('files', file);
+      });
+
+      // Send the message to the newly created room
+      await apiClient.post(`/chat/rooms/${newRoomId}/messages`, formData);
+
+      // Reload chat rooms to get the new room
+      await loadChatRooms();
+
+      // Find and select the newly created room
+      const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
+      const roomsWithDates = response.data.data.map((room) => ({
+        ...room,
+        lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
+      }));
+      const newRoom = roomsWithDates.find((room) => room.chatroomId === newRoomId);
+
+      if (newRoom) {
+        setSelectedRoom(newRoom);
+        setPendingChat(null);
+        await loadMessages(newRoomId);
+      }
+
+      setInputMessage('');
+      setSelectedFiles([]);
+    } catch (err: any) {
+      console.error('Failed to create room and send message:', err);
+      alert(err.response?.data?.message || '메시지를 전송할 수 없습니다.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // 메시지 전송 핸들러
   const handleSendMessage = async () => {
-    if (!selectedRoom || (!inputMessage.trim() && selectedFiles.length === 0)) return;
+    if (!inputMessage.trim() && selectedFiles.length === 0) return;
+
+    // If this is a pending chat (not yet created), create room first
+    if (pendingChat) {
+      await createRoomAndSendMessage(inputMessage, selectedFiles);
+      return;
+    }
+
+    // Otherwise, send message to existing room
+    if (!selectedRoom) return;
+
     if (!canSendMessage) {
       alert('메시지를 보낼 수 없습니다.');
       return;
@@ -185,24 +462,15 @@ const ChatPage: React.FC = () => {
     try {
       setSending(true);
 
-      console.log('11111');
-
       const formData = new FormData();
-
-      console.log('22222');
 
       if (inputMessage.trim()) {
         formData.append('content', inputMessage);
-        console.log('APPENDED');
       }
-      console.log('33333', inputMessage.trim());
-      console.log('33334', inputMessage);
 
       selectedFiles.forEach((file) => {
         formData.append('files', file);
       });
-
-      console.log('FORM DATA: ' + JSON.stringify(formData));
 
       await apiClient.post(`/chat/rooms/${selectedRoom.chatroomId}/messages`, formData, {
         headers: {
@@ -223,6 +491,7 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 사용자 차단 핸들러
   const handleBlockUser = async () => {
     if (!selectedRoom) return;
 
@@ -248,6 +517,7 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 차단 해제 핸들러
   const handleUnblockUser = async () => {
     if (!selectedRoom) return;
 
@@ -273,6 +543,7 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  // 방 나가기 핸들러
   const handleLeaveRoom = async () => {
     if (!selectedRoom) return;
 
@@ -294,32 +565,6 @@ const ChatPage: React.FC = () => {
     }
   };
 
-  const formatTime = (dateString: string): string => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (date.toDateString() === today.toDateString()) {
-      return '오늘';
-    } else if (date.toDateString() === yesterday.toDateString()) {
-      return '어제';
-    } else {
-      return date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
-    }
-  };
-
-  const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-  };
-
   const getStatusBadge = (
     status: 'OFFERED' | 'PENDING' | 'REJECTED' | null,
   ): StatusBadge | null => {
@@ -331,15 +576,17 @@ const ChatPage: React.FC = () => {
     return status ? badges[status] : null;
   };
 
+  // TODO: 0 부분 수정하기
   const getCurrentUserId = (): number => {
-    // This should return the actual logged-in user's ID from your auth context
-    // For now, returning a placeholder
-    return 100;
+    return userId || 0;
   };
+
+  // Determine what to show in the chat area
+  const displayInfo = pendingChat || selectedRoom;
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
+      <div className="flex h-screen items-center justify-center bg-gray-50 font-pretendard">
         <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
       </div>
     );
@@ -347,7 +594,7 @@ const ChatPage: React.FC = () => {
 
   if (error && chatRooms.length === 0) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
+      <div className="flex h-screen items-center justify-center bg-gray-50 font-pretendard">
         <div className="text-center">
           <p className="text-red-600 mb-4">{error}</p>
           <button
@@ -362,10 +609,10 @@ const ChatPage: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-gray-50 font-pretendard">
       {/* Chat Room List */}
       <div
-        className={`${showRoomList ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-96 bg-white border-r border-gray-200`}
+        className={`${showRoomList ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-80 bg-white border-r border-gray-200`}
       >
         <div className="p-4 border-b border-gray-200">
           <h1 className="text-2xl font-bold text-gray-900">채팅</h1>
@@ -392,11 +639,6 @@ const ChatPage: React.FC = () => {
                   <div className="flex items-start gap-3">
                     <div className="relative flex-shrink-0">
                       <div className="w-12 h-12 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden shrink-0">
-                        {/* <img
-                          src={room.otherMemberProfileUrl}
-                          alt={room.otherMemberName}
-                          className="w-12 h-12 rounded-full bg-gray-200"
-                        /> */}
                         {room.otherMemberProfileUrl ? (
                           <img
                             src={room.otherMemberProfileUrl}
@@ -404,7 +646,7 @@ const ChatPage: React.FC = () => {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="text-white text-2xl font-semibold">
+                          <span className="text-white text-xl font-semibold">
                             {room.otherMemberName?.charAt(0) || '?'}
                           </span>
                         )}
@@ -454,7 +696,7 @@ const ChatPage: React.FC = () => {
       <div
         className={`${!showRoomList || !isMobileView ? 'flex' : 'hidden'} md:flex flex-col flex-1`}
       >
-        {selectedRoom ? (
+        {displayInfo ? (
           <>
             {/* Chat Header */}
             <div className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
@@ -464,78 +706,88 @@ const ChatPage: React.FC = () => {
                     <ArrowLeft className="w-5 h-5" />
                   </button>
                 )}
-                {selectedRoom.otherMemberProfileUrl ? (
-                  <img
-                    src={selectedRoom.otherMemberProfileUrl}
-                    alt={selectedRoom.otherMemberName}
-                    className="w-10 h-10 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white text-2xl font-semibold">
-                    {selectedRoom.otherMemberName?.charAt(0) || '?'}
-                  </span>
-                )}
-                {/* <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden shrink-0">
-                  {selectedRoom.otherMemberProfileUrl ? (
+                <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden">
+                  {pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl ? (
                     <img
-                      src={selectedRoom.otherMemberProfileUrl}
-                      alt={selectedRoom.otherMemberName}
+                      src={
+                        pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl
+                      }
+                      alt={pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-white text-2xl font-semibold">
-                      {selectedRoom.otherMemberName?.charAt(0) || '?'}
+                    <span className="text-white text-lg font-semibold">
+                      {(pendingChat?.otherMemberName || selectedRoom?.otherMemberName)?.charAt(0) ||
+                        '?'}
                     </span>
                   )}
-                </div> */}
+                </div>
                 <div>
-                  <h2 className="font-semibold text-gray-900">{selectedRoom.otherMemberName}</h2>
-                  <p className="text-sm text-gray-600">{selectedRoom.projectTitle}</p>
+                  <h2 className="font-semibold text-gray-900">
+                    {pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
+                  </h2>
+                  <p className="text-sm text-gray-600">
+                    {pendingChat?.projectTitle || selectedRoom?.projectTitle}
+                  </p>
+                  {/* <div className="flex items-center gap-2 ml-auto mr-4">
+                    <div
+                      className={`w-2 h-2 rounded-full ${isSSEConnected ? 'bg-green-500' : 'bg-red-500'}`}
+                    />
+                    <span className="text-xs text-gray-500">
+                      {isSSEConnected ? '실시간 연결됨' : '연결 안됨'}
+                    </span>
+                  </div> */}
                 </div>
               </div>
 
-              <button
-                onClick={() => setShowMenu(!showMenu)}
-                className="p-2 hover:bg-gray-100 rounded-lg relative"
-              >
-                <MoreVertical className="w-5 h-5" />
-                {showMenu && (
-                  <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
-                    <button
-                      onClick={() => {
-                        setShowMenu(false);
-                        // Navigate to profile or open modal
-                      }}
-                      className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
-                    >
-                      프로필 보기
-                    </button>
-                    <button
-                      onClick={selectedRoom.isBlockedByMe ? handleUnblockUser : handleBlockUser}
-                      className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
-                    >
-                      {selectedRoom.isBlockedByMe ? '차단 해제' : '차단하기'}
-                    </button>
-                    <button
-                      onClick={handleLeaveRoom}
-                      className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm text-red-600"
-                    >
-                      채팅방 나가기
-                    </button>
-                  </div>
-                )}
-              </button>
+              {/* Only show menu for existing rooms, not pending chats */}
+              {selectedRoom && (
+                <button
+                  onClick={() => setShowMenu(!showMenu)}
+                  className="p-2 hover:bg-gray-100 rounded-lg relative"
+                >
+                  <MoreVertical className="w-5 h-5" />
+                  {showMenu && (
+                    <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
+                      <button
+                        onClick={handleViewProfile}
+                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
+                      >
+                        프로필 보기
+                      </button>
+                      <button
+                        onClick={selectedRoom.isBlockedByMe ? handleUnblockUser : handleBlockUser}
+                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
+                      >
+                        {selectedRoom.isBlockedByMe ? '차단 해제' : '차단하기'}
+                      </button>
+                      <button
+                        onClick={handleLeaveRoom}
+                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm text-red-600"
+                      >
+                        채팅방 나가기
+                      </button>
+                    </div>
+                  )}
+                </button>
+              )}
             </div>
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {messages.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
-                  <p className="text-gray-500">메시지를 시작해보세요</p>
+                  <p className="text-gray-500">
+                    {pendingChat ? '메시지를 보내서 채팅을 시작해보세요' : '메시지를 시작해보세요'}
+                  </p>
                 </div>
               ) : (
                 messages.map((msg, idx) => {
                   const isMyMessage = msg.senderId === getCurrentUserId();
+                  // TODO: 삭제할 것
+                  // const tempUserId = userInfo?.role === 'ARTIST' ? 3 : 2;
+                  // const isMyMessage = msg.senderId === tempUserId;
+
                   const showDate =
                     idx === 0 ||
                     formatDate(messages[idx - 1].createdAt) !== formatDate(msg.createdAt);
@@ -554,11 +806,19 @@ const ChatPage: React.FC = () => {
                         className={`flex items-end gap-2 ${isMyMessage ? 'flex-row-reverse' : ''}`}
                       >
                         {!isMyMessage && (
-                          <img
-                            src={msg.senderProfileUrl}
-                            alt={msg.senderName}
-                            className="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0"
-                          />
+                          <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {msg.senderProfileUrl ? (
+                              <img
+                                src={msg.senderProfileUrl}
+                                alt={msg.senderName}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span className="text-white text-sm font-semibold">
+                                {msg.senderName?.charAt(0) || '?'}
+                              </span>
+                            )}
+                          </div>
                         )}
 
                         <div
@@ -623,8 +883,11 @@ const ChatPage: React.FC = () => {
                             </div>
                           )}
 
-                          <span className="text-xs text-gray-500 mt-1 mx-1">
+                          <span className="text-xs text-gray-500 mt-1 mx-1 flex items-center gap-1">
                             {formatTime(msg.createdAt)}
+                            {isMyMessage && !msg.isRead && (
+                              <span className="text-xs font-semibold text-yellow-600">1</span>
+                            )}
                           </span>
                         </div>
                       </div>
@@ -637,12 +900,11 @@ const ChatPage: React.FC = () => {
 
             {/* Message Input */}
             <div className="p-4 bg-white border-t border-gray-200">
-              {!canSendMessage && (
+              {!canSendMessage && selectedRoom && (
                 <div className="mb-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                   <p className="text-sm text-yellow-800">메시지를 보낼 수 없습니다.</p>
                 </div>
               )}
-
               {selectedFiles.length > 0 && (
                 <div className="mb-3 flex flex-wrap gap-2">
                   {selectedFiles.map((file, idx) => (
@@ -664,7 +926,7 @@ const ChatPage: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex items-end gap-2">
+              <div className="flex items-stretch gap-2">
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -676,13 +938,13 @@ const ChatPage: React.FC = () => {
 
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={!canSendMessage}
-                  className="p-3 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={selectedRoom ? !canSendMessage : false}
+                  className="flex items-center justify-center w-12 hover:bg-gray-100 rounded-lg transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Paperclip className="w-5 h-5 text-gray-600" />
                 </button>
 
-                <div className="flex-1 relative">
+                <div className="flex-1 relative flex items-center">
                   <textarea
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
@@ -692,7 +954,7 @@ const ChatPage: React.FC = () => {
                         handleSendMessage();
                       }
                     }}
-                    disabled={!canSendMessage}
+                    disabled={selectedRoom ? !canSendMessage : false}
                     placeholder="메시지를 입력하세요..."
                     className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                     rows={1}
@@ -707,10 +969,10 @@ const ChatPage: React.FC = () => {
                   onClick={handleSendMessage}
                   disabled={
                     (!inputMessage.trim() && selectedFiles.length === 0) ||
-                    !canSendMessage ||
+                    (selectedRoom && !canSendMessage) ||
                     sending
                   }
-                  className="p-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+                  className="flex items-center justify-center w-12 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors shrink-0"
                 >
                   {sending ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -719,7 +981,6 @@ const ChatPage: React.FC = () => {
                   )}
                 </button>
               </div>
-
               <p className="text-xs text-gray-500 mt-2">
                 Shift + Enter로 줄바꿈 • 최대 10개 파일, 100MB까지 첨부 가능
               </p>

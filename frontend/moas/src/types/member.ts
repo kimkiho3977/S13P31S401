@@ -16,6 +16,7 @@ export interface MemberMeResponse {
   profileImageUrl: string | null;
   nickname: string;
   biography: string;
+  phoneNumber?: string;
   appliedProjectCount: number;
   inProgressProjectCount: number;
   completedProjectCount: number;
