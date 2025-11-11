@@ -1,11 +1,12 @@
 package com.s401.moas.admin.contract.controller.response;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.admin.contract.service.dto.ContractListDto;
 import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.global.util.PageInfo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.springframework.data.domain.Page;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,17 +19,8 @@ public class ContractListResponse {
     @Schema(description = "계약 목록")
     private List<ContractItem> content;
 
-    @Schema(description = "전체 요소 개수")
-    private long totalElements;
-
-    @Schema(description = "전체 페이지 수")
-    private int totalPages;
-
-    @Schema(description = "현재 페이지 번호")
-    private int currentPage;
-
-    @Schema(description = "페이지 크기")
-    private int size;
+    @Schema(description = "페이징 정보")
+    private PageInfo pageInfo;
 
     @Getter
     @AllArgsConstructor
@@ -55,16 +47,12 @@ public class ContractListResponse {
         @Schema(description = "계약 상태", example = "COMPLETED")
         private ContractStatus status;
 
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         @Schema(description = "계약 시작일", example = "2024-01-15T00:00:00")
         private LocalDateTime startAt;
 
-
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         @Schema(description = "계약 종료일", example = "2024-01-20T00:00:00")
         private LocalDateTime endAt;
 
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         @Schema(description = "생성일시", example = "2023-12-01T10:00:00")
         private LocalDateTime createdAt;
     }
@@ -91,8 +79,8 @@ public class ContractListResponse {
         private String nickname;
     }
 
-    public static ContractListResponse from(List<ContractListDto> dtos, long totalElements, int totalPages, int currentPage, int size) {
-        List<ContractItem> items = dtos.stream()
+    public static ContractListResponse from(Page<ContractListDto> page) {
+        List<ContractItem> items = page.getContent().stream()
                 .map(dto -> new ContractItem(
                         dto.getContractId(),
                         dto.getTitle(),
@@ -107,6 +95,6 @@ public class ContractListResponse {
                 ))
                 .toList();
 
-        return new ContractListResponse(items, totalElements, totalPages, currentPage, size);
+        return new ContractListResponse(items, PageInfo.from(page));
     }
 }

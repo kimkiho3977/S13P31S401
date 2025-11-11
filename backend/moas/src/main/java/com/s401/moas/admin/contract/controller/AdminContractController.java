@@ -38,13 +38,7 @@ public class AdminContractController implements AdminContractControllerSpec {
                 searchType, searchKeyword, title, status, page, size
         );
 
-        ContractListResponse response = ContractListResponse.from(
-                result.getContent(),
-                result.getTotalElements(),
-                result.getTotalPages(),
-                page,
-                size
-        );
+        ContractListResponse response = ContractListResponse.from(result);
 
         return ResponseEntity.ok(response);
     }
