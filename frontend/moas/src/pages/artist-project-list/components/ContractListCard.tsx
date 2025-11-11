@@ -17,6 +17,7 @@ import { POSITION_CATEGORIES } from '@/constants/categories';
 interface ContractListCardProps {
   application: ApplicationProject;
   onSignContract?: (contractId: number) => void;
+  onViewContract?: (contractId: number) => void;
 }
 
 const getCategoryByPosition = (positionName: string): string => {
