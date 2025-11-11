@@ -27,16 +27,22 @@ import java.util.function.Consumer;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class OnchainEventListener {
 
-    @Qualifier("moasContractListener")
-    private MOASContract moasContractListener;
+    private final MOASContract moasContractListener;
     private final OnchainEventProcessService onchainEventProcessService;
 
     private Disposable contractCreatedSubscription;
     private Disposable statusUpdatedSubscription;
     private Disposable contractCanceledSubscription;
+
+    public OnchainEventListener(
+            @Qualifier("moasContractListener") MOASContract moasContractListener,
+            OnchainEventProcessService onchainEventProcessService
+    ) {
+        this.moasContractListener = moasContractListener;
+        this.onchainEventProcessService = onchainEventProcessService;
+    }
 
     @PostConstruct
     public void startListening() {

@@ -104,9 +104,17 @@ export function PositionCard({ position, isExpanded, onToggle, onCloseRecruit, c
       </div>
 
       {/* 지원자 리스트 */}
-      {isExpanded && position.applicants.length > 0 && (
+      {isExpanded && (
         <div className="border-t-2 border-moas-gray-2 bg-moas-gray-1 px-8 py-6">
-          <div className="grid grid-cols-2 gap-4">{children}</div>
+          {position.applicants.length > 0 ? (
+            <div className="grid grid-cols-2 gap-4">{children}</div>
+          ) : (
+            <div className="flex items-center justify-center py-12">
+              <p className="text-base font-medium text-moas-gray-6">
+                해당하는 아티스트가 없습니다.
+              </p>
+            </div>
+          )}
         </div>
       )}
 

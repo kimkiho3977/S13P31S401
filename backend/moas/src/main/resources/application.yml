@@ -53,6 +53,18 @@ portfolio:
     max-total-file-size: 104857600 # 100MB in bytes
     allowed-image-types: image/jpeg,image/png,image/gif,image/webp
 
+inquiry:
+  file:
+    max-files: 10           # 최대 10개
+    max-file-size: 10485760 # 각 10MB
+    max-total-size: 104857600 # 총 100MB
+
+chat:
+  file:
+    max-files: 10
+    max-file-size: 10485760    # 10MB
+    max-total-size: 104857600  # 100MB
+
 web3auth:
   issuer: https://api-auth.web3auth.io
   audience: ${WEB3AUTH_AUDIENCE}

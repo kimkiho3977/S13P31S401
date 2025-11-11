@@ -11,9 +11,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Download, MessageCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract } from '@/api/contract';
+import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -48,7 +48,14 @@ export default function ContractViewPage() {
 
   // 아티스트용 state
   const [showArtistDeclineModal, setShowArtistDeclineModal] = useState(false);
+  const [showArtistDeclineSuccessModal, setShowArtistDeclineSuccessModal] = useState(false);
   const [showArtistAcceptModal, setShowArtistAcceptModal] = useState(false);
+
+  // 리더: 계약 철회 모달
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [showWithdrawSuccessModal, setShowWithdrawSuccessModal] = useState(false);
+  const [showWithdrawErrorModal, setShowWithdrawErrorModal] = useState(false);
+  const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
 
   useEffect(() => {
     const fetchContract = async () => {
@@ -288,6 +295,53 @@ export default function ContractViewPage() {
     setShowAcceptConfirm(false);
   }, []);
 
+  // 리더: 계약 철회
+  const handleWithdrawClick = () => {
+    setShowWithdrawModal(true);
+  };
+
+  const handleWithdrawConfirm = async () => {
+    if (!contract) return;
+
+    try {
+      console.log('[ContractView] Leader withdrawing contract...');
+      await withdrawContract(contract.contractId);
+      setShowWithdrawModal(false);
+      setShowWithdrawSuccessModal(true);
+    } catch (err: any) {
+      console.error('[ContractView] Withdraw failed:', err);
+      setWithdrawErrorMessage(err.response?.data?.message || '계약 철회에 실패했습니다.');
+      setShowWithdrawModal(false);
+      setShowWithdrawErrorModal(true);
+    }
+  };
+
+  const handleWithdrawCancel = () => {
+    setShowWithdrawModal(false);
+  };
+
+  const handleWithdrawSuccessConfirm = () => {
+    setShowWithdrawSuccessModal(false);
+    navigate('/leader-project-list');
+  };
+
+  const handleWithdrawErrorConfirm = () => {
+    setShowWithdrawErrorModal(false);
+    setWithdrawErrorMessage('');
+  };
+
+  // 리더: 계약서 재작성 (contract-draft 페이지로 이동)
+  const handleRedraftContract = () => {
+    if (!contract) return;
+    // contract-draft 페이지로 이동하면서 contractId를 전달
+    navigate(`/contract-draft/${contract.contractId}`, {
+      state: {
+        mode: 'edit',
+        contract: contract,
+      },
+    });
+  };
+
   // 아티스트: 계약 거절
   const handleArtistDeclineClick = () => {
     setShowArtistDeclineModal(true);
@@ -300,9 +354,12 @@ export default function ContractViewPage() {
       console.log('[ContractView] Artist declining contract...');
       await declineContract(contract.contractId);
 
-      alert('계약이 거절되었습니다.');
       setShowArtistDeclineModal(false);
-      navigate('/artist-project-list');
+      setShowArtistDeclineSuccessModal(true);
+
+      // 계약 정보를 새로 불러와서 상태 업데이트
+      const updatedContract = await getContractById(contract.contractId);
+      setContract(updatedContract);
     } catch (err: any) {
       console.error('[ContractView] Decline failed:', err);
       alert(err.response?.data?.message || '계약 거절에 실패했습니다.');
@@ -312,6 +369,10 @@ export default function ContractViewPage() {
 
   const handleArtistDeclineCancel = () => {
     setShowArtistDeclineModal(false);
+  };
+
+  const handleArtistDeclineSuccessConfirm = () => {
+    setShowArtistDeclineSuccessModal(false);
   };
 
   // NFT 블록체인 탐색기에서 보기
@@ -374,11 +435,8 @@ export default function ContractViewPage() {
   };
 
   const handleRejectClick = () => {
-    // TODO: 계약 거절 API 호출
-    if (window.confirm('계약을 거절하시겠습니까?')) {
-      alert('계약이 거절되었습니다.');
-      navigate('/contract-list');
-    }
+    // 계약 철회 모달 표시 (ARTIST_SIGNED, PAYMENT_PENDING 상태에서 사용)
+    setShowWithdrawModal(true);
   };
 
   // 날짜 포맷팅
@@ -433,6 +491,13 @@ export default function ContractViewPage() {
     switch (contract.status) {
       case 'PENDING':
         return { label: '제안됨', className: 'bg-[#E5F8FF] text-[#47B8E0] border-[#E5F8FF]' };
+      case 'DECLINED':
+        // 아티스트 입장: "최종 거절 대기중", 리더 입장: "거절됨"
+        if (currentUserId === contract.artist.userId) {
+          return { label: '최종 거절 대기중', className: 'bg-[#FFEFEF] text-[#E91A27] border-[#FFEFEF]' };
+        } else {
+          return { label: '거절됨', className: 'bg-[#FFEFEF] text-[#E91A27] border-[#FFEFEF]' };
+        }
       case 'ACCEPTED':
         return { label: '진행중', className: 'bg-[#E4FFFA] text-[#258E93] border-[#E4FFFA]' };
       case 'ARTIST_SIGNED':
@@ -503,7 +568,6 @@ export default function ContractViewPage() {
             {/* 정산 대기 섹션 */}
             <div className="rounded-2xl bg-white p-6 shadow-md">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-xl font-bold text-moas-text">정산 대기</h2>
                 <Badge className={statusStyle.className}>{statusStyle.label}</Badge>
               </div>
 
@@ -523,7 +587,7 @@ export default function ContractViewPage() {
               {/* 금액 및 기간 정보 */}
               <div className="space-y-4">
                 <div>
-                  <div className="mb-1 text-sm text-moas-gray-6">금액</div>
+                  <div className="mb-1 text-sm text-moas-gray-6">계약금</div>
                   <div className="text-2xl font-bold text-moas-text">
                     {formatAmount(contract.totalAmount)}원
                     <span className="ml-2 text-base font-normal text-moas-gray-6">
@@ -533,7 +597,7 @@ export default function ContractViewPage() {
                 </div>
 
                 <div>
-                  <div className="mb-1 text-sm text-moas-gray-6">기간</div>
+                  <div className="mb-1 text-sm text-moas-gray-6">계약 기간</div>
                   <div className="text-base font-semibold text-moas-text">
                     {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
                   </div>
@@ -543,11 +607,12 @@ export default function ContractViewPage() {
                 {contract.nftInfo && (
                   <div>
                     <div className="mb-1 text-sm text-moas-gray-6">
-                      스마트컨트랙트 주소: 0x123 (이런 거 보이나요??)
-                    </div>
-                    <div className="mb-1 text-sm text-moas-gray-6">
                       NFT 토큰 ID: #{contract.nftInfo.tokenId}
                     </div>
+                    <div className="mb-1 text-sm text-moas-gray-6">
+                      Transaction Hash: {contract.nftInfo.mintTxHash}
+                    </div>
+                    
                     <button
                       onClick={handleViewNFTExplorer}
                       className="text-sm text-moas-leader hover:underline"
@@ -578,6 +643,14 @@ export default function ContractViewPage() {
                           계약 서명
                         </button>
                       </>
+                    ) : contract.status === 'DECLINED' ? (
+                      <button
+                        disabled
+                        className="flex flex-1 items-center justify-center gap-2 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                      >
+                        <Hourglass className="h-5 w-5" />
+                        리더 응답 대기중
+                      </button>
                     ) : contract.status === 'ARTIST_SIGNED' ? (
                       <button
                         disabled
@@ -595,10 +668,10 @@ export default function ContractViewPage() {
                     {contract.status === 'PENDING' ? (
                       <>
                         <button
-                          disabled
-                          className="flex-1 cursor-not-allowed rounded-lg border-2 border-moas-gray-2 bg-moas-gray-1 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                          onClick={handleWithdrawClick}
+                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
                         >
-                          아티스트 응답 대기 중
+                          계약 철회
                         </button>
                         <button
                           disabled
@@ -607,13 +680,28 @@ export default function ContractViewPage() {
                           아티스트 응답 대기 중
                         </button>
                       </>
+                    ) : contract.status === 'DECLINED' ? (
+                      <>
+                        <button
+                          onClick={handleWithdrawClick}
+                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                        >
+                          계약 철회
+                        </button>
+                        <button
+                          onClick={handleRedraftContract}
+                          className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                        >
+                          계약서 재작성
+                        </button>
+                      </>
                     ) : contract.status === 'ACCEPTED' || contract.status === 'ARTIST_SIGNED' ? (
                       <>
                         <button
                           onClick={handleRejectClick}
                           className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
                         >
-                          거절하기
+                          계약 철회
                         </button>
                         <button
                           onClick={handleAcceptClick}
@@ -799,6 +887,41 @@ export default function ContractViewPage() {
         </div>
       )}
 
+      {/* 리더: 계약 철회 모달 */}
+      {showWithdrawModal && (
+        <ConfirmModal
+          title="계약 철회"
+          message="계약 제안을 철회하시겠습니까? 철회된 계약은 복구할 수 없습니다."
+          confirmText="철회"
+          cancelText="취소"
+          type="danger"
+          onConfirm={handleWithdrawConfirm}
+          onCancel={handleWithdrawCancel}
+        />
+      )}
+
+      {/* 리더: 계약 철회 완료 모달 */}
+      {showWithdrawSuccessModal && (
+        <ConfirmModal
+          title="계약 철회 완료"
+          message="계약 제안이 철회되었습니다."
+          confirmText="확인"
+          type="info"
+          onConfirm={handleWithdrawSuccessConfirm}
+        />
+      )}
+
+      {/* 리더: 계약 철회 실패 모달 */}
+      {showWithdrawErrorModal && (
+        <ConfirmModal
+          title="계약 철회 실패"
+          message={withdrawErrorMessage}
+          confirmText="확인"
+          type="danger"
+          onConfirm={handleWithdrawErrorConfirm}
+        />
+      )}
+
       {/* 아티스트: 계약 거절 모달 */}
       {showArtistDeclineModal && (
         <ConfirmModal
@@ -809,6 +932,16 @@ export default function ContractViewPage() {
           type="danger"
           onConfirm={handleArtistDeclineConfirm}
           onCancel={handleArtistDeclineCancel}
+        />
+      )}
+
+      {/* 아티스트: 계약 거절 완료 모달 */}
+      {showArtistDeclineSuccessModal && (
+        <ConfirmModal
+          message="계약이 거절되었습니다."
+          confirmText="확인"
+          type="info"
+          onConfirm={handleArtistDeclineSuccessConfirm}
         />
       )}
 

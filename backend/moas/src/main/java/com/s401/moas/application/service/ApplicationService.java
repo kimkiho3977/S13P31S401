@@ -18,6 +18,7 @@ import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.repository.MemberRepository;
+import com.s401.moas.notification.service.NotificationService;
 import com.s401.moas.portfolio.exception.PortfolioException;
 import com.s401.moas.portfolio.repository.PortfolioRepository;
 import com.s401.moas.portfolio.service.PortfolioService;
@@ -30,6 +31,7 @@ import com.s401.moas.project.repository.PositionRepository;
 import com.s401.moas.project.repository.ProjectPositionRepository;
 import com.s401.moas.project.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -50,6 +53,7 @@ public class ApplicationService {
     private final PortfolioRepository portfolioRepository;
     private final PortfolioService portfolioService;
     private final PositionRepository positionRepository;
+    private final NotificationService notificationService; // NotificationService 주입
 
     /**
      * 프로젝트에 지원합니다.
@@ -65,35 +69,22 @@ public class ApplicationService {
         // 1. 지원자 및 포트폴리오 유효성 검증
         Member applicant = memberRepository.findByIdAndDeletedAtIsNull(memberId)
                 .orElseThrow(MemberException::memberNotFound);
-
-        // 1-1. 지원 자격 확인 (아티스트 역할)
         if (applicant.getRole() != MemberRole.ARTIST) {
             throw ApplicationException.leaderCannotApply();
         }
-
-        // 1-2. 포트폴리오 소유권 확인
         if (!portfolioRepository.existsByIdAndMemberIdAndDeletedAtIsNull(portfolioId, memberId)) {
             throw PortfolioException.portfolioAccessDenied();
         }
-
-        // 2. 프로젝트 포지션 유효성 검증
         ProjectPosition projectPosition = projectPositionRepository.findById(projectPositionId)
                 .orElseThrow(() -> new ProjectException(ProjectErrorCode.PROJECT_POSITION_NOT_FOUND));
-
-        // 2-1. 포지션 모집 상태 확인 (모집 중인지)
         if (projectPosition.getStatus() != ProjectPosition.PositionStatus.RECRUITING) {
             throw ApplicationException.applicationClosed();
         }
-
-        // 3. 리더 본인 프로젝트 지원 방지
         Project project = projectRepository.findById(projectPosition.getProjectId())
-                .orElseThrow();
-
+                .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId()));
         if (project.getMemberId().equals(memberId)) {
             throw new ApplicationException(ApplicationErrorCode.LEADER_CANNOT_APPLY);
         }
-
-        // 4. 중복 지원 검증
         validateDuplicateApplication(projectPositionId, memberId);
 
         // 5. 지원서 생성 및 저장
@@ -103,8 +94,19 @@ public class ApplicationService {
                 .portfolioId(portfolioId)
                 .message(message)
                 .build();
-
         ProjectApplication savedApplication = projectApplicationRepository.save(newApplication);
+
+        // [알림] 리더에게 새로운 지원 알림
+        try {
+            notificationService.createNotification(
+                    project.getMemberId(),
+                    "NEW_APPLICATION_RECEIVED",
+                    savedApplication.getId()
+            );
+        } catch (Exception e) {
+            log.error("신규 지원 알림 전송 실패: applicationId={}, leaderMemberId={}",
+                    savedApplication.getId(), project.getMemberId(), e);
+        }
 
         // 6. DTO로 변환하여 반환
         return ApplicationDto.from(savedApplication);
@@ -118,17 +120,34 @@ public class ApplicationService {
      */
     @Transactional
     public void cancelApplication(Long applicationId, Integer memberId) {
-        // 1. 지원서 조회 (404 Not Found: 없거나 이미 취소된 경우)
+        // 1. 지원서 조회
         ProjectApplication application = projectApplicationRepository.findByIdAndDeletedAtIsNull(applicationId)
                 .orElseThrow(ApplicationException::applicationNotFound);
 
-        // 2. 지원서 소유권 확인 (403 Forbidden)
+        // 2. 지원서 소유권 확인
         if (!application.getMemberId().equals(memberId)) {
             throw ApplicationException.applicationAccessDenied();
         }
 
-        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        // 3. 엔티티의 비즈니스 메서드 호출
         application.cancel();
+
+        // [알림] 리더에게 지원 취소 알림
+        try {
+            // 알림을 보낼 리더의 ID를 조회
+            ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId())
+                    .orElseThrow(() -> ProjectException.projectPositionNotFound(application.getProjectPositionId()));
+            Project project = projectRepository.findById(projectPosition.getProjectId())
+                    .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId()));
+
+            notificationService.createNotification(
+                    project.getMemberId(),
+                    "APPLICATION_CANCELED_BY_ARTIST",
+                    application.getId()
+            );
+        } catch (Exception e) {
+            log.error("지원 취소 알림 전송 실패: applicationId={}", applicationId, e);
+        }
     }
 
     private void validateDuplicateApplication(Long projectPositionId, Integer memberId) {
@@ -146,26 +165,33 @@ public class ApplicationService {
      */
     @Transactional
     public ApplicationStatusUpdateDto rejectApplication(Long applicationId, Integer leaderMemberId) {
-        // 1. 지원서 조회 (404 Not Found)
+        // 1. 지원서 조회
         ProjectApplication application = projectApplicationRepository.findByIdAndDeletedAtIsNull(applicationId)
                 .orElseThrow(ApplicationException::applicationNotFound);
 
-        // 2. 권한 검증: 요청자가 해당 프로젝트의 리더인지 확인 (403 Forbidden)
-        // 2-1. 지원서(application)에서 project_position_id를 가져와 ProjectPosition을 조회합니다.
+        // 2. 권한 검증: 요청자가 해당 프로젝트의 리더인지 확인
         ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId())
-                .orElseThrow(() -> ProjectException.projectPositionNotFound(null)); // 존재하지 않는 포지션에 지원한 경우
-
-        // 2-2. ProjectPosition에서 project_id를 가져와 Project를 조회합니다.
+                .orElseThrow(() -> ProjectException.projectPositionNotFound(application.getProjectPositionId()));
         Project project = projectRepository.findById(projectPosition.getProjectId())
-                .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId())); // 존재하지 않는 프로젝트에 지원한 경우
-
-        // 2-3. 조회된 프로젝트의 리더 ID와 요청자의 ID를 비교합니다.
+                .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId()));
         if (!project.getMemberId().equals(leaderMemberId)) {
-            throw ApplicationException.notProjectLeader(); // 권한 없음 (403 Forbidden)
+            throw ApplicationException.notProjectLeader();
         }
 
-        // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
+        // 3. 엔티티의 비즈니스 메서드 호출
         application.reject();
+
+        // [알림] 아티스트에게 지원 거절 알림
+        try {
+            notificationService.createNotification(
+                    application.getMemberId(),
+                    "APPLICATION_REJECTED",
+                    application.getId()
+            );
+        } catch (Exception e) {
+            log.error("지원 거절 알림 전송 실패: applicationId={}, artistMemberId={}",
+                    application.getId(), application.getMemberId(), e);
+        }
 
         return ApplicationStatusUpdateDto.from(application);
     }
