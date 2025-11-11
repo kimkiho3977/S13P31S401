@@ -17,7 +17,7 @@ import { POSITION_CATEGORIES } from '@/constants/categories';
 interface ContractListCardProps {
   application: ApplicationProject;
   onSignContract?: (contractId: number) => void;
-  onViewContract?: (contractId: number) => void; // ⭐ 추가
+  onViewContract?: (contractId: number) => void;
 }
 
 const getCategoryByPosition = (positionName: string): string => {
@@ -53,11 +53,7 @@ const CONTRACT_STATUS_STYLES: Record<string, string> = {
   CANCELLATION_REQUESTED: 'text-moas-error',
 };
 
-export function ContractListCard({
-  application,
-  onSignContract,
-  onViewContract, // 추가
-}: ContractListCardProps) {
+export function ContractListCard({ application, onSignContract }: ContractListCardProps) {
   const navigate = useNavigate();
 
   if (!application.contract) return null;
@@ -85,12 +81,10 @@ export function ContractListCard({
     navigate(`/project-post/${application.project.projectId}`);
   };
 
-  // 계약서 보기 수정
+  // ⭐ 계약서 보기 - 페이지 이동
   const handleViewContract = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (onViewContract) {
-      onViewContract(application.contract!.contractId);
-    }
+    navigate(`/contract/${application.contract!.contractId}`);
   };
 
   const handleSignContract = (e: React.MouseEvent) => {

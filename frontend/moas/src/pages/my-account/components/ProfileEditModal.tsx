@@ -1,27 +1,38 @@
 import React, { useState, useRef } from 'react';
 import { X, Pencil } from 'lucide-react';
+
 import { Button, Input } from '@/components/ui';
+import apiClient from '@/api/axios';
+
+import DefaultProfileImage1 from '@/assets/header/default_profile/default_profile_1.png';
 
 interface ProfileEditModalProps {
   isOpen: boolean;
-  onClose: () => void;
-  onSave: (data: { profileImageUrl: string; nickname: string; bio: string }) => void;
-  initialData?: {
-    profileImageUrl: string;
+  initialData: {
     nickname: string;
-    bio: string;
+    biography: string;
+    phoneNumber: string;
+    profileImageUrl: string | null;
   };
+  onClose: () => void;
+  onSave: (data: {
+    nickname: string;
+    biography: string;
+    phoneNumber: string;
+    profileImageUrl: string | null;
+  }) => void;
 }
 
 const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   isOpen,
+  initialData,
   onClose,
   onSave,
-  initialData,
 }) => {
-  const [profileImageUrl, setProfileImageUrl] = useState(initialData?.profileImageUrl || '');
   const [nickname, setNickname] = useState<string>(initialData?.nickname || '');
-  const [bio, setBio] = useState<string>(initialData?.bio || '');
+  const [biography, setBiography] = useState<string>(initialData?.biography || '');
+  const [phoneNumber, setPhoneNumber] = useState<string>(initialData?.phoneNumber || '');
+  const [profileImageUrl, setProfileImageUrl] = useState(initialData?.profileImageUrl);
   const [uploading, setUploading] = useState<boolean>(false);
 
   // ?
@@ -51,17 +62,24 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const handleSave = async () => {
     // mock API call
     const body = {
-      profileImageUrl,
       nickname,
-      bio,
+      biography,
+      phoneNumber,
+      profileImageUrl,
     };
-    console.log('Mock API Request:', body);
 
-    // simulate API delay
-    await new Promise((res) => setTimeout(res, 3000)); // simulate delay
-    alert('프로필이 저장되었습니다!');
-    onSave(body);
-    onClose();
+    // // simulate API delay
+    // await new Promise((res) => setTimeout(res, 3000)); // simulate delay
+
+    try {
+      await apiClient.patch('/members/me', body);
+
+      alert('프로필이 저장되었습니다!');
+      onSave(body);
+      onClose();
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   // TODO: fix 'close' button's lower left quarter cursor problem
@@ -84,7 +102,7 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
         <div className="flex flex-col items-center space-y-3 mb-6 relative">
           <div className="relative">
             <img
-              src={profileImageUrl || 'https://via.placeholder.com/150'}
+              src={profileImageUrl || DefaultProfileImage1}
               alt="Profile"
               className="w-24 h-24 rounded-full object-cover cursor-pointer"
               onClick={handleImageClick}
@@ -129,17 +147,28 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
         <div className="mb-4">
           <label className="block text-sm font-semibold mb-1">자기소개</label>
           {/* <Textarea
-            value={bio}
-            onChange={e => setBio(e.target.value.slice(0, 200))}
+            value={biography}
+            onChange={e => setBiography(e.target.value.slice(0, 200))}
             placeholder="소개글을 입력하세요"
           /> */}
           <textarea
-            value={bio}
-            onChange={(e) => setBio(e.target.value.slice(0, 200))}
+            value={biography}
+            onChange={(e) => setBiography(e.target.value.slice(0, 200))}
             placeholder="소개글을 입력하세요"
             className="w-full border border-gray-300 rounded-lg px-3 py-2 resize-none h-24 focus:outline-none focus:ring focus:ring-yellow-300"
           />
-          <p className="text-xs text-gray-400 text-right mt-1">{bio.length}/200</p>
+          <p className="text-xs text-gray-400 text-right mt-1">{biography.length}/200</p>
+        </div>
+
+        {/* 전화번호 */}
+        <div className="mb-4">
+          <label className="block text-sm font-semibold mb-1">전화번호</label>
+          <Input
+            value={phoneNumber}
+            placeholder="전화번호를 입력하세요"
+            onChange={(e) => setPhoneNumber(e.target.value.slice(0, 13))}
+          />
+          {/* <p className="text-xs text-gray-400 text-right mt-1">{phoneNumber.length}/11</p> */}
         </div>
 
         {/* Save button */}

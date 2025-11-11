@@ -41,4 +41,10 @@ export const authAPI = {
     const response = await apiClient.get<MemberMeResponse>('/members/me');
     return response.data;
   },
+
+  // 토큰 갱신
+  refresh: async (): Promise<{ accessToken: string }> => {
+    const response = await apiClient.post<{ accessToken: string }>('/auth/refresh');
+    return response.data;
+  },
 };

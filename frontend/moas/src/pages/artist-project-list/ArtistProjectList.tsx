@@ -1,10 +1,10 @@
 // src/pages/artist-project-list/ArtistProjectList.tsx
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { ProjectListCard } from './components/ProjectListCard';
 import { ContractListCard } from './components/ContractListCard';
 import { ContractStatusGuide } from './components/ContractStatusGuide';
-import { ContractDetailModal } from './components/ContractDetailModal'; // 추가
+import { ContractDetailModal } from './components/ContractDetailModal';
 import { ArtistSidebar } from './components/ArtistSidebar';
 import { Pagination } from './components/Pagination';
 import { FilterButton } from './components/FilterButton';
@@ -22,25 +22,92 @@ function ArtistProjectList() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const [applications, setApplications] = useState<ApplicationProject[]>([]);
+  const [allApplications, setAllApplications] = useState<ApplicationProject[]>([]); // 전체 데이터 저장
   const [contracts, setContracts] = useState<ApplicationProject[]>([]);
+  const [allContracts, setAllContracts] = useState<ApplicationProject[]>([]); // 전체 계약 데이터
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
 
-  // 계약서 상세 모달 상태
   const [contractModalOpen, setContractModalOpen] = useState(false);
   const [selectedContractId, setSelectedContractId] = useState<number | null>(null);
+
+  // 지원 현황 필터별 개수 계산
+  const applicationCounts = useMemo(() => {
+    return {
+      all: allApplications.length,
+      PENDING: allApplications.filter((app) => app.status === 'PENDING').length,
+      OFFERED: allApplications.filter((app) => app.status === 'OFFERED').length,
+      REJECTED: allApplications.filter((app) => app.status === 'REJECTED').length,
+    };
+  }, [allApplications]);
+
+  // 계약 현황 필터별 개수 계산
+  const contractCounts = useMemo(() => {
+    return {
+      all: allContracts.length,
+      inProgress: allContracts.filter(
+        (app) => app.contract && CONTRACT_STATUS_GROUPS.inProgress.includes(app.contract.status),
+      ).length,
+      completed: allContracts.filter(
+        (app) => app.contract && CONTRACT_STATUS_GROUPS.completed.includes(app.contract.status),
+      ).length,
+      cancelled: allContracts.filter(
+        (app) => app.contract && CONTRACT_STATUS_GROUPS.cancelled.includes(app.contract.status),
+      ).length,
+    };
+  }, [allContracts]);
+
+  useEffect(() => {
+    if (activeSection === 'applications') {
+      fetchAllApplications();
+    }
+  }, [activeSection]);
+
+  useEffect(() => {
+    if (activeSection === 'contracts') {
+      fetchAllContracts();
+    }
+  }, [activeSection]);
 
   useEffect(() => {
     if (activeSection === 'applications') {
       fetchApplications();
     }
-  }, [activeSection, applicationFilter, currentPage]);
+  }, [applicationFilter, currentPage, allApplications]);
 
   useEffect(() => {
     if (activeSection === 'contracts') {
       fetchContracts();
     }
-  }, [activeSection, contractFilter, currentPage]);
+  }, [contractFilter, currentPage, allContracts]);
+
+  // 전체 지원 데이터 가져오기 (개수 계산용)
+  const fetchAllApplications = async () => {
+    try {
+      const response = await getMyApplications({
+        status: 'all',
+        page: 0,
+        size: 1000,
+      });
+      setAllApplications(response.applications);
+    } catch (error) {
+      console.error('전체 지원 데이터 조회 실패:', error);
+    }
+  };
+
+  // 전체 계약 데이터 가져오기 (개수 계산용)
+  const fetchAllContracts = async () => {
+    try {
+      const response = await getMyApplications({
+        page: 0,
+        size: 1000,
+      });
+      const contractsOnly = response.applications.filter((app) => app.contract !== null);
+      setAllContracts(contractsOnly);
+    } catch (error) {
+      console.error('전체 계약 데이터 조회 실패:', error);
+    }
+  };
 
   const fetchApplications = async () => {
     try {
@@ -65,12 +132,7 @@ function ArtistProjectList() {
     try {
       setIsLoading(true);
 
-      const response = await getMyApplications({
-        page: currentPage - 1,
-        size: 100,
-      });
-
-      let filteredContracts = response.applications.filter((app) => app.contract !== null);
+      let filteredContracts = [...allContracts];
 
       if (contractFilter !== 'all') {
         const statusGroup = CONTRACT_STATUS_GROUPS[contractFilter];
@@ -125,6 +187,7 @@ function ArtistProjectList() {
     try {
       await cancelApplication(applicationId);
       alert('지원이 취소되었습니다.');
+      fetchAllApplications();
       fetchApplications();
     } catch (error) {
       console.error('지원 취소 실패:', error);
@@ -141,6 +204,7 @@ function ArtistProjectList() {
       const response = await acceptContract(contractId);
       console.log('계약 수락 성공:', response);
       alert('계약서 서명이 완료되었습니다.');
+      fetchAllContracts();
       fetchContracts();
     } catch (error: any) {
       console.error('계약 수락 실패:', error);
@@ -148,7 +212,6 @@ function ArtistProjectList() {
     }
   };
 
-  // 계약서 보기
   const handleViewContract = (contractId: number) => {
     setSelectedContractId(contractId);
     setContractModalOpen(true);
@@ -156,6 +219,7 @@ function ArtistProjectList() {
 
   const currentFilters = activeSection === 'applications' ? APPLICATION_FILTERS : CONTRACT_FILTERS;
   const currentFilter = activeSection === 'applications' ? applicationFilter : contractFilter;
+  const currentCounts = activeSection === 'applications' ? applicationCounts : contractCounts;
 
   return (
     <div className="min-h-screen bg-white">
@@ -167,7 +231,12 @@ function ArtistProjectList() {
       </header>
 
       <div className="flex px-0">
-        <ArtistSidebar activeSection={activeSection} onSectionChange={handleSectionChange} />
+        <ArtistSidebar
+          activeSection={activeSection}
+          onSectionChange={handleSectionChange}
+          applicationCount={applicationCounts.all}
+          contractCount={contractCounts.all}
+        />
 
         <main className="flex-1 py-4 pl-4">
           <div className="mb-4 flex gap-2">
@@ -175,6 +244,7 @@ function ArtistProjectList() {
               <FilterButton
                 key={filter.value}
                 label={filter.label}
+                count={currentCounts[filter.value as keyof typeof currentCounts]}
                 isActive={currentFilter === filter.value}
                 onClick={() => handleFilterChange(filter.value)}
               />
@@ -213,7 +283,7 @@ function ArtistProjectList() {
           {!isLoading && activeSection === 'contracts' && (
             <>
               {contracts.length === 0 ? (
-                <div className="text-center py-20">
+                <div className="text-center py-20 font-pretendard">
                   <p className="text-moas-gray-6">계약 중인 프로젝트가 없습니다.</p>
                 </div>
               ) : (
@@ -223,7 +293,7 @@ function ArtistProjectList() {
                       key={contract.applicationId}
                       application={contract}
                       onSignContract={handleSignContract}
-                      onViewContract={handleViewContract} // 추가
+                      onViewContract={handleViewContract}
                     />
                   ))}
                 </div>
@@ -241,7 +311,6 @@ function ArtistProjectList() {
         </main>
       </div>
 
-      {/* 계약서 상세 모달 */}
       <ContractDetailModal
         isOpen={contractModalOpen}
         contractId={selectedContractId}
