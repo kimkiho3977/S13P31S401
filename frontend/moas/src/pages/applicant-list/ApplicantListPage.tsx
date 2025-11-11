@@ -22,6 +22,7 @@ import hourglassIcon from '@/assets/icons/hourglass.svg';
 import xMarkIcon from '@/assets/icons/x-mark.svg';
 
 import { FilterModal } from '@/components/common/FilterModal';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 import { ApplicantCard } from './components/ApplicantCard';
 import { PositionCard } from './components/PositionCard';
@@ -71,6 +72,7 @@ function ApplicantListPage() {
   const [expandedPositions, setExpandedPositions] = useState<number[]>([]);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+  const [showNotImplementedModal, setShowNotImplementedModal] = useState(false);
 
   // applicationStatus를 UI 상태로 매핑 (통계 카드용)
   const mapApplicationStatusToUIStatus = (
@@ -287,6 +289,7 @@ function ApplicantListPage() {
 
   const handleCloseRecruit = (positionId: number) => {
     console.log('모집 마감:', positionId);
+    setShowNotImplementedModal(true);
   };
 
   if (isLoading) {
@@ -424,6 +427,16 @@ function ApplicantListPage() {
           onToggle={handleToggleFilter}
           onClose={handleCloseFilter}
           onApply={handleApplyFilter}
+        />
+      )}
+
+      {/* 미구현 기능 모달 */}
+      {showNotImplementedModal && (
+        <ConfirmModal
+          title="알림"
+          message="아직 구현중인 기능입니다."
+          confirmText="확인"
+          onConfirm={() => setShowNotImplementedModal(false)}
         />
       )}
     </div>

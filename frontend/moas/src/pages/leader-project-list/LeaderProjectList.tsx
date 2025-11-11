@@ -14,6 +14,7 @@ import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { LeaderSidebar } from './components/LeaderSidebar';
 import { Pagination } from './components/Pagination';
 import { ProjectListCard } from './components/ProjectListCard';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { getMyProjects, deleteProject } from '@/api/project';
 import type { ProjectItem } from '@/types/project';
 
@@ -30,6 +31,7 @@ function LeaderProjectList() {
   const [loading, setLoading] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<number | null>(null);
+  const [showNotImplementedModal, setShowNotImplementedModal] = useState(false);
 
   // 내가 등록한 프로젝트 목록 불러오기
   useEffect(() => {
@@ -100,9 +102,34 @@ function LeaderProjectList() {
         });
         setProjects(response.items || []);
         setTotalCount(response.total || 0);
-      } catch (error) {
+      } catch (error: any) {
         console.error('프로젝트 삭제 실패:', error);
-        alert('프로젝트 삭제에 실패했습니다.');
+
+        // 에러 메시지 처리
+        let errorMessage = '프로젝트 삭제에 실패했습니다.';
+
+        if (error.response) {
+          const { status } = error.response;
+
+          switch (status) {
+            case 403:
+              errorMessage = '프로젝트 리더만 삭제할 수 있습니다.';
+              break;
+            case 404:
+              errorMessage = '프로젝트를 찾을 수 없습니다.';
+              break;
+            case 409:
+              errorMessage = '현재 상태에서는 삭제할 수 없습니다.\n(모집 중이거나 지원자가 있는 경우)';
+              break;
+            case 500:
+              errorMessage = '서버 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.';
+              break;
+            default:
+              errorMessage = error.response.data?.message || errorMessage;
+          }
+        }
+
+        alert(errorMessage);
       } finally {
         setDeleteModalOpen(false);
         setProjectToDelete(null);
@@ -114,6 +141,16 @@ function LeaderProjectList() {
   const handleDeleteCancel = () => {
     setDeleteModalOpen(false);
     setProjectToDelete(null);
+  };
+
+  // 공고 마감하기 핸들러
+  const handleCloseProject = () => {
+    setShowNotImplementedModal(true);
+  };
+
+  // 프로젝트 수정 핸들러
+  const handleEditClick = () => {
+    setShowNotImplementedModal(true);
   };
 
   return (
@@ -136,7 +173,13 @@ function LeaderProjectList() {
             {/* 프로젝트 카드 리스트 */}
             <div className="space-y-4">
               {filteredProjects.map((project) => (
-                <ProjectListCard key={project.id} project={project} onDelete={handleDeleteClick} />
+                <ProjectListCard
+                  key={project.id}
+                  project={project}
+                  onDelete={handleDeleteClick}
+                  onCloseProject={handleCloseProject}
+                  onEdit={handleEditClick}
+                />
               ))}
             </div>
 
@@ -156,6 +199,16 @@ function LeaderProjectList() {
         onConfirm={handleDeleteConfirm}
         onCancel={handleDeleteCancel}
       />
+
+      {/* 미구현 기능 모달 */}
+      {showNotImplementedModal && (
+        <ConfirmModal
+          title="알림"
+          message="아직 구현중인 기능입니다."
+          confirmText="확인"
+          onConfirm={() => setShowNotImplementedModal(false)}
+        />
+      )}
     </div>
   );
 }

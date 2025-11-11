@@ -25,6 +25,8 @@ import thumbnailImg from '@/assets/project-post/project-thumbnail-dummy/thumbnai
 interface ProjectListCardProps {
   project: ProjectItem;
   onDelete: (id: number) => void;
+  onCloseProject?: () => void;
+  onEdit?: () => void;
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
@@ -33,7 +35,7 @@ const CATEGORY_STYLES: Record<string, string> = {
   디자인: 'bg-moas-leader text-white w-[58px]',
 };
 
-export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
+export function ProjectListCard({ project, onDelete, onCloseProject, onEdit }: ProjectListCardProps) {
   const navigate = useNavigate();
 
   const getCategoryStyle = (category: string) => {
@@ -72,7 +74,9 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
 
   const handleEdit = (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigate(`/leader-project-edit/${project.id}`);
+    if (onEdit) {
+      onEdit();
+    }
   };
 
   const handleDelete = (e: React.MouseEvent) => {
@@ -179,7 +183,10 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
           <div className="mt-4 flex gap-2">
 
             {status === 'recruiting' && (
-              <Button className="h-9 flex-1 rounded-lg bg-white font-pretendard text-sm font-bold text-moas-black hover:bg-moas-gray-1">
+              <Button
+                onClick={onCloseProject}
+                className="h-9 flex-1 rounded-lg bg-white font-pretendard text-sm font-bold text-moas-black hover:bg-moas-gray-1"
+              >
                 공고 마감하기
               </Button>
             )}

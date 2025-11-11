@@ -26,6 +26,11 @@ export interface Contract {
     userId: number;
     nickname: string;
   };
+  position: {
+    projectPositionId: number;
+    positionName: string;
+    categoryName: string;
+  };
   nftInfo?: {
     tokenId: string;
     mintTxHash: string;
@@ -38,13 +43,22 @@ export type ContractStatus =
   | 'ACCEPTED'       // 수락됨 (진행중)
   | 'ARTIST_SIGNED'  // 아티스트 서명 완료 (리더 최종 수락 대기)
   | 'PAYMENT_PENDING' // 결제 대기
+  | 'PAYMENT_COMPLETED' // 결제 완료 (NFT 발행, 프로젝트 진행중)
   | 'CANCELED'       // 취소됨
   | 'DECLINED'       // 거절됨 (아티스트가 거절)
   | 'WITHDRAWN'      // 철회됨 (리더가 철회)
   | 'REJECTED'       // 거절됨
-  | 'COMPLETED'      // 완료됨
+  | 'COMPLETED'      // 완료됨 (정산 완료)
   | 'CANCELLATION_REQUESTED' // 취소 요청
-  | 'SETTLED';       // 정산 완료
+  | 'SETTLED';       // 정산 완료 (deprecated - COMPLETED 사용)
+
+// 계약 목록 조회 필터 타입
+export type ContractListStatus = 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
+
+// 계약 목록 조회 응답 타입
+export interface ContractListResponse {
+  contracts: Contract[];
+}
 
 // 프로젝트 지원 목록 조회용 타입 (실제 API 응답)
 export interface ProjectApplicationItem {
@@ -206,6 +220,12 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         bgColor: '#F8F8FF',
         textColor: '#7444E3',
       };
+    case 'PAYMENT_COMPLETED':
+      return {
+        label: 'NFT 발행 완료',
+        bgColor: '#E4FFFA',
+        textColor: '#258E93',
+      };
     case 'CANCELED':
       return {
         label: '취소됨',
@@ -218,11 +238,23 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         bgColor: '#FFEFEF',
         textColor: '#E91A27',
       };
+    case 'WITHDRAWN':
+      return {
+        label: '거절됨',
+        bgColor: '#FFEFEF',
+        textColor: '#E91A27',
+      };
     case 'COMPLETED':
       return {
-        label: '완료',
+        label: '정산 완료',
         bgColor: '#F8F8FF',
         textColor: '#7444E3',
+      };
+    case 'CANCELLATION_REQUESTED':
+      return {
+        label: '계약 파기 대기 중',
+        bgColor: '#FFF9E6',
+        textColor: '#FFA940',
       };
     case 'SETTLED':
       return {
@@ -244,4 +276,22 @@ export interface PaymentApproveResponse {
   orderId: string;
   contractId: number;
   status: string;
+}
+
+// 리뷰 작성 요청 타입
+export interface CreateReviewRequest {
+  contractId: number;
+  revieweeMemberId: number;
+  rating: number;
+  comment: string;
+}
+
+// 리뷰 작성 응답 타입
+export interface CreateReviewResponse {
+  projectId: number;
+  title: string;
+  summary: string;
+  thumbnailUrl: string | null;
+  positionCount: number;
+  createdAt: string;
 }

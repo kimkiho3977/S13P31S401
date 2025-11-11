@@ -12,7 +12,7 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 
 type FilterType = 'all' | 'recruiting' | 'closed';
-type ContractFilterType = 'all' | 'in-progress' | 'completed' | 'settled';
+type ContractFilterType = 'all' | 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
 
 interface LeaderSidebarProps {
   activeFilter: FilterType;
@@ -104,40 +104,41 @@ export function LeaderSidebar({
           <button
             onClick={() => {
               navigate('/contract-list');
-              onContractFilterChange?.('in-progress');
+              onContractFilterChange?.('BEFORE_START');
             }}
             className={`block font-pretendard text-base font-medium leading-none transition-colors ${
-              isContractPage && contractFilter === 'in-progress'
+              isContractPage && contractFilter === 'BEFORE_START'
                 ? 'text-moas-main'
                 : 'text-moas-gray-7 hover:text-moas-black'
             }`}
           >
-            진행 중 계약
+            진행 전 계약
           </button>
           <button
             onClick={() => {
               navigate('/contract-list');
-              onContractFilterChange?.('completed');
+              onContractFilterChange?.('IN_PROGRESS');
             }}
             className={`block font-pretendard text-base font-medium leading-none transition-colors ${
-              isContractPage && contractFilter === 'completed'
+              isContractPage && contractFilter === 'IN_PROGRESS'
                 ? 'text-moas-main'
                 : 'text-moas-gray-7 hover:text-moas-black'
             }`}
           >
+            진행중 계약
           </button>
           <button
             onClick={() => {
               navigate('/contract-list');
-              onContractFilterChange?.('settled');
+              onContractFilterChange?.('COMPLETED');
             }}
             className={`block font-pretendard text-base font-medium leading-none transition-colors ${
-              isContractPage && contractFilter === 'settled'
+              isContractPage && contractFilter === 'COMPLETED'
                 ? 'text-moas-main'
                 : 'text-moas-gray-7 hover:text-moas-black'
             }`}
           >
-            정산 완료
+            완료된 계약
           </button>
         </div>
       </div>

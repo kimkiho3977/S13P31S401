@@ -3,17 +3,18 @@
  *
  * Description:
  * 리더가 자신의 계약을 관리하는 페이지
- * - 전체/진행중/완료/정산완료 필터링
+ * - 전체/진행 전/진행중/완료된 필터링
  * - 페이지네이션
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { LeaderSidebar } from '../leader-project-list/components/LeaderSidebar';
 import { Pagination } from '../leader-project-list/components/Pagination';
 import { NFTCardSimple } from './components/NFTCardSimple';
-import type { Contract } from '@/types/contract';
+import { getContracts } from '@/api/contract';
+import type { Contract, ContractListStatus } from '@/types/contract';
 
-export type ContractFilterType = 'all' | 'in-progress' | 'completed' | 'settled';
+export type ContractFilterType = 'all' | 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -21,18 +22,37 @@ function ContractList() {
   // 상태 관리
   const [activeFilter, setActiveFilter] = useState<ContractFilterType>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // TODO: API 연동 후 실제 계약 데이터를 가져와야 합니다
-  const contracts: Contract[] = [];
+  // API 호출: 계약 목록 조회
+  useEffect(() => {
+    const fetchContracts = async () => {
+      setIsLoading(true);
+      setError(null);
 
-  // 필터링된 계약
-  const filteredContracts = contracts.filter((contract) => {
-    if (activeFilter === 'all') return true;
-    if (activeFilter === 'in-progress') return contract.status === 'ACCEPTED';
-    if (activeFilter === 'completed') return contract.status === 'COMPLETED';
-    if (activeFilter === 'settled') return contract.status === 'SETTLED';
-    return true;
-  });
+      try {
+        // activeFilter가 'all'이면 status 파라미터 없이 호출
+        const status: ContractListStatus | undefined =
+          activeFilter === 'all' ? undefined : activeFilter;
+
+        const response = await getContracts(status);
+        setContracts(response.contracts);
+      } catch (err) {
+        console.error('계약 목록 조회 실패:', err);
+        setError('계약 목록을 불러오는 데 실패했습니다.');
+        setContracts([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchContracts();
+  }, [activeFilter]);
+
+  // 필터링된 계약 (API에서 이미 필터링되어 오므로 그대로 사용)
+  const filteredContracts = contracts;
 
   // 페이지네이션
   const totalPages = Math.ceil(filteredContracts.length / ITEMS_PER_PAGE);
@@ -77,8 +97,18 @@ function ContractList() {
           </h1>
         </div>
 
-        {/* 계약 NFT 카드 그리드 */}
-        {paginatedContracts.length > 0 ? (
+        {/* 로딩 상태 */}
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <p className="text-lg text-moas-gray-6">계약 목록을 불러오는 중...</p>
+          </div>
+        ) : error ? (
+          /* 에러 상태 */
+          <div className="flex flex-col items-center justify-center py-20">
+            <p className="text-lg text-moas-error">{error}</p>
+          </div>
+        ) : paginatedContracts.length > 0 ? (
+          /* 계약 NFT 카드 그리드 */
           <>
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
               {paginatedContracts.map((contract) => (
@@ -100,6 +130,7 @@ function ContractList() {
             )}
           </>
         ) : (
+          /* 빈 상태 */
           <div className="flex flex-col items-center justify-center py-20">
             <p className="text-lg text-moas-gray-6">계약 내역이 없습니다.</p>
           </div>

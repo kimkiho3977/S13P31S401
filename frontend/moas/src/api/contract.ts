@@ -12,7 +12,24 @@ import type {
   ConfirmPaymentResponse,
   PaymentApproveRequest,
   PaymentApproveResponse,
+  CreateReviewRequest,
+  CreateReviewResponse,
+  ContractListStatus,
+  ContractListResponse,
 } from '@/types/contract';
+
+/**
+ * 계약 목록 조회 (상태별 필터링)
+ * @param status - 계약 상태 ('BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED')
+ * @returns 계약 목록
+ */
+export const getContracts = async (
+  status?: ContractListStatus,
+): Promise<ContractListResponse> => {
+  const params = status ? { status } : {};
+  const response = await apiClient.get<ContractListResponse>('/contracts', { params });
+  return response.data;
+};
 
 /**
  * 계약서 상세 조회
@@ -177,6 +194,21 @@ export const updateContract = async (
   const response = await apiClient.put<{ contractId: number; status: string }>(
     `/contracts/${contractId}`,
     contractData,
+  );
+  return response.data;
+};
+
+/**
+ * 리뷰 작성
+ * @param data - 리뷰 작성 데이터
+ * @returns 생성된 리뷰 정보
+ */
+export const createReview = async (
+  data: CreateReviewRequest,
+): Promise<CreateReviewResponse> => {
+  const response = await apiClient.post<CreateReviewResponse>(
+    '/reviews',
+    data,
   );
   return response.data;
 };

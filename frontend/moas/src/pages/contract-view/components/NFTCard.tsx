@@ -10,7 +10,6 @@
 import { useState } from 'react';
 import type { Contract } from '@/types/contract';
 import { CATEGORY_CONFIG } from '@/types/contract';
-import { ExternalLink } from 'lucide-react';
 import projectThumbnail from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
 
 interface NFTCardProps {
@@ -18,10 +17,13 @@ interface NFTCardProps {
   category?: string;
 }
 
-export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
+export function NFTCard({ contract, category }: NFTCardProps) {
   const [rotateStyle, setRotateStyle] = useState('');
   const [isFlipped, setIsFlipped] = useState(false);
-  const categoryConfig = CATEGORY_CONFIG[category] || CATEGORY_CONFIG['디자인'];
+
+  // category prop이 있으면 우선 사용, 없으면 contract.position.categoryName 사용
+  const categoryName = category || contract.position.categoryName || '디자인';
+  const categoryConfig = CATEGORY_CONFIG[categoryName] || CATEGORY_CONFIG['디자인'];
 
   // 날짜 포맷팅
   const formatDate = (dateString: string) => {
@@ -66,13 +68,6 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
   const handleCardClick = () => {
     setIsFlipped(!isFlipped);
     setRotateStyle(isFlipped ? 'rotateY(0deg)' : 'rotateY(180deg)');
-  };
-
-  const handleExplorerClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (contract.nftInfo?.explorerUrl) {
-      window.open(contract.nftInfo.explorerUrl, '_blank');
-    }
   };
 
   return (
@@ -124,19 +119,19 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             {/* 헤더 */}
             {/* 카테고리 배지 */}
             <div
-              className="mb-2 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+              className="mb-3 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-base font-semibold"
               style={{ background: categoryConfig.color }}
             >
               {categoryConfig.name}
             </div>
 
             {/* 프로젝트명 */}
-            <h3 className="mb-4 text-3xl font-extrabold leading-tight">
+            <h3 className="mb-5 text-3xl font-extrabold leading-tight">
               {contract.project.title}
             </h3>
 
             {/* 프로젝트 이미지 */}
-            <div className="mb-8">
+            <div className="mb-4">
               <img
                 src={projectThumbnail}
                 alt="프로젝트 썸네일"
@@ -145,7 +140,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             </div>
 
             {/* 참여자 정보 */}
-            <div className="mb-8 space-y-3 text-sm">
+            <div className="mb-5 space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <span className="opacity-70">프로젝트 리더:</span>
                 <span className="font-semibold">{contract.leader.nickname}</span>
@@ -157,38 +152,20 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             </div>
 
             {/* 금액 및 기간 */}
-            <div className="mb-8 space-y-4">
+            <div className="mb-6 space-y-4">
               <div>
-                <div className="mb-1 text-xs opacity-70">계약금</div>
+                <div className="mb-1 text-sm opacity-70">계약금</div>
                 <div className="text-2xl font-bold">{formatAmount(contract.totalAmount)}원</div>
-                <div className="text-xs opacity-70">(수수료 5% 포함)</div>
+                <div className="text-sm opacity-70">(수수료 5% 포함)</div>
               </div>
 
               <div>
-                <div className="mb-1 text-xs opacity-70">계약 기간</div>
+                <div className="mb-1 text-sm opacity-70">계약 기간</div>
                 <div className="text-base font-semibold">
                   {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
                 </div>
               </div>
             </div>
-
-            {/* NFT 블록체인 정보 */}
-            {contract.nftInfo && (
-              <div className="mt-auto rounded-2xl bg-white/10 p-5 backdrop-blur-sm">
-                <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                  <span>🔗</span>
-                  <span>블록체인 인증</span>
-                </div>
-                <div className="space-y-2 text-xs">
-                  <div className="break-all rounded-lg bg-white/10 px-3 py-2 font-mono leading-relaxed opacity-90">
-                    스마트컨트랙트 주소: 0x123 (이런 거 보이나요??)
-                  </div>
-                  <div className="break-all rounded-lg bg-white/10 px-3 py-2 font-mono leading-relaxed opacity-90">
-                    NFT 토큰 ID: #{contract.nftInfo.tokenId}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* 플립 힌트 */}
@@ -233,8 +210,8 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
               </div>
             </div> */}
 
-            {/* 블록체인 인증 정보 */}
-            {contract.nftInfo && (
+            {/* 블록체인 인증 정보 또는 대기 메시지 */}
+            {contract.status === 'PAYMENT_COMPLETED' && contract.nftInfo ? (
               <div className="mb-6">
                 <div className="mb-3 flex items-center gap-2 text-base font-semibold">
                   <span>🔐</span>
@@ -265,23 +242,17 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
                   </div>
                 </div>
               </div>
+            ) : (
+              <div className="flex flex-1 items-center justify-center">
+                <div className="rounded-2xl bg-white/5 px-8 py-12 text-center">
+                  <div className="mb-4 text-4xl">📜</div>
+                  <p className="text-base leading-relaxed opacity-90">
+                    계약이 완료되면<br />NFT 정보가 표시됩니다
+                  </p>
+                </div>
+              </div>
             )}
 
-            {/* 액션 버튼 */}
-            <div className="mt-4 flex flex-col gap-3">
-              {contract.nftInfo && (
-                <button
-                  onClick={handleExplorerClick}
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-moas-main px-6 py-4 text-base font-semibold text-moas-navy transition-all hover:-translate-y-0.5 hover:bg-moas-main/90"
-                >
-                  블록체인에서 확인하기
-                  <ExternalLink className="h-4 w-4" />
-                </button>
-              )}
-              <button className="rounded-2xl bg-white/10 px-6 py-4 text-base font-semibold backdrop-blur-sm transition-all hover:bg-white/20">
-                NFT 다운로드
-              </button>
-            </div>
           </div>
 
           {/* 플립 힌트 */}
