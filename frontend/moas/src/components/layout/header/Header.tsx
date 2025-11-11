@@ -261,15 +261,24 @@ export function Header() {
           }}
         >
           {/* 왼쪽 텍스트 */}
-          <p className="animate-slideUp font-pretendard">별도의 회원가입 절차가 필요 없습니다</p>
+          <p className="animate-slideUp font-pretendard text-3xl">
+            별도의 회원가입 절차가
+            <br />
+            <span className="bg-red-500 text-white px-2 py-1 rounded">필요 없습니다</span>
+          </p>
 
-          {/* 오른쪽 텍스트 */}
           {/* 오른쪽 텍스트 */}
           <p className="animate-slideUp font-pretendard text-center leading-relaxed">
             소셜 로그인으로
             <br />
-            <span className="text-3xl text-moas-artist font-semibold">지갑 생성</span>과{' '}
-            <span className="text-3xl text-moas-leader font-semibold">회원가입</span>이 자동으로
+            <span className="text-3xl font-semibold text-white bg-moas-artist px-2 py-1 rounded">
+              지갑 생성
+            </span>{' '}
+            과{' '}
+            <span className="text-3xl font-semibold text-white bg-moas-leader px-2 py-1 rounded">
+              회원가입
+            </span>
+            이 자동으로
           </p>
 
           <div

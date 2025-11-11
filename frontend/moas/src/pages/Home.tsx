@@ -43,7 +43,7 @@ const Home = () => {
   }, [currentSlide]);
 
   const controls = useAnimation();
-  const [ref, inView] = useInView({
+  const inView = useInView({
     threshold: 0.2,
     triggerOnce: true,
   });
