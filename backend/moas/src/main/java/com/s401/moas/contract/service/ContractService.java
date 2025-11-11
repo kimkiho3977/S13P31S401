@@ -1,5 +1,6 @@
 package com.s401.moas.contract.service;
 
+import com.s401.moas.admin.feepolicy.repository.FeePolicyRepository;
 import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
@@ -10,7 +11,6 @@ import com.s401.moas.blockchain.domain.OnchainRecord;
 import com.s401.moas.blockchain.domain.OnchainStatus;
 import com.s401.moas.blockchain.event.ContractCanceledEvent;
 import com.s401.moas.blockchain.event.ContractCompletedEvent;
-import com.s401.moas.blockchain.exception.ContractNftException;
 import com.s401.moas.blockchain.repository.ContractNftRepository;
 import com.s401.moas.blockchain.repository.OnchainRecordRepository;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
@@ -78,6 +78,7 @@ public class ContractService {
     private final ProjectPositionRepository projectPositionRepository;
     private final OnchainRecordRepository onchainRecordRepository;
     private final ContractNftRepository contractNftRepository;
+    private final FeePolicyRepository feePolicyRepository;
 
     @Transactional
     public ContractOfferResponseDto offerContract(Long applicationId, Integer leaderMemberId, String title,
@@ -98,8 +99,10 @@ public class ContractService {
         }
 
         // 3. 계약서 엔티티 생성
-        // TODO: 수수료율은 DB나 설정 파일에서 가져오는 로직으로 변경 필요
-        BigDecimal feeRate = new BigDecimal("3.5");
+        BigDecimal feeRate = feePolicyRepository.findCurrentFeeRate(LocalDateTime.now())
+                .orElse(new BigDecimal("5.0")) // 정책 없을 때 기본값
+                .setScale(2, RoundingMode.HALF_UP);
+
 
         Contract newContract = Contract.builder()
                 .projectId(project.getId())
