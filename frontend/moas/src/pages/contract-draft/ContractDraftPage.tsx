@@ -41,6 +41,11 @@ function ContractDraftPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // 실시간 에러 메시지 상태
+  const [startDateError, setStartDateError] = useState('');
+  const [endDateError, setEndDateError] = useState('');
+  const [amountError, setAmountError] = useState('');
+
   // 시간 옵션 생성 (00:00 ~ 23:00)
   const hourOptions = Array.from({ length: 24 }, (_, i) => ({
     value: String(i).padStart(2, '0'),
@@ -162,33 +167,135 @@ function ContractDraftPage() {
   const handleAmountChange = (value: string) => {
     const formatted = formatAmount(value);
     setTotalAmount(formatted);
+
+    // 실시간 금액 유효성 검사
+    validateAmount(formatted);
+  };
+
+  /**
+   * 시작 날짜/시간 유효성 검사
+   * @returns 에러 메시지 (없으면 빈 문자열)
+   */
+  const validateStartDate = () => {
+    // 둘 다 비어있으면 에러 표시 안 함 (초기 상태)
+    if (!startDateOnly && !startTime) {
+      setStartDateError('');
+      return '';
+    }
+
+    // 하나만 입력된 경우
+    if (!startDateOnly || !startTime) {
+      setStartDateError('계약 시작일은 필수입니다');
+      return '계약 시작일은 필수입니다';
+    }
+
+    // 현재 시간과 비교 (날짜 + 시간 모두 고려)
+    const now = new Date();
+    const selectedDateTime = new Date(`${startDateOnly}T${startTime}:00:00`);
+
+    if (selectedDateTime < now) {
+      setStartDateError('계약 시작일은 현재 또는 미래 시점이어야 합니다');
+      return '계약 시작일은 현재 또는 미래 시점이어야 합니다';
+    }
+
+    setStartDateError('');
+    return '';
+  };
+
+  /**
+   * 종료 날짜/시간 유효성 검사
+   * @returns 에러 메시지 (없으면 빈 문자열)
+   */
+  const validateEndDate = () => {
+    // 둘 다 비어있으면 에러 표시 안 함 (초기 상태)
+    if (!endDateOnly && !endTime) {
+      setEndDateError('');
+      return '';
+    }
+
+    // 하나만 입력된 경우
+    if (!endDateOnly || !endTime) {
+      setEndDateError('계약 종료일은 필수입니다');
+      return '계약 종료일은 필수입니다';
+    }
+
+    // 시작일이 입력되지 않았으면 시작일과의 비교는 생략
+    if (!startDateOnly || !startTime) {
+      setEndDateError('');
+      return '';
+    }
+
+    // 시작일과 비교 (날짜 + 시간 모두 고려)
+    const startDateTime = new Date(`${startDateOnly}T${startTime}:00:00`);
+    const endDateTime = new Date(`${endDateOnly}T${endTime}:00:00`);
+
+    if (endDateTime <= startDateTime) {
+      setEndDateError('종료일은 시작일보다 빠를 수 없습니다');
+      return '종료일은 시작일보다 빠를 수 없습니다';
+    }
+
+    setEndDateError('');
+    return '';
+  };
+
+  /**
+   * 금액 유효성 검사
+   * @param value - 검사할 금액 문자열
+   * @returns 에러 메시지 (없으면 빈 문자열)
+   */
+  const validateAmount = (value: string) => {
+    if (!value || value.trim() === '') {
+      setAmountError('총 계약금액은 필수입니다');
+      return '총 계약금액은 필수입니다';
+    }
+
+    // 숫자만 추출
+    const numbers = value.replace(/,/g, '');
+
+    // 숫자가 아닌 값이 있는지 확인
+    if (!/^\d+$/.test(numbers)) {
+      setAmountError('올바른 금액을 입력해주세요');
+      return '올바른 금액을 입력해주세요';
+    }
+
+    const amount = parseInt(numbers);
+
+    if (amount <= 0) {
+      setAmountError('총 계약금액은 양수여야 합니다');
+      return '총 계약금액은 양수여야 합니다';
+    }
+
+    setAmountError('');
+    return '';
   };
 
   // 유효성 검사
   const isTitleValid = title.length > 0 && title.length <= 100;
   const isDescriptionValid = description.length > 0;
-  const isStartDateValid = startDateOnly.length > 0 && startTime.length > 0;
-  const isEndDateValid = endDateOnly.length > 0 && endTime.length > 0;
-  const isTotalAmountValid = totalAmount.length > 0;
 
   // 에러 상태 헬퍼
   const getTitleError = () => submitted && !isTitleValid;
   const getDescriptionError = () => submitted && !isDescriptionValid;
-  const getStartDateError = () => submitted && !isStartDateValid;
-  const getEndDateError = () => submitted && !isEndDateValid;
-  const getTotalAmountError = () => submitted && !isTotalAmountValid;
+  const getStartDateError = () => submitted && startDateError !== '';
+  const getEndDateError = () => submitted && endDateError !== '';
+  const getTotalAmountError = () => submitted && amountError !== '';
 
   /**
    * 폼 전체의 유효성을 검사
    * @returns 유효성 검사 통과 여부
    */
   const validateForm = () => {
+    // 모든 필드 검증 실행
+    const startError = validateStartDate();
+    const endError = validateEndDate();
+    const amountErr = validateAmount(totalAmount);
+
     return (
       isTitleValid &&
       isDescriptionValid &&
-      isStartDateValid &&
-      isEndDateValid &&
-      isTotalAmountValid
+      startError === '' &&
+      endError === '' &&
+      amountErr === ''
     );
   };
 
@@ -232,7 +339,7 @@ function ContractDraftPage() {
 
           switch (status) {
             case 400:
-              setErrorMessage('입력 값이 올바르지 않습니다. 다시 확인해주세요.');
+              setErrorMessage(data?.message || '입력 값이 올바르지 않습니다. 다시 확인해주세요.');
               break;
             case 403:
               setErrorMessage('해당 계약의 리더만 수정할 수 있습니다.');
@@ -298,7 +405,7 @@ function ContractDraftPage() {
 
         switch (status) {
           case 400:
-            setErrorMessage('입력 값이 올바르지 않습니다. 다시 확인해주세요.');
+            setErrorMessage(data?.message || '입력 값이 올바르지 않습니다. 다시 확인해주세요.');
             break;
           case 403:
             setErrorMessage('해당 프로젝트의 리더만 계약서를 제시할 수 있습니다.');
@@ -387,6 +494,10 @@ function ContractDraftPage() {
             </span>
           )}
         </div>
+        {/* 제목 에러 메시지 */}
+        {getTitleError() && mode !== 'edit' && (
+          <p className="mt-2 text-[14px] text-moas-error">계약명은 필수입니다</p>
+        )}
       </section>
 
       {/* 상세 설명 */}
@@ -412,83 +523,125 @@ function ContractDraftPage() {
             <XCircle className="absolute right-3 bottom-4 h-5 w-5 text-moas-error" />
           )}
         </div>
+        {/* 설명 에러 메시지 */}
+        {getDescriptionError() && (
+          <p className="mt-2 text-[14px] text-moas-error">계약 상세 설명은 필수입니다</p>
+        )}
       </section>
 
       {/* 계약 기간 */}
       <section className="mb-8">
         <label className="mb-2 block text-[24px] font-bold text-moas-text">계약 기간</label>
         <p className="mb-2 text-[14px] text-moas-gray-6">시간은 1시간 단위로 선택 가능합니다.</p>
-        <div className="flex items-center gap-4">
+        <div className="flex items-start gap-4">
           {/* 시작 날짜와 시간 */}
-          <div className="flex flex-1 gap-2" id="startDate">
-            <Input
-              type="date"
-              value={startDateOnly}
-              onChange={(e) => setStartDateOnly(e.target.value)}
-              min={getMinDate()}
-              className={`h-[48px] flex-1 ${
-                getStartDateError()
-                  ? 'animate-shake border-2 border-moas-error'
-                  : submitted && isStartDateValid
-                    ? 'border-2 border-moas-state-1'
-                    : ''
-              }`}
-            />
-            <select
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              className={`h-[48px] rounded-xl border px-3 text-[15px] outline-none transition-all focus:border-moas-main ${
-                getStartDateError()
-                  ? 'animate-shake border-2 border-moas-error'
-                  : submitted && isStartDateValid
-                    ? 'border-2 border-moas-state-1'
-                    : 'border-moas-gray-3'
-              }`}
-            >
-              <option value="">시간</option>
-              {hourOptions.map((hour) => (
-                <option key={hour.value} value={hour.value}>
-                  {hour.label}
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-1 flex-col" id="startDate">
+            <div className="flex gap-2">
+              <Input
+                type="date"
+                value={startDateOnly}
+                onChange={(e) => {
+                  setStartDateOnly(e.target.value);
+                  // 실시간 검증
+                  setTimeout(() => {
+                    validateStartDate();
+                    validateEndDate(); // 종료일도 재검증 (시작일이 변경되면 영향받음)
+                  }, 0);
+                }}
+                min={getMinDate()}
+                className={`h-[48px] flex-1 ${
+                  getStartDateError()
+                    ? 'animate-shake border-2 border-moas-error'
+                    : startDateOnly && startTime && !startDateError
+                      ? 'border-2 border-moas-state-1'
+                      : ''
+                }`}
+              />
+              <select
+                value={startTime}
+                onChange={(e) => {
+                  setStartTime(e.target.value);
+                  // 실시간 검증
+                  setTimeout(() => {
+                    validateStartDate();
+                    validateEndDate(); // 종료일도 재검증
+                  }, 0);
+                }}
+                className={`h-[48px] rounded-xl border px-3 text-[15px] outline-none transition-all focus:border-moas-main ${
+                  getStartDateError()
+                    ? 'animate-shake border-2 border-moas-error'
+                    : startDateOnly && startTime && !startDateError
+                      ? 'border-2 border-moas-state-1'
+                      : 'border-moas-gray-3'
+                }`}
+              >
+                <option value="">시간</option>
+                {hourOptions.map((hour) => (
+                  <option key={hour.value} value={hour.value}>
+                    {hour.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {/* 시작 날짜 에러 메시지 */}
+            {getStartDateError() && (
+              <p className="mt-2 text-[14px] text-moas-error">{startDateError}</p>
+            )}
           </div>
 
-          <span className="text-[18px] text-moas-gray-6">-</span>
+          <span className="mt-3 text-[18px] text-moas-gray-6">-</span>
 
           {/* 종료 날짜와 시간 */}
-          <div className="flex flex-1 gap-2" id="endDate">
-            <Input
-              type="date"
-              value={endDateOnly}
-              onChange={(e) => setEndDateOnly(e.target.value)}
-              min={startDateOnly || getMinDate()}
-              className={`h-[48px] flex-1 ${
-                getEndDateError()
-                  ? 'animate-shake border-2 border-moas-error'
-                  : submitted && isEndDateValid
-                    ? 'border-2 border-moas-state-1'
-                    : ''
-              }`}
-            />
-            <select
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-              className={`h-[48px] rounded-xl border px-3 text-[15px] outline-none transition-all focus:border-moas-main ${
-                getEndDateError()
-                  ? 'animate-shake border-2 border-moas-error'
-                  : submitted && isEndDateValid
-                    ? 'border-2 border-moas-state-1'
-                    : 'border-moas-gray-3'
-              }`}
-            >
-              <option value="">시간</option>
-              {hourOptions.map((hour) => (
-                <option key={hour.value} value={hour.value}>
-                  {hour.label}
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-1 flex-col" id="endDate">
+            <div className="flex gap-2">
+              <Input
+                type="date"
+                value={endDateOnly}
+                onChange={(e) => {
+                  setEndDateOnly(e.target.value);
+                  // 실시간 검증
+                  setTimeout(() => {
+                    validateEndDate();
+                  }, 0);
+                }}
+                min={startDateOnly || getMinDate()}
+                className={`h-[48px] flex-1 ${
+                  getEndDateError()
+                    ? 'animate-shake border-2 border-moas-error'
+                    : endDateOnly && endTime && !endDateError
+                      ? 'border-2 border-moas-state-1'
+                      : ''
+                }`}
+              />
+              <select
+                value={endTime}
+                onChange={(e) => {
+                  setEndTime(e.target.value);
+                  // 실시간 검증
+                  setTimeout(() => {
+                    validateEndDate();
+                  }, 0);
+                }}
+                className={`h-[48px] rounded-xl border px-3 text-[15px] outline-none transition-all focus:border-moas-main ${
+                  getEndDateError()
+                    ? 'animate-shake border-2 border-moas-error'
+                    : endDateOnly && endTime && !endDateError
+                      ? 'border-2 border-moas-state-1'
+                      : 'border-moas-gray-3'
+                }`}
+              >
+                <option value="">시간</option>
+                {hourOptions.map((hour) => (
+                  <option key={hour.value} value={hour.value}>
+                    {hour.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {/* 종료 날짜 에러 메시지 */}
+            {getEndDateError() && (
+              <p className="mt-2 text-[14px] text-moas-error">{endDateError}</p>
+            )}
           </div>
         </div>
       </section>
@@ -505,18 +658,22 @@ function ContractDraftPage() {
             className={`h-[56px] border-2 ${
               getTotalAmountError()
                 ? 'animate-shake border-moas-error'
-                : submitted && isTotalAmountValid
+                : totalAmount && !amountError
                   ? 'border-moas-state-1'
                   : 'border-moas-gray-3'
             }`}
           />
-          {submitted && isTotalAmountValid && (
+          {totalAmount && !amountError && (
             <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
           )}
           {getTotalAmountError() && (
             <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
           )}
         </div>
+        {/* 금액 에러 메시지 */}
+        {getTotalAmountError() && (
+          <p className="mt-2 text-[14px] text-moas-error">{amountError}</p>
+        )}
       </section>
 
       {/* 버튼 영역 */}
@@ -533,7 +690,7 @@ function ContractDraftPage() {
           disabled={isSubmitting}
           className="h-[56px] w-[200px] rounded-xl bg-moas-main text-[18px] font-bold text-moas-text hover:bg-moas-main/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isSubmitting ? (mode === 'edit' ? '수정 중...' : '제출 중...') : mode === 'edit' ? '수정' : '제출'}
+          {isSubmitting ? (mode === 'edit' ? '계약서 수정 중...' : '계약서 작성 중...') : mode === 'edit' ? '계약서 수정' : '계약서 작성'}
         </Button>
       </div>
 

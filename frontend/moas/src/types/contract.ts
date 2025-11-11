@@ -101,34 +101,6 @@ export interface CategoryConfig {
   icon: string;
 }
 
-export const CATEGORY_CONFIG: Record<string, CategoryConfig> = {
-  '음악/공연': {
-    name: '음악/공연',
-    color: '#FF7473',
-    icon: '🎵',
-  },
-  '디자인': {
-    name: '디자인',
-    color: '#FFC952',
-    icon: '🎨',
-  },
-  '사진/영상/미디어': {
-    name: '사진/영상/미디어',
-    color: '#47B8E0',
-    icon: '🎬',
-  },
-  '문학': {
-    name: '문학',
-    color: '#7444E3',
-    icon: '📚',
-  },
-  '게임/소프트웨어': {
-    name: '게임/소프트웨어',
-    color: '#258E93',
-    icon: '🎮',
-  },
-};
-
 // 계약서 제시 요청 타입
 export interface OfferContractRequest {
   title: string;
