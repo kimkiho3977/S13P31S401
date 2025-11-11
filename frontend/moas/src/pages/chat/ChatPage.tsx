@@ -412,7 +412,11 @@ const ChatPage: React.FC = () => {
       });
 
       // Send the message to the newly created room
-      await apiClient.post(`/chat/rooms/${newRoomId}/messages`, formData);
+      await apiClient.post(`/chat/rooms/${newRoomId}/messages`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
 
       // Reload chat rooms to get the new room
       await loadChatRooms();
