@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ArtistPortfolioModal } from './ArtistPortfolioModal';
+import { rejectApplication } from '@/api/apply';
 
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
@@ -60,15 +61,30 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
   const navigate = useNavigate();
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
+  const [showRejectSuccessModal, setShowRejectSuccessModal] = useState(false);
   const [showPortfolioModal, setShowPortfolioModal] = useState(false);
 
   const handleRejectClick = () => {
     setShowRejectModal(true);
   };
 
-  const handleRejectConfirm = () => {
-    console.log('지원 거절:', applicant.id);
-    setShowRejectModal(false);
+  const handleRejectConfirm = async () => {
+    try {
+      console.log('지원 거절:', applicant.id);
+      await rejectApplication(applicant.id);
+      setShowRejectModal(false);
+      setShowRejectSuccessModal(true);
+    } catch (error: any) {
+      console.error('지원 거절 실패:', error);
+      alert(error.response?.data?.message || '지원 거절에 실패했습니다.');
+      setShowRejectModal(false);
+    }
+  };
+
+  const handleRejectSuccessConfirm = () => {
+    setShowRejectSuccessModal(false);
+    // 페이지 새로고침
+    window.location.reload();
   };
 
   const handleRejectCancel = () => {
@@ -306,6 +322,18 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
         />
       )}
 
+      {/* 거절 성공 모달 */}
+      {showRejectSuccessModal && (
+        <ConfirmModal
+          title="지원 거절 완료"
+          message="성공적으로 거절되었습니다."
+          confirmText="확인"
+          type="info"
+          onConfirm={handleRejectSuccessConfirm}
+        />
+      )}
+
+      {/* 포트폴리오 모달 */}
       {showPortfolioModal && (
         <ArtistPortfolioModal
           isOpen={showPortfolioModal}

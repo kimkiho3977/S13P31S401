@@ -125,7 +125,6 @@ export function LeaderSidebar({
                 : 'text-moas-gray-7 hover:text-moas-black'
             }`}
           >
-            정산 대기
           </button>
           <button
             onClick={() => {

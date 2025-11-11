@@ -159,13 +159,13 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             {/* 금액 및 기간 */}
             <div className="mb-8 space-y-4">
               <div>
-                <div className="mb-1 text-xs opacity-70">금액</div>
+                <div className="mb-1 text-xs opacity-70">계약금</div>
                 <div className="text-2xl font-bold">{formatAmount(contract.totalAmount)}원</div>
                 <div className="text-xs opacity-70">(수수료 5% 포함)</div>
               </div>
 
               <div>
-                <div className="mb-1 text-xs opacity-70">기간</div>
+                <div className="mb-1 text-xs opacity-70">계약 기간</div>
                 <div className="text-base font-semibold">
                   {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
                 </div>
@@ -248,7 +248,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
                     </div>
                   </div>
                   <div>
-                    <div className="mb-1 text-xs opacity-70">Mint Transaction</div>
+                    <div className="mb-1 text-xs opacity-70">Transaction Hash</div>
                     <div className="break-all rounded-lg bg-white/10 px-3 py-2 font-mono text-xs leading-relaxed">
                       {contract.nftInfo.mintTxHash}
                     </div>
@@ -256,10 +256,10 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <div className="mb-1 text-xs opacity-70">Network</div>
-                      <div className="text-sm font-semibold">Polygon Mumbai</div>
+                      <div className="text-sm font-semibold">Ethereum Sepolia</div>
                     </div>
                     <div>
-                      <div className="mb-1 text-xs opacity-70">Minted At</div>
+                      <div className="mb-1 text-xs opacity-70">NFT 발행일</div>
                       <div className="text-sm font-semibold">{formatDate(contract.createdAt)}</div>
                     </div>
                   </div>
