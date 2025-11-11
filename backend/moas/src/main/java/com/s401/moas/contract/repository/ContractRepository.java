@@ -3,6 +3,9 @@ package com.s401.moas.contract.repository;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
+import com.s401.moas.contract.service.dto.ContractItemDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -70,7 +73,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
             "leader.id, leader.nickname, " +
             "artist.id, artist.nickname, " +
             "pp.id, pos.positionName, cat.categoryName, " +
-            "NULL, NULL, NULL, NULL) " + // <-- NFT 관련 4개 필드를 NULL로 명시적으로 SELECT
+            "NULL, NULL, NULL, NULL) " +
             "FROM Contract c " +
             "JOIN Project p ON c.projectId = p.id " +
             "JOIN Member leader ON c.leaderMemberId = leader.id " +
@@ -81,4 +84,71 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
             "LEFT JOIN Category cat ON pos.categoryId = cat.id " +
             "WHERE c.id = :contractId")
     Optional<ContractDetailDto> findContractDetailProjectionById(@Param("contractId") Long contractId);
+
+    @Query(value =
+            "SELECT NEW com.s401.moas.contract.service.dto.ContractItemDto(" +
+                    "   c.id, c.title, c.startAt, c.endAt, c.totalAmount, " +
+                    "   CASE " +
+                    "       WHEN c.status = com.s401.moas.contract.domain.ContractStatus.COMPLETED THEN 'COMPLETED' " +
+                    "       WHEN c.startAt > CURRENT_TIMESTAMP THEN 'BEFORE_START' " +
+                    "       ELSE 'IN_PROGRESS' " +
+                    "   END, " +
+                    "   c.createdAt, p.id, p.title, " +
+                    "   pos.positionName, " +
+                    "   leader.id, leader.nickname, artist.id, artist.nickname" +
+                    ") " +
+                    "FROM Contract c " +
+                    "JOIN Project p ON c.projectId = p.id " +
+                    "JOIN Member leader ON c.leaderMemberId = leader.id " +
+                    "JOIN Member artist ON c.artistMemberId = artist.id " +
+                    "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id AND pa.status = 'COMPLETED' " +
+                    "LEFT JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+                    "LEFT JOIN Position pos ON pp.positionId = pos.id " +
+                    "WHERE (c.leaderMemberId = :memberId OR c.artistMemberId = :memberId) " +
+                    "AND c.status IN (com.s401.moas.contract.domain.ContractStatus.PAYMENT_COMPLETED, com.s401.moas.contract.domain.ContractStatus.COMPLETED) " +
+                    "AND (:#{#statusFilter == null} = true OR " +
+                    "   (:#{#statusFilter == 'COMPLETED'} = true AND c.status = com.s401.moas.contract.domain.ContractStatus.COMPLETED) OR " +
+                    "   (:#{#statusFilter == 'BEFORE_START'} = true AND c.status = com.s401.moas.contract.domain.ContractStatus.PAYMENT_COMPLETED AND c.startAt > CURRENT_TIMESTAMP) OR " +
+                    "   (:#{#statusFilter == 'IN_PROGRESS'} = true AND c.status = com.s401.moas.contract.domain.ContractStatus.PAYMENT_COMPLETED AND c.startAt <= CURRENT_TIMESTAMP)) " +
+                    "ORDER BY c.createdAt DESC",
+            countQuery =
+                    "SELECT COUNT(c) " +
+                            "FROM Contract c " +
+                            "WHERE (c.leaderMemberId = :memberId OR c.artistMemberId = :memberId) " +
+                            "AND c.status IN (com.s401.moas.contract.domain.ContractStatus.PAYMENT_COMPLETED, com.s401.moas.contract.domain.ContractStatus.COMPLETED) " +
+                            "AND (:#{#statusFilter == null} = true OR " +
+                            "   (:#{#statusFilter == 'COMPLETED'} = true AND c.status = com.s401.moas.contract.domain.ContractStatus.COMPLETED) OR " +
+                            "   (:#{#statusFilter == 'BEFORE_START'} = true AND c.status = com.s401.moas.contract.domain.ContractStatus.PAYMENT_COMPLETED AND c.startAt > CURRENT_TIMESTAMP) OR " +
+                            "   (:#{#statusFilter == 'IN_PROGRESS'} = true AND c.status = com.s401.moas.contract.domain.ContractStatus.PAYMENT_COMPLETED AND c.startAt <= CURRENT_TIMESTAMP))"
+    )
+    Page<ContractItemDto> findMyContracts(@Param("memberId") int memberId, @Param("statusFilter") String statusFilter, Pageable pageable);
+
+
+    @Query(value =
+            "SELECT NEW com.s401.moas.contract.service.dto.ContractItemDto(" +
+                    "   c.id, c.title, c.startAt, c.endAt, c.totalAmount, " +
+                    "   CAST(c.status AS string), " +
+                    "   c.createdAt, p.id, p.title, " +
+                    "   pos.positionName, " + // <-- 최종 수정된 부분
+                    "   leader.id, leader.nickname, artist.id, artist.nickname " +
+                    ") " +
+                    "FROM Contract c " +
+                    "JOIN Project p ON c.projectId = p.id " +
+                    "JOIN Member leader ON c.leaderMemberId = leader.id " +
+                    "JOIN Member artist ON c.artistMemberId = artist.id " +
+                    "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id AND pa.status = 'COMPLETED' " +
+                    "LEFT JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
+                    "LEFT JOIN Position pos ON pp.positionId = pos.id " +
+                    "WHERE (c.leaderMemberId = :memberId OR c.artistMemberId = :memberId) " +
+                    "AND c.status IN (com.s401.moas.contract.domain.ContractStatus.CANCELLATION_REQUESTED, com.s401.moas.contract.domain.ContractStatus.CANCELED) " +
+                    "AND (:status IS NULL OR c.status = :status) " +
+                    "ORDER BY c.createdAt DESC",
+            countQuery =
+                    "SELECT COUNT(c) " +
+                            "FROM Contract c " +
+                            "WHERE (c.leaderMemberId = :memberId OR c.artistMemberId = :memberId) " +
+                            "AND c.status IN (com.s401.moas.contract.domain.ContractStatus.CANCELLATION_REQUESTED, com.s401.moas.contract.domain.ContractStatus.CANCELED) " +
+                            "AND (:status IS NULL OR c.status = :status)"
+    )
+    Page<ContractItemDto> findMyCanceledContracts(@Param("memberId") int memberId, @Param("status") ContractStatus status, Pageable pageable);
 }

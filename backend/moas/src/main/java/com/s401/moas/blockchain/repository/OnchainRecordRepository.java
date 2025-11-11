@@ -5,6 +5,7 @@ import com.s401.moas.blockchain.domain.OnchainRecord;
 import com.s401.moas.blockchain.domain.OnchainStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface OnchainRecordRepository extends JpaRepository<OnchainRecord, Long> {
@@ -14,4 +15,6 @@ public interface OnchainRecordRepository extends JpaRepository<OnchainRecord, Lo
     Optional<OnchainRecord> findByContractIdAndActionTypeAndStatus(Long contractId, ActionType actionType, OnchainStatus status);
 
     Optional<OnchainRecord> findTopByContractIdAndActionTypeOrderByIdDesc(Long contractId, ActionType actionType);
+
+    List<OnchainRecord> findByContractIdInAndActionType(List<Long> contractIds, ActionType actionType);
 }
