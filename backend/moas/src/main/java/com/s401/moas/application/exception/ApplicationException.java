@@ -58,4 +58,8 @@ public class ApplicationException extends BaseException {
     public static ApplicationException applicationClosed(){
         return new ApplicationException(ApplicationErrorCode.APPLICATION_CLOSED);
     }
+
+    public static ApplicationException invalidApplicationStatus() {
+        return new ApplicationException(ApplicationErrorCode.INVALID_APPLICATION_STATUS);
+    }
 }

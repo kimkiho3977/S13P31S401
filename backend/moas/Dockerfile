@@ -29,10 +29,12 @@ RUN chmod +x ./gradlew && \
 # 5. 소스 코드 복사 (자주 변동)
 COPY . .
 
-# 6. 빌드
+# 6. gradlew 권한 재부여 (COPY . . 후!)
+RUN chmod +x ./gradlew
+
+# 7. 빌드
 RUN ./gradlew bootJar --no-daemon
 
 EXPOSE 8080
 
 CMD ["sh", "-c", "java -Duser.timezone=Asia/Seoul -jar build/libs/*.jar"]
-

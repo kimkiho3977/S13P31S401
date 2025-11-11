@@ -4,11 +4,15 @@ import com.s401.moas.application.domain.ProjectApplication;
 import com.s401.moas.application.exception.ApplicationException;
 import com.s401.moas.application.repository.ProjectApplicationRepository;
 import com.s401.moas.blockchain.config.Eip712Properties;
+import com.s401.moas.blockchain.domain.ActionType;
 import com.s401.moas.blockchain.domain.ContractNft;
+import com.s401.moas.blockchain.domain.OnchainRecord;
+import com.s401.moas.blockchain.domain.OnchainStatus;
 import com.s401.moas.blockchain.event.ContractCanceledEvent;
 import com.s401.moas.blockchain.event.ContractCompletedEvent;
 import com.s401.moas.blockchain.exception.ContractNftException;
 import com.s401.moas.blockchain.repository.ContractNftRepository;
+import com.s401.moas.blockchain.repository.OnchainRecordRepository;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.controller.response.TypedDataResponse;
 import com.s401.moas.contract.domain.ActionLog;
@@ -37,6 +41,7 @@ import com.s401.moas.project.repository.ProjectPositionRepository;
 import com.s401.moas.project.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +61,9 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class ContractService {
 
+    @Value("${blockchain.contract.moas-address}")
+    private String moasContractAddress;
+
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ContractRepository contractRepository;
     private final Eip712Properties eip712Properties;
@@ -68,6 +76,7 @@ public class ContractService {
     private final ActionLogService actionLogService;
     private final ActionLogRepository actionLogRepository;
     private final ProjectPositionRepository projectPositionRepository;
+    private final OnchainRecordRepository onchainRecordRepository;
     private final ContractNftRepository contractNftRepository;
 
     @Transactional
@@ -115,58 +124,57 @@ public class ContractService {
     }
 
     public ContractDetailDto getContractDetails(Long contractId, Integer memberId) {
-        // 1. 계약서 조회 (404 Not Found)
-        Contract contract = contractRepository.findById(contractId)
-                .orElseThrow(ContractException::contractNotFound);
+        // 1. JPQL 프로젝션 쿼리를 통해 ContractDetailDto의 대부분 정보 조회
+        ContractDetailDto contractDetailDto = contractRepository.findContractDetailProjectionById(contractId)
+                .orElseThrow(ContractException::contractNotFound); // 404 Not Found
 
-        // 2. 권한 검증 (403 Forbidden)
-        if (!contract.getLeaderMemberId().equals(memberId) && !contract.getArtistMemberId().equals(memberId)) {
-            throw ContractException.contractAccessDenied();
+        // 2. 권한 검증 (프로젝션 DTO에서 leaderId와 artistId를 가져와 사용)
+        if (!contractDetailDto.getLeaderId().equals(memberId) && !contractDetailDto.getArtistId().equals(memberId)) {
+            throw ContractException.contractAccessDenied(); // 403 Forbidden
         }
 
-        Member leader = memberRepository.findById(contract.getLeaderMemberId())
-                .orElseThrow(MemberException::memberNotFound);
-        Member artist = memberRepository.findById(contract.getArtistMemberId())
-                .orElseThrow(MemberException::memberNotFound);
+        // 3. NFT 정보는 별도로 조회하여 DTO에 추가
+        ContractDetailDto.ContractDetailDtoBuilder builder = contractDetailDto.toBuilder(); // Lombok의 toBuilder() 사용
 
-        Project project = projectRepository.findById(contract.getProjectId())
-                .orElseThrow(()-> ProjectException.projectNotFound(contract.getProjectId()));
-
-        // 3. 관련 데이터 조회 및 DTO 빌드
-        ContractDetailDto.ContractDetailDtoBuilder builder = ContractDetailDto.builder()
-                .contractId(contract.getId())
-                .title(contract.getTitle())
-                .description(contract.getDescription())
-                .startAt(contract.getStartAt())
-                .endAt(contract.getEndAt())
-                .totalAmount(contract.getTotalAmount())
-                .status(contract.getStatus())
-                .createdAt(contract.getCreatedAt())
-                .projectId(contract.getProjectId())
-                .projectTitle(project.getTitle())
-                .leaderId(contract.getLeaderMemberId())
-                .leaderNickname(leader.getNickname())
-                .artistId(contract.getArtistMemberId())
-                .artistNickname(artist.getNickname());
-
-        // 4. 조건부 NFT 정보 추가
-        List<ContractStatus> nftVisibleStatus = Arrays.asList(
-                ContractStatus.PAYMENT_COMPLETED, ContractStatus.COMPLETED, ContractStatus.CANCELLATION_REQUESTED
+        List<ContractStatus> nftRelatedStatuses = Arrays.asList(
+                ContractStatus.PAYMENT_COMPLETED,
+                ContractStatus.COMPLETED,
+                ContractStatus.CANCELLATION_REQUESTED
         );
 
-        if (nftVisibleStatus.contains(contract.getStatus())) {
-            ContractNft contractNft = contractNftRepository.findByContractIdAndOwnerMemberIdAndDeletedAtIsNull(contractId, memberId)
-                            .orElseThrow(ContractNftException::contractNftNotFound);
+        if (nftRelatedStatuses.contains(contractDetailDto.getStatus())) {
 
-            // TODO: 실제 explorerUrl 전달하기
-            String explorerUrl = "https://sepolia.etherscan.io/nft/0xabc..." + contractNft.getContractId().toString();
+            Optional<ContractNft> anyNft = contractNftRepository.findFirstByContractId(contractId);
 
-            builder.nftTokenId(contractNft.getContractId().toString())
-                    .nftMintTxHash(contractNft.getMintTxHash())
-                    .nftExplorerUrl(explorerUrl);
+            if (anyNft.isPresent()) {
+                ContractNft nft = anyNft.get();
+                builder.onchainStatus(OnchainStatus.SUCCEEDED.name())
+                        .nftTokenId(nft.getContractId().toString())
+                        .nftMintTxHash(nft.getMintTxHash())
+                        .nftExplorerUrl(buildEtherscanUrl(nft.getContractId()));
+
+            } else {
+                Optional<OnchainRecord> mintRecordOpt = onchainRecordRepository
+                        .findTopByContractIdAndActionTypeOrderByIdDesc(contractId, ActionType.MINT);
+
+                if (mintRecordOpt.isPresent()) {
+                    OnchainRecord mintRecord = mintRecordOpt.get();
+                    builder.onchainStatus(mintRecord.getStatus().name());
+                } else {
+                    builder.onchainStatus("WAITING_FOR_PROCESS");
+                }
+            }
         }
+        return builder.build(); // NFT 정보가 추가된 DTO 반환
+    }
 
-        return builder.build();
+    /**
+     * NFT의 Etherscan URL을 생성하는 헬퍼 메소드
+     */
+    private String buildEtherscanUrl(Long tokenId) {
+        // TODO: 나중에 메인넷으로 전환 시 "sepolia." 부분을 동적으로 변경할 수 있도록 개선
+        final String baseUrl = "https://sepolia.etherscan.io/nft/";
+        return baseUrl + moasContractAddress + "/" + tokenId.toString();
     }
 
     /**
@@ -504,7 +512,7 @@ public class ContractService {
 
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(ContractException::contractNotFound);
-
+        log.info("contractId: {}", contractId);
         Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
                 .orElseThrow(PaymentException::relatedOrderNotFound);
 

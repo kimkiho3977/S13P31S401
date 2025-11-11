@@ -22,6 +22,7 @@ public class ProjectDetailResponse {
     private String summary;
     private String description;
     private String thumbnailUrl;
+    private Boolean isOnline;
     
     private ProvinceInfo province;
     private DistrictInfo district;
@@ -71,6 +72,7 @@ public class ProjectDetailResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PositionInfo {
+        private Long projectPositionId;
         private Integer positionId;
         private String positionName;
         private Integer categoryId;

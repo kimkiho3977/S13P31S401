@@ -6,12 +6,14 @@ import lombok.Getter;
 import java.time.LocalDateTime;
 
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public class ContractDetailDto {
     // Contract 정보
     private Long contractId;
     private String title;
     private String description;
+    private String leaderSignature;
+    private String artistSignature;
     private LocalDateTime startAt;
     private LocalDateTime endAt;
     private Long totalAmount;
@@ -30,7 +32,12 @@ public class ContractDetailDto {
     private Integer artistId;
     private String artistNickname;
 
+    private Long projectPositionId;
+    private String positionName;
+    private String categoryName;
+
     // NFT 정보 (Nullable)
+    private String onchainStatus;
     private String nftTokenId;
     private String nftMintTxHash;
     private String nftExplorerUrl;

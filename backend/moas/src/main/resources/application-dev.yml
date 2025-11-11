@@ -25,7 +25,7 @@ spring:
   # JPA 설정
   jpa:
     hibernate:
-      ddl-auto: update # 개발 중에는 update, 나중에 validate로 변경
+      ddl-auto: validate # 개발 중에는 update, 나중에 validate로 변경
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
@@ -58,6 +58,7 @@ blockchain:
   network:
     # .env 파일의 BLOCKCHAIN_RPC_URL 변수를 참조
     rpc-url: "${BLOCKCHAIN_RPC_URL}"
+    ws-url: "${BLOCKCHAIN_WS_URL}"
   wallet:
     # .env 파일의 SERVER_WALLET_PRIVATE_KEY 변수를 참조
     private-key: "${SERVER_WALLET_PRIVATE_KEY}"

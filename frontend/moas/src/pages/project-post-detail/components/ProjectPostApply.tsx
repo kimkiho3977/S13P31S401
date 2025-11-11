@@ -1,28 +1,90 @@
-// pages/project-post-detail/components/ProjectPostApply.tsx
-import { useState } from 'react';
+// src/pages/project-post-detail/components/ProjectPostApply.tsx
+import { useState, useEffect } from 'react';
 import { Calendar, DollarSign, MapPin, Wifi, Building } from 'lucide-react';
 import { ApplyCheckModal } from './ApplyCheckModal';
-import type { ProjectItem } from '@/types/project';
+
+interface ProjectPosition {
+  projectPositionId: number;
+  positionId: number;
+  categoryId: number;
+  categoryName: string;
+  positionName: string;
+  budget: number;
+}
 
 interface ProjectPostApplyProps {
-  project: ProjectItem;
+  project: {
+    projectId: number;
+    title: string;
+    summary: string;
+    description: string;
+    thumbnailUrl: string | null;
+    isOnline: boolean;
+    province: string;
+    district: string;
+    startAt: string; // ISO 8601
+    endAt: string; // ISO 8601
+    applyDeadline: string;
+    positions: ProjectPosition[];
+    totalBudget: number;
+    viewCount: number;
+    createdAt: string;
+    updatedAt: string;
+  };
 }
 
 export function ProjectPostApply({ project }: ProjectPostApplyProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  // 첫 번째 포지션의 예산 사용
-  const budget = project.positions[0]?.budget || 0;
+  // 사용자 정보 확인
+  useEffect(() => {
+    const checkUserStatus = () => {
+      const accessToken = localStorage.getItem('accessToken');
+      const userInfoStr = localStorage.getItem('userInfo');
 
-  // Unix timestamp를 날짜 문자열로 변환하는 함수
-  const formatDate = (timestamp: string | number): string => {
-    // 이미 문자열 형식인 경우 (YYYY.MM.DD)
-    if (typeof timestamp === 'string' && timestamp.includes('.')) {
-      return timestamp;
+      if (!accessToken) {
+        setIsLoggedIn(false);
+        return;
+      }
+
+      setIsLoggedIn(true);
+
+      if (userInfoStr) {
+        try {
+          const userInfo = JSON.parse(userInfoStr);
+          setUserRole(userInfo.role);
+        } catch (error) {
+          console.error('사용자 정보 파싱 실패:', error);
+          setUserRole(null);
+        }
+      }
+    };
+
+    checkUserStatus();
+  }, []);
+
+  const handleApplyClick = () => {
+    // 로그인하지 않은 경우
+    if (!isLoggedIn) {
+      alert('로그인이 필요합니다.');
+      return;
     }
 
-    // Unix timestamp인 경우 변환
-    const date = new Date(Number(timestamp) * 1000);
+    // 로그인은 했지만 리더인 경우 (버튼이 보이지 않아야 하지만 안전장치)
+    if (userRole === 'LEADER') {
+      alert('리더는 프로젝트에 지원할 수 없습니다');
+      return;
+    }
+
+    // 정상적으로 모달 열기
+    setIsModalOpen(true);
+  };
+
+  // ISO 8601 형식을 YYYY.MM.DD 형식으로 변환
+  const formatDate = (isoString: string): string => {
+    const date = new Date(isoString);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
@@ -31,6 +93,9 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
 
   const startDate = formatDate(project.startAt);
   const endDate = formatDate(project.endAt);
+
+  // 리더인 경우 버튼을 숨김
+  const showApplyButton = userRole !== 'LEADER';
 
   return (
     <>
@@ -54,9 +119,11 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-moas-gray-6">
             <DollarSign className="h-5 w-5" />
-            <span className="font-semibold">금액</span>
+            <span className="font-semibold">총 예산</span>
           </div>
-          <div className="pl-7 text-xl font-bold text-moas-text">{budget.toLocaleString()}원</div>
+          <div className="pl-7 text-xl font-bold text-moas-text">
+            {project.totalBudget.toLocaleString()}원
+          </div>
         </div>
 
         {/* 온오프라인 여부 */}
@@ -89,13 +156,15 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
           </div>
         )}
 
-        {/* 지원하기 버튼 */}
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="w-full bg-moas-main font-bold text-base py-2 rounded-lg hover:bg-moas-main/90 transition-colors"
-        >
-          프로젝트 지원하기
-        </button>
+        {/* 지원하기 버튼 - 리더가 아닌 경우에만 표시 */}
+        {showApplyButton && (
+          <button
+            onClick={handleApplyClick}
+            className="w-full bg-moas-main font-bold text-base py-2 rounded-lg hover:bg-moas-main/90 transition-colors"
+          >
+            프로젝트 지원하기
+          </button>
+        )}
       </div>
 
       <ApplyCheckModal

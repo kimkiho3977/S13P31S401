@@ -162,7 +162,7 @@ public class Contract extends BaseTimeEntity {
      */
     public void finalizeContract(String leaderSignature) {
         // 409 Conflict 조건: ARTIST_SIGNED 상태가 아니면 처리 불가
-        if (this.status != ContractStatus.ARTIST_SIGNED) {
+        if (this.artistSignature == null) {
             throw ContractException.cannotFinalizeInvalidStatus();
         }
 

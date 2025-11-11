@@ -31,13 +31,16 @@ pipeline {
                     string(credentialsId: 'AWS_S3_SECRET_KEY', variable: 'AWS_S3_SECRET_KEY'),
                     string(credentialsId: 'AWS_S3_BUCKET_NAME', variable: 'AWS_S3_BUCKET_NAME'),
                     string(credentialsId: 'BLOCKCHAIN_RPC_URL', variable: 'BLOCKCHAIN_RPC_URL'),
+                    string(credentialsId: 'BLOCKCHAIN_WS_URL', variable: 'BLOCKCHAIN_WS_URL'),
                     string(credentialsId: 'BLOCKCHAIN_CHAIN_ID', variable: 'BLOCKCHAIN_CHAIN_ID'),
                     string(credentialsId: 'WEB3AUTH_AUDIENCE', variable: 'WEB3AUTH_AUDIENCE'),
                     string(credentialsId: 'SERVER_WALLET_PRIVATE_KEY', variable: 'SERVER_WALLET_PRIVATE_KEY'),
                     string(credentialsId: 'MOAS_CONTRACT_ADDRESS', variable: 'MOAS_CONTRACT_ADDRESS'),
                     string(credentialsId: 'FORWARDER_CONTRACT_ADDRESS', variable: 'FORWARDER_CONTRACT_ADDRESS'),
                     string(credentialsId: 'TOSS_PAYMENTS_SECRET_KEY', variable: 'TOSS_PAYMENTS_SECRET_KEY'),
-                    string(credentialsId: 'TOSS_PAYMENTS_API_URL', variable: 'TOSS_PAYMENTS_API_URL')
+                    string(credentialsId: 'TOSS_PAYMENTS_API_URL', variable: 'TOSS_PAYMENTS_API_URL'),
+                    string(credentialsId: 'REDIS_PASSWORD', variable: 'REDIS_PASSWORD'),
+                    string(credentialsId: 'GMS_KEY', variable: 'GMS_KEY')
                 ]) {
                     sh """
                         echo 'DEV_DB_USERNAME=${DEV_DB_USERNAME}' > .env
@@ -47,6 +50,7 @@ pipeline {
                         echo 'AWS_S3_SECRET_KEY=${AWS_S3_SECRET_KEY}' >> .env
                         echo 'AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME}' >> .env
                         echo 'BLOCKCHAIN_RPC_URL=${BLOCKCHAIN_RPC_URL}' >> .env
+                        echo 'BLOCKCHAIN_WS_URL=${BLOCKCHAIN_WS_URL}' >> .env
                         echo 'BLOCKCHAIN_CHAIN_ID=${BLOCKCHAIN_CHAIN_ID}' >> .env
                         echo 'WEB3AUTH_AUDIENCE=${WEB3AUTH_AUDIENCE}' >> .env
                         echo 'SERVER_WALLET_PRIVATE_KEY=${SERVER_WALLET_PRIVATE_KEY}' >> .env
@@ -54,6 +58,8 @@ pipeline {
                         echo 'FORWARDER_CONTRACT_ADDRESS=${FORWARDER_CONTRACT_ADDRESS}' >> .env
                         echo 'TOSS_PAYMENTS_SECRET_KEY=${TOSS_PAYMENTS_SECRET_KEY}' >> .env
                         echo 'TOSS_PAYMENTS_API_URL=${TOSS_PAYMENTS_API_URL}' >> .env
+                        echo 'REDIS_PASSWORD=${REDIS_PASSWORD}' >> .env
+                        echo 'GMS_KEY=${GMS_KEY}' >> .env
                         
                         docker-compose down
                         docker-compose up -d --build backend redis
@@ -66,52 +72,39 @@ pipeline {
         stage('Deploy Frontend') {
             steps {
                 echo '🔨 프론트엔드 빌드 & 배포'
-                sh 'docker-compose up -d --build frontend'
+                
+                withCredentials([
+                    string(credentialsId: 'VITE_TOSS_CLIENT_KEY', variable: 'VITE_TOSS_CLIENT_KEY')
+                ]) {
+                    sh """
+                        # 백엔드 단계에서 생성된 .env 파일에 프론트엔드 환경변수를 추가합니다. (>>)
+                        echo 'VITE_TOSS_CLIENT_KEY=${VITE_TOSS_CLIENT_KEY}' >> .env
+                        
+                        # .env 파일을 참조하여 frontend 서비스를 빌드하고 실행합니다.
+                        docker-compose up -d --build frontend
+                    """
+                }
+                
                 echo '✅ 프론트엔드 배포 완료'
             }
         }
+
         
         stage('Deploy Monitoring') {
             steps {
                 echo '🔨 모니터링 스택 배포'
                 
                 sh '''
-                    rm -rf promtail-config.yml
+                    # 디렉토리로 생성된 경우만 제거
+                    [ -d promtail-config.yml ] && rm -rf promtail-config.yml
                     
-                    cat > promtail-config.yml << 'PROMTAILEOF'
-server:
-  http_listen_port: 9080
-  grpc_listen_port: 0
-
-positions:
-  filename: /tmp/positions.yaml
-
-clients:
-  - url: http://moas-loki:3100/loki/api/v1/push
-
-scrape_configs:
-  - job_name: moas-backend-logs
-    static_configs:
-      - targets:
-          - localhost
-        labels:
-          job: moas-backend
-          environment: dev
-          __path__: /logs/spring*.log
-    pipeline_stages:
-      - json:
-          expressions:
-            level: level
-            thread: thread
-            logger: logger
-            message: message
-            stack_trace: stack_trace
-      - timestamp:
-          source: '@timestamp'
-          format: RFC3339
-PROMTAILEOF
+                    # promtail-config.yml 파일 존재 확인
+                    if [ ! -f promtail-config.yml ]; then
+                        echo "❌ promtail-config.yml 파일이 없습니다!"
+                        exit 1
+                    fi
                     
-                    echo "📋 생성된 파일:"
+                    echo "📋 Promtail 설정 파일:"
                     ls -lh promtail-config.yml
                     mkdir -p backend-logs
                 '''
@@ -120,19 +113,30 @@ PROMTAILEOF
                     string(credentialsId: 'GRAFANA_ADMIN_PASSWORD', variable: 'GRAFANA_ADMIN_PASSWORD')
                 ]) {
                     sh '''
-                        docker stop moas-promtail 2>/dev/null || true
-                        docker rm moas-promtail 2>/dev/null || true
-                        docker-compose up -d loki grafana promtail
+                        # Loki & Grafana만 시작
+                        docker-compose up -d loki grafana 2>/dev/null || echo "Loki/Grafana already running"
+                        
+                        # Promtail이 없을 때만 시작 (있으면 그냥 놔둠)
+                        if ! docker ps | grep -q moas-promtail; then
+                            echo "🚀 Promtail 시작"
+                            docker run -d \
+                            --name moas-promtail \
+                            --network moas_release_moas-network \
+                            --restart unless-stopped \
+                            -v /var/jenkins_home/workspace/moas_release/promtail-config.yml:/tmp/promtail-config.yml:ro \
+                            -v /var/jenkins_home/workspace/moas_release/backend-logs:/logs:ro \
+                            grafana/promtail:latest \
+                            -config.file=/tmp/promtail-config.yml
+                        else
+                            echo "✅ Promtail 이미 실행 중 - 재시작 건너뜀"
+                        fi
                     '''
                 }
                 
                 sh '''
-                    sleep 5
-                    echo "🔍 Promtail 상태:"
-                    docker ps | grep promtail
-                    echo ""
-                    echo "📋 Promtail 로그:"
-                    docker logs moas-promtail --tail 30
+                    sleep 3
+                    echo "🔍 모니터링 스택 상태:"
+                    docker ps | grep -E "promtail|loki|grafana"
                 '''
                 
                 echo '✅ 모니터링 스택 배포 완료'

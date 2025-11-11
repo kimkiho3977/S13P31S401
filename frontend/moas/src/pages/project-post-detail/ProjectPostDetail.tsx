@@ -21,64 +21,52 @@
 // 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다. 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다. 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다.
 
 import { useState, useEffect } from 'react';
-import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { PageBanner } from '../../components/layout/PageBanner';
+import { useParams, useNavigate } from 'react-router-dom';
+
+import type { ProjectDetailResponse } from '@/types/project';
+import { getProjectById } from '@/api/project';
+
 import { ProjectPostDetailTop } from './components/ProjectPostDetailTop';
 import { ProjectPostDetailBottom } from './components/ProjectPostDetailBottom';
-import type { ProjectItem, Project } from '@/types/project';
-import { getProjects } from '@/api/project';
+import { PageBanner } from '../../components/layout/PageBanner';
 
 function ProjectPostDetail() {
   const { id } = useParams<{ id: string }>();
-  const location = useLocation();
   const navigate = useNavigate();
   const [isBookmarked, setIsBookmarked] = useState(false);
-  // const [isBookmarked, setIsBookmarked] = useState(DUMMY_PROJECT_DETAIL.isBookmarked);
-  const [projectData, setProjectData] = useState<ProjectItem | Project | null>(null);
+  const [projectData, setProjectData] = useState<ProjectDetailResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadProject = async () => {
-      // location.state에서 프로젝트 데이터 가져오기 (Project 또는 ProjectItem 타입)
-      const projectFromState = location.state?.project as (ProjectItem | Project) | undefined;
-
-      if (projectFromState) {
-        console.log('Using project from state:', projectFromState);
-        setProjectData(projectFromState);
-        setIsBookmarked(projectFromState.bookmarked || false);
-        setIsLoading(false);
-      } else if (id) {
-        // state에 데이터가 없으면 API로 프로젝트 조회
-        try {
-          console.log('Fetching project with id:', id);
-          setIsLoading(true);
-          const response = await getProjects({ size: 100 });
-          const foundProject = response.items.find((item) => item.id === Number(id));
-
-          if (foundProject) {
-            console.log('Found project:', foundProject);
-            setProjectData(foundProject);
-            setIsBookmarked(foundProject.bookmarked || false);
-          } else {
-            console.warn('프로젝트를 찾을 수 없습니다.');
-            alert('프로젝트를 찾을 수 없습니다.');
-            navigate('/project-post', { replace: true });
-          }
-        } catch (error) {
-          console.error('프로젝트 조회 실패:', error);
-          alert('프로젝트를 불러오는데 실패했습니다.');
-          navigate('/project-post', { replace: true });
-        } finally {
-          setIsLoading(false);
-        }
-      } else {
+      if (!id) {
         console.warn('ID가 없습니다.');
         navigate('/project-post', { replace: true });
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        console.log('Fetching project with id:', id);
+
+        // ⭐ 새로운 API로 프로젝트 상세 정보 조회
+        const response = await getProjectById(Number(id));
+        console.log('Project detail fetched:', response);
+
+        setProjectData(response);
+        // 북마크 상태는 API에서 제공하지 않으므로 기본값 사용
+        setIsBookmarked(false);
+      } catch (error) {
+        console.error('프로젝트 조회 실패:', error);
+        alert('프로젝트를 불러오는데 실패했습니다.');
+        navigate('/project-post', { replace: true });
+      } finally {
+        setIsLoading(false);
       }
     };
 
     loadProject();
-  }, [id, location.state, navigate]);
+  }, [id, navigate]);
 
   const handleBookmarkToggle = () => {
     setIsBookmarked((prev) => !prev);
@@ -91,15 +79,15 @@ function ProjectPostDetail() {
     // const projectFromState = location.state?.project as (ProjectItem | Project) | undefined;
 
     // TODO: 채팅 기능 구현
-    // navigate('/chat', {
-    //   state: {
-    //     projectId: projectFromState?.id,
-    //     otherMemberId: projectFromState?.leader?.id,
-    //     projectTitle: projectFromState?.title,
-    //     otherMemberName: projectFromState?.leader.name,
-    //     otherMemberProfileUrl: projectFromState?.leader.profileImg,
-    //   },
-    // });
+    navigate('/chat', {
+      state: {
+        projectId: projectData?.projectId,
+        otherMemberId: projectData?.leader?.userId,
+        projectTitle: projectData?.title,
+        otherMemberName: projectData?.leader.nickname,
+        otherMemberProfileUrl: projectData?.leader.profileImageUrl,
+      },
+    });
   };
 
   // 로딩 중
@@ -132,55 +120,60 @@ function ProjectPostDetail() {
     );
   }
 
-  // 여기서부터는 projectData와 positions가 확실히 존재함
-  // createdAt을 등록일자로 사용
-  const registeredDate = projectData.createdAt
-    ? new Date(Number(projectData.createdAt) * 1000).toISOString().split('T')[0].replace(/-/g, '.')
-    : new Date().toISOString().split('T')[0].replace(/-/g, '.');
+  // ISO 8601 형식을 YYYY.MM.DD 형식으로 변환
+  const formatDate = (isoString: string): string => {
+    const date = new Date(isoString);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}.${month}.${day}`;
+  };
+
+  // 등록일자
+  const registeredDate = formatDate(projectData.createdAt);
 
   // ProjectPostDetailTop에 전달할 데이터 구성
   const projectDetail = {
-    id: projectData.id,
+    id: projectData.projectId,
     title: projectData.title,
     category: projectData.positions[0]?.categoryName || '기타',
     registeredDate: registeredDate,
-    views: projectData.viewCount || 0,
+    views: projectData.viewCount,
     isBookmarked: isBookmarked,
-    thumbnail:
-      projectData.thumbnailUrl || ('thumbnail' in projectData ? projectData.thumbnail : ''),
+    thumbnail: projectData.thumbnailUrl || '',
     leader: {
-      profileImg: 'authorProfileImg' in projectData ? projectData.authorProfileImg : '',
-      name: 'authorName' in projectData ? projectData.authorName : '프로젝트 리더',
-      projectCount: 0,
-      rating: 0,
+      profileImg: projectData.leader.profileImageUrl || '',
+      name: projectData.leader.nickname,
+      projectCount: 0, // API에서 제공하지 않음
+      rating: projectData.leader.averageRating,
+      reviewCount: projectData.leader.reviewCount,
     },
   };
 
-  // recruitArtists 안전하게 생성
+  // recruitArtists 생성
   const recruitArtists = projectData.positions.map((p) => ({
     role: p.positionName,
     count: 1,
   }));
 
-  // ProjectItem 형태로 변환 (ProjectPostDetailBottom에 전달)
-  const projectItemForBottom: ProjectItem = {
-    id: projectData.id,
+  // ⭐ ProjectPostDetailBottom에 전달할 데이터 (projectPositionId 포함)
+  const projectForBottom = {
+    projectId: projectData.projectId,
     title: projectData.title,
     summary: projectData.summary,
+    description: projectData.description,
     thumbnailUrl: projectData.thumbnailUrl,
-    isOnline: projectData.isOnline,
-    provinceCode: projectData.provinceCode,
-    province: projectData.province,
-    districtCode: projectData.districtCode,
-    district: projectData.district,
+    isOnline: !projectData.province, // province가 null이면 온라인
+    province: projectData.province?.nameKo || '',
+    district: projectData.district?.nameKo || '',
     startAt: projectData.startAt,
     endAt: projectData.endAt,
-    positions: projectData.positions,
-    totalBudget: projectData.totalBudget,
+    applyDeadline: projectData.applyDeadline,
+    positions: projectData.positions, // ⭐ projectPositionId와 positionId 모두 포함
+    totalBudget: projectData.positions.reduce((sum, p) => sum + p.budget, 0),
     viewCount: projectData.viewCount,
     createdAt: projectData.createdAt,
     updatedAt: projectData.updatedAt,
-    bookmarked: projectData.bookmarked,
   };
 
   return (
@@ -197,8 +190,8 @@ function ProjectPostDetail() {
         <div className="h-12" />
 
         <ProjectPostDetailBottom
-          project={projectItemForBottom}
-          description={projectData.summary || projectData.title}
+          project={projectForBottom}
+          description={projectData.description}
           recruitArtists={recruitArtists}
         />
       </div>

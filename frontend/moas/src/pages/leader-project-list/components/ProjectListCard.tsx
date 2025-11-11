@@ -61,7 +61,9 @@ export function ProjectListCard({ project, onDelete }: ProjectListCardProps) {
   };
 
   const dateRange = `${formatDate(Number(project.startAt))} - ${formatDate(Number(project.endAt))}`;
-  const location = `${project.province} ${project.district}`;
+  const location = project.province && project.district
+    ? `${project.province} ${project.district}`
+    : '온라인';
 
   // 총 예산 포맷팅
   const formatBudget = (budget: number) => {

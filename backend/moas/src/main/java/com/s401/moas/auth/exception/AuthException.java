@@ -68,5 +68,9 @@ public class AuthException extends BaseException {
     public static AuthException accessTokenInvalid() {
         return new AuthException(AuthErrorCode.ACCESS_TOKEN_INVALID);
     }
+
+    public static AuthException forbidden() {
+        return new AuthException(AuthErrorCode.FORBIDDEN);
+    }
 }
 

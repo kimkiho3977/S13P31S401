@@ -5,8 +5,8 @@ import type {
   CreateProjectRequest,
   CreateProjectResponse,
   ProjectListResponse,
-  ProjectItem,
   ApplicationsResponse,
+  ProjectDetailResponse, // 추가
 } from '@/types/project';
 
 export interface DescribeProjectRequest {
@@ -122,7 +122,7 @@ export const getProjects = async (
 export const getAvailableProjects = async (): Promise<ProjectListResponse> => {
   return getProjects({
     page: 1,
-    size: 20,
+    size: 30,
     sort: 'created',
   });
 };
@@ -143,12 +143,13 @@ export const getMyProjects = async (
 };
 
 /**
- * 프로젝트 상세 조회
+ * 프로젝트 상세 조회 (NEW API)
+ * projectPositionId를 포함한 상세 정보 조회
  */
 export const getProjectById = async (
   projectId: number
-): Promise<ProjectItem> => {
-  const response = await apiClient.get<ProjectItem>(`/projects/${projectId}`);
+): Promise<ProjectDetailResponse> => {
+  const response = await apiClient.get<ProjectDetailResponse>(`/projects/${projectId}`);
   return response.data;
 };
 
