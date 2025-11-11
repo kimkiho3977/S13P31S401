@@ -235,5 +235,23 @@ public class RefreshTokenService {
         log.warn("Family Version 증가: fid={}, 새 버전={}", familyId, newVersion);
         return newVersion;
     }
+
+    // ✅ 관리자 Refresh Token 저장 (familyId 없이)
+    public void saveAdminRefreshToken(Integer adminId, String jti, String refreshToken, long ttlMs) {
+        String key = "admin:refresh:" + adminId + ":" + jti;
+        stringRedisTemplate.opsForValue().set(key, refreshToken, ttlMs, TimeUnit.MILLISECONDS);
+    }
+
+    // ✅ 관리자 Refresh Token 조회
+    public String getAdminRefreshToken(Integer adminId, String jti) {
+        String key = "admin:refresh:" + adminId + ":" + jti;
+        return stringRedisTemplate.opsForValue().get(key);
+    }
+
+    // ✅ 관리자 Refresh Token 삭제 (로그아웃)
+    public void deleteAdminRefreshToken(Integer adminId, String jti) {
+        String key = "admin:refresh:" + adminId + ":" + jti;
+        stringRedisTemplate.delete(key);
+    }
 }
 

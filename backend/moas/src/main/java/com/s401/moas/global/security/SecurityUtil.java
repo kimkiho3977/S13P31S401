@@ -63,5 +63,42 @@ public class SecurityUtil {
                 && authentication.getPrincipal() != null
                 && authentication.getPrincipal() instanceof Integer;
     }
+
+
+    /**
+     * 현재 사용자가 관리자인지 확인
+     */
+    public static boolean isAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || authentication.getAuthorities() == null) {
+            return false;
+        }
+
+        return authentication.getAuthorities().stream()
+                .anyMatch(auth -> "ADMIN".equals(auth.getAuthority()));
+    }
+
+    /**
+     * 관리자가 아니면 예외 발생
+     */
+    public static void requireAdmin() {
+        if (!isAdmin()) {
+            log.warn("관리자 권한 필요 - 현재 사용자: {}",
+                    isAuthenticated() ? getCurrentMemberId() : "익명");
+            throw AuthException.forbidden();  // 또는 적절한 Exception
+        }
+    }
+
+    /**
+     * 현재 관리자 ID 반환 (관리자 전용)
+     */
+    public static Integer getCurrentAdminId() {
+        requireAdmin();
+        return getCurrentMemberId();  // memberId에 adminId가 저장됨
+    }
+
+
+
 }
 
