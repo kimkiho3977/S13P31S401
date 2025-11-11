@@ -10,7 +10,6 @@
 import { useState } from 'react';
 import type { Contract } from '@/types/contract';
 import { CATEGORY_CONFIG } from '@/types/contract';
-import { ExternalLink } from 'lucide-react';
 import projectThumbnail from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
 
 interface NFTCardProps {
@@ -66,13 +65,6 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
   const handleCardClick = () => {
     setIsFlipped(!isFlipped);
     setRotateStyle(isFlipped ? 'rotateY(0deg)' : 'rotateY(180deg)');
-  };
-
-  const handleExplorerClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (contract.nftInfo?.explorerUrl) {
-      window.open(contract.nftInfo.explorerUrl, '_blank');
-    }
   };
 
   return (
