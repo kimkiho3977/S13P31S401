@@ -46,20 +46,27 @@ public class JWTFilter extends OncePerRequestFilter {
         // 화이트리스트 경로 체크 (JWT 토큰 검증 불필요)
         boolean isWhitelisted = SecurityWhitelist.isWhitelisted(method, requestURI);
         log.info("화이트리스트 체크 결과: {} - {}", isWhitelisted, requestSignature);
-        
-        if (isWhitelisted) {
-            log.info("화이트리스트 경로 - 필터 체인 통과: {}", requestSignature);
+
+        boolean bookmarkedOnlyRequest = isWhitelisted && "true".equalsIgnoreCase(request.getParameter("bookmarked"));
+
+        if (isWhitelisted && !bookmarkedOnlyRequest) {
+            log.info("화이트리스트 경로 - 인증 불필요: {}", requestSignature);
             filterChain.doFilter(request, response);
             return;
         }
 
-        log.info("화이트리스트 아님 - 인증 필요: {}", requestSignature);
-        
-        // Authorization 헤더 가져오기
+        // Authorization 헤더 선조회 (화이트리스트지만 bookmarked=true이거나 비화이트리스트인 경우만 필요)
         String authorization = request.getHeader("Authorization");
+        boolean hasBearerToken = authorization != null && authorization.startsWith("Bearer ");
+
+        if (isWhitelisted) {
+            log.info("화이트리스트 경로지만 bookmarked=true 요청 - 인증 검증 진행: {}", requestSignature);
+        } else {
+            log.info("화이트리스트 아님 - 인증 필요: {}", requestSignature);
+        }
 
         // Authorization 헤더 검증
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
+        if (!hasBearerToken) {
             log.warn("인증 실패: Authorization 헤더 없음 - {}", requestSignature);
             sendErrorResponse(response, AuthException.accessTokenNotFound());
             return;
