@@ -234,7 +234,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             </div> */}
 
             {/* 블록체인 인증 정보 또는 대기 메시지 */}
-            {contract.status === 'COMPLETED' && contract.nftInfo ? (
+            {contract.status === 'PAYMENT_COMPLETED' && contract.nftInfo ? (
               <div className="mb-6">
                 <div className="mb-3 flex items-center gap-2 text-base font-semibold">
                   <span>🔐</span>

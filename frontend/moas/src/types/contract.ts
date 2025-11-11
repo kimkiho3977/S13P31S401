@@ -38,14 +38,14 @@ export type ContractStatus =
   | 'ACCEPTED'       // 수락됨 (진행중)
   | 'ARTIST_SIGNED'  // 아티스트 서명 완료 (리더 최종 수락 대기)
   | 'PAYMENT_PENDING' // 결제 대기
-  | 'PAID'           // 결제 완료 (프로젝트 진행중)
+  | 'PAYMENT_COMPLETED' // 결제 완료 (NFT 발행, 프로젝트 진행중)
   | 'CANCELED'       // 취소됨
   | 'DECLINED'       // 거절됨 (아티스트가 거절)
   | 'WITHDRAWN'      // 철회됨 (리더가 철회)
   | 'REJECTED'       // 거절됨
-  | 'COMPLETED'      // 완료됨
+  | 'COMPLETED'      // 완료됨 (정산 완료)
   | 'CANCELLATION_REQUESTED' // 취소 요청
-  | 'SETTLED';       // 정산 완료
+  | 'SETTLED';       // 정산 완료 (deprecated - COMPLETED 사용)
 
 // 프로젝트 지원 목록 조회용 타입 (실제 API 응답)
 export interface ProjectApplicationItem {
@@ -207,9 +207,9 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         bgColor: '#F8F8FF',
         textColor: '#7444E3',
       };
-    case 'PAID':
+    case 'PAYMENT_COMPLETED':
       return {
-        label: '프로젝트 진행중',
+        label: 'NFT 발행 완료',
         bgColor: '#E4FFFA',
         textColor: '#258E93',
       };
