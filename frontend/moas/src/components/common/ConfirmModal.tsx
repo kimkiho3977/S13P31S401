@@ -1,11 +1,11 @@
 // src/components/common/ConfirmModal.tsx
 interface ConfirmModalProps {
-  title: string;
+  title?: string;
   message: string;
   confirmText?: string;
   cancelText?: string;
   onConfirm: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
   type?: 'warning' | 'info' | 'danger';
 }
 
@@ -50,19 +50,21 @@ export function ConfirmModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* 제목 */}
-        <h3 className={`text-xl font-bold mb-4 ${styles.title}`}>{title}</h3>
+        {title && <h3 className={`text-xl font-bold mb-4 ${styles.title}`}>{title}</h3>}
 
         {/* 메시지 */}
         <p className="text-moas-gray-8 mb-6 leading-relaxed whitespace-pre-line">{message}</p>
 
         {/* 버튼 */}
         <div className="flex gap-3">
-          <button
-            onClick={onCancel}
-            className="flex-1 px-4 py-3 rounded-lg border-2 border-moas-gray-3 text-moas-gray-7 font-medium hover:bg-moas-gray-1 transition-colors"
-          >
-            {cancelText}
-          </button>
+          {onCancel && (
+            <button
+              onClick={onCancel}
+              className="flex-1 px-4 py-3 rounded-lg border-2 border-moas-gray-3 text-moas-gray-7 font-medium hover:bg-moas-gray-1 transition-colors"
+            >
+              {cancelText}
+            </button>
+          )}
           <button
             onClick={onConfirm}
             className={`flex-1 px-4 py-3 rounded-lg font-medium transition-all ${styles.confirmButton}`}
