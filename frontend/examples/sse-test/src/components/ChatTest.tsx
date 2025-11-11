@@ -65,13 +65,113 @@ export default function ChatTest() {
   }, [abortController]);
 
   // SSE 연결
+  // const connectSSE = () => {
+  //   if (isConnected) return;
+
+  //   // const token = api.defaults.headers.common['Authorization'];
+  //   // const token = api.defaults.headers.common['Authorization']?.replace('Bearer ', '');
+  //   const rawAuthHeader = api.defaults.headers.common['Authorization'];
+  //   const token = typeof rawAuthHeader === 'string' ? rawAuthHeader.replace('Bearer ', '') : '';
+
+  //   if (!token) {
+  //     alert('토큰을 먼저 설정하세요!');
+  //     return;
+  //   }
+
+  //   console.log('SSE 연결 시도 중...');
+
+  //   // const eventSource = new EventSource('https://k13s401.p.ssafy.io/api/stream', {
+  //   //   withCredentials: true,
+  //   // });
+  //   const eventSource = new EventSource(`https://k13s401.p.ssafy.io/api/stream?token=${token}`, {
+  //     withCredentials: true,
+  //   });
+
+  //   eventSource.onopen = () => {
+  //     console.log('✅ SSE 연결 성공!');
+  //     setIsConnected(true);
+  //   };
+
+  //   eventSource.onerror = (err) => {
+  //     console.error('SSE 에러:', err);
+  //     eventSource.close();
+  //     setIsConnected(false);
+  //   };
+
+  //   eventSource.addEventListener('chat_message', (event) => {
+  //     const parsed = JSON.parse(event.data);
+  //     console.log('✅ 채팅 메시지:', parsed);
+  //     setSseEvents((prev) => [parsed, ...prev]);
+  //     fetchChatRooms();
+  //     if (selectedRoomId === parsed.roomId) fetchMessages(parsed.roomId);
+  //   });
+
+  //   eventSource.addEventListener('notification', (event) => {
+  //     const parsed = JSON.parse(event.data);
+  //     console.log('🔔 알림 수신:', parsed);
+  //     setNotificationEvents((prev) => [parsed, ...prev]);
+  //     fetchNotifications();
+  //   });
+
+  //   // 저장해두기 (for disconnect)
+  //   setAbortController({ abort: () => eventSource.close() } as any);
+  // };
+
+  // SSE 연결
+  // const connectSSE = async () => {
+  //   const controller = new AbortController();
+  //   setAbortController(controller);
+
+  //   try {
+  //     const token = api.defaults.headers.common['Authorization'];
+
+  //     if (!token) {
+  //       alert('토큰을 먼저 설정하세요!');
+  //       return;
+  //     }
+
+  //     console.log('SSE 연결 시도 중...');
+  //     console.log('Token:', token);
+
+  //     // Add timeout
+  //     const timeout = setTimeout(() => {
+  //       console.error('SSE 연결 타임아웃 (30초)');
+  //       controller.abort();
+  //     }, 30000);
+
+  //     const response = await fetch('https://k13s401.p.ssafy.io/api/stream', {
+  //       method: 'GET',
+  //       headers: {
+  //         Authorization: token as string,
+  //         Accept: 'text/event-stream',
+  //         'Cache-Control': 'no-cache',
+  //       },
+  //       signal: controller.signal,
+  //     });
+
+  //     clearTimeout(timeout);
+  //     console.log('connectSSE response status:', response.status);
+  //     console.log('connectSSE response headers:', Object.fromEntries(response.headers.entries()));
+  //   } catch (error) {
+  //     if (error instanceof Error) {
+  //       if (error.name === 'AbortError') {
+  //         console.log('SSE 연결이 사용자에 의해 중단되었습니다');
+  //       } else {
+  //         console.error('SSE 연결 에러:', error);
+  //         alert('SSE 연결 실패: ' + error.message);
+  //       }
+  //     }
+  //     setIsConnected(false);
+  //   }
+  // };
+
   const connectSSE = async () => {
     const controller = new AbortController();
     setAbortController(controller);
 
     try {
       const token = api.defaults.headers.common['Authorization'];
-      
+
       if (!token) {
         alert('토큰을 먼저 설정하세요!');
         return;
@@ -79,13 +179,16 @@ export default function ChatTest() {
 
       console.log('SSE 연결 시도 중...');
 
-      const response = await fetch('http://localhost:8080/api/stream', {
+      // const response = await fetch('http://localhost:8080/api/stream', {
+      const response = await fetch('https://k13s401.p.ssafy.io/api/stream', {
         method: 'GET',
         headers: {
-          'Authorization': token as string,
+          Authorization: token as string,
         },
         signal: controller.signal,
       });
+
+      console.log('connectSSE response: ', response);
 
       if (!response.ok) {
         throw new Error(`SSE 연결 실패: ${response.status}`);
@@ -105,7 +208,7 @@ export default function ChatTest() {
 
       while (true) {
         const { done, value } = await reader.read();
-        
+
         if (done) {
           console.log('SSE 스트림 종료');
           setIsConnected(false);
@@ -140,11 +243,11 @@ export default function ChatTest() {
               try {
                 const parsed = JSON.parse(eventData);
                 console.log('✅ 채팅 메시지:', parsed);
-                setSseEvents(prev => [parsed, ...prev]);
-                
+                setSseEvents((prev) => [parsed, ...prev]);
+
                 // 채팅방 목록 업데이트
                 fetchChatRooms();
-                
+
                 // 현재 선택된 방이면 메시지도 업데이트
                 if (selectedRoomId === parsed.roomId) {
                   fetchMessages(parsed.roomId);
@@ -157,8 +260,8 @@ export default function ChatTest() {
               try {
                 const parsed = JSON.parse(eventData);
                 console.log('🔔 알림 수신:', parsed);
-                setNotificationEvents(prev => [parsed, ...prev]);
-                
+                setNotificationEvents((prev) => [parsed, ...prev]);
+
                 // 알림 목록 새로고침
                 fetchNotifications();
               } catch (error) {
@@ -209,7 +312,7 @@ export default function ChatTest() {
   const fetchNotifications = async () => {
     try {
       const response = await api.get('/notifications', {
-        params: { page: 0, size: 20 }
+        params: { page: 0, size: 20 },
       });
       const notis = response.data.notifications || [];
       setNotifications(notis);
@@ -240,16 +343,16 @@ export default function ChatTest() {
     try {
       const formData = new FormData();
       formData.append('content', messageContent);
-      
+
       await api.post(`/chat/rooms/${selectedRoomId}/messages`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
-      
+
       console.log('✅ 메시지 전송 성공');
       setMessageContent('');
-      
+
       // 내 화면 즉시 업데이트
       fetchMessages(selectedRoomId);
       fetchChatRooms();
@@ -274,7 +377,7 @@ export default function ChatTest() {
   return (
     <div style={{ padding: '20px' }}>
       <h1>채팅 & 알림 앱</h1>
-      
+
       {/* SSE 연결 */}
       <div style={{ marginBottom: '20px', padding: '10px', background: '#ffe' }}>
         <button onClick={connectSSE} disabled={isConnected}>
@@ -343,34 +446,33 @@ export default function ChatTest() {
                     padding: '10px',
                     marginBottom: '8px',
                     background: selectedRoomId === room.chatroomId ? '#e3f2fd' : '#fafafa',
-                    border: selectedRoomId === room.chatroomId ? '2px solid #2196f3' : '1px solid #eee',
+                    border:
+                      selectedRoomId === room.chatroomId ? '2px solid #2196f3' : '1px solid #eee',
                     cursor: 'pointer',
                     borderRadius: '5px',
-                    position: 'relative'
+                    position: 'relative',
                   }}
                 >
-                  <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>
-                    {room.projectTitle}
-                  </div>
+                  <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>{room.projectTitle}</div>
                   <div style={{ fontSize: '13px', color: '#666', marginBottom: '5px' }}>
                     상대: {room.otherMemberName}
                   </div>
                   {room.lastMessage && (
-                    <div style={{ fontSize: '12px', color: '#999' }}>
-                      {room.lastMessage}
-                    </div>
+                    <div style={{ fontSize: '12px', color: '#999' }}>{room.lastMessage}</div>
                   )}
                   {room.unreadCount > 0 && (
-                    <span style={{ 
-                      position: 'absolute',
-                      top: '10px',
-                      right: '10px',
-                      background: '#f44336', 
-                      color: 'white', 
-                      padding: '2px 6px', 
-                      borderRadius: '10px',
-                      fontSize: '11px'
-                    }}>
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: '10px',
+                        right: '10px',
+                        background: '#f44336',
+                        color: 'white',
+                        padding: '2px 6px',
+                        borderRadius: '10px',
+                        fontSize: '11px',
+                      }}
+                    >
                       {room.unreadCount}
                     </span>
                   )}
@@ -381,30 +483,43 @@ export default function ChatTest() {
         </div>
 
         {/* 중간: 메시지 목록 */}
-        <div style={{ flex: 1, border: '1px solid #ddd', padding: '10px', display: 'flex', flexDirection: 'column' }}>
+        <div
+          style={{
+            flex: 1,
+            border: '1px solid #ddd',
+            padding: '10px',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
           {selectedRoomId ? (
             <>
               <h3>채팅방 #{selectedRoomId}</h3>
-              
+
               {/* 메시지 목록 */}
-              <div style={{ 
-                flex: 1, 
-                maxHeight: '400px', 
-                overflow: 'auto', 
-                background: '#f9f9f9', 
-                padding: '10px',
-                marginBottom: '10px'
-              }}>
+              <div
+                style={{
+                  flex: 1,
+                  maxHeight: '400px',
+                  overflow: 'auto',
+                  background: '#f9f9f9',
+                  padding: '10px',
+                  marginBottom: '10px',
+                }}
+              >
                 {chatMessages.length === 0 ? (
                   <div>메시지가 없습니다</div>
                 ) : (
                   chatMessages.map((msg) => (
-                    <div key={msg.messageId} style={{ 
-                      marginBottom: '10px', 
-                      padding: '10px', 
-                      background: 'white',
-                      borderRadius: '5px'
-                    }}>
+                    <div
+                      key={msg.messageId}
+                      style={{
+                        marginBottom: '10px',
+                        padding: '10px',
+                        background: 'white',
+                        borderRadius: '5px',
+                      }}
+                    >
                       <div style={{ marginBottom: '5px' }}>
                         <strong>{msg.senderName}</strong>
                         <span style={{ fontSize: '12px', color: '#666', marginLeft: '10px' }}>
@@ -460,7 +575,7 @@ export default function ChatTest() {
                     marginBottom: '8px',
                     background: noti.isRead ? '#fafafa' : '#fff3cd',
                     border: '1px solid #eee',
-                    borderRadius: '5px'
+                    borderRadius: '5px',
                   }}
                 >
                   <div style={{ fontWeight: 'bold', marginBottom: '5px', fontSize: '13px' }}>
@@ -473,11 +588,13 @@ export default function ChatTest() {
                     {new Date(noti.createdAt).toLocaleString()}
                   </div>
                   {!noti.isRead && (
-                    <span style={{ 
-                      fontSize: '10px', 
-                      color: '#ff6b6b',
-                      fontWeight: 'bold'
-                    }}>
+                    <span
+                      style={{
+                        fontSize: '10px',
+                        color: '#ff6b6b',
+                        fontWeight: 'bold',
+                      }}
+                    >
                       NEW
                     </span>
                   )}

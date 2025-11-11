@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import type { ReviewsResponse } from '@/types/review';
+
 import { Pagination, ReviewCard, StarRating } from '../components';
 
 const MyReviewsSection = () => {
@@ -20,10 +21,12 @@ const MyReviewsSection = () => {
   const fetchReviews = async (tab: 'received' | 'given', page: number) => {
     setLoading(true);
     try {
+      // const res = await userAPI.getMyReviews(page, pageSize);
       // TODO: Mock data를 실제 API로 대체하기
       // Simulate API delay
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
+      // TODO: data에 프로젝트명, 기간 (시작일, 종료일) 추가하기 - 11/10/2025 1:07pm
       const mockReceivedData: ReviewsResponse = {
         success: true,
         message: '사용자 리뷰 목록 조회를 성공했습니다.',
