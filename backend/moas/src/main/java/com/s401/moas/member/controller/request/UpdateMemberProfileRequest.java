@@ -3,11 +3,14 @@ package com.s401.moas.member.controller.request;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 프로필 수정 요청 DTO
  */
 @Getter
+@Setter
 @NoArgsConstructor
 public class UpdateMemberProfileRequest {
 
@@ -20,6 +23,5 @@ public class UpdateMemberProfileRequest {
     @Size(max = 20, message = "전화번호는 20자 이하여야 합니다.")
     private String phoneNumber;
 
-    @Size(max = 512, message = "프로필 이미지 URL은 512자 이하여야 합니다.")
-    private String profileImageUrl;
+    private MultipartFile profileImage;
 }

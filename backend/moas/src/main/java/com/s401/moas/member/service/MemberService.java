@@ -1,5 +1,6 @@
 package com.s401.moas.member.service;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -7,6 +8,7 @@ import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.s401.moas.application.domain.ApplicationStatus;
 import com.s401.moas.application.domain.ProjectApplication;
@@ -15,6 +17,8 @@ import com.s401.moas.auth.service.dto.Web3AuthMemberDto;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.global.exception.InvalidFileFormatException;
+import com.s401.moas.global.service.S3Service;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
@@ -37,6 +41,7 @@ public class MemberService {
     private final MemberRepository memberRepository;
     private final ContractRepository contractRepository;
     private final ProjectApplicationRepository projectApplicationRepository;
+    private final S3Service s3Service;
 
     // 진행중인 계약 상태 목록 (탈퇴 제한 조건)
     // PENDING, DECLINED, WITHDRAWN, COMPLETED, CANCELED를 제외한 상태에서 탈퇴 불가
@@ -358,12 +363,15 @@ public class MemberService {
             }
         }
 
-        // 5. 프로필 업데이트
+        // 5. 프로필 이미지 업로드 (있는 경우)
+        String uploadedProfileImageUrl = uploadProfileImageIfPresent(request.getProfileImage(), memberId);
+
+        // 6. 프로필 업데이트
         member.updateProfile(
                 request.getNickname(),
                 request.getBiography(),
                 request.getPhoneNumber(),
-                request.getProfileImageUrl());
+                uploadedProfileImageUrl);
 
         memberRepository.save(member);
 
@@ -372,6 +380,29 @@ public class MemberService {
                 member.getProfileImageUrl());
 
         return member;
+    }
+
+    private String uploadProfileImageIfPresent(MultipartFile profileImage, Integer memberId) {
+        if (profileImage == null || profileImage.isEmpty()) {
+            return null;
+        }
+
+        String contentType = profileImage.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            log.warn("지원하지 않는 프로필 이미지 형식: memberId={}, filename={}, contentType={}",
+                    memberId, profileImage.getOriginalFilename(), contentType);
+            throw new InvalidFileFormatException(contentType);
+        }
+
+        try {
+            String uploadedUrl = s3Service.upload(profileImage, "member/profile-images");
+            log.info("프로필 이미지 업로드 성공: memberId={}, filename={}, url={}",
+                    memberId, profileImage.getOriginalFilename(), uploadedUrl);
+            return uploadedUrl;
+        } catch (IOException e) {
+            log.error("프로필 이미지 업로드 실패: memberId={}, filename={}", memberId, profileImage.getOriginalFilename(), e);
+            throw new IllegalStateException("프로필 이미지 업로드에 실패했습니다.");
+        }
     }
 
     /**
