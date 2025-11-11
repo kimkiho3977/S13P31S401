@@ -222,13 +222,15 @@ function ProjectPostMain() {
       </div>
 
       {/* 지원 가능한 프로젝트 섹션 */}
-      <div className="mt-8">
+      <div className="mt-4">
         <AvailableProjectsSection onBookmark={handleBookmark} />
       </div>
 
       {/* 검색 결과 섹션 */}
-      <ResultHeader totalCount={projects.length} sortBy={sortBy} />
-      <ProjectList projects={projects} onBookmark={handleBookmark} />
+      <div className="mb-60">
+        <ResultHeader totalCount={projects.length} sortBy={sortBy} />
+        <ProjectList projects={projects} onBookmark={handleBookmark} />
+      </div>
     </div>
   );
 }

@@ -13,7 +13,7 @@ import {
   useWeb3AuthDisconnect,
   useWeb3AuthUser,
 } from '@web3auth/modal/react';
-import web3authLogo from '@/assets/web3auth.png';
+// import web3authLogo from '@/assets/web3auth.png';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccount } from 'wagmi';
 
@@ -125,6 +125,9 @@ export function Header() {
             if (result.success) {
               console.log('🎉 전체 로그인 프로세스 완료!');
 
+              // ✅ 로그인 성공 시 모달 닫기
+              setIsWeb3AuthModalOpen(false);
+
               // ✅ 역할 선택이 필요한 경우 리다이렉트
               if (result.needsRoleSelection) {
                 console.log('🔄 역할 선택 페이지로 이동...');
@@ -132,15 +135,18 @@ export function Header() {
               }
             } else {
               console.error('❌ 백엔드 로그인 실패:', result.error);
+              setIsWeb3AuthModalOpen(false); // ✅ 실패 시에도 모달 닫기
               await disconnect();
             }
           } else {
             console.error('❌ idToken 또는 wagmiAddress가 없습니다.');
+            setIsWeb3AuthModalOpen(false); // ✅ 에러 시에도 모달 닫기
             await disconnect();
           }
         })
         .catch(async (err) => {
           console.error('❌ 로그인 프로세스 실패:', err);
+          setIsWeb3AuthModalOpen(false); // ✅ catch 시에도 모달 닫기
           await disconnect();
         });
     }
@@ -232,12 +238,12 @@ export function Header() {
                   </div>
                 </div>
               ) : (
-                <nav className="flex gap-6 items-center text-base font-medium">
+                <nav className="flex gap-6 items-center text-base font-medium font-pretendard">
                   <button
                     onClick={handleSignUp}
-                    className="bg-moas-main pl-2 pr-2 py-3 flex items-center justify-center gap-1 rounded-md hover:opacity-90 transition-opacity"
+                    className="bg-moas-main px-5 py-2 flex items-center justify-center rounded-md hover:opacity-90 transition-opacity text-white font-medium"
                   >
-                    <img src={web3authLogo} alt="Web3Auth Logo" className="h-3 w-auto" />
+                    로그인
                   </button>
                 </nav>
               )}
@@ -248,13 +254,50 @@ export function Header() {
 
       {isWeb3AuthModalOpen && (
         <div
-          className="fixed inset-0 flex items-center justify-center pointer-events-none"
+          className="fixed inset-0 flex items-center justify-between bg-black/60 text-white font-semibold text-2xl z-[9999] px-32"
           style={{
-            zIndex: floatingBoxConfig.zIndex,
-            transform: `translate(${floatingBoxConfig.xOffset}, ${floatingBoxConfig.yOffset})`,
+            backdropFilter: 'blur(4px)',
+            animation: 'fadeIn 0.4s ease-out',
           }}
-        ></div>
+        >
+          {/* 왼쪽 텍스트 */}
+          <p className="animate-slideUp font-pretendard">별도의 회원가입 절차가 필요 없습니다</p>
+
+          {/* 오른쪽 텍스트 */}
+          {/* 오른쪽 텍스트 */}
+          <p className="animate-slideUp font-pretendard text-center leading-relaxed">
+            소셜 로그인으로
+            <br />
+            <span className="text-3xl text-moas-artist font-semibold">지갑 생성</span>과{' '}
+            <span className="text-3xl text-moas-leader font-semibold">회원가입</span>이 자동으로
+          </p>
+
+          <div
+            className="absolute"
+            style={{
+              zIndex: floatingBoxConfig.zIndex,
+              transform: `translate(${floatingBoxConfig.xOffset}, ${floatingBoxConfig.yOffset})`,
+            }}
+          />
+        </div>
       )}
+
+      <style>{`
+  @keyframes slideUp {
+    0% {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  .animate-slideUp {
+    animation: slideUp 0.8s ease-out forwards;
+  }
+`}</style>
 
       <style>{`
         @keyframes slideUp {

@@ -22,12 +22,12 @@ const Home = () => {
   };
 
   useEffect(() => {
-    const delay = currentSlide === 0 ? 10000 : 4000;
+    const delay = currentSlide === 0 ? 10000000 : 4000;
     const interval = setInterval(nextSlide, delay);
     return () => clearInterval(interval);
   }, [currentSlide]);
 
-  // 👇 스크롤 애니메이션 제어용
+  // 스크롤 애니메이션 제어용
   const controls = useAnimation();
   const [ref, inView] = useInView({
     threshold: 0.2, // 20% 보이면 트리거
@@ -59,7 +59,7 @@ const Home = () => {
             {banners.map((banner, i) => (
               <div
                 key={i}
-                className="min-w-full p-12 min-h-[300px] flex items-center justify-center bg-cover bg-center bg-no-repeat"
+                className="min-w-full p-12 min-h-[360px] flex items-center justify-center bg-cover bg-center bg-no-repeat"
                 style={{
                   backgroundImage: i === 0 ? 'none' : `url(${banner})`,
                   backgroundColor: i === 0 ? 'var(--color-moas-main)' : 'transparent',
@@ -74,9 +74,9 @@ const Home = () => {
                       play
                       style={{
                         position: 'absolute',
-                        left: '20%',
-                        width: 250,
-                        height: 250,
+                        left: '22%',
+                        width: 280,
+                        height: 280,
                         opacity: 0.7,
                       }}
                     />
@@ -97,7 +97,7 @@ const Home = () => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.5, duration: 0.6 }}
-                        className="text-3xl font-medium"
+                        className="text-3xl font-medium text-[#704016]"
                       >
                         블록체인 기반 협업 매칭 플랫폼
                       </motion.p>
@@ -115,24 +115,24 @@ const Home = () => {
 
           {/* 슬라이드 컨트롤 */}
           <div className="absolute bottom-3 right-3 font-pretendard">
-            <div className="flex items-center gap-0 px-1.5 py-0.5 rounded-lg bg-gray-400/20">
+            <div className="flex items-center gap-0 px-1.5 py-0.5 rounded-lg bg-gray-800/20">
               <button
                 onClick={prevSlide}
-                className="w-4 h-4 rounded-full flex items-center justify-center transition-all hover:bg-gray-300/30"
+                className="w-4 h-4 rounded-full flex items-center justify-center transition-all hover:bg-gray-700/30"
                 aria-label="이전 슬라이드"
               >
                 <ChevronLeft className="w-3 h-3 text-gray-500" />
               </button>
 
               <div className="px-2">
-                <span className="inline-block text-xs font-medium text-gray-500 text-center min-w-[15px]">
+                <span className="inline-block text-xs font-medium text-gray-700 text-center min-w-[15px]">
                   {currentSlide + 1} / {totalSlides}
                 </span>
               </div>
 
               <button
                 onClick={nextSlide}
-                className="w-4 h-4 rounded-full flex items-center justify-center transition-all hover:bg-gray-300/30"
+                className="w-4 h-4 rounded-full flex items-center justify-center transition-all hover:bg-gray-700/30"
                 aria-label="다음 슬라이드"
               >
                 <ChevronRight className="w-3 h-3 text-gray-500" />
