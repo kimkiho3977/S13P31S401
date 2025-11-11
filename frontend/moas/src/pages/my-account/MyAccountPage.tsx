@@ -1,4 +1,4 @@
-import { useEffect /*, useState*/ } from 'react';
+import { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 
 import { Badge, Button } from '@/components/ui';
@@ -23,9 +23,10 @@ const MyAccountPage = () => {
   const role = userInfo?.role ?? 'ARTIST';
   const isArtist = role === 'ARTIST';
 
-  const profileImageUrl = memberInfo?.profileImageUrl || DefaultProfileImage1;
   const nickname = memberInfo?.nickname || '사용자';
-  const biography = memberInfo?.biography || '사용자 소개가 없습니다.';
+  const biography = memberInfo?.biography;
+  // const phoneNumber = memberInfo?.phoneNumber;
+  const profileImageUrl = memberInfo?.profileImageUrl || DefaultProfileImage1;
 
   useEffect(() => {
     loadUserProfile();
@@ -46,8 +47,13 @@ const MyAccountPage = () => {
   // FUNCTIONS
   // const openModal = () => setIsModalOpen(true);
   // const closeModal = () => setIsModalOpen(false);
-  // const handleSaveProfile = (data: { profileImageUrl: string; nickname: string; bio: string }) => {
-  //   console.log('Saved profile data:', data);
+  // const handleSaveProfile = (data: {
+  //   nickname: string;
+  //   biography: string;
+  //   phoneNumber: string;
+  //   profileImageUrl: string | null;
+  // }) => {
+  //   loadUserProfile();
   // };
 
   // 👉 프로필 수정 버튼 클릭 시 /setup-profile로 이동하도록 변경
@@ -71,26 +77,25 @@ const MyAccountPage = () => {
             </Badge>
           </div>
           <h2 className="text-xl font-semibold text-center">{nickname}</h2>
-          <p className="text-sm text-center">{biography}</p>
+          <p className="text-sm text-center">{biography || '사용자 소개가 없습니다.'}</p>
           <Button variant="outline" size="sm" onClick={handleNavigateToSetupProfile}>
             프로필 수정
           </Button>
         </div>
 
-        {/* 
-        {isModalOpen && (
+        {/* {isModalOpen && (
           <ProfileEditModal
             isOpen={isModalOpen}
+            initialData={{
+              nickname,
+              biography: biography || '',
+              phoneNumber: phoneNumber || '',
+              profileImageUrl: memberInfo?.profileImageUrl || null,
+            }}
             onClose={closeModal}
             onSave={handleSaveProfile}
-            initialData={{
-              profileImageUrl,
-              nickname,
-              bio: '안녕하세요!',
-            }}
           />
-        )} 
-        */}
+        )} */}
 
         {/* Tabs */}
         <div className="flex flex-col w-full text-gray-600 text-sm">
