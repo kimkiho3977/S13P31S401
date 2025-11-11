@@ -131,7 +131,7 @@ public class Contract extends BaseTimeEntity {
      */
     public void withdraw() {
         // 409 Conflict 조건: PENDING 또는 DECLINED 상태가 아니면 처리 불가
-        if (this.status != ContractStatus.PENDING && this.status != ContractStatus.DECLINED) {
+        if (this.status != ContractStatus.PENDING && this.status != ContractStatus.DECLINED && this.status != ContractStatus.ARTIST_SIGNED) {
             throw ContractException.cannotWithdrawInvalidStatus();
         }
         this.status = ContractStatus.WITHDRAWN;

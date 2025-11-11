@@ -139,3 +139,8 @@ export const getContractDetail = async (contractId: number): Promise<ContractDet
   const response = await apiClient.get<ContractDetail>(`/contracts/${contractId}`);
   return response.data;
 };
+
+export const getApplicationDetail = async (applicationId: number) => {
+  const response = await apiClient.get(`/applications/${applicationId}`);
+  return response.data;
+};
