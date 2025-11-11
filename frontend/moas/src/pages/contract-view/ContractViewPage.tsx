@@ -11,7 +11,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Download, MessageCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import type { Contract } from '@/types/contract';
 import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
@@ -492,9 +492,9 @@ export default function ContractViewPage() {
       case 'PENDING':
         return { label: '제안됨', className: 'bg-[#E5F8FF] text-[#47B8E0] border-[#E5F8FF]' };
       case 'DECLINED':
-        // 아티스트 입장: "리더 응답 대기중", 리더 입장: "거절됨"
+        // 아티스트 입장: "최종 거절 대기중", 리더 입장: "거절됨"
         if (currentUserId === contract.artist.userId) {
-          return { label: '리더 응답 대기중', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+          return { label: '최종 거절 대기중', className: 'bg-[#FFEFEF] text-[#E91A27] border-[#FFEFEF]' };
         } else {
           return { label: '거절됨', className: 'bg-[#FFEFEF] text-[#E91A27] border-[#FFEFEF]' };
         }
@@ -643,6 +643,14 @@ export default function ContractViewPage() {
                           계약 서명
                         </button>
                       </>
+                    ) : contract.status === 'DECLINED' ? (
+                      <button
+                        disabled
+                        className="flex flex-1 items-center justify-center gap-2 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                      >
+                        <Hourglass className="h-5 w-5" />
+                        리더 응답 대기중
+                      </button>
                     ) : contract.status === 'ARTIST_SIGNED' ? (
                       <button
                         disabled
