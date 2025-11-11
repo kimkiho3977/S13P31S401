@@ -14,7 +14,7 @@ public enum BlockchainErrorCode implements BaseErrorCode {
 
     TRANSACTION_FAILED("BC_S001", "블록체인 트랜잭션 처리 중 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
     EVENT_NOT_FOUND("BC_S002", "트랜잭션은 성공했으나, 예상된 온체인 이벤트를 찾을 수 없습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
-    PENDING_RECORD_NOT_FOUND("BC_S003", "온체인 이벤트를 처리할 PENDING 상태의 기록을 찾을 수 없습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
+    PENDING_RECORD_NOT_FOUND("BC_S003", "온체인 이벤트를 처리할 DB 기록을 찾을 수 없습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
     RELATED_CONTRACT_NOT_FOUND("BC_S004", "온체인 이벤트에 해당하는 계약 정보가 DB에 존재하지 않습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
     RPC_CONNECTION_ERROR("BC_S005", "블록체인 노드와의 통신에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
 
