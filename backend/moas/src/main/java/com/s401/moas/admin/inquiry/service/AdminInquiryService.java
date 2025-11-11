@@ -22,6 +22,7 @@ import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.repository.MemberRepository;
 import com.s401.moas.notification.domain.Notification;
 import com.s401.moas.notification.repository.NotificationRepository;
+import com.s401.moas.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -49,6 +50,7 @@ public class AdminInquiryService {
     private final MemberRepository memberRepository;
     private final AdminRepository adminRepository;
     private final NotificationRepository notificationRepository;
+    private final NotificationService notificationService;
     private final S3Service s3Service;
 
     @Value("${inquiry.file.max-files}")
@@ -149,7 +151,11 @@ public class AdminInquiryService {
             }
 
             // 6. 알림 생성
-            createNotification(inquiry.getMemberId(), inquiryId);
+            notificationService.createNotification(
+                    inquiry.getMemberId(),
+                    "INQUIRY_ANSWERED",
+                    inquiryId.longValue()
+            );
 
             // 7. 관리자 정보 조회
             Admin admin = adminRepository.findById(adminId)
@@ -230,20 +236,6 @@ public class AdminInquiryService {
         log.info("문의 상태 변경 - inquiryId: {}, status: {} -> {}", inquiry.getId(), inquiry.getStatus(), newStatus);
     }
 
-    /**
-     * 알림 생성
-     */
-    private void createNotification(Integer memberId, Integer inquiryId) {
-        Notification notification = Notification.builder()
-                .memberId(memberId)
-                .relatedId(inquiryId.longValue())
-                .alarmType("INQUIRY_ANSWERED")
-                .build();
-
-        notificationRepository.save(notification);
-
-        log.info("문의 답변 알림 생성 - memberId: {}, inquiryId: {}", memberId, inquiryId);
-    }
 
     /**
      * InquiryDetailDto 구성

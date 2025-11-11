@@ -9,7 +9,6 @@ export default function SetupMyProfile() {
   const location = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // 🔹 전달된 state 확인 (nickname, biography)
   const initialNickname = (location.state as any)?.nickname || '';
   const initialBiography = (location.state as any)?.biography || '';
 
@@ -22,7 +21,6 @@ export default function SetupMyProfile() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // 만약 state가 바뀌면 값 업데이트
     if (initialNickname) setNickname(initialNickname);
     if (initialBiography) setBiography(initialBiography);
   }, [initialNickname, initialBiography]);
@@ -76,29 +74,6 @@ export default function SetupMyProfile() {
     return true;
   };
 
-  const uploadProfileImage = async (): Promise<string | null> => {
-    if (!profileImageFile) return null;
-
-    try {
-      const formData = new FormData();
-      formData.append('file', profileImageFile);
-
-      console.log('📤 이미지 업로드 중...');
-
-      const response = await apiClient.post('/upload/profile-image', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-
-      console.log('✅ 이미지 업로드 성공:', response.data);
-      return response.data.imageUrl;
-    } catch (error: any) {
-      console.error('❌ 이미지 업로드 실패:', error);
-      throw new Error('이미지 업로드에 실패했습니다.');
-    }
-  };
-
   const handleSubmit = async () => {
     if (!isFormValid()) {
       setError('필수 항목을 모두 입력해주세요.');
@@ -109,46 +84,36 @@ export default function SetupMyProfile() {
     setError(null);
 
     try {
-      // 1. 이미지 업로드 (있는 경우)
-      let uploadedImageUrl: string | null = null;
+      const formData = new FormData();
+
+      formData.append('nickname', nickname.trim());
+      formData.append('biography', biography.trim());
+      formData.append('phoneNumber', phoneNumber || '');
+      formData.append('profileImageUrl', '');
+
       if (profileImageFile) {
-        uploadedImageUrl = await uploadProfileImage();
+        formData.append('profileImage', profileImageFile);
       }
 
-      // 2. JSON 요청 본문 생성
-      const requestBody: any = {
-        nickname: nickname.trim(),
-        biography: biography.trim(),
-      };
+      console.log('📝 프로필 업데이트 요청');
+      console.log('- nickname:', nickname.trim());
+      console.log('- biography:', biography.trim());
+      console.log('- phoneNumber:', phoneNumber || '');
+      console.log('- profileImage:', profileImageFile?.name || '없음');
 
-      if (phoneNumber) {
-        requestBody.phoneNumber = phoneNumber;
-      }
-
-      if (uploadedImageUrl) {
-        requestBody.profileImageUrl = uploadedImageUrl;
-      }
-
-      console.log('📝 프로필 업데이트 요청 (JSON):', requestBody);
-
-      // 3. PATCH 요청 (JSON)
-      const response = await apiClient.patch('/members/me', requestBody, {
+      const response = await apiClient.patch('/members/me', formData, {
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'multipart/form-data',
         },
       });
 
       console.log('✅ 프로필 설정 완료:', response.data);
 
-      // 4. 토큰 갱신
       console.log('🔄 Access Token 갱신 중...');
       const refreshResponse = await authAPI.refresh();
-      
-      // 5. 새 토큰 저장
       localStorage.setItem('accessToken', refreshResponse.accessToken);
       console.log('✅ Access Token 갱신 완료');
 
-      // 6. 로컬스토리지 업데이트
       const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
       userInfo.nickname = response.data.nickname;
       userInfo.biography = response.data.biography;
@@ -157,7 +122,6 @@ export default function SetupMyProfile() {
 
       console.log('💾 로컬스토리지 업데이트 완료');
 
-      // 7. 홈으로 이동
       navigate('/');
     } catch (error: any) {
       console.error('❌ 프로필 설정 실패:', error);
@@ -175,18 +139,17 @@ export default function SetupMyProfile() {
         </div>
 
         <div className="bg-white rounded-2xl p-8 space-y-8">
-          {/* 프로필 이미지 */}
           <div>
             <label className="block text-sm font-semibold text-gray-900 mb-3">
               프로필 이미지 <span className="text-gray-400 text-xs">(선택)</span>
             </label>
             {!profileImage ? (
               <div
-                onClick={() => alert('오류 발생으로 인해 비활성화되었습니다.')}
-                className="w-40 h-40 mx-auto rounded-full border-2 border-dashed border-gray-300 flex flex-col items-center justify-center bg-gray-100 cursor-not-allowed transition-colors"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-40 h-40 mx-auto rounded-full border-2 border-dashed border-gray-300 flex flex-col items-center justify-center bg-gray-50 hover:bg-gray-100 cursor-pointer transition-colors"
               >
                 <Upload className="w-8 h-8 text-gray-400 mb-2" />
-                <span className="text-sm text-gray-500">이미지 업로드 (비활성화됨)</span>
+                <span className="text-sm text-gray-500">이미지 업로드</span>
               </div>
             ) : (
               <div className="relative w-40 h-40 mx-auto">
@@ -213,7 +176,6 @@ export default function SetupMyProfile() {
             <p className="text-xs text-gray-500 text-center mt-2">JPG, PNG 형식 (최대 10MB)</p>
           </div>
 
-          {/* 닉네임 */}
           <div>
             <label className="block text-sm font-semibold text-gray-900 mb-2">
               닉네임 <span className="text-red-500">*</span>
@@ -229,7 +191,6 @@ export default function SetupMyProfile() {
             <p className="text-xs text-gray-500 mt-1">{nickname.length}/50</p>
           </div>
 
-          {/* 자기소개 */}
           <div>
             <label className="block text-sm font-semibold text-gray-900 mb-2">
               자기소개 <span className="text-red-500">*</span>
@@ -243,7 +204,6 @@ export default function SetupMyProfile() {
             />
           </div>
 
-          {/* 전화번호 (선택) */}
           <div>
             <label className="block text-sm font-semibold text-gray-900 mb-2">
               전화번호 <span className="text-gray-400 text-xs">(선택)</span>
@@ -258,14 +218,12 @@ export default function SetupMyProfile() {
             />
           </div>
 
-          {/* 에러 메시지 */}
           {error && (
             <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
 
-          {/* 완료 버튼 */}
           <div className="flex justify-center pt-4">
             <button
               onClick={handleSubmit}

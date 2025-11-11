@@ -59,9 +59,9 @@ export const userAPI = {
   },
 
   // 사용자 리뷰 조회
-  getMyReviews: async (page?: number, size?: number) => {
-    const response = await api.get(`/users/me/reviews`, {
-      params: { page, size },
+  getMyReviews: async (type: 'sent' | 'received', page: number, size: number) => {
+    const response = await api.get(`/members/me/reviews`, {
+      params: { type, page, size },
     });
     return response.data;
   },
