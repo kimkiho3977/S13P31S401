@@ -118,8 +118,8 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
 
   return (
     <div className="mb-12">
-      <h2 className="text-lg font-bold text-moas-text mb-6 font-pretendard">
-        지원 가능 프로젝트(임시)
+      <h2 className="text-2xl font-semibold text-moas-text mb-6 font-pretendard">
+        지원 가능 프로젝트
       </h2>
       {isLoading ? (
         <ProjectListSkeleton />
