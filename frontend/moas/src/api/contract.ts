@@ -14,7 +14,22 @@ import type {
   PaymentApproveResponse,
   CreateReviewRequest,
   CreateReviewResponse,
+  ContractListStatus,
+  ContractListResponse,
 } from '@/types/contract';
+
+/**
+ * 계약 목록 조회 (상태별 필터링)
+ * @param status - 계약 상태 ('BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED')
+ * @returns 계약 목록
+ */
+export const getContracts = async (
+  status?: ContractListStatus,
+): Promise<ContractListResponse> => {
+  const params = status ? { status } : {};
+  const response = await apiClient.get<ContractListResponse>('/contracts', { params });
+  return response.data;
+};
 
 /**
  * 계약서 상세 조회

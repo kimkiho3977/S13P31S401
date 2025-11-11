@@ -47,6 +47,14 @@ export type ContractStatus =
   | 'CANCELLATION_REQUESTED' // 취소 요청
   | 'SETTLED';       // 정산 완료 (deprecated - COMPLETED 사용)
 
+// 계약 목록 조회 필터 타입
+export type ContractListStatus = 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
+
+// 계약 목록 조회 응답 타입
+export interface ContractListResponse {
+  contracts: Contract[];
+}
+
 // 프로젝트 지원 목록 조회용 타입 (실제 API 응답)
 export interface ProjectApplicationItem {
   applicationId: number;
