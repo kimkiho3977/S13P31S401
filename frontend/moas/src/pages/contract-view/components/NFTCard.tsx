@@ -233,8 +233,8 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
               </div>
             </div> */}
 
-            {/* 블록체인 인증 정보 */}
-            {contract.nftInfo && (
+            {/* 블록체인 인증 정보 또는 대기 메시지 */}
+            {contract.status === 'COMPLETED' && contract.nftInfo ? (
               <div className="mb-6">
                 <div className="mb-3 flex items-center gap-2 text-base font-semibold">
                   <span>🔐</span>
@@ -265,23 +265,17 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
                   </div>
                 </div>
               </div>
+            ) : (
+              <div className="flex flex-1 items-center justify-center">
+                <div className="rounded-2xl bg-white/5 px-8 py-12 text-center">
+                  <div className="mb-4 text-4xl">📜</div>
+                  <p className="text-base leading-relaxed opacity-90">
+                    계약이 완료되면<br />NFT 정보가 표시됩니다
+                  </p>
+                </div>
+              </div>
             )}
 
-            {/* 액션 버튼 */}
-            <div className="mt-4 flex flex-col gap-3">
-              {contract.nftInfo && (
-                <button
-                  onClick={handleExplorerClick}
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-moas-main px-6 py-4 text-base font-semibold text-moas-navy transition-all hover:-translate-y-0.5 hover:bg-moas-main/90"
-                >
-                  블록체인에서 확인하기
-                  <ExternalLink className="h-4 w-4" />
-                </button>
-              )}
-              <button className="rounded-2xl bg-white/10 px-6 py-4 text-base font-semibold backdrop-blur-sm transition-all hover:bg-white/20">
-                NFT 다운로드
-              </button>
-            </div>
           </div>
 
           {/* 플립 힌트 */}

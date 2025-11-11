@@ -57,6 +57,9 @@ export default function ContractViewPage() {
   const [showWithdrawErrorModal, setShowWithdrawErrorModal] = useState(false);
   const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
 
+  // 계약서 다운로드 모달
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
+
   useEffect(() => {
     const fetchContract = async () => {
       if (!contractId) {
@@ -93,9 +96,8 @@ export default function ContractViewPage() {
     navigate(-1);
   };
 
-  const handleDownloadNFT = () => {
-    // TODO: NFT 이미지 다운로드 기능 구현
-    alert('NFT 이미지를 다운로드합니다.');
+  const handleDownloadContract = () => {
+    setShowDownloadModal(true);
   };
 
   const handleChat = () => {
@@ -576,11 +578,11 @@ export default function ContractViewPage() {
               채팅하기
             </Button>
             <Button
-              onClick={handleDownloadNFT}
+              onClick={handleDownloadContract}
               className="flex items-center gap-2 bg-moas-main text-moas-text hover:bg-moas-main/90"
             >
               <Download className="h-4 w-4" />
-              NFT 다운로드
+              계약서 다운로드
             </Button>
           </div>
         </div>
@@ -1033,6 +1035,15 @@ export default function ContractViewPage() {
           }
           onSubmit={handleReviewSubmit}
           onCancel={handleReviewCancel}
+        />
+      )}
+
+      {/* 계약서 다운로드 모달 */}
+      {showDownloadModal && (
+        <ConfirmModal
+          message="아직 구현중인 기능입니다"
+          confirmText="확인"
+          onConfirm={() => setShowDownloadModal(false)}
         />
       )}
     </div>
