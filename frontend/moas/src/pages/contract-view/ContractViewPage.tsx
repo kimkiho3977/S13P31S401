@@ -54,6 +54,8 @@ export default function ContractViewPage() {
   // 리더: 계약 철회 모달
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [showWithdrawSuccessModal, setShowWithdrawSuccessModal] = useState(false);
+  const [showWithdrawErrorModal, setShowWithdrawErrorModal] = useState(false);
+  const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
 
   useEffect(() => {
     const fetchContract = async () => {
@@ -308,8 +310,9 @@ export default function ContractViewPage() {
       setShowWithdrawSuccessModal(true);
     } catch (err: any) {
       console.error('[ContractView] Withdraw failed:', err);
-      alert(err.response?.data?.message || '계약 철회에 실패했습니다.');
+      setWithdrawErrorMessage(err.response?.data?.message || '계약 철회에 실패했습니다.');
       setShowWithdrawModal(false);
+      setShowWithdrawErrorModal(true);
     }
   };
 
@@ -320,6 +323,11 @@ export default function ContractViewPage() {
   const handleWithdrawSuccessConfirm = () => {
     setShowWithdrawSuccessModal(false);
     navigate('/leader-project-list');
+  };
+
+  const handleWithdrawErrorConfirm = () => {
+    setShowWithdrawErrorModal(false);
+    setWithdrawErrorMessage('');
   };
 
   // 리더: 계약서 재작성 (contract-draft 페이지로 이동)
@@ -560,7 +568,6 @@ export default function ContractViewPage() {
             {/* 정산 대기 섹션 */}
             <div className="rounded-2xl bg-white p-6 shadow-md">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-xl font-bold text-moas-text">정산 대기</h2>
                 <Badge className={statusStyle.className}>{statusStyle.label}</Badge>
               </div>
 
@@ -580,7 +587,7 @@ export default function ContractViewPage() {
               {/* 금액 및 기간 정보 */}
               <div className="space-y-4">
                 <div>
-                  <div className="mb-1 text-sm text-moas-gray-6">금액</div>
+                  <div className="mb-1 text-sm text-moas-gray-6">계약금</div>
                   <div className="text-2xl font-bold text-moas-text">
                     {formatAmount(contract.totalAmount)}원
                     <span className="ml-2 text-base font-normal text-moas-gray-6">
@@ -590,7 +597,7 @@ export default function ContractViewPage() {
                 </div>
 
                 <div>
-                  <div className="mb-1 text-sm text-moas-gray-6">기간</div>
+                  <div className="mb-1 text-sm text-moas-gray-6">계약 기간</div>
                   <div className="text-base font-semibold text-moas-text">
                     {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
                   </div>
@@ -600,11 +607,12 @@ export default function ContractViewPage() {
                 {contract.nftInfo && (
                   <div>
                     <div className="mb-1 text-sm text-moas-gray-6">
-                      스마트컨트랙트 주소: 0x123 (이런 거 보이나요??)
-                    </div>
-                    <div className="mb-1 text-sm text-moas-gray-6">
                       NFT 토큰 ID: #{contract.nftInfo.tokenId}
                     </div>
+                    <div className="mb-1 text-sm text-moas-gray-6">
+                      Transaction Hash: {contract.nftInfo.mintTxHash}
+                    </div>
+                    
                     <button
                       onClick={handleViewNFTExplorer}
                       className="text-sm text-moas-leader hover:underline"
@@ -892,6 +900,17 @@ export default function ContractViewPage() {
           confirmText="확인"
           type="info"
           onConfirm={handleWithdrawSuccessConfirm}
+        />
+      )}
+
+      {/* 리더: 계약 철회 실패 모달 */}
+      {showWithdrawErrorModal && (
+        <ConfirmModal
+          title="계약 철회 실패"
+          message={withdrawErrorMessage}
+          confirmText="확인"
+          type="danger"
+          onConfirm={handleWithdrawErrorConfirm}
         />
       )}
 
