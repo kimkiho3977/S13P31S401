@@ -26,6 +26,11 @@ export interface Contract {
     userId: number;
     nickname: string;
   };
+  position: {
+    projectPositionId: number;
+    positionName: string;
+    categoryName: string;
+  };
   nftInfo?: {
     tokenId: string;
     mintTxHash: string;

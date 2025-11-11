@@ -17,10 +17,13 @@ interface NFTCardProps {
   category?: string;
 }
 
-export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
+export function NFTCard({ contract, category }: NFTCardProps) {
   const [rotateStyle, setRotateStyle] = useState('');
   const [isFlipped, setIsFlipped] = useState(false);
-  const categoryConfig = CATEGORY_CONFIG[category] || CATEGORY_CONFIG['디자인'];
+
+  // category prop이 있으면 우선 사용, 없으면 contract.position.categoryName 사용
+  const categoryName = category || contract.position.categoryName || '디자인';
+  const categoryConfig = CATEGORY_CONFIG[categoryName] || CATEGORY_CONFIG['디자인'];
 
   // 날짜 포맷팅
   const formatDate = (dateString: string) => {
