@@ -144,3 +144,39 @@ export const acceptContract = async (
   );
   return response.data;
 };
+
+/**
+ * 계약 제안 철회 (리더)
+ * @param contractId - 계약 ID
+ * @returns 철회 처리 결과
+ */
+export const withdrawContract = async (
+  contractId: number,
+): Promise<{ contractId: number; status: string }> => {
+  const response = await apiClient.post<{ contractId: number; status: string }>(
+    `/contracts/${contractId}/withdraw`,
+  );
+  return response.data;
+};
+
+/**
+ * 계약서 재작성 (리더)
+ * @param contractId - 계약 ID
+ * @param contractData - 수정할 계약 내용 (title 제외)
+ * @returns 수정된 계약 정보
+ */
+export const updateContract = async (
+  contractId: number,
+  contractData: {
+    description: string;
+    startAt: string;
+    endAt: string;
+    totalAmount: number;
+  },
+): Promise<{ contractId: number; status: string }> => {
+  const response = await apiClient.put<{ contractId: number; status: string }>(
+    `/contracts/${contractId}`,
+    contractData,
+  );
+  return response.data;
+};

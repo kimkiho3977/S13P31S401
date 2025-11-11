@@ -113,6 +113,20 @@ export const cancelApplication = async (applicationId: number): Promise<void> =>
   await apiClient.delete(`/applications/${applicationId}`);
 };
 
+/**
+ * 지원 거절 (리더)
+ * @param applicationId - 지원서 ID
+ * @returns 거절 처리 결과
+ */
+export const rejectApplication = async (
+  applicationId: number,
+): Promise<{ applicationId: number; status: string }> => {
+  const response = await apiClient.post<{ applicationId: number; status: string }>(
+    `/applications/${applicationId}/reject`,
+  );
+  return response.data;
+};
+
 export const acceptContract = async (contractId: number): Promise<AcceptContractResponse> => {
   const response = await apiClient.post<AcceptContractResponse>(
     `/contracts/${contractId}/accept`
@@ -123,5 +137,10 @@ export const acceptContract = async (contractId: number): Promise<AcceptContract
 // 계약서 상세 조회
 export const getContractDetail = async (contractId: number): Promise<ContractDetail> => {
   const response = await apiClient.get<ContractDetail>(`/contracts/${contractId}`);
+  return response.data;
+};
+
+export const getApplicationDetail = async (applicationId: number) => {
+  const response = await apiClient.get(`/applications/${applicationId}`);
   return response.data;
 };

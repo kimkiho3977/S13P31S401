@@ -14,6 +14,7 @@ interface PortfolioDetailModalProps {
   portfolioId: number;
   onEdit?: (id: number) => void;
   onDelete?: (id: number) => void;
+  isReadOnly?: boolean;
 }
 
 export function PortfolioDetailModal({
@@ -22,6 +23,7 @@ export function PortfolioDetailModal({
   portfolioId,
   onEdit,
   onDelete,
+  isReadOnly = false,
 }: PortfolioDetailModalProps) {
   const [portfolio, setPortfolio] = useState<PortfolioDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,7 +56,6 @@ export function PortfolioDetailModal({
       };
     }
 
-    // 로컬스토리지에서 가져오기
     const storedNickname = localStorage.getItem('nickname') || '사용자';
     const storedProfileImage = localStorage.getItem('profileImageUrl') || DefaultProfileImage1;
 
@@ -104,12 +105,24 @@ export function PortfolioDetailModal({
       <div className="bg-white rounded-2xl w-[90vw] max-w-6xl max-h-[90vh] flex flex-col shadow-xl">
         {/* 헤더 */}
         <div className="flex items-center justify-between p-4 border-b border-moas-gray-3">
-          <PortfolioDetailHeader
-            profileImage={profileImage}
-            userName={userName}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
+          {!isReadOnly && (
+            <PortfolioDetailHeader
+              profileImage={profileImage}
+              userName={userName}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+          )}
+          {isReadOnly && (
+            <div className="flex items-center gap-3">
+              <img
+                src={profileImage}
+                alt={userName}
+                className="w-10 h-10 rounded-full object-cover"
+              />
+              <span className="text-lg font-semibold text-moas-text">{userName}</span>
+            </div>
+          )}
           <button
             onClick={onClose}
             className="text-moas-gray-6 hover:text-moas-text transition-colors ml-4"

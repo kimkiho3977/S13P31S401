@@ -4,9 +4,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.s401.moas.global.exception.ErrorResponse;
-import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
@@ -61,7 +62,8 @@ public interface MemberControllerSpec {
             @ApiResponse(responseCode = "500", description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\",\"timestamp\":1762067112276}")))
     })
     ResponseEntity<UpdateMemberProfileResponse> updateProfile(
-            @RequestBody UpdateMemberProfileRequest request);
+            @RequestPart("data") String data,
+            @RequestPart(value = "profileImage", required = false) MultipartFile profileImage) throws Exception;
 
     @Operation(operationId = "3-deleteMember", summary = "회원 탈퇴", description = "현재 로그인한 회원의 계정을 탈퇴 처리합니다. " +
             "Soft Delete 방식으로 실제 데이터는 삭제되지 않고 deletedAt 필드가 설정됩니다. " +

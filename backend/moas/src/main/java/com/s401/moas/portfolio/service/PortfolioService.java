@@ -8,8 +8,8 @@ import com.s401.moas.portfolio.service.dto.PortfolioDto;
 import com.s401.moas.portfolio.domain.Portfolio;
 import com.s401.moas.portfolio.domain.PortfolioFile;
 import com.s401.moas.portfolio.domain.PortfolioImage;
-import com.s401.moas.global.exception.FileSizeLimitExceededException;
 import com.s401.moas.global.exception.InvalidFileFormatException;
+import com.s401.moas.global.util.FileValidator;
 import com.s401.moas.portfolio.exception.PortfolioException;
 import com.s401.moas.portfolio.repository.PortfolioFileRepository;
 import com.s401.moas.portfolio.repository.PortfolioImageRepository;
@@ -173,48 +173,46 @@ public class PortfolioService {
      * 요청 유효성 검증
      */
     private void validateRequest(CreatePortfolioRequest request) {
-        // 썸네일 검증
-        validateImageFile(request.getThumbnailImage());
+        // 1. 썸네일 단일 파일 검증 (크기 + 타입)
+        FileValidator.validateFile(request.getThumbnailImage(), maxImageSize);
+        validateImageType(request.getThumbnailImage());
 
-        // 이미지 개수 검증
-        if (request.getImages() != null && request.getImages().size() > maxImages) {
-            throw new IllegalArgumentException("이미지는 최대 " + maxImages + "개까지 업로드 가능합니다.");
-        }
+        // 2. 이미지 목록이 있는 경우
+        if (request.getImages() != null && !request.getImages().isEmpty()) {
+            // 2-1. 이미지 개수 검증
+            if (request.getImages().size() > maxImages) {
+                throw new IllegalArgumentException("이미지는 최대 " + maxImages + "개까지 업로드 가능합니다.");
+            }
 
-        // 각 이미지 검증
-        if (request.getImages() != null) {
+            // 2-2. 각 이미지의 크기 + 타입 검증
             for (MultipartFile image : request.getImages()) {
-                validateImageFile(image);
+                FileValidator.validateFile(image, maxImageSize);
+                validateImageType(image);
             }
         }
 
-        // 첨부파일 총 용량 검증
-        if (request.getFiles() != null) {
+        // 3. 첨부파일 총 용량 검증
+        if (request.getFiles() != null && !request.getFiles().isEmpty()) {
             long totalFileSize = request.getFiles().stream()
                     .mapToLong(MultipartFile::getSize)
                     .sum();
+
             if (totalFileSize > maxTotalFileSize) {
-                throw new FileSizeLimitExceededException(totalFileSize, maxTotalFileSize);
+                throw new IllegalArgumentException(
+                        String.format("첨부파일 총 용량이 제한을 초과했습니다. (현재: %d bytes, 최대: %d bytes)",
+                                totalFileSize, maxTotalFileSize)
+                );
             }
         }
     }
 
     /**
-     * 이미지 파일 검증
+     * 이미지 타입 검증 (별도 메서드)
      */
-    private void validateImageFile(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("파일이 비어있습니다.");
-        }
-
-        // 파일 크기 검증
-        if (file.getSize() > maxImageSize) {
-            throw new FileSizeLimitExceededException(file.getSize(), maxImageSize);
-        }
-
-        // 파일 타입 검증
+    private void validateImageType(MultipartFile file) {
         String contentType = file.getContentType();
         List<String> allowedTypes = Arrays.asList(allowedImageTypes.split(","));
+
         if (contentType == null || !allowedTypes.contains(contentType)) {
             throw new InvalidFileFormatException(contentType);
         }
@@ -368,8 +366,9 @@ public class PortfolioService {
      */
     private String processThumbnail(UpdatePortfolioRequest request) throws IOException {
         if (request.getThumbnailImage() != null && !request.getThumbnailImage().isEmpty()) {
-            // 새 썸네일 업로드
-            validateImageFile(request.getThumbnailImage());
+            // 새 썸네일 업로드 - 파일 검증
+            FileValidator.validateFile(request.getThumbnailImage(), maxImageSize);
+            validateImageType(request.getThumbnailImage());
             return s3Service.upload(request.getThumbnailImage(), "portfolio/thumbnails");
         } else if (request.getThumbnailUrl() != null && !request.getThumbnailUrl().isEmpty()) {
             // 기존 썸네일 URL 재사용
@@ -443,7 +442,10 @@ public class PortfolioService {
                 }
 
                 MultipartFile image = request.getNewImages().get(index);
-                validateImageFile(image);
+                // 새 이미지 파일 검증
+                FileValidator.validateFile(image, maxImageSize);
+                validateImageType(image);
+
                 ImageUploadResult result = imageService.uploadWithCompression(image, "portfolio/images");
 
                 // 원본 이미지 저장
