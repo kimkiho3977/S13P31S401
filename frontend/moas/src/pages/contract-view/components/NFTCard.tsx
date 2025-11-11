@@ -145,7 +145,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             </div>
 
             {/* 참여자 정보 */}
-            <div className="mb-8 space-y-3 text-sm">
+            <div className="mb-8 space-y-1 text-sm">
               <div className="flex items-center gap-2">
                 <span className="opacity-70">프로젝트 리더:</span>
                 <span className="font-semibold">{contract.leader.nickname}</span>
@@ -157,7 +157,7 @@ export function NFTCard({ contract, category = '디자인' }: NFTCardProps) {
             </div>
 
             {/* 금액 및 기간 */}
-            <div className="mb-8 space-y-4">
+            <div className="mb-8 space-y-3">
               <div>
                 <div className="mb-1 text-xs opacity-70">계약금</div>
                 <div className="text-2xl font-bold">{formatAmount(contract.totalAmount)}원</div>

@@ -225,11 +225,23 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         bgColor: '#FFEFEF',
         textColor: '#E91A27',
       };
+    case 'WITHDRAWN':
+      return {
+        label: '거절됨',
+        bgColor: '#FFEFEF',
+        textColor: '#E91A27',
+      };
     case 'COMPLETED':
       return {
-        label: '완료',
+        label: '정산 완료',
         bgColor: '#F8F8FF',
         textColor: '#7444E3',
+      };
+    case 'CANCELLATION_REQUESTED':
+      return {
+        label: '계약 파기 대기 중',
+        bgColor: '#FFF9E6',
+        textColor: '#FFA940',
       };
     case 'SETTLED':
       return {

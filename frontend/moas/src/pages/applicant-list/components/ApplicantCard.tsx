@@ -163,7 +163,14 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
               </>
             );
           case 'WITHDRAWN':
-            return null;
+            return (
+              <button
+                disabled
+                className="h-10 rounded-lg bg-moas-gray-1 px-6 text-[14px] font-bold text-moas-gray-8 cursor-not-allowed"
+              >
+                거절 완료
+              </button>
+            );
           case 'ARTIST_SIGNED':
             return (
               <button
@@ -238,7 +245,7 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
                     <>
                       <div className="h-2 w-2 rounded-full bg-[#FF4D4F]"></div>
                       <span className="text-[13px] font-medium text-[#FF4D4F]">
-                        아티스트가 계약을 거절함
+                        아티스트가 제안을 거절함
                       </span>
                     </>
                   )}
@@ -246,7 +253,7 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
                     <>
                       <div className="h-2 w-2 rounded-full bg-[#52C41A]"></div>
                       <span className="text-[13px] font-medium text-[#52C41A]">
-                        아티스트 서명 완료
+                        아티스트 계약 수락
                       </span>
                     </>
                   )}
@@ -254,7 +261,7 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
                     <>
                       <div className="h-2 w-2 rounded-full bg-moas-state-3"></div>
                       <span className="text-[13px] font-medium text-moas-state-3">
-                        프로젝트 예산 미결제
+                        예산 결제 대기중
                       </span>
                     </>
                   )}
@@ -268,8 +275,12 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
               <span className="text-moas-gray-4">|</span>
               <span>{applicant.appliedDate} 지원</span>
               <span className="text-moas-gray-4">|</span>
-              <Badge className={`${statusStyle.badgeClass} text-[11px] px-2 py-0.5`}>
-                {applicant.statusLabel}
+              <Badge className={`${
+                applicant.contractStatus === 'WITHDRAWN'
+                  ? 'bg-[#FF4D4F] text-white border-[#FF4D4F] font-semibold'
+                  : statusStyle.badgeClass
+              } text-[11px] px-2 py-0.5`}>
+                {applicant.contractStatus === 'WITHDRAWN' ? '거절됨' : applicant.statusLabel}
               </Badge>
             </div>
           </div>
