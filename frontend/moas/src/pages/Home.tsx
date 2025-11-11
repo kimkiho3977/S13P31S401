@@ -1,5 +1,7 @@
+// src/pages/Home.tsx
 import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import banner1 from '@/assets/banner1.png';
 import banner2 from '@/assets/banner1.png';
 import banner3 from '@/assets/banner1.png';
@@ -9,9 +11,22 @@ import { motion, useAnimation } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 
 const Home = () => {
+  const navigate = useNavigate();
   const banners = [banner1, banner2, banner3];
   const totalSlides = banners.length;
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const categories = [
+    { name: '전체', tabIndex: 0 },
+    { name: '음악/공연', tabIndex: 1 },
+    { name: '사진/영상/미디어', tabIndex: 2 },
+    { name: '디자인', tabIndex: 3 },
+    { name: '기타', tabIndex: 4 },
+  ];
+
+  const handleCategoryClick = (tabIndex: number) => {
+    navigate('/project-post', { state: { selectedTabIndex: tabIndex } });
+  };
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % totalSlides);
@@ -27,10 +42,9 @@ const Home = () => {
     return () => clearInterval(interval);
   }, [currentSlide]);
 
-  // 스크롤 애니메이션 제어용
   const controls = useAnimation();
   const [ref, inView] = useInView({
-    threshold: 0.2, // 20% 보이면 트리거
+    threshold: 0.2,
     triggerOnce: true,
   });
 
@@ -146,18 +160,19 @@ const Home = () => {
       <div className="space-y-8">
         {/* 정사각형 카드 섹션 */}
         <div className="flex justify-center gap-8 mt-12">
-          {['전체', '음악/공연', '사진/영상/미디어', '디자인', '기타'].map((text, i) => (
-            <div
+          {categories.map((category, i) => (
+            <button
               key={i}
-              className="w-30 h-30 rounded-2xl bg-gray-100 transition-colors flex items-center justify-center"
+              onClick={() => handleCategoryClick(category.tabIndex)}
+              className="w-30 h-30 rounded-2xl bg-gray-100 transition-colors flex items-center justify-center cursor-pointer"
             >
-              <span className="text-gray-500 text-sm font-pretendard">{text}</span>
-            </div>
+              <span className="text-gray-500 text-sm font-pretendard">{category.name}</span>
+            </button>
           ))}
         </div>
 
         {/* 4열 그리드 카드 섹션 (스크롤 등장 애니메이션 추가) */}
-        <motion.div
+        {/* <motion.div
           ref={ref}
           initial={{ opacity: 0, y: 100 }}
           animate={controls}
@@ -169,10 +184,10 @@ const Home = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={controls}
               transition={{ delay: i * 0.05 }}
-              className="bg-gray-100 rounded-2xl p-6 h-48 flex items-center justify-center hover:bg-gray-200 transition-colors"
+              className="bg-gray-100 rounded-2xl p-6 h-48 flex items-center justify-centertransition-colors"
             ></motion.div>
           ))}
-        </motion.div>
+        </motion.div> */}
       </div>
     </div>
   );
