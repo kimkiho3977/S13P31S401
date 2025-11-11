@@ -1,8 +1,11 @@
 package com.s401.moas.contract.repository;
 
+import com.s401.moas.admin.contract.service.dto.ContractListDto;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -81,4 +84,78 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
             "LEFT JOIN Category cat ON pos.categoryId = cat.id " +
             "WHERE c.id = :contractId")
     Optional<ContractDetailDto> findContractDetailProjectionById(@Param("contractId") Long contractId);
+
+
+    /**
+     * 관리자 - 계약 목록 조회 (검색, 필터, 페이징)
+     * 삭제된 회원/프로젝트도 조회
+     */
+    @Query("""
+    SELECT new com.s401.moas.admin.contract.service.dto.ContractListDto(
+        c.id, c.title,
+        p.id, p.title,
+        leader.id, leader.nickname,
+        artist.id, artist.nickname,
+        c.totalAmount, c.status,
+        c.startAt, c.endAt, c.createdAt
+    )
+    FROM Contract c
+    LEFT JOIN Project p ON c.projectId = p.id
+    LEFT JOIN Member leader ON c.leaderMemberId = leader.id
+    LEFT JOIN Member artist ON c.artistMemberId = artist.id
+    WHERE (:status IS NULL OR c.status = :status)
+      AND (:title IS NULL OR c.title LIKE %:title%)
+      AND (
+          :searchType IS NULL OR
+          (:searchType = 'MEMBER_ID' AND (
+              STR(c.leaderMemberId) = :searchKeyword OR 
+              STR(c.artistMemberId) = :searchKeyword
+          )) OR
+          (:searchType = 'NICKNAME' AND (
+              leader.nickname LIKE %:searchKeyword% OR 
+              artist.nickname LIKE %:searchKeyword%
+          ))
+      )
+    ORDER BY c.createdAt DESC
+    """)
+    Page<ContractListDto> findAllContractsForAdmin(
+            @Param("status") ContractStatus status,
+            @Param("title") String title,
+            @Param("searchType") String searchType,
+            @Param("searchKeyword") String searchKeyword,
+            Pageable pageable
+    );
+
+    /**
+     * 관리자 - 계약 상태별 통계
+     */
+    @Query("""
+    SELECT c.status, COUNT(c)
+    FROM Contract c
+    GROUP BY c.status
+    """)
+    List<Object[]> countByStatusForAdmin();
+
+
+    /**
+     * 관리자용 계약 상세 조회 (삭제된 회원/프로젝트도 조회)
+     */
+    @Query("""
+    SELECT new com.s401.moas.contract.service.dto.ContractDetailDto(
+        c.id, c.title, c.description, c.leaderSignature, c.artistSignature,
+        c.startAt, c.endAt, c.totalAmount, c.status, c.createdAt,
+        p.id, p.title,
+        leader.id, leader.nickname,
+        artist.id, artist.nickname,
+        NULL, NULL, NULL,
+        NULL, NULL, NULL, NULL
+    )
+    FROM Contract c
+    LEFT JOIN Project p ON c.projectId = p.id
+    LEFT JOIN Member leader ON c.leaderMemberId = leader.id
+    LEFT JOIN Member artist ON c.artistMemberId = artist.id
+    WHERE c.id = :contractId
+    """)
+    Optional<ContractDetailDto> findContractDetailForAdmin(@Param("contractId") Long contractId);
+
 }
