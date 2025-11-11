@@ -55,7 +55,6 @@ public class OnchainEventProcessService {
         if (contract == null) {
             log.error("CRITICAL: Contract가 DB에 없습니다. TokenId: {}", event.tokenId);
             // 이 경우는 재시도해도 소용없으므로, @Recover 메소드를 사용하여 별도 처리를 할 수도 있습니다.
-            // 지금은 일단 재시도를 멈추고 에러 로그를 남기는 것으로 충분합니다.
             throw BlockchainException.relatedContractNotFound();
         }
 
