@@ -15,6 +15,7 @@ import com.s401.moas.chat.repository.ChatMessageRepository;
 import com.s401.moas.chat.repository.ChatroomRepository;
 import com.s401.moas.chat.service.dto.*;
 import com.s401.moas.global.service.S3Service;
+import com.s401.moas.global.util.FileValidator;
 import com.s401.moas.global.sse.service.SseService;
 import com.s401.moas.global.sse.service.dto.ChatMessageEventDto;
 import com.s401.moas.member.domain.Member;
@@ -23,6 +24,7 @@ import com.s401.moas.project.domain.Project;
 import com.s401.moas.project.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -49,6 +51,15 @@ public class ChatService {
     private final ProjectApplicationRepository projectApplicationRepository;
     private final S3Service s3Service;
     private final SseService sseService;
+
+    @Value("${chat.file.max-files:10}")
+    private int maxFiles;
+
+    @Value("${chat.file.max-file-size:10485760}")  // 10MB
+    private long maxFileSize;
+
+    @Value("${chat.file.max-total-size:104857600}")  // 100MB
+    private long maxTotalSize;
 
     @Transactional
     public CreateChatroomDto createChatroom(Integer myMemberId, CreateChatroomRequest request) {
@@ -382,11 +393,13 @@ public class ChatService {
             throw ChatException.chatBlocked();
         }
 
-        // 6. 파일 검증 (있는 경우)
+        // 6. 파일 검증 (있는 경우) - FileValidator 사용
         int fileCount = 0;
         if (hasFiles) {
             fileCount = request.getFiles().size();
-            validateFiles(request.getFiles());
+            FileValidator.validateFiles(request.getFiles(), maxFiles, maxFileSize, maxTotalSize);
+            // 파일 타입 검증 (별도)
+            validateFileTypes(request.getFiles());
         }
 
         // 7. 메시지 내용 결정
@@ -440,33 +453,10 @@ public class ChatService {
     }
 
     /**
-     * 파일 검증
+     * 파일 타입 검증 (별도 메서드)
      */
-    private void validateFiles(List<MultipartFile> files) {
-        // 파일 개수 제한 (최대 10개)
-        if (files.size() > 10) {
-            log.warn("파일 개수 초과: count={}", files.size());
-            throw ChatException.tooManyFiles();
-        }
-
-        // 총 파일 크기 제한 (100MB)
-        long totalSize = files.stream().mapToLong(MultipartFile::getSize).sum();
-        long maxTotalSize = 100 * 1024 * 1024; // 100MB
-        if (totalSize > maxTotalSize) {
-            log.warn("총 파일 크기 초과: totalSize={}, max={}", totalSize, maxTotalSize);
-            throw ChatException.fileSizeExceeded();
-        }
-
-        // 개별 파일 크기 및 타입 검증
+    private void validateFileTypes(List<MultipartFile> files) {
         for (MultipartFile file : files) {
-            // 개별 파일 크기 제한 (10MB)
-            long maxFileSize = 10 * 1024 * 1024; // 10MB
-            if (file.getSize() > maxFileSize) {
-                log.warn("개별 파일 크기 초과: filename={}, size={}", file.getOriginalFilename(), file.getSize());
-                throw ChatException.fileSizeExceeded();
-            }
-
-            // 파일 타입 검증
             String contentType = file.getContentType();
             if (contentType == null || !isAllowedFileType(contentType)) {
                 log.warn("지원하지 않는 파일 형식: filename={}, contentType={}",
