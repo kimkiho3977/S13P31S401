@@ -271,6 +271,7 @@ public class MemberController implements MemberControllerSpec {
      * @param request 계좌 등록 요청 DTO
      * @return 등록된 계좌 정보
      */
+    @Override
     @PostMapping("/me/bank-accounts")
     public ResponseEntity<CreateBankAccountResponse> createBankAccount(
             @Valid @RequestBody CreateBankAccountRequest request) {
@@ -297,6 +298,7 @@ public class MemberController implements MemberControllerSpec {
      * @param accountId 계좌 ID
      * @return 삭제 성공 응답
      */
+    @Override
     @DeleteMapping("/me/bank-accounts/{accountId}")
     public ResponseEntity<Void> deleteBankAccount(@PathVariable Long accountId) {
         log.info("계좌 삭제 요청: accountId={}", accountId);
