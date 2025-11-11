@@ -12,6 +12,8 @@ import type {
   ConfirmPaymentResponse,
   PaymentApproveRequest,
   PaymentApproveResponse,
+  CreateReviewRequest,
+  CreateReviewResponse,
 } from '@/types/contract';
 
 /**
@@ -177,6 +179,21 @@ export const updateContract = async (
   const response = await apiClient.put<{ contractId: number; status: string }>(
     `/contracts/${contractId}`,
     contractData,
+  );
+  return response.data;
+};
+
+/**
+ * 리뷰 작성
+ * @param data - 리뷰 작성 데이터
+ * @returns 생성된 리뷰 정보
+ */
+export const createReview = async (
+  data: CreateReviewRequest,
+): Promise<CreateReviewResponse> => {
+  const response = await apiClient.post<CreateReviewResponse>(
+    '/reviews',
+    data,
   );
   return response.data;
 };

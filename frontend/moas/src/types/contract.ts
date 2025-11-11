@@ -38,6 +38,7 @@ export type ContractStatus =
   | 'ACCEPTED'       // 수락됨 (진행중)
   | 'ARTIST_SIGNED'  // 아티스트 서명 완료 (리더 최종 수락 대기)
   | 'PAYMENT_PENDING' // 결제 대기
+  | 'PAID'           // 결제 완료 (프로젝트 진행중)
   | 'CANCELED'       // 취소됨
   | 'DECLINED'       // 거절됨 (아티스트가 거절)
   | 'WITHDRAWN'      // 철회됨 (리더가 철회)
@@ -206,6 +207,12 @@ export function getStatusBadgeStyle(status: ContractStatus) {
         bgColor: '#F8F8FF',
         textColor: '#7444E3',
       };
+    case 'PAID':
+      return {
+        label: '프로젝트 진행중',
+        bgColor: '#E4FFFA',
+        textColor: '#258E93',
+      };
     case 'CANCELED':
       return {
         label: '취소됨',
@@ -244,4 +251,22 @@ export interface PaymentApproveResponse {
   orderId: string;
   contractId: number;
   status: string;
+}
+
+// 리뷰 작성 요청 타입
+export interface CreateReviewRequest {
+  contractId: number;
+  revieweeMemberId: number;
+  rating: number;
+  comment: string;
+}
+
+// 리뷰 작성 응답 타입
+export interface CreateReviewResponse {
+  projectId: number;
+  title: string;
+  summary: string;
+  thumbnailUrl: string | null;
+  positionCount: number;
+  createdAt: string;
 }

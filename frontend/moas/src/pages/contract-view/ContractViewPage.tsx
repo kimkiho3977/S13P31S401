@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract } from '@/api/contract';
+import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, createReview } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -137,13 +137,42 @@ export default function ContractViewPage() {
     setShowSettlementConfirm(false);
   };
 
-  const handleReviewSubmit = (rating: number, content: string) => {
-    // TODO: 리뷰 API 호출
-    console.log('리뷰 제출:', { rating, content });
-    setShowReviewModal(false);
-    alert('리뷰가 등록되었습니다!');
-    // 페이지 이동 또는 상태 업데이트
-    navigate('/leader-project-list');
+  const handleReviewSubmit = async (rating: number, content: string) => {
+    if (!contract) return;
+
+    try {
+      // 리더가 리뷰를 작성하는 경우 아티스트에게, 아티스트가 작성하는 경우 리더에게
+      const revieweeMemberId = currentUserId === contract.leader.userId
+        ? contract.artist.userId
+        : contract.leader.userId;
+
+      console.log('[ContractView] Submitting review...', {
+        contractId: contract.contractId,
+        revieweeMemberId,
+        rating,
+        comment: content,
+      });
+
+      await createReview({
+        contractId: contract.contractId,
+        revieweeMemberId,
+        rating,
+        comment: content,
+      });
+
+      setShowReviewModal(false);
+      alert('리뷰가 등록되었습니다!');
+
+      // 페이지 이동
+      if (currentUserRole === 'LEADER') {
+        navigate('/leader-project-list');
+      } else {
+        navigate('/artist-project-list');
+      }
+    } catch (err: any) {
+      console.error('[ContractView] Review submission failed:', err);
+      alert(err.response?.data?.message || '리뷰 등록에 실패했습니다.');
+    }
   };
 
   const handleReviewCancel = () => {
@@ -504,6 +533,8 @@ export default function ContractViewPage() {
         return { label: '서명 완료', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
       case 'PAYMENT_PENDING':
         return { label: '결제 대기', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
+      case 'PAID':
+        return { label: '프로젝트 진행중', className: 'bg-[#E4FFFA] text-[#258E93] border-[#E4FFFA]' };
       case 'CANCELED':
         return { label: '취소됨', className: 'bg-[#F5F5F5] text-[#666666] border-[#F5F5F5]' };
       case 'REJECTED':
@@ -725,7 +756,7 @@ export default function ContractViewPage() {
                           예산 결제
                         </button>
                       </>
-                    ) : (
+                    ) : contract.status === 'PAID' ? (
                       <>
                         <button className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1">
                           취소하기
@@ -737,7 +768,7 @@ export default function ContractViewPage() {
                           정산하기
                         </button>
                       </>
-                    )}
+                    ) : null}
                   </>
                 )}
               </div>
@@ -990,8 +1021,16 @@ export default function ContractViewPage() {
       {/* 리뷰 작성 모달 */}
       {showReviewModal && contract && (
         <ReviewModal
-          revieweeName={contract.artist.nickname}
-          revieweeRole="아티스트"
+          revieweeName={
+            currentUserId === contract.leader.userId
+              ? contract.artist.nickname
+              : contract.leader.nickname
+          }
+          revieweeRole={
+            currentUserId === contract.leader.userId
+              ? '아티스트'
+              : '리더'
+          }
           onSubmit={handleReviewSubmit}
           onCancel={handleReviewCancel}
         />
