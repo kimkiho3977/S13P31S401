@@ -34,10 +34,10 @@ export interface Review {
   revieweeMemberId: number;
   rating: number;
   comment: string;
-  createdAt: number; // Unix timestamp (seconds)
+  createdAt: string;
   contractTitle: string;
-  contractStartAt: number; // Unix timestamp (seconds)
-  contractEndAt: number; // Unix timestamp (seconds)
+  contractStartAt: string;
+  contractEndAt: string;
 }
 
 export interface ReviewsResponse {
