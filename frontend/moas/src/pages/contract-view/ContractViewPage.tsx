@@ -333,8 +333,8 @@ export default function ContractViewPage() {
   // 리더: 계약서 재작성 (contract-draft 페이지로 이동)
   const handleRedraftContract = () => {
     if (!contract) return;
-    // contract-draft 페이지로 이동하면서 contractId를 전달
-    navigate(`/contract-draft/${contract.contractId}`, {
+    // contract-draft 페이지로 이동하면서 계약 정보를 전달
+    navigate('/contract-draft', {
       state: {
         mode: 'edit',
         contract: contract,
