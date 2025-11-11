@@ -2,8 +2,6 @@ package com.s401.moas.admin.inquiry.service;
 
 import com.s401.moas.admin.auth.domain.Admin;
 import com.s401.moas.admin.auth.repository.AdminRepository;
-import com.s401.moas.global.service.S3Service;
-import com.s401.moas.global.util.FileValidator;
 import com.s401.moas.admin.inquiry.domain.Inquiry;
 import com.s401.moas.admin.inquiry.domain.InquiryComment;
 import com.s401.moas.admin.inquiry.domain.InquiryCommentFile;
@@ -18,6 +16,8 @@ import com.s401.moas.admin.inquiry.service.dto.FileDto;
 import com.s401.moas.admin.inquiry.service.dto.InquiryCommentDto;
 import com.s401.moas.admin.inquiry.service.dto.InquiryDetailDto;
 import com.s401.moas.admin.inquiry.service.dto.InquiryDto;
+import com.s401.moas.global.service.S3Service;
+import com.s401.moas.global.util.FileValidator;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.repository.MemberRepository;
 import com.s401.moas.notification.domain.Notification;
@@ -138,9 +138,9 @@ public class AdminInquiryService {
             InquiryComment savedComment = inquiryCommentRepository.save(comment);
 
             // 4. 첨부파일 업로드
-            InquiryCommentFile savedFile = null;
+            List<InquiryCommentFile> savedFiles = null;
             if (files != null && !files.isEmpty()) {
-                savedFile = uploadCommentFiles(savedComment.getId(), files).get(0);
+                savedFiles = uploadCommentFiles(savedComment.getId(), files);
             }
 
             // 5. 문의 상태 업데이트 (PENDING -> ANSWERED)
@@ -157,13 +157,14 @@ public class AdminInquiryService {
 
             // 8. DTO 변환
             FileDto fileDto = null;
-            if (savedFile != null) {
+            if (savedFiles != null && !savedFiles.isEmpty()) {
+                InquiryCommentFile file = savedFiles.get(0);
                 fileDto = FileDto.builder()
-                        .fileId(savedFile.getId())
-                        .originalFileName(savedFile.getOriginalFileName())
-                        .storedFileUrl(savedFile.getStoredFileUrl())
-                        .fileType(savedFile.getFileType())
-                        .fileSize(savedFile.getFileSize())
+                        .fileId(file.getId())
+                        .originalFileName(file.getOriginalFileName())
+                        .storedFileUrl(file.getStoredFileUrl())
+                        .fileType(file.getFileType())
+                        .fileSize(file.getFileSize())
                         .build();
             }
 

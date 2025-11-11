@@ -3,66 +3,61 @@ package com.s401.moas.admin.inquiry.controller.response;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.admin.inquiry.service.dto.FileDto;
 import com.s401.moas.admin.inquiry.service.dto.InquiryCommentDto;
-import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/**
+ * 댓글 작성 응답 DTO
+ */
+@Getter
 @Builder
-@Schema(description = "댓글 작성 응답")
-public record CreateInquiryCommentResponse(
-        @Schema(description = "댓글 ID", example = "1")
-        Long commentId,
+@NoArgsConstructor
+@AllArgsConstructor
+public class CreateInquiryCommentResponse {
+    private Long commentId;
+    private String content;
+    private FileItem file;
 
-        @Schema(description = "내용", example = "확인해보겠습니다.")
-        String content,
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private LocalDateTime createdAt;
 
-        @Schema(description = "첨부파일")
-        FileItem file,
-
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
-        @Schema(description = "생성일시", example = "2025-01-15T11:00:00")
-        LocalDateTime createdAt
-) {
+    @Getter
     @Builder
-    public record FileItem(
-            @Schema(description = "파일 ID", example = "1")
-            Long fileId,
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class FileItem {
+        private Long fileId;
+        private String originalFileName;
+        private String storedFileUrl;
+        private String fileType;
+        private Integer fileSize;
 
-            @Schema(description = "원본 파일명", example = "response.pdf")
-            String originalFileName,
-
-            @Schema(description = "파일 URL")
-            String storedFileUrl,
-
-            @Schema(description = "파일 타입", example = "application/pdf")
-            String fileType,
-
-            @Schema(description = "파일 크기 (bytes)", example = "2048000")
-            Integer fileSize
-    ) {
         public static FileItem from(FileDto dto) {
             return FileItem.builder()
-                    .fileId(dto.fileId())
-                    .originalFileName(dto.originalFileName())
-                    .storedFileUrl(dto.storedFileUrl())
-                    .fileType(dto.fileType())
-                    .fileSize(dto.fileSize())
+                    .fileId(dto.getFileId())
+                    .originalFileName(dto.getOriginalFileName())
+                    .storedFileUrl(dto.getStoredFileUrl())
+                    .fileType(dto.getFileType())
+                    .fileSize(dto.getFileSize())
                     .build();
         }
     }
 
     public static CreateInquiryCommentResponse from(InquiryCommentDto dto) {
         FileItem fileItem = null;
-        if (dto.file() != null) {
-            fileItem = FileItem.from(dto.file());
+        if (dto.getFile() != null) {
+            fileItem = FileItem.from(dto.getFile());
         }
 
         return CreateInquiryCommentResponse.builder()
-                .commentId(dto.commentId())
-                .content(dto.content())
+                .commentId(dto.getCommentId())
+                .content(dto.getContent())
                 .file(fileItem)
-                .createdAt(dto.createdAt())
+                .createdAt(dto.getCreatedAt())
                 .build();
     }
 }
