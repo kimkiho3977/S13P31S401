@@ -61,6 +61,7 @@ function convertToProject(item: ProjectItem, index: number): Project {
     updatedAt: item.updatedAt,
     bookmarked: item.bookmarked,
     thumbnailUrl: item.thumbnailUrl,
+    isClosed: item.isClosed,
   };
 }
 

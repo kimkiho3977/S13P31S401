@@ -18,7 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/admin/api")
 @RequiredArgsConstructor
 public class AdminAuthController implements AdminAuthControllerSpec {
 

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/admin/inquiries")
+@RequestMapping("/admin/api/inquiries")
 @RequiredArgsConstructor
 public class AdminInquiryController implements AdminInquiryControllerSpec {
 

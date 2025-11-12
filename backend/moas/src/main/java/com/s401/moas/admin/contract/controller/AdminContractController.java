@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/admin/contracts")
+@RequestMapping("/admin/api/contracts")
 @RequiredArgsConstructor
 public class AdminContractController implements AdminContractControllerSpec {
 

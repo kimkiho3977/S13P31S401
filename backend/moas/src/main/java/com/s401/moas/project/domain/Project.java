@@ -102,6 +102,8 @@ public class Project extends BaseTimeEntity {
 
     /**
      * Soft delete 수행
+     * 
+     * @param deletedBy 삭제자 ID (null이면 등록자가 삭제한 것, 값이 있으면 관리자가 삭제한 것)
      */
     public void delete(Integer deletedBy) {
         this.deletedAt = LocalDateTime.now();

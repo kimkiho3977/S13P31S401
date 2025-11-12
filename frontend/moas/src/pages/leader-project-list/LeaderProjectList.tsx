@@ -38,9 +38,13 @@ function LeaderProjectList() {
     const fetchProjects = async () => {
       setLoading(true);
       try {
+        // activeFilter에 따라 status 파라미터 설정
+        const status = activeFilter === 'all' ? undefined : activeFilter;
+
         const response = await getMyProjects({
           page: currentPage, // 백엔드가 1-based 페이지네이션을 사용
           size: ITEMS_PER_PAGE,
+          status, // recruiting, closed, 또는 undefined (전체)
         });
         console.log('✅ API 응답:', response);
         setProjects(response.items || []);
@@ -56,18 +60,10 @@ function LeaderProjectList() {
     };
 
     fetchProjects();
-  }, [currentPage]);
+  }, [currentPage, activeFilter]);
 
-  // 필터링된 프로젝트 (클라이언트 사이드 필터링)
-  const filteredProjects = projects.filter((project) => {
-    const now = Math.floor(Date.now() / 1000); // 현재 시간을 Unix timestamp로 변환
-    const isRecruiting = Number(project.endAt) > now;
-
-    if (activeFilter === 'all') return true;
-    if (activeFilter === 'recruiting') return isRecruiting;
-    if (activeFilter === 'closed') return !isRecruiting;
-    return true;
-  });
+  // 서버에서 이미 필터링된 프로젝트 사용
+  const filteredProjects = projects;
 
   // 페이지네이션
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);

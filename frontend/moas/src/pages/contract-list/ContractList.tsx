@@ -115,7 +115,6 @@ function ContractList() {
                 <NFTCardSimple
                   key={contract.contractId}
                   contract={contract}
-                  category="디자인"
                 />
               ))}
             </div>

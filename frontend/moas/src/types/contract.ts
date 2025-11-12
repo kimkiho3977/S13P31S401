@@ -17,6 +17,9 @@ export interface Contract {
   project: {
     projectId: number;
     title: string;
+    projectPositionId?: number;
+    positionName?: string;
+    categoryName?: string;
   };
   leader: {
     userId: number;

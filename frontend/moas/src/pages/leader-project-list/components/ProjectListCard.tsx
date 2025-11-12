@@ -42,10 +42,8 @@ export function ProjectListCard({ project, onDelete, onCloseProject, onEdit }: P
     return CATEGORY_STYLES[category] || '';
   };
 
-  // 모집 상태 계산 (Unix timestamp 사용)
-  const now = Math.floor(Date.now() / 1000);
-  const isRecruiting = Number(project.endAt) > now;
-  const status = isRecruiting ? 'recruiting' : 'closed';
+  // 모집 상태 (isClosed 사용)
+  const status = project.isClosed ? 'closed' : 'recruiting';
 
   // 카테고리 추출 (중복 제거)
   const uniqueCategories = Array.from(
@@ -62,7 +60,7 @@ export function ProjectListCard({ project, onDelete, onCloseProject, onEdit }: P
     }).replace(/\. /g, '.').replace(/\.$/, '');
   };
 
-  const dateRange = `${formatDate(Number(project.startAt))} - ${formatDate(Number(project.endAt))}`;
+  const dateRange = `${formatDate(project.startAt)} - ${formatDate(project.endAt)}`;
   const location = project.province && project.district
     ? `${project.province} ${project.district}`
     : '온라인';
@@ -89,8 +87,22 @@ export function ProjectListCard({ project, onDelete, onCloseProject, onEdit }: P
     navigate(`/applicant-list?projectId=${project.id}`);
   };
 
+  const handleCloseProject = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onCloseProject) {
+      onCloseProject();
+    }
+  };
+
+  const handleCardClick = () => {
+    navigate(`/project-post/${project.id}`);
+  };
+
   return (
-    <Card className="group cursor-pointer overflow-hidden bg-moas-gray-1 p-4 transition-all duration-300 ease-out hover:-translate-y-1">
+    <Card
+      className="group cursor-pointer overflow-hidden bg-moas-gray-1 p-4 transition-all duration-300 ease-out hover:-translate-y-1"
+      onClick={handleCardClick}
+    >
       <div className="flex gap-4">
         {/* 썸네일 */}
         <div className="relative shrink-0">
@@ -184,7 +196,7 @@ export function ProjectListCard({ project, onDelete, onCloseProject, onEdit }: P
 
             {status === 'recruiting' && (
               <Button
-                onClick={onCloseProject}
+                onClick={handleCloseProject}
                 className="h-9 flex-1 rounded-lg bg-white font-pretendard text-sm font-bold text-moas-black hover:bg-moas-gray-1"
               >
                 공고 마감하기
