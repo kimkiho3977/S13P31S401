@@ -23,6 +23,14 @@ export const getMemberMe = async (): Promise<MemberMeResponse> => {
   return response.data;
 };
 
+// 닉네임 중복 확인 API
+export const checkNicknameAvailability = async (nickname: string): Promise<{ available: boolean; nickname: string }> => {
+  const response = await apiClient.get<{ available: boolean; nickname: string }>('/members/nickname/exists', {
+    params: { nickname }
+  });
+  return response.data;
+};
+
 // 프로필 수정 API
 export const updateMemberProfile = async (
   data: UpdateProfileRequest,
@@ -79,5 +87,10 @@ export const authAPI = {
     profileImage?: File | null
   ): Promise<MemberMeResponse> => {
     return updateMemberProfile(data, profileImage);
+  },
+
+  // 닉네임 중복 확인
+  checkNickname: async (nickname: string): Promise<{ available: boolean; nickname: string }> => {
+    return checkNicknameAvailability(nickname);
   },
 };

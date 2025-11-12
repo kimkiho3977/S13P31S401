@@ -292,7 +292,7 @@ export default function SetupMyProfile() {
               <button
                 onClick={handleCheckNickname}
                 disabled={isCheckingNickname || !nickname.trim() || nickname.length < 2}
-                className="px-4 h-12 bg-moas-main text-white font-medium rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                className="px-4 h-12 bg-moas-navy text-white font-medium rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
               >
                 {isCheckingNickname ? (
                   <>
@@ -356,7 +356,7 @@ export default function SetupMyProfile() {
             <button
               onClick={handleSubmit}
               disabled={!isFormValid() || isSubmitting}
-              className="px-8 py-4 bg-moas-main text-white font-semibold text-lg rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 bg-moas-main text-white font-semibold text-lg rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {isSubmitting ? (
                 <>
