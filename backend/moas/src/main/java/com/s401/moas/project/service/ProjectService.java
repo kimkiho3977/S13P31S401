@@ -354,7 +354,8 @@ public class ProjectService {
             String categoryIdsCsv,
             String positionIdsCsv,
             String provinceCode,
-            String districtCodesCsv) {
+            String districtCodesCsv,
+            String status) {
         // 0. 권한 검증: 리더만 조회 가능
         Authentication authentication = SecurityUtil.getAuthentication();
         String role = authentication.getAuthorities().stream()
@@ -369,21 +370,30 @@ public class ProjectService {
         List<Integer> positionIds = parseCsvToIntList(positionIdsCsv);
         List<String> districtCodes = parseCsvToStringList(districtCodesCsv);
 
+        // status 정규화: recruiting, closed, 또는 null(전체)
+        String normalizedStatus = null;
+        if (status != null && !status.isBlank()) {
+            String lowerStatus = status.toLowerCase();
+            if ("recruiting".equals(lowerStatus) || "closed".equals(lowerStatus)) {
+                normalizedStatus = lowerStatus;
+            }
+        }
+
         long total = projectRepository.countMyProjectsWithFilters(memberId, q, categoryIds, positionIds,
-                provinceCode, districtCodes);
+                provinceCode, districtCodes, normalizedStatus);
 
         Pageable pageable = PageRequest.of(page - 1, size);
         List<ProjectRepository.ProjectRow> rows;
 
         switch (sort.toLowerCase()) {
             case "views" -> rows = projectRepository.findMyProjectsViews(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             case "start" -> rows = projectRepository.findMyProjectsStart(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             case "amount" -> rows = projectRepository.findMyProjectsAmount(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             default -> rows = projectRepository.findMyProjectsCreated(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
         }
 
         Map<Integer, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(

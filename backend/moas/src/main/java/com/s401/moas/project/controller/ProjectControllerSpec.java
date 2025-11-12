@@ -321,7 +321,8 @@ public interface ProjectControllerSpec {
     @Operation(
             operationId = "5-getMyProjects",
             summary = "자신이 등록한 프로젝트 목록 조회",
-            description = "인증된 리더가 자신이 등록한 프로젝트 모집공고 목록을 페이지네이션, 정렬 및 필터로 조회합니다."
+            description = "인증된 리더가 자신이 등록한 프로젝트 모집공고 목록을 페이지네이션, 정렬 및 필터로 조회합니다.\n" +
+                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회"
     )
     @ApiResponses({
             @ApiResponse(
@@ -376,6 +377,7 @@ public interface ProjectControllerSpec {
             @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort
