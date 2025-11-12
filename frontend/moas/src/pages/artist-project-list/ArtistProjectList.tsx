@@ -11,7 +11,7 @@ import { FilterButton } from './components/FilterButton';
 import type { Section, ApplicationStatus, ContractFilterType, ApplicationProject } from './types';
 import { APPLICATION_FILTERS, CONTRACT_FILTERS } from './types';
 import { PageHeader } from '../../components/layout/PageHeader';
-import { getMyApplications, cancelApplication, acceptContract } from '@/api/apply';
+import { getMyApplications, cancelApplication } from '@/api/apply';
 import { getContracts } from '@/api/contract';
 import type { Contract, ContractListStatus } from '@/types/contract';
 
@@ -200,23 +200,6 @@ function ArtistProjectList() {
     } catch (error) {
       console.error('지원 취소 실패:', error);
       alert('지원 취소에 실패했습니다.');
-    }
-  };
-
-  const handleSignContract = async (contractId: number) => {
-    if (!confirm('계약서에 서명하시겠습니까?')) {
-      return;
-    }
-
-    try {
-      const response = await acceptContract(contractId);
-      console.log('계약 수락 성공:', response);
-      alert('계약서 서명이 완료되었습니다.');
-      fetchAllContracts();
-      fetchContracts();
-    } catch (error: any) {
-      console.error('계약 수락 실패:', error);
-      alert(error.response?.data?.message || '계약 수락에 실패했습니다.');
     }
   };
 

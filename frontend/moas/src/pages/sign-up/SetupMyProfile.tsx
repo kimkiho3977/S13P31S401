@@ -1,8 +1,9 @@
+// src/pages/setup-my-profile/SetupMyProfile.tsx
+
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader2, Upload, X } from 'lucide-react';
-import apiClient from '@/api/axios';
-import { authAPI } from '@/api/auth';
+import { updateMemberProfile } from '@/api/auth';
 
 export default function SetupMyProfile() {
   const navigate = useNavigate();
@@ -84,40 +85,27 @@ export default function SetupMyProfile() {
     setError(null);
 
     try {
-      const formData = new FormData();
+      const requestData: any = {
+        nickname: nickname.trim(),
+        biography: biography.trim(),
+      };
 
-      formData.append('nickname', nickname.trim());
-      formData.append('biography', biography.trim());
-      formData.append('phoneNumber', phoneNumber || '');
-      formData.append('profileImageUrl', '');
-
-      if (profileImageFile) {
-        formData.append('profileImage', profileImageFile);
+      if (phoneNumber) {
+        requestData.phoneNumber = phoneNumber;
       }
 
-      console.log('📝 프로필 업데이트 요청');
-      console.log('- nickname:', nickname.trim());
-      console.log('- biography:', biography.trim());
-      console.log('- phoneNumber:', phoneNumber || '');
-      console.log('- profileImage:', profileImageFile?.name || '없음');
+      console.log('📝 프로필 업데이트 요청:', requestData);
+      console.log('📷 프로필 이미지:', profileImageFile ? '있음' : '없음');
 
-      const response = await apiClient.patch('/members/me', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      const response = await updateMemberProfile(requestData, profileImageFile);
 
-      console.log('✅ 프로필 설정 완료:', response.data);
+      console.log('✅ 프로필 설정 완료:', response);
 
-      console.log('🔄 Access Token 갱신 중...');
-      const refreshResponse = await authAPI.refresh();
-      localStorage.setItem('accessToken', refreshResponse.accessToken);
-      console.log('✅ Access Token 갱신 완료');
-
+      // 로컬스토리지 업데이트
       const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
-      userInfo.nickname = response.data.nickname;
-      userInfo.biography = response.data.biography;
-      userInfo.profileImageUrl = response.data.profileImageUrl || null;
+      userInfo.nickname = response.nickname;
+      userInfo.biography = response.biography;
+      userInfo.profileImageUrl = response.profileImageUrl || null;
       localStorage.setItem('userInfo', JSON.stringify(userInfo));
 
       console.log('💾 로컬스토리지 업데이트 완료');
@@ -132,13 +120,14 @@ export default function SetupMyProfile() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-moas-main/5 to-white py-12 font-pretendard">
+    <div className="min-h-screen from-moas-main/5 to-white py-12 font-pretendard">
       <div className="max-w-3xl mx-auto px-8">
         <div className="text-left mb-10">
           <h1 className="text-4xl font-bold text-gray-900 mb-3">프로필 설정</h1>
         </div>
 
         <div className="bg-white rounded-2xl p-8 space-y-8">
+          {/* 프로필 이미지 */}
           <div>
             <label className="block text-sm font-semibold text-gray-900 mb-3">
               프로필 이미지 <span className="text-gray-400 text-xs">(선택)</span>
@@ -176,6 +165,7 @@ export default function SetupMyProfile() {
             <p className="text-xs text-gray-500 text-center mt-2">JPG, PNG 형식 (최대 10MB)</p>
           </div>
 
+          {/* 닉네임 */}
           <div>
             <label className="block text-sm font-semibold text-gray-900 mb-2">
               닉네임 <span className="text-red-500">*</span>
@@ -191,6 +181,7 @@ export default function SetupMyProfile() {
             <p className="text-xs text-gray-500 mt-1">{nickname.length}/50</p>
           </div>
 
+          {/* 자기소개 */}
           <div>
             <label className="block text-sm font-semibold text-gray-900 mb-2">
               자기소개 <span className="text-red-500">*</span>
@@ -204,6 +195,7 @@ export default function SetupMyProfile() {
             />
           </div>
 
+          {/* 전화번호 (선택) */}
           <div>
             <label className="block text-sm font-semibold text-gray-900 mb-2">
               전화번호 <span className="text-gray-400 text-xs">(선택)</span>
@@ -218,12 +210,14 @@ export default function SetupMyProfile() {
             />
           </div>
 
+          {/* 에러 메시지 */}
           {error && (
             <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
 
+          {/* 완료 버튼 */}
           <div className="flex justify-center pt-4">
             <button
               onClick={handleSubmit}
