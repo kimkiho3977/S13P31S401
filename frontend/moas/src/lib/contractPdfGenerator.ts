@@ -95,7 +95,9 @@ export const generateContractPDF = async (contract: Contract): Promise<void> => 
 
     const statusInfo = getStatusBadgeStyle(contract.status);
     doc.text(`계약 번호: ${contract.contractId}`, margin, yPosition);
-    doc.text(`상태: ${statusInfo.label}`, pageWidth - margin - 30, yPosition);
+    if (statusInfo) {
+      doc.text(`상태: ${statusInfo.label}`, pageWidth - margin - 30, yPosition);
+    }
     yPosition += 6;
     doc.text(`작성일: ${formatDate(contract.createdAt)}`, margin, yPosition);
     yPosition += 12;
