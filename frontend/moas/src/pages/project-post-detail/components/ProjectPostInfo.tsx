@@ -3,7 +3,7 @@ import { Users } from 'lucide-react';
 
 interface RecruitArtist {
   role: string;
-  count: number;
+  budget: number;
 }
 
 interface ProjectPostInfoProps {
@@ -33,7 +33,9 @@ export function ProjectPostInfo({ description, recruitArtists }: ProjectPostInfo
               className="flex items-center justify-between p-4 bg-moas-gray-1 rounded-lg"
             >
               <span className="font-semibold text-moas-text">{artist.role}</span>
-              <span className="text-moas-main font-bold">{artist.count}명</span>
+              <div className="flex items-center gap-1 text-moas-text font-bold">
+                <span>{artist.budget.toLocaleString()}원</span>
+              </div>
             </div>
           ))}
         </div>

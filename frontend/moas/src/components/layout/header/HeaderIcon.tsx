@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import NotiOn from '@/assets/header/noti_on.png';
 import NotiOff from '@/assets/header/noti_off.png';
-import ChatOn from '@/assets/header/chat_on.png';
 import ChatOff from '@/assets/header/chat_off.png';
 import Bookmark from '@/assets/header/bookmark.png';
 import { useAuth } from '@/hooks/useAuth';
