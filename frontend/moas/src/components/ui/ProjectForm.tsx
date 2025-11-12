@@ -131,6 +131,27 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
   // === 날짜/시간 유틸리티 함수 ===
 
+  // Date 객체의 분/초/밀리초를 0으로 정규화 (시간 단위로 통일)
+  const normalizeToHour = (date: Date): Date => {
+    const normalized = new Date(date);
+    normalized.setMinutes(0);
+    normalized.setSeconds(0);
+    normalized.setMilliseconds(0);
+    return normalized;
+  };
+
+  // 현재 날짜와 시간을 1시간 단위로 올림 처리하여 Date 객체 반환
+  const getMinDateTime = () => {
+    const now = new Date();
+    const minutes = now.getMinutes();
+
+    // 1시간 단위로 올림
+    if (minutes > 0) {
+      now.setHours(now.getHours() + 1);
+    }
+    return normalizeToHour(now);
+  };
+
   // DatePicker에서 사용할 최소 날짜 (시간 제외, 자정으로 설정)
   const getMinDate = () => {
     const today = new Date();
@@ -249,6 +270,78 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     const minHour = now.getMinutes() > 0 ? now.getHours() + 1 : now.getHours();
     return Array.from({ length: 24 }, (_, i) => i < minHour);
   }, [deadline]);
+
+  // edit 모드일 때 과거 시간 자동 조정
+  useEffect(() => {
+    if (mode === 'edit' && initialData) {
+      const minDateTime = getMinDateTime();
+      let adjustmentsNeeded = false;
+
+      // 모집 마감일이 과거인지 확인
+      if (deadline && deadlineTime) {
+        const deadlineDateTime = new Date(deadline);
+        deadlineDateTime.setHours(parseInt(deadlineTime), 0, 0, 0);
+
+        if (deadlineDateTime < minDateTime) {
+          adjustmentsNeeded = true;
+          console.log('⏰ 모집 마감일이 과거입니다. 현재 시간으로 조정:', deadlineDateTime, '->', minDateTime);
+          setDeadline(minDateTime);
+          setDeadlineTime(String(minDateTime.getHours()).padStart(2, '0'));
+        }
+      }
+
+      // 프로젝트 시작일이 과거인지 확인
+      if (startDate && startTime) {
+        const startDateTime = new Date(startDate);
+        startDateTime.setHours(parseInt(startTime), 0, 0, 0);
+
+        let adjustedStartDateTime = startDateTime;
+
+        if (startDateTime < minDateTime) {
+          adjustmentsNeeded = true;
+          adjustedStartDateTime = minDateTime;
+          console.log('⏰ 프로젝트 시작일이 과거입니다. 현재 시간으로 조정:', startDateTime, '->', minDateTime);
+        }
+
+        // 시작일이 모집 마감일보다 이전인지 확인
+        if (deadline && deadlineTime) {
+          const adjustedDeadlineDateTime = new Date(deadline);
+          adjustedDeadlineDateTime.setHours(parseInt(deadlineTime), 0, 0, 0);
+
+          if (adjustedStartDateTime < adjustedDeadlineDateTime) {
+            adjustmentsNeeded = true;
+            const newStartDateTime = new Date(adjustedDeadlineDateTime);
+            newStartDateTime.setHours(newStartDateTime.getHours() + 1);
+            adjustedStartDateTime = newStartDateTime;
+            console.log('⏰ 시작일이 마감일보다 이전입니다. 마감일 +1시간으로 조정:', adjustedStartDateTime);
+          }
+        }
+
+        if (adjustmentsNeeded && adjustedStartDateTime !== startDateTime) {
+          setStartDate(adjustedStartDateTime);
+          setStartTime(String(adjustedStartDateTime.getHours()).padStart(2, '0'));
+        }
+      }
+
+      // 프로젝트 종료일이 시작일보다 이전인지 확인
+      if (endDate && endTime && startDate && startTime) {
+        const currentStartDateTime = new Date(startDate);
+        currentStartDateTime.setHours(parseInt(startTime), 0, 0, 0);
+
+        const endDateTime = new Date(endDate);
+        endDateTime.setHours(parseInt(endTime), 0, 0, 0);
+
+        if (endDateTime <= currentStartDateTime) {
+          adjustmentsNeeded = true;
+          const newEndDateTime = new Date(currentStartDateTime);
+          newEndDateTime.setHours(newEndDateTime.getHours() + 1);
+          console.log('⏰ 종료일이 시작일보다 이전입니다. 시작일 +1시간으로 조정:', endDateTime, '->', newEndDateTime);
+          setEndDate(newEndDateTime);
+          setEndTime(String(newEndDateTime.getHours()).padStart(2, '0'));
+        }
+      }
+    }
+  }, [mode, initialData]);
 
   // 포지션 추가
   const handleAddPosition = () => {
