@@ -36,6 +36,7 @@ const DUMMY_DATA_ONGOING: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: false,
+    isClosed: false,
   },
   {
     id: 2,
@@ -65,6 +66,7 @@ const DUMMY_DATA_ONGOING: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: true,
+    isClosed: false,
   },
   {
     id: 3,
@@ -94,6 +96,7 @@ const DUMMY_DATA_ONGOING: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: false,
+    isClosed: false,
   },
 ];
 
@@ -126,6 +129,7 @@ const DUMMY_DATA_BOOKMARKED: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: true,
+    isClosed: false,
   },
   {
     id: 2,
@@ -155,6 +159,7 @@ const DUMMY_DATA_BOOKMARKED: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: true,
+    isClosed: false,
   },
   {
     id: 3,
@@ -184,6 +189,7 @@ const DUMMY_DATA_BOOKMARKED: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: true,
+    isClosed: false,
   },
 ];
 
