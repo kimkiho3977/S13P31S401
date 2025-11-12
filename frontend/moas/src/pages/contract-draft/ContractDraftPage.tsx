@@ -549,6 +549,9 @@ function ContractDraftPage() {
             case 400:
               setErrorMessage(data?.message || '입력 값이 올바르지 않습니다. 다시 확인해주세요.');
               break;
+            case 401:
+              setErrorMessage('로그인이 만료되었습니다. 다시 로그인해주세요.');
+              break;
             case 403:
               setErrorMessage('해당 계약의 리더만 수정할 수 있습니다.');
               break;
@@ -615,6 +618,9 @@ function ContractDraftPage() {
           case 400:
             setErrorMessage(data?.message || '입력 값이 올바르지 않습니다. 다시 확인해주세요.');
             break;
+          case 401:
+            setErrorMessage('로그인이 만료되었습니다. 다시 로그인해주세요.');
+            break;
           case 403:
             setErrorMessage('해당 프로젝트의 리더만 계약서를 제시할 수 있습니다.');
             break;
@@ -662,11 +668,9 @@ function ContractDraftPage() {
       <section className="mb-8" id="title">
         <div className="space-y-1 mb-3">
           <label className="block text-[24px] font-bold text-moas-text leading-tight">계약명</label>
-          <p className="text-[14px] text-moas-gray-6 leading-snug">계약명은 계약체결 이후 수정이 불가능합니다.</p>
+          <p className="text-[14px] text-moas-gray-6 leading-snug">계약명은 수정할 수 없습니다. </p>
         </div>
-        {mode === 'edit' && (
-          <p className="mb-20 text-[14px] text-moas-gray-6">계약명은 수정할 수 없습니다.</p>
-        )}
+        {mode === 'edit' }
         <div className="relative mb-2">
           <Input
             type="text"

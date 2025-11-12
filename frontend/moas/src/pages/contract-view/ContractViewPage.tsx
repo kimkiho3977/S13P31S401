@@ -847,7 +847,7 @@ export default function ContractViewPage() {
 
         {/* 프로젝트 상세 설명 */}
         <div className="mt-8 rounded-2xl bg-moas-gray-1 p-8">
-          <h3 className="mb-4 text-xl font-bold text-moas-text">프로젝트 상세 설명</h3>
+          <h3 className="mb-4 text-xl font-bold text-moas-text"> 계약 상세 설명</h3>
           <p className="whitespace-pre-wrap text-base leading-relaxed text-moas-gray-8">
             {contract.description}
           </p>
