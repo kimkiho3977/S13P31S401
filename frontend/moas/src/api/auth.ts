@@ -2,7 +2,7 @@
 
 import apiClient from './axios';
 import type { LoginRequest, LoginResponse } from '@/types/auth';
-import type { MemberMeResponse } from '@/types/member';
+import type { MemberMeResponse, UpdateProfileRequest } from '@/types/member';
 
 // 로그인 API
 export const login = async (idToken: string, walletAddress: string): Promise<LoginResponse> => {
@@ -20,6 +20,31 @@ export const login = async (idToken: string, walletAddress: string): Promise<Log
 export const getMemberMe = async (): Promise<MemberMeResponse> => {
   const response = await apiClient.get<MemberMeResponse>('/members/me');
   
+  return response.data;
+};
+
+// 프로필 수정 API
+export const updateMemberProfile = async (
+  data: UpdateProfileRequest,
+  profileImage?: File | null
+): Promise<MemberMeResponse> => {
+  const formData = new FormData();
+
+  // data 객체를 JSON 문자열로 변환하여 추가
+  const dataJson = JSON.stringify(data);
+  formData.append('data', dataJson);
+
+  // 프로필 이미지가 있으면 추가
+  if (profileImage) {
+    formData.append('profileImage', profileImage);
+  }
+
+  const response = await apiClient.patch<MemberMeResponse>('/members/me', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+
   return response.data;
 };
 
@@ -46,5 +71,13 @@ export const authAPI = {
   refresh: async (): Promise<{ accessToken: string }> => {
     const response = await apiClient.post<{ accessToken: string }>('/auth/refresh');
     return response.data;
+  },
+
+  // 프로필 수정
+  updateProfile: async (
+    data: UpdateProfileRequest,
+    profileImage?: File | null
+  ): Promise<MemberMeResponse> => {
+    return updateMemberProfile(data, profileImage);
   },
 };

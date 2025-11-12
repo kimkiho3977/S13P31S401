@@ -203,7 +203,6 @@ function ArtistProjectList() {
     }
   };
 
-
   const currentFilters = activeSection === 'applications' ? APPLICATION_FILTERS : CONTRACT_FILTERS;
   const currentFilter = activeSection === 'applications' ? applicationFilter : contractFilter;
   const currentCounts = activeSection === 'applications' ? applicationCounts : contractCounts;

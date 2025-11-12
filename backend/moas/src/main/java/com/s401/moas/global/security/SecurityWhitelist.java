@@ -51,7 +51,10 @@ public class SecurityWhitelist {
 
             // 프로젝트 조회 관련 공개 API
             new WhitelistEntry(HttpMethod.GET, "/api/projects"),
-            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/api/projects/\\d+$"))); // 정규식 패턴
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/api/projects/\\d+$")), // 정규식 패턴
+
+            // 토스 페이먼츠 웹훅 사용 API
+            new WhitelistEntry(HttpMethod.GET, "/api/payments/webhook/toss"));
 
     /**
      * 화이트리스트에 포함된 경로인지 확인
