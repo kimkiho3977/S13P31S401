@@ -47,13 +47,80 @@ COMMENT = '관리자';
 -- Table `moas_db`.`bank`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `moas_db`.`bank` (
-  `code` VARCHAR(20) NOT NULL COMMENT '은행 코드',
-  `name` VARCHAR(100) NOT NULL COMMENT '은행명',
+  `code` CHAR(3) NOT NULL COMMENT '은행 코드',
+  `name` VARCHAR(20) NOT NULL COMMENT '은행명',
   PRIMARY KEY (`code`))
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci
 COMMENT = '은행 코드 마스터';
+
+-- 은행 코드 마스터 데이터 삽입
+INSERT INTO `moas_db`.`bank` (`code`, `name`) VALUES
+('002', '산업'),
+('003', '기업'),
+('004', '국민'),
+('007', '수협'),
+('011', '농협'),
+('012', '지역농.축협'),
+('020', '우리'),
+('023', 'SC'),
+('027', '한국씨티'),
+('030', '회원수협'),
+('031', '아이엠뱅크(대구)'),
+('032', '부산'),
+('034', '광주'),
+('035', '제주'),
+('037', '전북'),
+('039', '경남'),
+('045', '새마을'),
+('048', '신협'),
+('050', '저축은행'),
+('054', 'HSBC'),
+('055', '도이치'),
+('057', 'JP모간'),
+('060', 'BOA'),
+('061', 'BNP파리바'),
+('062', '중국공상'),
+('063', '중국'),
+('064', '산림조합'),
+('067', '중국건설'),
+('071', '우체국'),
+('081', '하나'),
+('088', '신한'),
+('089', '케이뱅크'),
+('090', '카카오뱅크'),
+('092', '토스뱅크'),
+('209', '유안타증권'),
+('218', 'KB증권'),
+('221', '상상인증권'),
+('224', 'BNK투자증권'),
+('225', 'IBK투자증권'),
+('227', '다올투자증권'),
+('238', '미래에셋증권'),
+('240', '삼성증권'),
+('243', '한국투자증권'),
+('247', 'NH투자증권'),
+('261', '교보증권'),
+('262', '아이엠증권'),
+('263', '현대차증권'),
+('264', '키움증권'),
+('265', 'LS증권'),
+('266', '에스케이증권'),
+('267', '대신증권'),
+('269', '한화투자증권'),
+('270', '하나증권'),
+('271', '토스증권'),
+('278', '신한투자증권'),
+('279', 'DB증권'),
+('280', '유진투자증권'),
+('287', '메리츠증권'),
+('288', '카카오페이증권'),
+('290', '부국증권'),
+('291', '신영증권'),
+('292', '케이프투자증권'),
+('294', '우리투자증권')
+ON DUPLICATE KEY UPDATE `name`=VALUES(`name`);
 
 
 -- -----------------------------------------------------
@@ -354,7 +421,7 @@ COMMENT = '회원';
 CREATE TABLE IF NOT EXISTS `moas_db`.`member_bank` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '계좌 ID',
   `member_id` INT UNSIGNED NOT NULL COMMENT '회원 ID',
-  `bank_code` VARCHAR(20) NOT NULL COMMENT '은행 코드',
+  `bank_code` CHAR(3) NOT NULL COMMENT '은행 코드',
   `account_holder_name` VARCHAR(50) NOT NULL COMMENT '예금주명',
   `account_number_cipher` VARBINARY(64) NOT NULL COMMENT '암호화된 계좌번호',
   `account_number_iv` VARBINARY(16) NOT NULL COMMENT '암호화 IV',

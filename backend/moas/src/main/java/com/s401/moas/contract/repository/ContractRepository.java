@@ -81,7 +81,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
             "JOIN Project p ON c.projectId = p.id " +
             "JOIN Member leader ON c.leaderMemberId = leader.id " +
             "JOIN Member artist ON c.artistMemberId = artist.id " +
-            "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id AND pa.status = 'OFFERED' " +
+            "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id " +
             "LEFT JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
             "LEFT JOIN Position pos ON pp.positionId = pos.id " +
             "LEFT JOIN Category cat ON pos.categoryId = cat.id " +

@@ -46,6 +46,7 @@ public class ProjectListResponse {
         OffsetDateTime createdAt;
         OffsetDateTime updatedAt;
         Boolean bookmarked;
+        Boolean isClosed;
 
         public static ProjectCardResponse from(ProjectListDto.ProjectItemDto dto) {
             return ProjectCardResponse.builder()
@@ -66,6 +67,7 @@ public class ProjectListResponse {
                     .createdAt(dto.getCreatedAt())
                     .updatedAt(dto.getUpdatedAt())
                     .bookmarked(dto.getBookmarked())
+                    .isClosed(dto.getIsClosed())
                     .build();
         }
     }

@@ -172,6 +172,7 @@ public class ProjectController implements ProjectControllerSpec {
             @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort) {
@@ -185,8 +186,8 @@ public class ProjectController implements ProjectControllerSpec {
         };
 
         log.info(
-                "자신이 등록한 프로젝트 목록 조회 요청: page={}, size={}, sort={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
-                normalizedPage, normalizedSize, normalizedSort, memberId, q, categoryIdsCsv, positionIdsCsv,
+                "자신이 등록한 프로젝트 목록 조회 요청: page={}, size={}, sort={}, status={}, memberId={}, q={}, categoryIds={}, positionIds={}, provinceCode={}, districtCodes={}",
+                normalizedPage, normalizedSize, normalizedSort, status, memberId, q, categoryIdsCsv, positionIdsCsv,
                 provinceCode, districtCodesCsv);
 
         ProjectListDto dto = projectService.getMyProjectList(
@@ -198,7 +199,8 @@ public class ProjectController implements ProjectControllerSpec {
                 categoryIdsCsv,
                 positionIdsCsv,
                 provinceCode,
-                districtCodesCsv);
+                districtCodesCsv,
+                status);
 
         return ResponseEntity.ok(ProjectListResponse.from(dto));
     }

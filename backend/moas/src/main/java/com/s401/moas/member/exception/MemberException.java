@@ -98,4 +98,20 @@ public class MemberException extends BaseException {
     public static MemberException invalidReviewType() {
         return new MemberException(MemberErrorCode.INVALID_REVIEW_TYPE);
     }
+
+    /**
+     * 잘못된 은행 코드
+     * 400 BAD_REQUEST
+     */
+    public static MemberException invalidBankCode() {
+        return new MemberException(MemberErrorCode.INVALID_BANK_CODE);
+    }
+
+    /**
+     * 계좌를 찾을 수 없음
+     * 404 NOT_FOUND
+     */
+    public static MemberException bankAccountNotFound() {
+        return new MemberException(MemberErrorCode.BANK_ACCOUNT_NOT_FOUND);
+    }
 }

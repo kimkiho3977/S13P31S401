@@ -26,7 +26,7 @@ export function MessageInput({ message, onMessageChange }: MessageInputProps) {
           className="w-full min-h-[150px] p-4 border-2 border-moas-gray-3 rounded-lg focus:border-moas-main focus:outline-none resize-none text-moas-text"
           maxLength={500}
         />
-        <div className="text-right text-sm text-moas-gray-6">{message.length} / 500자</div>
+        <div className="text-right text-sm text-moas-gray-6">{message.length} / 100자</div>
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import type { ContractFilterType } from '../types';
 interface StepItem {
   label: string;
   color: string;
-  desc?: string; // 선택
+  desc?: string;
 }
 
 interface ContractGuideConfig {
@@ -20,42 +20,21 @@ interface ContractStatusGuideProps {
 }
 
 export function ContractStatusGuide({ currentFilter }: ContractStatusGuideProps) {
-  if (currentFilter === 'all') return null;
-
-  const guideConfig: Record<Exclude<ContractFilterType, 'all'>, ContractGuideConfig> = {
-    inProgress: {
-      title: '계약 진행중',
-      description: '계약이 진행 중인 프로젝트입니다',
-      steps: [
-        { label: '계약서 도착', color: 'bg-moas-main' },
-        { label: '아티스트 서명완료', color: 'bg-moas-state-2' },
-        { label: '리더 결제대기', color: 'bg-moas-state-1' },
-      ],
-    },
-    completed: {
+  const guideConfig: Record<ContractFilterType, ContractGuideConfig> = {
+    BEFORE_START: {
       title: '계약 완료',
-      description: '계약이 완료된 프로젝트입니다',
-      steps: [
-        { label: '리더 결제완료', color: 'bg-moas-state-2' },
-        { label: '정산완료', color: 'bg-moas-state-3' },
-      ],
+      description: '리더의 결제와 NFT발행이 완료되었습니다.',
+      steps: [{ label: '', color: 'bg-moas-main' }],
     },
-    cancelled: {
-      title: '계약 취소',
-      description: '계약이 취소된 프로젝트입니다',
-      steps: [
-        {
-          label: '계약 거절',
-          color: 'bg-moas-error',
-          desc: '아티스트가 계약을 거절',
-        },
-        { label: '계약서 철회', color: 'bg-moas-error', desc: '아티스트가 계약서 수정을 요청' },
-        {
-          label: '취소요청',
-          color: 'bg-moas-error',
-          desc: '계약 취소를 요청',
-        },
-      ],
+    IN_PROGRESS: {
+      title: '수행 중',
+      description: '아티스트가 계약내용을 수행하고 있습니다.',
+      steps: [{ label: '', color: 'bg-moas-main' }],
+    },
+    COMPLETED: {
+      title: '정산 완료',
+      description: '프로젝트가 종료되었으며, 아티스트에게 정산이 완료되었습니다.',
+      steps: [{ label: '', color: 'bg-moas-main' }],
     },
   };
 
@@ -70,40 +49,20 @@ export function ContractStatusGuide({ currentFilter }: ContractStatusGuideProps)
       </div>
 
       {/* 단계 표시 */}
-      {currentFilter !== 'cancelled' ? (
-        // 기본 가로형
-        <div className="flex items-center gap-2">
-          {config.steps.map((step, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <div
-                className={`px-3 py-1.5 rounded-lg ${step.color} text-white font-pretendard text-xs font-medium`}
-              >
-                {step.label}
-              </div>
-              {index < config.steps.length - 1 && (
-                <ChevronRight className="w-4 h-4 text-moas-gray-5" />
-              )}
+      <div className="flex items-center gap-2">
+        {config.steps.map((step, index) => (
+          <div key={index} className="flex items-center gap-2">
+            <div
+              className={`px-3 py-1.5 rounded-lg ${step.color} text-white font-pretendard text-xs font-medium`}
+            >
+              {step.label}
             </div>
-          ))}
-        </div>
-      ) : (
-        // 취소 상태일 때 세로형
-        <div className="flex flex-col gap-3 mt-2">
-          {config.steps.map((step, index) => (
-            <div key={index} className="flex items-start gap-3">
-              <div
-                className={`px-3 py-1.5 rounded-lg ${step.color} text-white font-pretendard text-xs font-medium w-20 text-center`}
-              >
-                {step.label}
-              </div>
-              {/* desc가 있을 때만 렌더링 */}
-              {step.desc && (
-                <p className="text-sm text-moas-gray-6 mt-0.5 font-pretendard">{step.desc}</p>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+            {index < config.steps.length - 1 && (
+              <ChevronRight className="w-4 h-4 text-moas-gray-5" />
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

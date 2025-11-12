@@ -56,6 +56,7 @@ const DUMMY_BOOKMARKED_PROJECTS: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: true,
+    isClosed: false,
   },
   {
     id: 2,
@@ -85,6 +86,7 @@ const DUMMY_BOOKMARKED_PROJECTS: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: true,
+    isClosed: false,
   },
   {
     id: 3,
@@ -114,6 +116,7 @@ const DUMMY_BOOKMARKED_PROJECTS: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: true,
+    isClosed: false,
   },
   {
     id: 4,
@@ -143,6 +146,7 @@ const DUMMY_BOOKMARKED_PROJECTS: Project[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
     bookmarked: true,
+    isClosed: false,
   },
 ];
 

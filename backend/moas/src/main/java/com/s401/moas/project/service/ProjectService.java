@@ -354,7 +354,8 @@ public class ProjectService {
             String categoryIdsCsv,
             String positionIdsCsv,
             String provinceCode,
-            String districtCodesCsv) {
+            String districtCodesCsv,
+            String status) {
         // 0. 권한 검증: 리더만 조회 가능
         Authentication authentication = SecurityUtil.getAuthentication();
         String role = authentication.getAuthorities().stream()
@@ -369,21 +370,30 @@ public class ProjectService {
         List<Integer> positionIds = parseCsvToIntList(positionIdsCsv);
         List<String> districtCodes = parseCsvToStringList(districtCodesCsv);
 
+        // status 정규화: recruiting, closed, 또는 null(전체)
+        String normalizedStatus = null;
+        if (status != null && !status.isBlank()) {
+            String lowerStatus = status.toLowerCase();
+            if ("recruiting".equals(lowerStatus) || "closed".equals(lowerStatus)) {
+                normalizedStatus = lowerStatus;
+            }
+        }
+
         long total = projectRepository.countMyProjectsWithFilters(memberId, q, categoryIds, positionIds,
-                provinceCode, districtCodes);
+                provinceCode, districtCodes, normalizedStatus);
 
         Pageable pageable = PageRequest.of(page - 1, size);
         List<ProjectRepository.ProjectRow> rows;
 
         switch (sort.toLowerCase()) {
             case "views" -> rows = projectRepository.findMyProjectsViews(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             case "start" -> rows = projectRepository.findMyProjectsStart(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             case "amount" -> rows = projectRepository.findMyProjectsAmount(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             default -> rows = projectRepository.findMyProjectsCreated(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
         }
 
         Map<Integer, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
@@ -391,6 +401,7 @@ public class ProjectService {
 
         List<ProjectListDto.ProjectItemDto> items = rows.stream().map(r -> {
             boolean isOnline = (r.getProvinceCode() == null && r.getDistrictCode() == null);
+            boolean isClosed = (r.getClosedAt() != null);
             return ProjectListDto.ProjectItemDto.builder()
                     .id(r.getId())
                     .title(r.getTitle())
@@ -409,6 +420,7 @@ public class ProjectService {
                     .createdAt(toOffsetDateTime(r.getCreatedAt()))
                     .updatedAt(toOffsetDateTime(r.getUpdatedAt()))
                     .bookmarked(toBoolean(r.getBookmarked()))
+                    .isClosed(isClosed)
                     .build();
         }).toList();
 
@@ -767,6 +779,7 @@ public class ProjectService {
                         project.getCreatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
                 .updatedAt(project.getUpdatedAt() != null ? 
                         project.getUpdatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .isClosed(project.getClosedAt() != null)
                 .build();
     }
 
@@ -852,8 +865,8 @@ public class ProjectService {
             projectPositionRepository.save(projectPosition);
         }
 
-        // 7. 프로젝트 soft delete
-        project.delete(memberId);
+        // 7. 프로젝트 soft delete (등록자가 삭제하므로 null 전달)
+        project.delete(null);
         projectRepository.save(project);
 
         log.info("프로젝트 삭제 완료 - projectId: {}, memberId: {}", projectId, memberId);

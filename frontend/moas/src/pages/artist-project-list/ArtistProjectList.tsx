@@ -2,29 +2,31 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { ProjectListCard } from './components/ProjectListCard';
-import { ContractListCard } from './components/ContractListCard';
+import { NFTCardSimple } from '../contract-list/components/NFTCardSimple';
 import { ContractStatusGuide } from './components/ContractStatusGuide';
 import { ContractDetailModal } from './components/ContractDetailModal';
 import { ArtistSidebar } from './components/ArtistSidebar';
 import { Pagination } from './components/Pagination';
 import { FilterButton } from './components/FilterButton';
 import type { Section, ApplicationStatus, ContractFilterType, ApplicationProject } from './types';
-import { APPLICATION_FILTERS, CONTRACT_FILTERS, CONTRACT_STATUS_GROUPS } from './types';
+import { APPLICATION_FILTERS, CONTRACT_FILTERS } from './types';
 import { PageHeader } from '../../components/layout/PageHeader';
-import { getMyApplications, cancelApplication, acceptContract } from '@/api/apply';
+import { getMyApplications, cancelApplication } from '@/api/apply';
+import { getContracts } from '@/api/contract';
+import type { Contract, ContractListStatus } from '@/types/contract';
 
 const ITEMS_PER_PAGE = 10;
 
 function ArtistProjectList() {
   const [activeSection, setActiveSection] = useState<Section>('applications');
   const [applicationFilter, setApplicationFilter] = useState<ApplicationStatus>('all');
-  const [contractFilter, setContractFilter] = useState<ContractFilterType>('all');
+  const [contractFilter, setContractFilter] = useState<ContractFilterType>('BEFORE_START');
   const [currentPage, setCurrentPage] = useState(1);
 
   const [applications, setApplications] = useState<ApplicationProject[]>([]);
-  const [allApplications, setAllApplications] = useState<ApplicationProject[]>([]); // 전체 데이터 저장
-  const [contracts, setContracts] = useState<ApplicationProject[]>([]);
-  const [allContracts, setAllContracts] = useState<ApplicationProject[]>([]); // 전체 계약 데이터
+  const [allApplications, setAllApplications] = useState<ApplicationProject[]>([]);
+  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [allContracts, setAllContracts] = useState<Contract[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -43,18 +45,28 @@ function ArtistProjectList() {
 
   // 계약 현황 필터별 개수 계산
   const contractCounts = useMemo(() => {
-    return {
-      all: allContracts.length,
-      inProgress: allContracts.filter(
-        (app) => app.contract && CONTRACT_STATUS_GROUPS.inProgress.includes(app.contract.status),
-      ).length,
-      completed: allContracts.filter(
-        (app) => app.contract && CONTRACT_STATUS_GROUPS.completed.includes(app.contract.status),
-      ).length,
-      cancelled: allContracts.filter(
-        (app) => app.contract && CONTRACT_STATUS_GROUPS.cancelled.includes(app.contract.status),
-      ).length,
+    const counts = {
+      BEFORE_START: 0,
+      IN_PROGRESS: 0,
+      COMPLETED: 0,
     };
+
+    allContracts.forEach((contract) => {
+      if (contract.status === 'COMPLETED') {
+        counts.COMPLETED++;
+      } else if (
+        contract.status === 'PAYMENT_COMPLETED' ||
+        contract.status === 'PAYMENT_PENDING' ||
+        contract.status === 'ARTIST_SIGNED' ||
+        contract.status === 'ACCEPTED'
+      ) {
+        counts.IN_PROGRESS++;
+      } else if (contract.status === 'PENDING') {
+        counts.BEFORE_START++;
+      }
+    });
+
+    return counts;
   }, [allContracts]);
 
   useEffect(() => {
@@ -79,7 +91,7 @@ function ArtistProjectList() {
     if (activeSection === 'contracts') {
       fetchContracts();
     }
-  }, [contractFilter, currentPage, allContracts]);
+  }, [contractFilter, currentPage]);
 
   // 전체 지원 데이터 가져오기 (개수 계산용)
   const fetchAllApplications = async () => {
@@ -98,12 +110,8 @@ function ArtistProjectList() {
   // 전체 계약 데이터 가져오기 (개수 계산용)
   const fetchAllContracts = async () => {
     try {
-      const response = await getMyApplications({
-        page: 0,
-        size: 1000,
-      });
-      const contractsOnly = response.applications.filter((app) => app.contract !== null);
-      setAllContracts(contractsOnly);
+      const response = await getContracts();
+      setAllContracts(response.contracts);
     } catch (error) {
       console.error('전체 계약 데이터 조회 실패:', error);
     }
@@ -132,21 +140,21 @@ function ArtistProjectList() {
     try {
       setIsLoading(true);
 
-      let filteredContracts = [...allContracts];
+      const status: ContractListStatus | undefined =
+        contractFilter === 'BEFORE_START' ||
+        contractFilter === 'IN_PROGRESS' ||
+        contractFilter === 'COMPLETED'
+          ? contractFilter
+          : undefined;
 
-      if (contractFilter !== 'all') {
-        const statusGroup = CONTRACT_STATUS_GROUPS[contractFilter];
-        filteredContracts = filteredContracts.filter(
-          (app) => app.contract && statusGroup.includes(app.contract.status),
-        );
-      }
+      const response = await getContracts(status);
 
       const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
       const endIndex = startIndex + ITEMS_PER_PAGE;
-      const paginatedContracts = filteredContracts.slice(startIndex, endIndex);
+      const paginatedContracts = response.contracts.slice(startIndex, endIndex);
 
       setContracts(paginatedContracts);
-      setTotalPages(Math.ceil(filteredContracts.length / ITEMS_PER_PAGE));
+      setTotalPages(Math.ceil(response.contracts.length / ITEMS_PER_PAGE));
     } catch (error) {
       console.error('계약 현황 조회 실패:', error);
       alert('계약 현황을 불러오는데 실패했습니다.');
@@ -166,7 +174,7 @@ function ArtistProjectList() {
     if (section === 'applications') {
       setApplicationFilter('all');
     } else {
-      setContractFilter('all');
+      setContractFilter('BEFORE_START');
     }
   };
 
@@ -195,31 +203,11 @@ function ArtistProjectList() {
     }
   };
 
-  const handleSignContract = async (contractId: number) => {
-    if (!confirm('계약서에 서명하시겠습니까?')) {
-      return;
-    }
-
-    try {
-      const response = await acceptContract(contractId);
-      console.log('계약 수락 성공:', response);
-      alert('계약서 서명이 완료되었습니다.');
-      fetchAllContracts();
-      fetchContracts();
-    } catch (error: any) {
-      console.error('계약 수락 실패:', error);
-      alert(error.response?.data?.message || '계약 수락에 실패했습니다.');
-    }
-  };
-
-  const handleViewContract = (contractId: number) => {
-    setSelectedContractId(contractId);
-    setContractModalOpen(true);
-  };
-
   const currentFilters = activeSection === 'applications' ? APPLICATION_FILTERS : CONTRACT_FILTERS;
   const currentFilter = activeSection === 'applications' ? applicationFilter : contractFilter;
   const currentCounts = activeSection === 'applications' ? applicationCounts : contractCounts;
+
+  const totalContractCount = allContracts.length;
 
   return (
     <div className="min-h-screen bg-white">
@@ -235,7 +223,7 @@ function ArtistProjectList() {
           activeSection={activeSection}
           onSectionChange={handleSectionChange}
           applicationCount={applicationCounts.all}
-          contractCount={contractCounts.all}
+          contractCount={totalContractCount}
         />
 
         <main className="flex-1 py-4 pl-4">
@@ -284,16 +272,14 @@ function ArtistProjectList() {
             <>
               {contracts.length === 0 ? (
                 <div className="text-center py-20 font-pretendard">
-                  <p className="text-moas-gray-6">계약 중인 프로젝트가 없습니다.</p>
+                  <p className="text-moas-gray-6"> </p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
                   {contracts.map((contract) => (
-                    <ContractListCard
-                      key={contract.applicationId}
-                      application={contract}
-                      onSignContract={handleSignContract}
-                      onViewContract={handleViewContract}
+                    <NFTCardSimple
+                      key={contract.contractId}
+                      contract={contract}
                     />
                   ))}
                 </div>
