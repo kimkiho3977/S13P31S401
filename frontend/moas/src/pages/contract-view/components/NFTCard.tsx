@@ -211,7 +211,7 @@ export function NFTCard({ contract, category }: NFTCardProps) {
             </div> */}
 
             {/* 블록체인 인증 정보 또는 대기 메시지 */}
-            {contract.status === 'PAYMENT_COMPLETED' && contract.nftInfo ? (
+            {contract.nftInfo && contract.nftInfo.onchainStatus === 'SUCCEEDED' ? (
               <div className="mb-6">
                 <div className="mb-3 flex items-center gap-2 text-base font-semibold">
                   <span>🔐</span>
@@ -247,7 +247,7 @@ export function NFTCard({ contract, category }: NFTCardProps) {
                 <div className="rounded-2xl bg-white/5 px-8 py-12 text-center">
                   <div className="mb-4 text-4xl">📜</div>
                   <p className="text-base leading-relaxed opacity-90">
-                    계약이 완료되면<br />NFT 정보가 표시됩니다
+                    NFT가 발행되면<br />NFT 정보가 표시됩니다
                   </p>
                 </div>
               </div>

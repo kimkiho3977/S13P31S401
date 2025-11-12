@@ -354,7 +354,8 @@ public class ProjectService {
             String categoryIdsCsv,
             String positionIdsCsv,
             String provinceCode,
-            String districtCodesCsv) {
+            String districtCodesCsv,
+            String status) {
         // 0. 권한 검증: 리더만 조회 가능
         Authentication authentication = SecurityUtil.getAuthentication();
         String role = authentication.getAuthorities().stream()
@@ -369,21 +370,30 @@ public class ProjectService {
         List<Integer> positionIds = parseCsvToIntList(positionIdsCsv);
         List<String> districtCodes = parseCsvToStringList(districtCodesCsv);
 
+        // status 정규화: recruiting, closed, 또는 null(전체)
+        String normalizedStatus = null;
+        if (status != null && !status.isBlank()) {
+            String lowerStatus = status.toLowerCase();
+            if ("recruiting".equals(lowerStatus) || "closed".equals(lowerStatus)) {
+                normalizedStatus = lowerStatus;
+            }
+        }
+
         long total = projectRepository.countMyProjectsWithFilters(memberId, q, categoryIds, positionIds,
-                provinceCode, districtCodes);
+                provinceCode, districtCodes, normalizedStatus);
 
         Pageable pageable = PageRequest.of(page - 1, size);
         List<ProjectRepository.ProjectRow> rows;
 
         switch (sort.toLowerCase()) {
             case "views" -> rows = projectRepository.findMyProjectsViews(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             case "start" -> rows = projectRepository.findMyProjectsStart(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             case "amount" -> rows = projectRepository.findMyProjectsAmount(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
             default -> rows = projectRepository.findMyProjectsCreated(
-                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, pageable);
+                    memberId, q, categoryIds, positionIds, provinceCode, districtCodes, normalizedStatus, pageable);
         }
 
         Map<Integer, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
@@ -391,6 +401,7 @@ public class ProjectService {
 
         List<ProjectListDto.ProjectItemDto> items = rows.stream().map(r -> {
             boolean isOnline = (r.getProvinceCode() == null && r.getDistrictCode() == null);
+            boolean isClosed = (r.getClosedAt() != null);
             return ProjectListDto.ProjectItemDto.builder()
                     .id(r.getId())
                     .title(r.getTitle())
@@ -409,6 +420,7 @@ public class ProjectService {
                     .createdAt(toOffsetDateTime(r.getCreatedAt()))
                     .updatedAt(toOffsetDateTime(r.getUpdatedAt()))
                     .bookmarked(toBoolean(r.getBookmarked()))
+                    .isClosed(isClosed)
                     .build();
         }).toList();
 
@@ -767,6 +779,7 @@ public class ProjectService {
                         project.getCreatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
                 .updatedAt(project.getUpdatedAt() != null ? 
                         project.getUpdatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .isClosed(project.getClosedAt() != null)
                 .build();
     }
 
@@ -857,6 +870,47 @@ public class ProjectService {
         projectRepository.save(project);
 
         log.info("프로젝트 삭제 완료 - projectId: {}, memberId: {}", projectId, memberId);
+    }
+
+    /**
+     * 프로젝트 포지션 마감 처리
+     * 
+     * @param projectId 프로젝트 ID
+     * @param positionId 포지션 ID
+     * @param memberId 회원 ID (프로젝트 소유권 확인용)
+     * @throws ProjectException 프로젝트 또는 포지션을 찾을 수 없거나, 마감 불가능한 경우
+     */
+    @Transactional
+    public void closePosition(Integer projectId, Long positionId, Integer memberId) {
+        // 1. 프로젝트 조회 및 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 프로젝트 소유권 확인
+        if (!project.getMemberId().equals(memberId)) {
+            throw ProjectException.projectAccessDenied();
+        }
+
+        // 3. 삭제된 프로젝트 확인
+        if (project.getDeletedAt() != null) {
+            throw ProjectException.projectNotFound(projectId);
+        }
+
+        // 4. 포지션 조회 및 검증
+        ProjectPosition projectPosition = projectPositionRepository.findByIdAndDeletedAtIsNull(positionId)
+                .orElseThrow(() -> ProjectException.projectPositionNotFound(positionId));
+
+        // 5. 포지션이 해당 프로젝트에 속하는지 확인
+        if (!projectPosition.getProjectId().equals(projectId)) {
+            throw ProjectException.projectPositionMismatch();
+        }
+
+        // 6. 포지션 마감 처리 (이미 마감된 경우 예외 발생)
+        projectPosition.close();
+        projectPositionRepository.save(projectPosition);
+
+        log.info("프로젝트 포지션 마감 처리 완료 - projectId: {}, positionId: {}, memberId: {}", 
+                projectId, positionId, memberId);
     }
 
     /**
