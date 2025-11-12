@@ -14,15 +14,14 @@ import projectThumbnail from '@/assets/project-post/project-thumbnail-dummy/thum
 
 interface NFTCardProps {
   contract: Contract;
-  category?: string;
 }
 
-export function NFTCard({ contract, category }: NFTCardProps) {
+export function NFTCard({ contract }: NFTCardProps) {
   const [rotateStyle, setRotateStyle] = useState('');
   const [isFlipped, setIsFlipped] = useState(false);
 
-  // category prop이 있으면 우선 사용, 없으면 contract.position.categoryName 사용
-  const categoryName = category || contract.position.categoryName || '디자인';
+  // contract.project.categoryName 우선 사용, 없으면 '???' 표시
+  const categoryName = contract.project.categoryName || '???';
   const categoryConfig = CATEGORY_CONFIG[categoryName] || CATEGORY_CONFIG['디자인'];
 
   // 날짜 포맷팅
