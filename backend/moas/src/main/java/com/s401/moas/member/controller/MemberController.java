@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,9 +19,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.s401.moas.global.security.SecurityUtil;
+import com.s401.moas.member.controller.request.CreateBankAccountRequest;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.ArtistMyProfileResponse;
+import com.s401.moas.member.controller.response.CreateBankAccountResponse;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
@@ -28,7 +32,9 @@ import com.s401.moas.member.controller.response.ReviewListResponse;
 import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
 import com.s401.moas.member.controller.response.UpdateMemberRoleResponse;
 import com.s401.moas.member.domain.Member;
+import com.s401.moas.member.domain.MemberBank;
 import com.s401.moas.member.exception.MemberException;
+import com.s401.moas.member.service.MemberBankService;
 import com.s401.moas.member.service.MemberService;
 import com.s401.moas.member.service.dto.ArtistMyProfileDto;
 import com.s401.moas.member.service.dto.LeaderMyProfileDto;
@@ -50,6 +56,7 @@ import lombok.extern.slf4j.Slf4j;
 public class MemberController implements MemberControllerSpec {
 
     private final MemberService memberService;
+    private final MemberBankService memberBankService;
     private final ReviewService reviewService;
     private final ObjectMapper objectMapper;
 
@@ -263,5 +270,54 @@ public class MemberController implements MemberControllerSpec {
         log.info("내 리뷰 목록 조회 성공: type={}, total={}", type, dto.getTotal());
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 계좌 등록
+     * 인증된 사용자가 계좌 정보를 등록합니다.
+     * 계좌번호는 암호화되어 저장됩니다.
+     *
+     * @param request 계좌 등록 요청 DTO
+     * @return 등록된 계좌 정보
+     */
+    @Override
+    @PostMapping("/me/bank-accounts")
+    public ResponseEntity<CreateBankAccountResponse> createBankAccount(
+            @Valid @RequestBody CreateBankAccountRequest request) {
+        log.info("계좌 등록 요청: bankCode={}", request.getBankCode());
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        MemberBank memberBank = memberBankService.createBankAccount(memberId, request);
+
+        // 은행명 조회
+        String bankName = memberBankService.getBankName(memberBank.getBankCode());
+
+        CreateBankAccountResponse response = CreateBankAccountResponse.from(memberBank, bankName);
+
+        log.info("계좌 등록 성공: accountId={}, memberId={}", memberBank.getId(), memberId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 계좌 삭제
+     * 인증된 사용자가 자신의 계좌를 삭제합니다 (Soft Delete).
+     *
+     * @param accountId 계좌 ID
+     * @return 삭제 성공 응답
+     */
+    @Override
+    @DeleteMapping("/me/bank-accounts/{accountId}")
+    public ResponseEntity<Void> deleteBankAccount(@PathVariable Long accountId) {
+        log.info("계좌 삭제 요청: accountId={}", accountId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        memberBankService.deleteBankAccount(memberId, accountId);
+
+        log.info("계좌 삭제 성공: accountId={}, memberId={}", accountId, memberId);
+
+        return ResponseEntity.noContent().build();
     }
 }
