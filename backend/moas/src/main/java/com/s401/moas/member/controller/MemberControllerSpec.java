@@ -13,6 +13,7 @@ import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.BankAccountListResponse;
+import com.s401.moas.member.controller.response.BankAccountResponse;
 import com.s401.moas.member.controller.response.CreateBankAccountResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
@@ -183,6 +184,37 @@ public interface MemberControllerSpec {
     })
     ResponseEntity<CreateBankAccountResponse> createBankAccount(
             @Valid @RequestBody CreateBankAccountRequest request);
+
+    @Operation(operationId = "11-verifyBankAccount", summary = "계좌 검증", description = "인증된 사용자가 자신의 계좌를 검증합니다. " +
+            "PENDING 상태의 계좌를 VERIFIED 상태로 변경합니다. " +
+            "실제로는 금융 API를 통해 검증해야 하지만, 현재는 요청 시 바로 검증 처리됩니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "계좌 검증 성공",
+                    content = @Content(schema = @Schema(implementation = BankAccountResponse.class),
+                            examples = @ExampleObject(value = "{\n" +
+                                    "  \"accountId\": 12,\n" +
+                                    "  \"bankCode\": \"088\",\n" +
+                                    "  \"bankName\": \"신한\",\n" +
+                                    "  \"accountHolderName\": \"홍길동\",\n" +
+                                    "  \"accountLast4\": \"1234\",\n" +
+                                    "  \"status\": \"VERIFIED\",\n" +
+                                    "  \"verifiedAt\": \"2025-11-12T10:00:00\",\n" +
+                                    "  \"createdAt\": \"2025-11-11T09:30:12\"\n" +
+                                    "}"))),
+            @ApiResponse(responseCode = "400", description = "검증할 수 없는 계좌 상태 (PENDING이 아님) - errorCode: BAD_REQUEST",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"PENDING 상태의 계좌만 검증할 수 있습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "404", description = "계좌를 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"계좌를 찾을 수 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<BankAccountResponse> verifyBankAccount(@PathVariable Long accountId);
 
     @Operation(operationId = "9-deleteBankAccount", summary = "계좌 삭제", description = "인증된 사용자가 자신의 정산 계좌를 삭제합니다. " +
             "Soft Delete 방식으로 deletedAt 필드가 설정됩니다.")

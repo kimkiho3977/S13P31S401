@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -325,6 +324,35 @@ public class MemberController implements MemberControllerSpec {
         CreateBankAccountResponse response = CreateBankAccountResponse.from(memberBank, bankName);
 
         log.info("계좌 등록 성공: accountId={}, memberId={}", memberBank.getId(), memberId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 계좌 검증
+     * 인증된 사용자가 자신의 계좌를 검증합니다.
+     * PENDING 상태의 계좌를 VERIFIED 상태로 변경합니다.
+     * 실제로는 금융 API를 통해 검증해야 하지만, 현재는 요청 시 바로 검증 처리합니다.
+     *
+     * @param accountId 계좌 ID
+     * @return 검증된 계좌 정보
+     */
+    @Override
+    @PostMapping("/me/bank-accounts/{accountId}/verify")
+    public ResponseEntity<BankAccountResponse> verifyBankAccount(@PathVariable Long accountId) {
+        log.info("계좌 검증 요청: accountId={}", accountId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        MemberBank memberBank = memberBankService.verifyBankAccount(memberId, accountId);
+
+        // 은행명 조회
+        String bankName = memberBankService.getBankName(memberBank.getBankCode());
+
+        BankAccountResponse response = BankAccountResponse.from(memberBank, bankName);
+
+        log.info("계좌 검증 성공: accountId={}, memberId={}, status={}", 
+                accountId, memberId, memberBank.getStatus());
 
         return ResponseEntity.ok(response);
     }

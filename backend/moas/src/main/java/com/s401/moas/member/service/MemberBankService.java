@@ -112,6 +112,48 @@ public class MemberBankService {
     }
 
     /**
+     * 계좌 검증
+     * PENDING 상태의 계좌를 VERIFIED 상태로 변경합니다.
+     * 실제로는 금융 API를 통해 검증해야 하지만, 현재는 요청 시 바로 검증 처리합니다.
+     * 
+     * @param memberId 회원 ID
+     * @param accountId 계좌 ID
+     * @return 검증된 계좌 정보
+     */
+    @Transactional
+    public MemberBank verifyBankAccount(Integer memberId, Long accountId) {
+        log.info("계좌 검증 요청: memberId={}, accountId={}", memberId, accountId);
+
+        MemberBank memberBank = memberBankRepository
+                .findByIdAndMemberIdAndDeletedAtIsNull(accountId, memberId)
+                .orElseThrow(() -> {
+                    log.warn("계좌를 찾을 수 없음: accountId={}, memberId={}", accountId, memberId);
+                    return MemberException.bankAccountNotFound();
+                });
+
+        // 이미 검증된 계좌인지 확인
+        if (memberBank.getStatus() == com.s401.moas.member.domain.BankAccountStatus.VERIFIED) {
+            log.info("이미 검증된 계좌: accountId={}, memberId={}", accountId, memberId);
+            return memberBank;
+        }
+
+        // PENDING 상태가 아니면 예외 발생
+        if (memberBank.getStatus() != com.s401.moas.member.domain.BankAccountStatus.PENDING) {
+            log.warn("검증할 수 없는 계좌 상태: accountId={}, memberId={}, status={}", 
+                    accountId, memberId, memberBank.getStatus());
+            throw MemberException.invalidBankAccountStatus();
+        }
+
+        // 계좌 검증 처리 (상태를 VERIFIED로 변경하고 verifiedAt 설정)
+        memberBank.verify();
+        memberBankRepository.save(memberBank);
+
+        log.info("계좌 검증 완료: accountId={}, memberId={}", accountId, memberId);
+
+        return memberBank;
+    }
+
+    /**
      * 은행명 조회
      * 
      * @param bankCode 은행 코드
