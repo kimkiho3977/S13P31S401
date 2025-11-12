@@ -2,7 +2,7 @@
 
 interface FilterButtonProps {
   label: string;
-  count?: number; // ⭐ 아이템 개수 추가
+  count?: number;
   isActive: boolean;
   disabled?: boolean;
   onClick: () => void;

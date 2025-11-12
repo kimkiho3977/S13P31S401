@@ -10,7 +10,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import type { Contract } from '@/types/contract';
 import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, createReview } from '@/api/contract';
@@ -25,8 +25,6 @@ import { useAuth } from '@/hooks/useAuth';
 export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
-  const positionFromState = location.state?.position as { id: number; category: string; position: string } | undefined;
   const { getUserInfoFromStorage } = useAuth();
 
   // 현재 로그인한 사용자 정보
@@ -531,8 +529,6 @@ export default function ContractViewPage() {
     );
   }
 
-  const category = positionFromState?.category || '디자인';
-
   // 상태 배지 스타일
   const getStatusStyle = () => {
     switch (contract.status) {
@@ -618,7 +614,7 @@ export default function ContractViewPage() {
           {/* 왼쪽: NFT 카드 */}
           <div className="flex justify-center lg:justify-start">
             <div className="w-full max-w-[400px]">
-              <NFTCard contract={contract} category={category} />
+              <NFTCard contract={contract} />
             </div>
           </div>
 
