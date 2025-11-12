@@ -81,7 +81,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
             "JOIN Project p ON c.projectId = p.id " +
             "JOIN Member leader ON c.leaderMemberId = leader.id " +
             "JOIN Member artist ON c.artistMemberId = artist.id " +
-            "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id AND pa.status = 'COMPLETED' " +
+            "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id AND pa.status = 'OFFERED' " +
             "LEFT JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
             "LEFT JOIN Position pos ON pp.positionId = pos.id " +
             "LEFT JOIN Category cat ON pos.categoryId = cat.id " +
@@ -171,7 +171,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                     "       ELSE 'IN_PROGRESS' " +
                     "   END, " +
                     "   c.createdAt, p.id, p.title, " +
-                    "   pos.positionName, " +
+                    "   pos.positionName, cat.categoryName, " + // <-- categoryName 추가
                     "   leader.id, leader.nickname, artist.id, artist.nickname" +
                     ") " +
                     "FROM Contract c " +
@@ -181,6 +181,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                     "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id AND pa.status = 'COMPLETED' " +
                     "LEFT JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
                     "LEFT JOIN Position pos ON pp.positionId = pos.id " +
+                    "LEFT JOIN Category cat ON pos.categoryId = cat.id " +
                     "WHERE (c.leaderMemberId = :memberId OR c.artistMemberId = :memberId) " +
                     "AND c.status IN (com.s401.moas.contract.domain.ContractStatus.PAYMENT_COMPLETED, com.s401.moas.contract.domain.ContractStatus.COMPLETED) " +
                     "AND (:#{#statusFilter == null} = true OR " +
@@ -206,7 +207,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                     "   c.id, c.title, c.startAt, c.endAt, c.totalAmount, " +
                     "   CAST(c.status AS string), " +
                     "   c.createdAt, p.id, p.title, " +
-                    "   pos.positionName, " + // <-- 최종 수정된 부분
+                    "   pos.positionName, cat.categoryName, " +
                     "   leader.id, leader.nickname, artist.id, artist.nickname " +
                     ") " +
                     "FROM Contract c " +
@@ -216,6 +217,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                     "LEFT JOIN ProjectApplication pa ON pa.contractId = c.id AND pa.status = 'COMPLETED' " +
                     "LEFT JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
                     "LEFT JOIN Position pos ON pp.positionId = pos.id " +
+                    "LEFT JOIN Category cat ON pos.categoryId = cat.id " +
                     "WHERE (c.leaderMemberId = :memberId OR c.artistMemberId = :memberId) " +
                     "AND c.status IN (com.s401.moas.contract.domain.ContractStatus.CANCELLATION_REQUESTED, com.s401.moas.contract.domain.ContractStatus.CANCELED) " +
                     "AND (:status IS NULL OR c.status = :status) " +
