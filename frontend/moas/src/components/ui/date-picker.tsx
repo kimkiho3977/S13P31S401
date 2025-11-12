@@ -36,7 +36,7 @@ export function DatePicker({
         <Button
           variant="outline"
           className={cn(
-            "w-auto justify-start text-left font-normal h-[48px] border-2",
+            "w-[400px] max-w-[200px] justify-start text-left font-normal h-[48px] border-2",
             !date && "text-muted-foreground",
             error ? "border-moas-error animate-shake" : date ? "border-moas-state-1" : "border-moas-gray-3",
             className
