@@ -1,6 +1,7 @@
 package com.s401.moas.member.controller;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -23,6 +24,8 @@ import com.s401.moas.member.controller.request.CreateBankAccountRequest;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.ArtistMyProfileResponse;
+import com.s401.moas.member.controller.response.BankAccountListResponse;
+import com.s401.moas.member.controller.response.BankAccountResponse;
 import com.s401.moas.member.controller.response.CreateBankAccountResponse;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
@@ -268,6 +271,32 @@ public class MemberController implements MemberControllerSpec {
         ReviewListResponse response = ReviewListResponse.from(dto);
 
         log.info("내 리뷰 목록 조회 성공: type={}, total={}", type, dto.getTotal());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 내 계좌 목록 조회
+     * 인증된 사용자가 등록한 계좌 목록을 조회합니다.
+     * 삭제되지 않은 계좌만 조회됩니다.
+     *
+     * @return 계좌 목록
+     */
+    @Override
+    @GetMapping("/me/bank-accounts")
+    public ResponseEntity<BankAccountListResponse> getMyBankAccounts() {
+        log.info("내 계좌 목록 조회 요청");
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        List<MemberBank> memberBanks = memberBankService.getBankAccounts(memberId);
+
+        BankAccountListResponse response = BankAccountListResponse.from(
+                memberBanks,
+                memberBankService::getBankName
+        );
+
+        log.info("내 계좌 목록 조회 성공: memberId={}, count={}", memberId, memberBanks.size());
 
         return ResponseEntity.ok(response);
     }

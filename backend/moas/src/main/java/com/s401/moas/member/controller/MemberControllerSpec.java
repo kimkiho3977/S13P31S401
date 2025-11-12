@@ -12,6 +12,7 @@ import com.s401.moas.member.controller.request.CreateBankAccountRequest;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
+import com.s401.moas.member.controller.response.BankAccountListResponse;
 import com.s401.moas.member.controller.response.CreateBankAccountResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
@@ -111,6 +112,44 @@ public interface MemberControllerSpec {
     })
     ResponseEntity<UpdateMemberRoleResponse> updateRole(
             @RequestBody UpdateMemberRoleRequest request);
+
+    @Operation(operationId = "10-getMyBankAccounts", summary = "내 계좌 목록 조회", description = "인증된 사용자가 등록한 계좌 목록을 조회합니다. " +
+            "삭제되지 않은 계좌만 조회되며, 각 계좌의 은행명, 예금주명, 계좌번호 뒤 4자리, 인증 상태 등의 정보가 포함됩니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "계좌 목록 조회 성공",
+                    content = @Content(schema = @Schema(implementation = BankAccountListResponse.class),
+                            examples = @ExampleObject(value = "{\n" +
+                                    "  \"accounts\": [\n" +
+                                    "    {\n" +
+                                    "      \"accountId\": 12,\n" +
+                                    "      \"bankCode\": \"088\",\n" +
+                                    "      \"bankName\": \"신한\",\n" +
+                                    "      \"accountHolderName\": \"홍길동\",\n" +
+                                    "      \"accountLast4\": \"1234\",\n" +
+                                    "      \"status\": \"VERIFIED\",\n" +
+                                    "      \"verifiedAt\": \"2025-11-12T10:00:00\",\n" +
+                                    "      \"createdAt\": \"2025-11-11T09:30:12\"\n" +
+                                    "    },\n" +
+                                    "    {\n" +
+                                    "      \"accountId\": 13,\n" +
+                                    "      \"bankCode\": \"004\",\n" +
+                                    "      \"bankName\": \"KB국민\",\n" +
+                                    "      \"accountHolderName\": \"홍길동\",\n" +
+                                    "      \"accountLast4\": \"5678\",\n" +
+                                    "      \"status\": \"PENDING\",\n" +
+                                    "      \"verifiedAt\": null,\n" +
+                                    "      \"createdAt\": \"2025-11-13T14:20:00\"\n" +
+                                    "    }\n" +
+                                    "  ]\n" +
+                                    "}"))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<BankAccountListResponse> getMyBankAccounts();
 
     @Operation(operationId = "8-createBankAccount", summary = "계좌 등록", description = "인증된 사용자가 정산용 계좌를 등록합니다. " +
             "계좌번호는 AES-256-GCM 방식으로 암호화되어 저장되며, 등록 직후 상태는 PENDING 입니다.")
