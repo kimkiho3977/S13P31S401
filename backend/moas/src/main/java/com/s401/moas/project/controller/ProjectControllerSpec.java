@@ -242,9 +242,87 @@ public interface ProjectControllerSpec {
     );
 
     @Operation(
+            operationId = "4-closePosition",
+            summary = "프로젝트 포지션 마감 처리",
+            description = "프로젝트의 특정 포지션을 마감 처리합니다. 등록자만 마감할 수 있으며, " +
+                    "이미 마감된 포지션은 다시 마감할 수 없습니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "포지션 마감 처리 성공"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (프로젝트와 포지션이 일치하지 않음) - errorCode: BAD_REQUEST",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C004\",\"message\":\"해당 프로젝트의 포지션이 아닙니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "권한 없음 (프로젝트 소유자가 아님) - errorCode: FORBIDDEN",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C003\",\"message\":\"프로젝트 소유자만 가능한 작업입니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "프로젝트 또는 포지션을 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C001\",\"message\":\"프로젝트를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "상태 충돌 (이미 마감된 포지션) - errorCode: CONFLICT",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C011\",\"message\":\"이미 마감된 포지션입니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<Void> closePosition(
+            @PathVariable Integer projectId,
+            @PathVariable Long positionId
+    );
+
+    @Operation(
             operationId = "5-getMyProjects",
             summary = "자신이 등록한 프로젝트 목록 조회",
-            description = "인증된 리더가 자신이 등록한 프로젝트 모집공고 목록을 페이지네이션, 정렬 및 필터로 조회합니다."
+            description = "인증된 리더가 자신이 등록한 프로젝트 모집공고 목록을 페이지네이션, 정렬 및 필터로 조회합니다.\n" +
+                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회"
     )
     @ApiResponses({
             @ApiResponse(
@@ -299,6 +377,7 @@ public interface ProjectControllerSpec {
             @RequestParam(required = false, name = "positionIds") String positionIdsCsv,
             @RequestParam(required = false) String provinceCode,
             @RequestParam(required = false, name = "districtCodes") String districtCodesCsv,
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "created") String sort
