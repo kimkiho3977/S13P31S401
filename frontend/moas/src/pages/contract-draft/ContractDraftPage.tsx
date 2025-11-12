@@ -491,16 +491,19 @@ function ContractDraftPage() {
         </div>
       </div>
 
-      {/* 계약 제목 */}
+      {/* 계약명 */}
       <section className="mb-8" id="title">
-        <label className="mb-2 block text-[24px] font-bold text-moas-text">계약 제목</label>
+        <div className="space-y-1 mb-3">
+          <label className="block text-[24px] font-bold text-moas-text leading-tight">계약명</label>
+          <p className="text-[14px] text-moas-gray-6 leading-snug">계약명은 계약체결 이후 수정이 불가능합니다.</p>
+        </div>
         {mode === 'edit' && (
-          <p className="mb-2 text-[14px] text-moas-gray-6">계약 제목은 수정할 수 없습니다.</p>
+          <p className="mb-20 text-[14px] text-moas-gray-6">계약명은 수정할 수 없습니다.</p>
         )}
-        <div className="relative">
+        <div className="relative mb-2">
           <Input
             type="text"
-            placeholder="계약 제목을 입력하세요 (최대 100자)"
+            placeholder="계약명을 입력하세요. (최대 100자)"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             disabled={mode === 'edit'}
@@ -543,7 +546,7 @@ function ContractDraftPage() {
         <label className="mb-2 block text-[24px] font-bold text-moas-text">상세 설명</label>
         <div className="relative">
           <textarea
-            placeholder="계약 상세 내용을 작성해주세요"
+            placeholder="계약의 주요 조건과 세부 내용을 구체적으로 작성해주세요. &#10;(예: 작업 범위, 일정, 지급 방식, 수정 조건 등)"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className={`h-[200px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
@@ -568,8 +571,10 @@ function ContractDraftPage() {
 
       {/* 계약 기간 */}
       <section className="mb-8">
-        <label className="mb-2 block text-[24px] font-bold text-moas-text">계약 기간</label>
-        <p className="mb-2 text-[14px] text-moas-gray-6">시간은 1시간 단위로 선택 가능합니다.</p>
+        <div className="space-y-1 mb-3">
+          <label className="block text-[24px] font-bold text-moas-text leading-tight">계약 기간</label>
+          <p className="text-[14px] text-moas-gray-6 leading-snug">시간은 1시간 단위로 선택 가능합니다.</p>
+        </div>
         <div className="flex items-start gap-4">
           {/* 시작 날짜와 시간 */}
           <div className="flex flex-1 flex-col" id="startDate">
