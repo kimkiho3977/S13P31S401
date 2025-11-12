@@ -37,23 +37,30 @@ public class MemberBankService {
     public MemberBank createBankAccount(Integer memberId, CreateBankAccountRequest request) {
         log.info("계좌 등록 요청: memberId={}, bankCode={}", memberId, request.getBankCode());
 
-        // 1. 은행 코드 유효성 검증
+        // 1. 기존 활성 계좌 확인 (삭제되지 않은 계좌가 이미 있는지 체크)
+        List<MemberBank> existingAccounts = memberBankRepository.findByMemberIdAndDeletedAtIsNull(memberId);
+        if (!existingAccounts.isEmpty()) {
+            log.warn("이미 활성 계좌가 존재함: memberId={}, existingAccountCount={}", memberId, existingAccounts.size());
+            throw MemberException.bankAccountAlreadyExists();
+        }
+
+        // 2. 은행 코드 유효성 검증
         bankRepository.findByCode(request.getBankCode())
                 .orElseThrow(() -> {
                     log.warn("존재하지 않는 은행 코드: bankCode={}", request.getBankCode());
                     return MemberException.invalidBankCode();
                 });
 
-        // 2. 계좌번호 암호화
+        // 3. 계좌번호 암호화
         String accountNumber = request.getAccountNumber();
         EncryptionResult encryptionResult = encryptionService.encrypt(accountNumber);
 
-        // 3. 계좌번호 마지막 4자리 추출
+        // 4. 계좌번호 마지막 4자리 추출
         String accountLast4 = accountNumber.length() >= 4
                 ? accountNumber.substring(accountNumber.length() - 4)
                 : accountNumber;
 
-        // 4. 계좌 정보 저장
+        // 5. 계좌 정보 저장
         MemberBank memberBank = MemberBank.builder()
                 .memberId(memberId)
                 .bankCode(request.getBankCode())

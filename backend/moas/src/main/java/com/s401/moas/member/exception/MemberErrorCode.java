@@ -54,7 +54,11 @@ public enum MemberErrorCode implements BaseErrorCode {
 
     // 404 NOT_FOUND: 계좌를 찾을 수 없음
     BANK_ACCOUNT_NOT_FOUND(
-            "NOT_FOUND", "계좌를 찾을 수 없습니다.", HttpStatus.NOT_FOUND);
+            "NOT_FOUND", "계좌를 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
+
+    // 409 CONFLICT: 이미 활성 계좌가 존재함
+    BANK_ACCOUNT_ALREADY_EXISTS(
+            "CONFLICT", "이미 등록된 계좌가 있습니다. 계좌를 삭제한 후 다시 등록해주세요.", HttpStatus.CONFLICT);
 
     private final String code;
     private final String message;
