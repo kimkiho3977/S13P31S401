@@ -9,13 +9,14 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, XCircle, Sparkles, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
 import { offerContract, updateContract } from '@/api/contract';
+import { describeProject } from '@/api/project';
 import type { OfferContractRequest, Contract } from '@/types/contract';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 
@@ -51,6 +52,9 @@ function ContractDraftPage() {
   const [endDateError, setEndDateError] = useState('');
   const [amountError, setAmountError] = useState('');
   const [invalidInputDetected, setInvalidInputDetected] = useState(false);
+
+  // AI assistant 상태
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
 
   // 모달 상태
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -507,6 +511,50 @@ function ContractDraftPage() {
     }
   }, [endDate, endTime, startDate, startTime]); // startDate, startTime도 의존성에 포함 (비교 대상)
 
+  /**
+   * AI assistant를 사용하여 계약서 설명 자동 생성
+   */
+  const handleGenerateDescription = async () => {
+    // 필수 필드 검증
+    if (!title.trim()) {
+      alert('계약명을 먼저 입력해주세요.');
+      return;
+    }
+    if (!startDate || !startTime) {
+      alert('계약 시작일을 먼저 선택해주세요.');
+      return;
+    }
+    if (!endDate || !endTime) {
+      alert('계약 종료일을 먼저 선택해주세요.');
+      return;
+    }
+
+    setIsGeneratingDescription(true);
+
+    try {
+      const startAt = combineDateAndTimeToISO(startDate, startTime);
+      const endAt = combineDateAndTimeToISO(endDate, endTime);
+
+      // 프로젝트 API를 활용해 계약서 설명 생성
+      const requestData = {
+        title: title.trim(),
+        summary: totalAmount
+          ? `총 계약금액: ${totalAmount}원`
+          : '계약서 작성 - 계약 조건 및 세부 내용',
+        startAt,
+        endAt,
+      };
+
+      const response = await describeProject(requestData);
+      setDescription(response.description);
+    } catch (error: any) {
+      console.error('AI 설명 생성 실패:', error);
+      alert(error.response?.data?.message || '설명 생성에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setIsGeneratingDescription(false);
+    }
+  };
+
   // 폼 제출
   const handleSubmit = async () => {
     setSubmitted(true);
@@ -714,7 +762,42 @@ function ContractDraftPage() {
 
       {/* 상세 설명 */}
       <section className="mb-8" id="description">
-        <label className="mb-2 block text-[24px] font-bold text-moas-text">상세 설명</label>
+        <div className="mb-2 flex items-center justify-between">
+          <label className="block text-[24px] font-bold text-moas-text">상세 설명</label>
+          <button
+            type="button"
+            onClick={handleGenerateDescription}
+            disabled={
+              isGeneratingDescription || !title.trim() || !startDate || !endDate
+            }
+            className={`relative flex items-center gap-2 rounded-lg border px-4 py-2 text-[14px] font-medium transition-all duration-200 overflow-hidden ${
+              isGeneratingDescription || !title.trim() || !startDate || !endDate
+                ? 'border-moas-gray-3 bg-white text-moas-gray-5 cursor-not-allowed opacity-50 hover:border-moas-gray-3 hover:bg-white'
+                : 'border-moas-main bg-moas-main text-white cursor-pointer hover:bg-moas-main/90 hover:border-moas-main/90 hover:scale-105 hover:shadow-lg hover:shadow-moas-main/50 active:scale-100'
+            }`}
+          >
+            {/* 홀로그램 효과 - 활성화 상태일 때만 표시 */}
+            {!isGeneratingDescription && title.trim() && startDate && endDate && (
+              <>
+                <div className="hologram-rainbow" />
+                <div className="hologram-effect" />
+              </>
+            )}
+            <span className="relative z-10 flex items-center gap-2">
+              {isGeneratingDescription ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>생성 중...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  <span>AI로 설명 작성</span>
+                </>
+              )}
+            </span>
+          </button>
+        </div>
         <div className="relative">
           <textarea
             placeholder="계약의 주요 조건과 세부 내용을 구체적으로 작성해주세요. &#10;(예: 작업 범위, 일정, 지급 방식, 수정 조건 등)"
