@@ -54,6 +54,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
          * MySQL의 CASE WHEN ... THEN FALSE ELSE ... END는 숫자로 반환됨
          */
         Long getBookmarked();
+
+        Timestamp getClosedAt();
     }
 
     /**
@@ -334,7 +336,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT
                 r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
@@ -374,7 +376,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT
                 r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
@@ -414,7 +416,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT
                 r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
@@ -454,7 +456,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT
                 r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
