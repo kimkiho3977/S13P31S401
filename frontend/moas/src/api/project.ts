@@ -134,6 +134,7 @@ export const getMyProjects = async (
   params?: {
     page?: number;
     size?: number;
+    status?: 'recruiting' | 'closed'; // 모집 중 / 마감
   }
 ): Promise<ProjectListResponse> => {
   const response = await apiClient.get<ProjectListResponse>('/projects/me', {

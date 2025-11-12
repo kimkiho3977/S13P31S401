@@ -21,14 +21,15 @@ export interface ProjectItem {
   province: string;
   districtCode: string;
   district: string;
-  startAt: string | number; // Unix timestamp 또는 문자열
-  endAt: string | number;   // Unix timestamp 또는 문자열
+  startAt: number; // Unix timestamp (초 단위)
+  endAt: number;   // Unix timestamp (초 단위)
   positions: ProjectPosition[];
   totalBudget: number;
   viewCount: number;
-  createdAt: number;
-  updatedAt: number;
+  createdAt: number; // Unix timestamp (초 단위)
+  updatedAt: number; // Unix timestamp (초 단위)
   bookmarked: boolean;
+  isClosed: boolean; // 프로젝트 마감 여부
 }
 
 // ⭐ 프로젝트 상세 조회 API 응답 타입 (NEW)
