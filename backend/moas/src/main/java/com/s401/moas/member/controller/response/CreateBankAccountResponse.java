@@ -2,6 +2,7 @@ package com.s401.moas.member.controller.response;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.member.domain.MemberBank;
 
 import lombok.Builder;
@@ -20,6 +21,8 @@ public class CreateBankAccountResponse {
     private String accountHolderName;
     private String accountLast4;
     private String status;
+    
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 
     public static CreateBankAccountResponse from(MemberBank memberBank, String bankName) {
