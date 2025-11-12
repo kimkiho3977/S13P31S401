@@ -106,7 +106,7 @@ export function NotificationModal({
       >
         {notifications.length === 0 ? (
           <div className="p-8 text-center text-gray-500">
-            <p>새로운 알림이 없습니다</p>
+            <p>알림 없음</p>
           </div>
         ) : (
           <>
@@ -135,10 +135,14 @@ export function NotificationModal({
               })}
             </div>
 
-            {/* 로딩 인디케이터 */}
-            {displayCount < notifications.length && (
+            {/* 로딩 인디케이터 또는 끝 메시지 */}
+            {displayCount < notifications.length ? (
               <div className="p-4 text-center text-gray-400 text-sm">
                 <div className="animate-pulse">더 불러오는 중...</div>
+              </div>
+            ) : (
+              <div className="p-4 text-center text-gray-400 text-sm">
+                <p>더 이상 알림이 없습니다</p>
               </div>
             )}
           </>

@@ -1,6 +1,6 @@
 // src/components/layout/HeaderIcon.tsx
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import NotiOn from '@/assets/header/noti_on.png';
 import NotiOff from '@/assets/header/noti_off.png';
 import ChatOn from '@/assets/header/chat_on.png';
@@ -22,6 +22,7 @@ const FETCH_INTERVAL = 60000; // 1분 (밀리초)
 
 export function HeaderIcon() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { getUserInfoFromStorage } = useAuth();
   const userInfo = getUserInfoFromStorage();
   const role = userInfo?.role;
@@ -30,6 +31,9 @@ export function HeaderIcon() {
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [notifications, setNotifications] = useState<ProcessedNotification[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+
+  // 애니메이션 상태 - 페이지 리로드 시에만 실행
+  const [shouldAnimate, setShouldAnimate] = useState(false);
 
   // 읽지 않은 알림 개수
   const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;
@@ -100,6 +104,20 @@ export function HeaderIcon() {
     if (shouldFetch()) {
       fetchNotifications();
     }
+
+    // 페이지 리로드 시 애니메이션 실행 (루트 경로인 경우에만)
+    if (location.pathname === '/') {
+      // 약간의 딜레이 후 애니메이션 시작
+      const timer = setTimeout(() => {
+        setShouldAnimate(true);
+        // 애니메이션 완료 후 상태 리셋 (2초 = 한 번 바운스)
+        setTimeout(() => {
+          setShouldAnimate(false);
+        }, 2000);
+      }, 300);
+
+      return () => clearTimeout(timer);
+    }
   }, []);
 
   // 알림 토글
@@ -158,57 +176,88 @@ export function HeaderIcon() {
   };
 
   return (
-    <nav className="flex items-center gap-3 text-sm relative">
-      {/* 일반 알림 아이콘 */}
-      <div className="relative">
-        <button
-          onClick={handleNotificationToggle}
-          className="flex items-center focus:outline-none relative"
-          disabled={isLoading}
-        >
-          <img
-            src={unreadNotificationCount > 0 ? NotiOn : NotiOff}
-            alt="notification icon"
-            className="h-6 w-auto transition-opacity duration-200"
-          />
-          {unreadNotificationCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-              {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
-            </span>
-          )}
-        </button>
+    <>
+      <nav className="flex items-center gap-3 text-sm relative">
+        {/* 일반 알림 아이콘 */}
+        <div className="relative">
+          <button
+            onClick={handleNotificationToggle}
+            className="flex items-center focus:outline-none relative"
+            disabled={isLoading}
+          >
+            <img
+              src={unreadNotificationCount > 0 ? NotiOn : NotiOff}
+              alt="notification icon"
+              className="h-6 w-auto transition-opacity duration-200"
+            />
+            {unreadNotificationCount > 0 && (
+              <span
+                className={`absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center ${
+                  shouldAnimate ? 'animate-notification-bounce' : ''
+                }`}
+              >
+                {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+              </span>
+            )}
+          </button>
 
-        <NotificationModal
-          isOpen={isNotificationOpen}
-          onClose={() => setIsNotificationOpen(false)}
-          notifications={notifications}
-          onNotificationClick={handleNotificationClick}
-          onMarkAsRead={handleNotificationRead}
-          onMarkAllAsRead={handleMarkAllAsRead}
-        />
-      </div>
-
-      {/* 채팅 알림 아이콘 (기존 더미 데이터 사용) */}
-      <div className="relative">
-        <button onClick={handleChatClick} className="flex items-center focus:outline-none relative">
-          <img
-            src={ChatOff}
-            alt="chat icon"
-            className="h-6 w-auto transition-opacity duration-200"
+          <NotificationModal
+            isOpen={isNotificationOpen}
+            onClose={() => setIsNotificationOpen(false)}
+            notifications={notifications}
+            onNotificationClick={handleNotificationClick}
+            onMarkAsRead={handleNotificationRead}
+            onMarkAllAsRead={handleMarkAllAsRead}
           />
-        </button>
-      </div>
+        </div>
 
-      {/* 북마크 아이콘 - 리더가 아닐 때만 표시 */}
-      {role !== 'LEADER' && (
-        <button onClick={handleBookmarkClick} className="flex items-center focus:outline-none">
-          <img
-            src={Bookmark}
-            alt="bookmark icon"
-            className="h-6 w-auto transition-opacity duration-200"
-          />
-        </button>
-      )}
-    </nav>
+        {/* 채팅 알림 아이콘 (기존 더미 데이터 사용) */}
+        <div className="relative">
+          <button
+            onClick={handleChatClick}
+            className="flex items-center focus:outline-none relative"
+          >
+            <img
+              src={ChatOff}
+              alt="chat icon"
+              className="h-6 w-auto transition-opacity duration-200"
+            />
+          </button>
+        </div>
+
+        {/* 북마크 아이콘 - 리더가 아닐 때만 표시 */}
+        {role !== 'LEADER' && (
+          <button onClick={handleBookmarkClick} className="flex items-center focus:outline-none">
+            <img
+              src={Bookmark}
+              alt="bookmark icon"
+              className="h-6 w-auto transition-opacity duration-200"
+            />
+          </button>
+        )}
+      </nav>
+
+      {/* 애니메이션 스타일 */}
+      <style>{`
+        @keyframes notification-bounce {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          25% {
+            transform: translateY(-4px);
+          }
+          50% {
+            transform: translateY(0);
+          }
+          75% {
+            transform: translateY(-4px);
+          }
+        }
+
+        .animate-notification-bounce {
+          animation: notification-bounce 1.2s ease-in-out;
+        }
+      `}</style>
+    </>
   );
 }
