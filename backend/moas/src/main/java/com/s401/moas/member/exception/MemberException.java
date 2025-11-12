@@ -114,4 +114,20 @@ public class MemberException extends BaseException {
     public static MemberException bankAccountNotFound() {
         return new MemberException(MemberErrorCode.BANK_ACCOUNT_NOT_FOUND);
     }
+
+    /**
+     * 이미 활성 계좌가 존재함
+     * 409 CONFLICT
+     */
+    public static MemberException bankAccountAlreadyExists() {
+        return new MemberException(MemberErrorCode.BANK_ACCOUNT_ALREADY_EXISTS);
+    }
+
+    /**
+     * 검증할 수 없는 계좌 상태
+     * 400 BAD_REQUEST
+     */
+    public static MemberException invalidBankAccountStatus() {
+        return new MemberException(MemberErrorCode.INVALID_BANK_ACCOUNT_STATUS);
+    }
 }
