@@ -54,6 +54,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
          * MySQL의 CASE WHEN ... THEN FALSE ELSE ... END는 숫자로 반환됨
          */
         Long getBookmarked();
+
+        Timestamp getClosedAt();
     }
 
     /**
@@ -315,6 +317,9 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             """, nativeQuery = true)
     long countMyProjectsWithFilters(
             @Param("memberId") Integer memberId,
@@ -322,7 +327,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             @Param("categoryIds") List<Integer> categoryIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
-            @Param("districtCodes") List<String> districtCodes);
+            @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status);
 
     /**
      * 자신이 등록한 프로젝트 목록 조회 (정렬: created)
@@ -330,7 +336,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT
                 r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
@@ -348,6 +354,9 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             GROUP BY r.id
             ORDER BY r.created_at DESC
             """, nativeQuery = true)
@@ -358,6 +367,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**
@@ -366,7 +376,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT
                 r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
@@ -384,6 +394,9 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             GROUP BY r.id
             ORDER BY r.view_count DESC, r.created_at DESC
             """, nativeQuery = true)
@@ -394,6 +407,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**
@@ -402,7 +416,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT
                 r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
@@ -420,6 +434,9 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             GROUP BY r.id
             ORDER BY r.start_at ASC, r.created_at DESC
             """, nativeQuery = true)
@@ -430,6 +447,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**
@@ -438,7 +456,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT
                 r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
@@ -456,6 +474,9 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:positionIds IS NULL OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:status IS NULL OR :status = '' OR 
+                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
+                 (:status = 'closed' AND r.closed_at IS NOT NULL))
             GROUP BY r.id
             ORDER BY total_budget DESC, r.created_at DESC
             """, nativeQuery = true)
@@ -466,6 +487,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
             @Param("districtCodes") List<String> districtCodes,
+            @Param("status") String status,
             Pageable pageable);
 
     /**

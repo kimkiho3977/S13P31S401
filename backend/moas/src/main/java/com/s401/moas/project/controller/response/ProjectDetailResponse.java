@@ -47,6 +47,8 @@ public class ProjectDetailResponse {
     
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'")
     private OffsetDateTime updatedAt;
+    
+    private Boolean isClosed;
 
     @Getter
     @Builder

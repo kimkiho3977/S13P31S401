@@ -22,6 +22,7 @@ import hourglassIcon from '@/assets/icons/hourglass.svg';
 import xMarkIcon from '@/assets/icons/x-mark.svg';
 
 import { FilterModal } from '@/components/common/FilterModal';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 import { ApplicantCard } from './components/ApplicantCard';
 import { PositionCard } from './components/PositionCard';
@@ -71,6 +72,7 @@ function ApplicantListPage() {
   const [expandedPositions, setExpandedPositions] = useState<number[]>([]);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+  const [showNotImplementedModal, setShowNotImplementedModal] = useState(false);
 
   // applicationStatus를 UI 상태로 매핑 (통계 카드용)
   const mapApplicationStatusToUIStatus = (
@@ -129,23 +131,28 @@ function ApplicantListPage() {
         // 포지션별로 그룹핑
         const positionMap = new Map<number, Position>();
 
+        // 1. 먼저 프로젝트의 모든 포지션을 초기화
+        projectInfo.positions.forEach((projectPosition) => {
+          positionMap.set(projectPosition.projectPositionId, {
+            id: projectPosition.projectPositionId,
+            category: projectPosition.categoryName,
+            position: projectPosition.positionName,
+            status: 'recruiting', // 기본값, applications에서 업데이트됨
+            recruitCount: '0/0',
+            applicants: [],
+          });
+        });
+
+        // 2. applications를 순회하면서 지원자 추가 및 상태 업데이트
         applicationsResponse.applications.forEach((application: ProjectApplicationItem) => {
           const positionId = application.position.projectPositionId;
-          const positionName = application.position.positionName;
-          const categoryName = application.position.categoryName;
 
+          // 포지션이 이미 있으면 상태 업데이트, 없으면 새로 생성
           if (!positionMap.has(positionId)) {
-            // 프로젝트 상세에서 해당 포지션의 카테고리 정보 찾기
-            const projectPosition = projectInfo.positions.find(
-              p => p.projectPositionId === positionId
-            );
-
-            const category = categoryName || projectPosition?.categoryName || '카테고리';
-
             positionMap.set(positionId, {
               id: positionId,
-              category: category, // API에서 제공하는 실제 카테고리 이름 사용
-              position: positionName,
+              category: application.position.categoryName || '카테고리',
+              position: application.position.positionName,
               status: application.position.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed',
               recruitCount: '0/0',
               applicants: [],
@@ -153,6 +160,9 @@ function ApplicantListPage() {
           }
 
           const position = positionMap.get(positionId)!;
+
+          // 포지션 상태 업데이트
+          position.status = application.position.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed';
 
           // applicationStatus를 기반으로 UI 상태 결정 (통계 카드용)
           const uiStatus = mapApplicationStatusToUIStatus(application.applicationStatus);
@@ -279,6 +289,7 @@ function ApplicantListPage() {
 
   const handleCloseRecruit = (positionId: number) => {
     console.log('모집 마감:', positionId);
+    setShowNotImplementedModal(true);
   };
 
   if (isLoading) {
@@ -416,6 +427,16 @@ function ApplicantListPage() {
           onToggle={handleToggleFilter}
           onClose={handleCloseFilter}
           onApply={handleApplyFilter}
+        />
+      )}
+
+      {/* 미구현 기능 모달 */}
+      {showNotImplementedModal && (
+        <ConfirmModal
+          title="알림"
+          message="아직 구현중인 기능입니다."
+          confirmText="확인"
+          onConfirm={() => setShowNotImplementedModal(false)}
         />
       )}
     </div>

@@ -12,7 +12,24 @@ import type {
   ConfirmPaymentResponse,
   PaymentApproveRequest,
   PaymentApproveResponse,
+  CreateReviewRequest,
+  CreateReviewResponse,
+  ContractListStatus,
+  ContractListResponse,
 } from '@/types/contract';
+
+/**
+ * 계약 목록 조회 (상태별 필터링)
+ * @param status - 계약 상태 ('BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED')
+ * @returns 계약 목록
+ */
+export const getContracts = async (
+  status?: ContractListStatus,
+): Promise<ContractListResponse> => {
+  const params = status ? { status } : {};
+  const response = await apiClient.get<ContractListResponse>('/contracts', { params });
+  return response.data;
+};
 
 /**
  * 계약서 상세 조회
@@ -141,6 +158,57 @@ export const acceptContract = async (
   const response = await apiClient.post<{ contractId: number; status: string }>(
     `/contracts/${contractId}/accept`,
     { artistSignature },
+  );
+  return response.data;
+};
+
+/**
+ * 계약 제안 철회 (리더)
+ * @param contractId - 계약 ID
+ * @returns 철회 처리 결과
+ */
+export const withdrawContract = async (
+  contractId: number,
+): Promise<{ contractId: number; status: string }> => {
+  const response = await apiClient.post<{ contractId: number; status: string }>(
+    `/contracts/${contractId}/withdraw`,
+  );
+  return response.data;
+};
+
+/**
+ * 계약서 재작성 (리더)
+ * @param contractId - 계약 ID
+ * @param contractData - 수정할 계약 내용 (title 제외)
+ * @returns 수정된 계약 정보
+ */
+export const updateContract = async (
+  contractId: number,
+  contractData: {
+    description: string;
+    startAt: string;
+    endAt: string;
+    totalAmount: number;
+  },
+): Promise<{ contractId: number; status: string }> => {
+  const response = await apiClient.put<{ contractId: number; status: string }>(
+    `/contracts/${contractId}`,
+    contractData,
+  );
+  return response.data;
+};
+
+/**
+ * 리뷰 작성
+ * @param data - 리뷰 작성 데이터
+ * @returns 생성된 리뷰 정보
+ */
+export const createReview = async (
+  data: CreateReviewRequest,
+): Promise<CreateReviewResponse> => {
+  const response = await apiClient.post<CreateReviewResponse>(
+    '/reviews',
+    data,
   );
   return response.data;
 };

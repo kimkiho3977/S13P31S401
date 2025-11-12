@@ -70,6 +70,17 @@ public class ProjectPosition {
         return deletedAt != null;
     }
 
+    /**
+     * 포지션 마감 처리 (상태를 COMPLETED로 변경)
+     * 이미 마감된 포지션인 경우 예외를 발생시킵니다.
+     */
+    public void close() {
+        if (this.status == PositionStatus.COMPLETED) {
+            throw com.s401.moas.project.exception.ProjectException.projectPositionAlreadyClosed();
+        }
+        this.status = PositionStatus.COMPLETED;
+    }
+
     public enum PositionStatus {
         RECRUITING, COMPLETED
     }

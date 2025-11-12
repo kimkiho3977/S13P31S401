@@ -80,7 +80,6 @@ public class BlockchainConfig {
     }
 
     /**
-     * [★★★★★ 최종 핵심 변경 2 ★★★★★]
      * [읽기/이벤트용] MOASContract Bean을 등록합니다.
      * OnchainEventListener에서 안정적인 이벤트 구독을 위해 WebSocket 기반 Web3j를 사용합니다.
      * 읽기 전용이므로 더미 Credentials를 사용합니다.

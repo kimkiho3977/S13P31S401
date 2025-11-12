@@ -32,11 +32,11 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
   // API에서 categoryName이 있으면 사용
   const mainCategory = project.categoryName || '미분류';
 
-  // API에서 positionName이 있으면 배열로
-  const subCategories = project.positionName ? [project.positionName] : [];
+  // positions 배열에서 모든 positionName 추출
+  const subCategories = project.positions ? project.positions.map((pos) => pos.positionName) : [];
 
   const handleCardClick = () => {
-    // ⭐ 변경: 프로젝트 데이터를 전달하지 않고 ID만 전달
+    // 변경: 프로젝트 데이터를 전달하지 않고 ID만 전달
     navigate(`/project-post/${project.id}`);
   };
 

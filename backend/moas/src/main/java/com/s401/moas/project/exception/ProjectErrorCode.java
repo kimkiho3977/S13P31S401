@@ -47,6 +47,9 @@ public enum ProjectErrorCode implements BaseErrorCode {
     ),
     PROJECT_BOOKMARK_ALREADY_EXISTS(
             "PROJECT_C009", "이미 북마크한 프로젝트입니다.", HttpStatus.CONFLICT
+    ),
+    PROJECT_POSITION_ALREADY_CLOSED(
+            "PROJECT_C011", "이미 마감된 포지션입니다.", HttpStatus.CONFLICT
     );
 
     private final String code;

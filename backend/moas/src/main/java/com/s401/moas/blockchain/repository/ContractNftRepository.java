@@ -10,4 +10,6 @@ public interface ContractNftRepository extends JpaRepository<ContractNft, Long> 
     List<ContractNft> findByContractId(Long contractId);
 
     Optional<ContractNft> findFirstByContractId(Long contractId);
+
+    List<ContractNft> findByContractIdIn(List<Long> contractIds);
 }

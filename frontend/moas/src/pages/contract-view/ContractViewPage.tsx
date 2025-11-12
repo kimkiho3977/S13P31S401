@@ -11,9 +11,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Download, MessageCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract } from '@/api/contract';
+import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, createReview } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -48,7 +48,26 @@ export default function ContractViewPage() {
 
   // 아티스트용 state
   const [showArtistDeclineModal, setShowArtistDeclineModal] = useState(false);
+  const [showArtistDeclineSuccessModal, setShowArtistDeclineSuccessModal] = useState(false);
   const [showArtistAcceptModal, setShowArtistAcceptModal] = useState(false);
+
+  // 리더: 계약 철회 모달
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [showWithdrawSuccessModal, setShowWithdrawSuccessModal] = useState(false);
+  const [showWithdrawErrorModal, setShowWithdrawErrorModal] = useState(false);
+  const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
+
+  // 계약서 다운로드 모달
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
+
+  // 계약 파기 모달 (미구현 기능)
+  const [showCancelContractModal, setShowCancelContractModal] = useState(false);
+
+  // 정산 완료 모달
+  const [showSettlementSuccessModal, setShowSettlementSuccessModal] = useState(false);
+
+  // 리뷰 작성 완료 모달
+  const [showReviewSuccessModal, setShowReviewSuccessModal] = useState(false);
 
   useEffect(() => {
     const fetchContract = async () => {
@@ -86,9 +105,8 @@ export default function ContractViewPage() {
     navigate(-1);
   };
 
-  const handleDownloadNFT = () => {
-    // TODO: NFT 이미지 다운로드 기능 구현
-    alert('NFT 이미지를 다운로드합니다.');
+  const handleDownloadContract = () => {
+    setShowDownloadModal(true);
   };
 
   const handleChat = () => {
@@ -112,12 +130,8 @@ export default function ContractViewPage() {
 
       setShowSettlementConfirm(false);
 
-      // 정산 완료 후 리뷰 모달 표시
-      setShowReviewModal(true);
-
-      // 계약 정보 새로고침
-      const updatedContract = await getContractById(contract.contractId);
-      setContract(updatedContract);
+      // 정산 완료 모달 표시
+      setShowSettlementSuccessModal(true);
 
     } catch (err: any) {
       console.error('[ContractView] Payment confirmation failed:', err);
@@ -130,17 +144,57 @@ export default function ContractViewPage() {
     setShowSettlementConfirm(false);
   };
 
-  const handleReviewSubmit = (rating: number, content: string) => {
-    // TODO: 리뷰 API 호출
-    console.log('리뷰 제출:', { rating, content });
-    setShowReviewModal(false);
-    alert('리뷰가 등록되었습니다!');
-    // 페이지 이동 또는 상태 업데이트
-    navigate('/leader-project-list');
+  // 정산 완료 모달 - 닫기 버튼
+  const handleSettlementSuccessClose = () => {
+    window.location.reload();
+  };
+
+  // 정산 완료 모달 - 리뷰 남기기 버튼
+  const handleSettlementSuccessReview = () => {
+    setShowSettlementSuccessModal(false);
+    setShowReviewModal(true);
+  };
+
+  const handleReviewSubmit = async (rating: number, content: string) => {
+    if (!contract) return;
+
+    try {
+      // 리더가 리뷰를 작성하는 경우 아티스트에게, 아티스트가 작성하는 경우 리더에게
+      const revieweeMemberId = currentUserId === contract.leader.userId
+        ? contract.artist.userId
+        : contract.leader.userId;
+
+      console.log('[ContractView] Submitting review...', {
+        contractId: contract.contractId,
+        revieweeMemberId,
+        rating,
+        comment: content,
+      });
+
+      await createReview({
+        contractId: contract.contractId,
+        revieweeMemberId,
+        rating,
+        comment: content,
+      });
+
+      setShowReviewModal(false);
+
+      // 리뷰 작성 완료 모달 표시
+      setShowReviewSuccessModal(true);
+    } catch (err: any) {
+      console.error('[ContractView] Review submission failed:', err);
+      alert(err.response?.data?.message || '리뷰 등록에 실패했습니다.');
+    }
   };
 
   const handleReviewCancel = () => {
     setShowReviewModal(false);
+  };
+
+  // 리뷰 작성 완료 모달 - 확인 버튼
+  const handleReviewSuccessConfirm = () => {
+    window.location.reload();
   };
 
   // 아티스트 서명 확인
@@ -288,6 +342,53 @@ export default function ContractViewPage() {
     setShowAcceptConfirm(false);
   }, []);
 
+  // 리더: 계약 철회
+  const handleWithdrawClick = () => {
+    setShowWithdrawModal(true);
+  };
+
+  const handleWithdrawConfirm = async () => {
+    if (!contract) return;
+
+    try {
+      console.log('[ContractView] Leader withdrawing contract...');
+      await withdrawContract(contract.contractId);
+      setShowWithdrawModal(false);
+      setShowWithdrawSuccessModal(true);
+    } catch (err: any) {
+      console.error('[ContractView] Withdraw failed:', err);
+      setWithdrawErrorMessage(err.response?.data?.message || '계약 철회에 실패했습니다.');
+      setShowWithdrawModal(false);
+      setShowWithdrawErrorModal(true);
+    }
+  };
+
+  const handleWithdrawCancel = () => {
+    setShowWithdrawModal(false);
+  };
+
+  const handleWithdrawSuccessConfirm = () => {
+    setShowWithdrawSuccessModal(false);
+    navigate('/leader-project-list');
+  };
+
+  const handleWithdrawErrorConfirm = () => {
+    setShowWithdrawErrorModal(false);
+    setWithdrawErrorMessage('');
+  };
+
+  // 리더: 계약서 재작성 (contract-draft 페이지로 이동)
+  const handleRedraftContract = () => {
+    if (!contract) return;
+    // contract-draft 페이지로 이동하면서 계약 정보를 전달
+    navigate('/contract-draft', {
+      state: {
+        mode: 'edit',
+        contract: contract,
+      },
+    });
+  };
+
   // 아티스트: 계약 거절
   const handleArtistDeclineClick = () => {
     setShowArtistDeclineModal(true);
@@ -300,9 +401,12 @@ export default function ContractViewPage() {
       console.log('[ContractView] Artist declining contract...');
       await declineContract(contract.contractId);
 
-      alert('계약이 거절되었습니다.');
       setShowArtistDeclineModal(false);
-      navigate('/artist-project-list');
+      setShowArtistDeclineSuccessModal(true);
+
+      // 계약 정보를 새로 불러와서 상태 업데이트
+      const updatedContract = await getContractById(contract.contractId);
+      setContract(updatedContract);
     } catch (err: any) {
       console.error('[ContractView] Decline failed:', err);
       alert(err.response?.data?.message || '계약 거절에 실패했습니다.');
@@ -312,6 +416,10 @@ export default function ContractViewPage() {
 
   const handleArtistDeclineCancel = () => {
     setShowArtistDeclineModal(false);
+  };
+
+  const handleArtistDeclineSuccessConfirm = () => {
+    setShowArtistDeclineSuccessModal(false);
   };
 
   // NFT 블록체인 탐색기에서 보기
@@ -374,11 +482,8 @@ export default function ContractViewPage() {
   };
 
   const handleRejectClick = () => {
-    // TODO: 계약 거절 API 호출
-    if (window.confirm('계약을 거절하시겠습니까?')) {
-      alert('계약이 거절되었습니다.');
-      navigate('/contract-list');
-    }
+    // 계약 철회 모달 표시 (ARTIST_SIGNED, PAYMENT_PENDING 상태에서 사용)
+    setShowWithdrawModal(true);
   };
 
   // 날짜 포맷팅
@@ -432,19 +537,38 @@ export default function ContractViewPage() {
   const getStatusStyle = () => {
     switch (contract.status) {
       case 'PENDING':
-        return { label: '제안됨', className: 'bg-[#E5F8FF] text-[#47B8E0] border-[#E5F8FF]' };
+        return { label: '계약 제안', className: 'bg-[#E5F8FF] text-[#47B8E0] border-[#E5F8FF]' };
+      case 'DECLINED':
+        // 아티스트 입장: "거절 제안", 리더 입장: "거절 제안"
+        return { label: '거절 제안', className: 'bg-[#FFEFEF] text-[#E91A27] border-[#FFEFEF]' };
+      case 'WITHDRAWN':
+        return { label: '거절됨', className: 'bg-[#FFEFEF] text-[#E91A27] border-[#FFEFEF]' };
       case 'ACCEPTED':
-        return { label: '진행중', className: 'bg-[#E4FFFA] text-[#258E93] border-[#E4FFFA]' };
+        return { label: '수락됨', className: 'bg-[#E4FFFA] text-[#258E93] border-[#E4FFFA]' };
       case 'ARTIST_SIGNED':
-        return { label: '서명 완료', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+        // 리더 입장: "수락됨", 아티스트 입장: "서명 완료"
+        if (currentUserId === contract.leader.userId) {
+          return { label: '수락됨', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+        } else {
+          return { label: '계약서 제안중', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+        }
       case 'PAYMENT_PENDING':
-        return { label: '결제 대기', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
+        // 리더 입장: "결제 대기", 아티스트 입장: "서명"
+        if (currentUserId === contract.leader.userId) {
+          return { label: '결제 대기', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
+        } else {
+          return { label: '서명', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
+        }
+      case 'PAYMENT_COMPLETED':
+        return { label: '계약 체결', className: 'bg-[#E4FFFA] text-[#258E93] border-[#E4FFFA]' };
+      case 'COMPLETED':
+        return { label: '정산 완료', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
+      case 'CANCELLATION_REQUESTED':
+        return { label: '계약 파기 대기 중', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
       case 'CANCELED':
-        return { label: '취소됨', className: 'bg-[#F5F5F5] text-[#666666] border-[#F5F5F5]' };
+        return { label: '파기된 계약', className: 'bg-[#F5F5F5] text-[#666666] border-[#F5F5F5]' };
       case 'REJECTED':
         return { label: '거절됨', className: 'bg-[#FFEFEF] text-[#E91A27] border-[#FFEFEF]' };
-      case 'COMPLETED':
-        return { label: '완료', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
       case 'SETTLED':
         return { label: '정산 완료', className: 'bg-[#FFF9E5] text-[#FFC952] border-[#FFF9E5]' };
       default:
@@ -480,11 +604,11 @@ export default function ContractViewPage() {
               채팅하기
             </Button>
             <Button
-              onClick={handleDownloadNFT}
+              onClick={handleDownloadContract}
               className="flex items-center gap-2 bg-moas-main text-moas-text hover:bg-moas-main/90"
             >
               <Download className="h-4 w-4" />
-              NFT 다운로드
+              계약서 다운로드
             </Button>
           </div>
         </div>
@@ -503,7 +627,6 @@ export default function ContractViewPage() {
             {/* 정산 대기 섹션 */}
             <div className="rounded-2xl bg-white p-6 shadow-md">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-xl font-bold text-moas-text">정산 대기</h2>
                 <Badge className={statusStyle.className}>{statusStyle.label}</Badge>
               </div>
 
@@ -523,7 +646,7 @@ export default function ContractViewPage() {
               {/* 금액 및 기간 정보 */}
               <div className="space-y-4">
                 <div>
-                  <div className="mb-1 text-sm text-moas-gray-6">금액</div>
+                  <div className="mb-1 text-sm text-moas-gray-6">계약금</div>
                   <div className="text-2xl font-bold text-moas-text">
                     {formatAmount(contract.totalAmount)}원
                     <span className="ml-2 text-base font-normal text-moas-gray-6">
@@ -533,7 +656,7 @@ export default function ContractViewPage() {
                 </div>
 
                 <div>
-                  <div className="mb-1 text-sm text-moas-gray-6">기간</div>
+                  <div className="mb-1 text-sm text-moas-gray-6">계약 기간</div>
                   <div className="text-base font-semibold text-moas-text">
                     {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
                   </div>
@@ -543,11 +666,12 @@ export default function ContractViewPage() {
                 {contract.nftInfo && (
                   <div>
                     <div className="mb-1 text-sm text-moas-gray-6">
-                      스마트컨트랙트 주소: 0x123 (이런 거 보이나요??)
-                    </div>
-                    <div className="mb-1 text-sm text-moas-gray-6">
                       NFT 토큰 ID: #{contract.nftInfo.tokenId}
                     </div>
+                    <div className="mb-1 text-sm text-moas-gray-6">
+                      Transaction Hash: {contract.nftInfo.mintTxHash}
+                    </div>
+                    
                     <button
                       onClick={handleViewNFTExplorer}
                       className="text-sm text-moas-leader hover:underline"
@@ -563,7 +687,7 @@ export default function ContractViewPage() {
                 {/* 아티스트용 UI */}
                 {currentUserId === contract.artist.userId && currentUserRole === 'ARTIST' && (
                   <>
-                    {contract.status === 'PENDING' ? (
+                    {contract.status === 'PENDING' && (
                       <>
                         <button
                           onClick={handleArtistDeclineClick}
@@ -575,45 +699,96 @@ export default function ContractViewPage() {
                           onClick={handleArtistAcceptClick}
                           className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
                         >
-                          계약 서명
+                          계약 수락
                         </button>
                       </>
-                    ) : contract.status === 'ARTIST_SIGNED' ? (
+                    )}
+
+                    {contract.status === 'DECLINED' && (
                       <button
                         disabled
-                        className="flex-1 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                        className="flex flex-1 items-center justify-center gap-2 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
                       >
-                        리더의 최종 수락 대기 중
+                        <Hourglass className="h-5 w-5" />
+                        리더 응답 대기중
                       </button>
-                    ) : null}
+                    )}
+
+                    {contract.status === 'ARTIST_SIGNED' && (
+                      <button
+                        disabled
+                        className="flex flex-1 items-center justify-center gap-2 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                      >
+                        <Hourglass className="h-5 w-5" />
+                        리더 응답 대기중
+                      </button>
+                    )}
+
+                    {contract.status === 'PAYMENT_PENDING' && (
+                      <button
+                        disabled
+                        className="flex flex-1 items-center justify-center gap-2 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                      >
+                        <Hourglass className="h-5 w-5" />
+                        리더 응답 대기중
+                      </button>
+                    )}
+
+                    {contract.status === 'PAYMENT_COMPLETED' && (
+                      <button
+                        onClick={() => setShowCancelContractModal(true)}
+                        className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                      >
+                        계약 파기
+                      </button>
+                    )}
                   </>
                 )}
 
                 {/* 리더용 UI */}
                 {currentUserId === contract.leader.userId && currentUserRole === 'LEADER' && (
                   <>
-                    {contract.status === 'PENDING' ? (
+                    {contract.status === 'PENDING' && (
                       <>
                         <button
-                          disabled
-                          className="flex-1 cursor-not-allowed rounded-lg border-2 border-moas-gray-2 bg-moas-gray-1 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
+                          onClick={handleWithdrawClick}
+                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
                         >
-                          아티스트 응답 대기 중
+                          계약 철회
                         </button>
                         <button
                           disabled
                           className="flex-1 cursor-not-allowed rounded-lg bg-moas-gray-3 px-6 py-3 text-base font-bold text-moas-gray-5 opacity-60"
                         >
-                          아티스트 응답 대기 중
+                          아티스트 응답 대기중
                         </button>
                       </>
-                    ) : contract.status === 'ACCEPTED' || contract.status === 'ARTIST_SIGNED' ? (
+                    )}
+
+                    {contract.status === 'DECLINED' && (
+                      <>
+                        <button
+                          onClick={handleWithdrawClick}
+                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                        >
+                          계약 철회
+                        </button>
+                        <button
+                          onClick={handleRedraftContract}
+                          className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                        >
+                          계약서 재작성
+                        </button>
+                      </>
+                    )}
+
+                    {contract.status === 'ARTIST_SIGNED' && (
                       <>
                         <button
                           onClick={handleRejectClick}
                           className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
                         >
-                          거절하기
+                          계약 철회
                         </button>
                         <button
                           onClick={handleAcceptClick}
@@ -622,25 +797,32 @@ export default function ContractViewPage() {
                           최종 수락
                         </button>
                       </>
-                    ) : contract.status === 'PAYMENT_PENDING' ? (
+                    )}
+
+                    {contract.status === 'PAYMENT_PENDING' && (
                       <>
                         <button
                           onClick={handleRejectClick}
                           className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
                         >
-                          계약 취소
+                          계약 철회
                         </button>
                         <button
                           onClick={handleRetryPayment}
                           className="flex-1 rounded-lg bg-moas-main px-6 py-3 text-base font-bold text-moas-text transition-opacity hover:opacity-90"
                         >
-                          예산 결제
+                          예산 선결제
                         </button>
                       </>
-                    ) : (
+                    )}
+
+                    {contract.status === 'PAYMENT_COMPLETED' && (
                       <>
-                        <button className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1">
-                          취소하기
+                        <button
+                          onClick={() => setShowCancelContractModal(true)}
+                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                        >
+                          계약 파기
                         </button>
                         <button
                           onClick={handleSettlementClick}
@@ -799,6 +981,41 @@ export default function ContractViewPage() {
         </div>
       )}
 
+      {/* 리더: 계약 철회 모달 */}
+      {showWithdrawModal && (
+        <ConfirmModal
+          title="계약 철회"
+          message="계약 제안을 철회하시겠습니까? 철회된 계약은 복구할 수 없습니다."
+          confirmText="철회"
+          cancelText="취소"
+          type="danger"
+          onConfirm={handleWithdrawConfirm}
+          onCancel={handleWithdrawCancel}
+        />
+      )}
+
+      {/* 리더: 계약 철회 완료 모달 */}
+      {showWithdrawSuccessModal && (
+        <ConfirmModal
+          title="계약 철회 완료"
+          message="계약 제안이 철회되었습니다."
+          confirmText="확인"
+          type="info"
+          onConfirm={handleWithdrawSuccessConfirm}
+        />
+      )}
+
+      {/* 리더: 계약 철회 실패 모달 */}
+      {showWithdrawErrorModal && (
+        <ConfirmModal
+          title="계약 철회 실패"
+          message={withdrawErrorMessage}
+          confirmText="확인"
+          type="danger"
+          onConfirm={handleWithdrawErrorConfirm}
+        />
+      )}
+
       {/* 아티스트: 계약 거절 모달 */}
       {showArtistDeclineModal && (
         <ConfirmModal
@@ -809,6 +1026,16 @@ export default function ContractViewPage() {
           type="danger"
           onConfirm={handleArtistDeclineConfirm}
           onCancel={handleArtistDeclineCancel}
+        />
+      )}
+
+      {/* 아티스트: 계약 거절 완료 모달 */}
+      {showArtistDeclineSuccessModal && (
+        <ConfirmModal
+          message="계약이 거절되었습니다."
+          confirmText="확인"
+          type="info"
+          onConfirm={handleArtistDeclineSuccessConfirm}
         />
       )}
 
@@ -857,10 +1084,56 @@ export default function ContractViewPage() {
       {/* 리뷰 작성 모달 */}
       {showReviewModal && contract && (
         <ReviewModal
-          revieweeName={contract.artist.nickname}
-          revieweeRole="아티스트"
+          revieweeName={
+            currentUserId === contract.leader.userId
+              ? contract.artist.nickname
+              : contract.leader.nickname
+          }
+          revieweeRole={
+            currentUserId === contract.leader.userId
+              ? '아티스트'
+              : '리더'
+          }
           onSubmit={handleReviewSubmit}
           onCancel={handleReviewCancel}
+        />
+      )}
+
+      {/* 계약서 다운로드 모달 */}
+      {showDownloadModal && (
+        <ConfirmModal
+          message="아직 구현중인 기능입니다"
+          confirmText="확인"
+          onConfirm={() => setShowDownloadModal(false)}
+        />
+      )}
+
+      {/* 계약 파기 모달 (미구현 기능) */}
+      {showCancelContractModal && (
+        <ConfirmModal
+          message="아직 구현중인 기능입니다"
+          confirmText="확인"
+          onConfirm={() => setShowCancelContractModal(false)}
+        />
+      )}
+
+      {/* 정산 완료 모달 */}
+      {showSettlementSuccessModal && (
+        <ConfirmModal
+          message="정산이 완료되었습니다."
+          confirmText="리뷰 남기기"
+          cancelText="닫기"
+          onConfirm={handleSettlementSuccessReview}
+          onCancel={handleSettlementSuccessClose}
+        />
+      )}
+
+      {/* 리뷰 작성 완료 모달 */}
+      {showReviewSuccessModal && (
+        <ConfirmModal
+          message="리뷰가 작성되었습니다."
+          confirmText="확인"
+          onConfirm={handleReviewSuccessConfirm}
         />
       )}
     </div>

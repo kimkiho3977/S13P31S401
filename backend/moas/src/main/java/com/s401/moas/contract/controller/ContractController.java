@@ -2,12 +2,13 @@ package com.s401.moas.contract.controller;
 
 import com.s401.moas.contract.controller.request.*;
 import com.s401.moas.contract.controller.response.*;
+import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.service.ContractService;
-import com.s401.moas.contract.service.dto.ContractDetailDto;
-import com.s401.moas.contract.service.dto.ContractFinalizeResponseDto;
-import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
+import com.s401.moas.contract.service.dto.*;
 import com.s401.moas.global.security.SecurityUtil;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -16,6 +17,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.*;
@@ -300,5 +303,77 @@ public class ContractController {
         ContractCancelResponse response = ContractCancelResponse.from(updatedDto);
 
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "내 계약 목록 조회 (진행/완료)", description = "현재 로그인한 사용자의 진행 전/진행 중/완료된 계약을 조회합니다. status 쿼리 파라미터로 필터링할 수 있습니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "계약 목록 조회 성공"),
+            @ApiResponse(responseCode = "400", description = "유효하지 않은 status 값으로 요청한 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping
+    public ResponseEntity<MyContractListResponse> getMyContracts(
+            @Parameter(description = "필터링할 계약 상태(BEFORE_START, IN_PROGRESS, COMPLETED). 생략 시 전체 조회.")
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+        ContractViewStatus viewStatus = parseViewStatus(status);
+        Pageable pageable = PageRequest.of(page, size);
+
+        MyContractListDto serviceDto = contractService.findMyContracts(memberId, viewStatus, pageable);
+        MyContractListResponse response = MyContractListResponse.from(serviceDto);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "내 취소/취소 요청 계약 목록 조회", description = "현재 로그인한 사용자의 취소 요청/취소된 계약을 조회합니다. status 쿼리 파라미터로 필터링할 수 있습니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "취소 관련 계약 목록 조회 성공"),
+            @ApiResponse(responseCode = "400", description = "유효하지 않은 status 값으로 요청한 경우",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/canceled")
+    public ResponseEntity<MyContractListResponse> getMyCanceledContracts(
+            @Parameter(description = "필터링할 계약 상태(CANCELLATION_REQUESTED, CANCELED). 생략 시 전체 조회.")
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+        ContractStatus contractStatus = parseCanceledStatus(status);
+        Pageable pageable = PageRequest.of(page, size);
+
+        MyContractListDto serviceDto = contractService.findMyCanceledContracts(memberId, contractStatus, pageable);
+        MyContractListResponse response = MyContractListResponse.from(serviceDto);
+
+        return ResponseEntity.ok(response);
+    }
+
+    private ContractViewStatus parseViewStatus(String status) {
+        if (status == null || status.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return ContractViewStatus.valueOf(status.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw ContractException.invalidStatusParameter();
+        }
+    }
+
+    private ContractStatus parseCanceledStatus(String status) {
+        if (status == null || status.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            ContractStatus parsedStatus = ContractStatus.valueOf(status.trim().toUpperCase());
+            if (parsedStatus != ContractStatus.CANCELLATION_REQUESTED && parsedStatus != ContractStatus.CANCELED) {
+                throw ContractException.invalidStatusParameter();
+            }
+            return parsedStatus;
+        } catch (IllegalArgumentException e) {
+            throw ContractException.invalidStatusParameter();
+        }
     }
 }
