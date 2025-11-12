@@ -35,6 +35,7 @@ export interface Contract {
     tokenId: string;
     mintTxHash: string;
     explorerUrl: string;
+    onchainStatus?: string;
   };
 }
 

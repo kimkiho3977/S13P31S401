@@ -34,6 +34,7 @@ public class ProjectListDto {
         OffsetDateTime createdAt;
         OffsetDateTime updatedAt;
         Boolean bookmarked;
+        Boolean isClosed;
     }
 
     @Value
