@@ -1,206 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { BookmarkConfirmationModal, ProjectList } from '@/pages/project-post/components';
-import { Button } from '@/components/ui';
-import type { Project } from '@/types/project';
+import { Button, Card } from '@/components/ui';
 import { useMemberStore } from '@/store/memberStore';
 import { useAuth } from '@/hooks/useAuth';
 
-const DUMMY_DATA_ONGOING: Project[] = [
-  {
-    id: 1,
-    title: '함께 만드는 여행 계획 앱',
-    summary: '여행 계획을 함께 만드는 협업 앱',
-    mainCategoryId: 1,
-    subCategoryIds: [1, 2, 3],
-    price: 500000,
-    startDate: '2025.11.15',
-    endDate: '2025.12.31',
-    startAt: Math.floor(new Date('2025-11-15').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-12-31').getTime() / 1000),
-    isOnline: true,
-    region: '서울',
-    authorProfileImg: '',
-    authorName: '김개발',
-    isBookmarked: false,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '11',
-    province: '서울',
-    districtCode: '11000',
-    district: '',
-    positions: [],
-    totalBudget: 500000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: false,
-    isClosed: false,
-  },
-  {
-    id: 2,
-    title: 'AI 기반 학습 도우미 서비스',
-    summary: 'AI를 활용한 학습 도우미',
-    mainCategoryId: 2,
-    subCategoryIds: [4, 5, 6],
-    price: 800000,
-    startDate: '2025.11.01',
-    endDate: '2025.11.30',
-    startAt: Math.floor(new Date('2025-11-01').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-11-30').getTime() / 1000),
-    isOnline: true,
-    region: '서울',
-    authorProfileImg: '',
-    authorName: '이웹',
-    isBookmarked: true,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '11',
-    province: '서울',
-    districtCode: '11000',
-    district: '',
-    positions: [],
-    totalBudget: 800000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: true,
-    isClosed: false,
-  },
-  {
-    id: 3,
-    title: '친환경 캠페인 브랜딩',
-    summary: '친환경 캠페인 브랜딩 프로젝트',
-    mainCategoryId: 3,
-    subCategoryIds: [7, 8, 9],
-    price: 600000,
-    startDate: '2025.11.20',
-    endDate: '2025.12.15',
-    startAt: Math.floor(new Date('2025-11-20').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-12-15').getTime() / 1000),
-    isOnline: false,
-    region: '부산',
-    authorProfileImg: '',
-    authorName: '박디자인',
-    isBookmarked: false,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '26',
-    province: '부산',
-    districtCode: '26000',
-    district: '',
-    positions: [],
-    totalBudget: 600000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: false,
-    isClosed: false,
-  },
-];
-
-const DUMMY_DATA_BOOKMARKED: Project[] = [
-  {
-    id: 1,
-    title: '뮤직비디오 촬영 댄서 모집',
-    summary: '뮤직비디오 촬영을 위한 댄서 모집',
-    mainCategoryId: 1,
-    subCategoryIds: [1, 2],
-    price: 500000,
-    startDate: '2025.11.10',
-    endDate: '2025.11.20',
-    startAt: Math.floor(new Date('2025-11-10').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-11-20').getTime() / 1000),
-    isOnline: false,
-    region: '서울 강남구',
-    authorProfileImg: '',
-    authorName: '김프로',
-    isBookmarked: true,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '11',
-    province: '서울',
-    districtCode: '11680',
-    district: '강남구',
-    positions: [],
-    totalBudget: 500000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: true,
-    isClosed: false,
-  },
-  {
-    id: 2,
-    title: '앨범 재킷 포토그래퍼 구함',
-    summary: '앨범 재킷 촬영을 위한 포토그래퍼 모집',
-    mainCategoryId: 2,
-    subCategoryIds: [6],
-    price: 800000,
-    startDate: '2025.11.15',
-    endDate: '2025.11.25',
-    startAt: Math.floor(new Date('2025-11-15').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-11-25').getTime() / 1000),
-    isOnline: false,
-    region: '서울 마포구',
-    authorProfileImg: '',
-    authorName: '박감독',
-    isBookmarked: true,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '11',
-    province: '서울',
-    districtCode: '11440',
-    district: '마포구',
-    positions: [],
-    totalBudget: 800000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: true,
-    isClosed: false,
-  },
-  {
-    id: 3,
-    title: '브랜드 로고 디자인',
-    summary: '브랜드 로고 디자인 프로젝트',
-    mainCategoryId: 3,
-    subCategoryIds: [12],
-    price: 1200000,
-    startDate: '2025.11.20',
-    endDate: '2025.12.10',
-    startAt: Math.floor(new Date('2025-11-20').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-12-10').getTime() / 1000),
-    isOnline: true,
-    region: '',
-    authorProfileImg: '',
-    authorName: '최대표',
-    isBookmarked: true,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '',
-    province: '',
-    districtCode: '',
-    district: '',
-    positions: [],
-    totalBudget: 1200000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: true,
-    isClosed: false,
-  },
-];
-
 const MainAccountSection = () => {
-  const [ongoingProjects, setOngoingProjects] = useState<Project[]>([]);
-  const [bookmarkedProjects, setBookmarkedProjects] = useState<Project[]>([]);
-  const [isBookmarkModalOpen, setIsBookmarkConfirmationModalOpen] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
-
   const navigate = useNavigate();
-
   const { memberInfo } = useMemberStore();
   const { getUserInfoFromStorage } = useAuth();
 
@@ -212,67 +18,56 @@ const MainAccountSection = () => {
     appliedProjectCount = 0,
     inProgressProjectCount = 0,
     completedProjectCount = 0,
+    inProgressProjectThumbnails = [],
+    interestedProjectThumbnails = [],
   } = memberInfo ?? {};
 
   // TODO: 모집 카운트 필드 추가 필요
-  const projectStats = [
-    { title: isArtist ? '지원' : '모집', count: appliedProjectCount },
-    { title: '진행 중', count: inProgressProjectCount },
-    { title: '완료', count: completedProjectCount },
-  ];
-
-  useEffect(() => {
-    setOngoingProjects(DUMMY_DATA_ONGOING);
-    setBookmarkedProjects(DUMMY_DATA_BOOKMARKED);
-  }, []);
+  const projectStats = useMemo(
+    () => [
+      { title: isArtist ? '지원' : '모집', count: appliedProjectCount },
+      { title: '진행 중', count: inProgressProjectCount },
+      { title: '완료', count: completedProjectCount },
+    ],
+    [isArtist, appliedProjectCount, inProgressProjectCount, completedProjectCount],
+  );
 
   const handleSeeProjects = () => navigate(`/${isArtist ? 'artist' : 'leader'}-project-list`);
   const handleSeeAllOngoing = () => navigate(`/${isArtist ? 'artist' : 'leader'}-project-list`);
   const handleSeeAllBookmarked = () => navigate('/my-bookmark');
 
-  const handleBookmarkClick = (projectId: number) => {
-    const project = [...ongoingProjects, ...bookmarkedProjects].find((p) => p.id === projectId);
+  const renderProjectThumbnails = useCallback(
+    (thumbnails: string[], emptyMessage: string, onClick: () => void) => {
+      if (thumbnails.length === 0) {
+        return (
+          <div className="py-20 text-center font-pretendard">
+            <h3 className="text-xl font-semibold text-moas-gray-7 mb-2">{emptyMessage}</h3>
+          </div>
+        );
+      }
 
-    if (!project) return;
-
-    if (project.isBookmarked) {
-      // 🔹 If already bookmarked → ask for confirmation to unbookmark
-      setSelectedProjectId(projectId);
-      setIsBookmarkConfirmationModalOpen(true);
-    } else {
-      // 🔹 If not bookmarked → directly bookmark (no modal)
-      console.log('Bookmarked project ID:', projectId);
-      // TODO: Call API to bookmark
-      setOngoingProjects((prev) =>
-        prev.map((p) => (p.id === projectId ? { ...p, isBookmarked: true } : p)),
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-6 font-pretendard">
+          {thumbnails.map((thumbnail) => (
+            <Card
+              key={thumbnail}
+              className="overflow-hidden cursor-pointer group p-0 transition-all duration-300 ease-out hover:-translate-y-1"
+              onClick={onClick}
+            >
+              <div className="relative rounded-t-lg overflow-hidden h-48">
+                <img
+                  src={thumbnail}
+                  alt="프로젝트 썸네일"
+                  className="w-full h-full object-cover rounded-t-lg"
+                />
+              </div>
+            </Card>
+          ))}
+        </div>
       );
-      setBookmarkedProjects((prev) =>
-        prev.map((p) => (p.id === projectId ? { ...p, isBookmarked: true } : p)),
-      );
-    }
-  };
-
-  const handleConfirmBookmark = () => {
-    if (selectedProjectId !== null) {
-      console.log('Confirmed unbookmark for project ID:', selectedProjectId);
-      // TODO: Call API to unbookmark
-
-      setOngoingProjects((prev) =>
-        prev.map((p) => (p.id === selectedProjectId ? { ...p, isBookmarked: false } : p)),
-      );
-      setBookmarkedProjects((prev) =>
-        prev.map((p) => (p.id === selectedProjectId ? { ...p, isBookmarked: false } : p)),
-      );
-    }
-
-    setIsBookmarkConfirmationModalOpen(false);
-    setSelectedProjectId(null);
-  };
-
-  const handleCancelBookmark = () => {
-    setIsBookmarkConfirmationModalOpen(false);
-    setSelectedProjectId(null);
-  };
+    },
+    [],
+  );
 
   return (
     <div className="flex-1 flex flex-col space-y-8">
@@ -302,7 +97,11 @@ const MainAccountSection = () => {
             모두 보기 &gt;
           </Button>
         </div>
-        <ProjectList projects={ongoingProjects} onBookmark={handleBookmarkClick} />
+        {renderProjectThumbnails(
+          inProgressProjectThumbnails,
+          '진행 중인 프로젝트가 없습니다',
+          handleSeeAllOngoing,
+        )}
       </div>
 
       {/* 관심있는 프로젝트 */}
@@ -318,14 +117,12 @@ const MainAccountSection = () => {
             모두 보기 &gt;
           </Button>
         </div>
-        <ProjectList projects={bookmarkedProjects} onBookmark={handleBookmarkClick} />
+        {renderProjectThumbnails(
+          interestedProjectThumbnails,
+          '북마크한 프로젝트가 없습니다',
+          handleSeeAllBookmarked,
+        )}
       </div>
-
-      <BookmarkConfirmationModal
-        isOpen={isBookmarkModalOpen}
-        onConfirm={handleConfirmBookmark}
-        onCancel={handleCancelBookmark}
-      />
     </div>
   );
 };
