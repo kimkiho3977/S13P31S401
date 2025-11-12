@@ -319,7 +319,7 @@ public class MemberController implements MemberControllerSpec {
     @Override
     @GetMapping("/me/transactions")
     public ResponseEntity<TransactionHistoryResponse> getMyTransactions(
-            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         Integer memberId = SecurityUtil.getCurrentMemberId(); // 현재 로그인한 사용자 ID 가져오기

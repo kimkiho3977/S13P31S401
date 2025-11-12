@@ -1,5 +1,6 @@
 package com.s401.moas.member.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.s401.moas.global.util.PageInfo;
 import com.s401.moas.member.service.dto.TransactionHistoryDto;
@@ -80,6 +81,7 @@ public class TransactionHistoryResponse {
         private String type;
         private long amount;
         private String description;
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private LocalDateTime createdAt;
 
         public static TransactionItem from(TransactionHistoryDto.TransactionItemDto dto) {

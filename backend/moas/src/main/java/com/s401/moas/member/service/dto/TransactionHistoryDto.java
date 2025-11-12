@@ -2,57 +2,68 @@ package com.s401.moas.member.service.dto;
 
 import com.s401.moas.global.util.PageInfo;
 import com.s401.moas.payment.domain.Payment;
+import com.s401.moas.payment.domain.PaymentType;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class TransactionHistoryDto {
-    private final SummaryDto summary;
-    private final List<TransactionItemDto> transactions;
-    private final PageInfo pagination;
+    private SummaryDto summary;
+    private List<TransactionItemDto> transactions;
+    private PageInfo pagination;
 
     @Getter
     @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class SummaryDto {
-        private final LeaderSummaryDto leaderSummary;
-        private final ArtistSummaryDto artistSummary;
+        private LeaderSummaryDto leaderSummary;
+        private ArtistSummaryDto artistSummary;
     }
 
     @Getter
     @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class LeaderSummaryDto {
-        private final long totalPaymentAmount;
-        private final long totalRefundAmount;
-        private final long totalAmount;
+        private long totalPaymentAmount;
+        private long totalRefundAmount;
+        private long totalAmount;
     }
 
     @Getter
     @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class ArtistSummaryDto {
-        private final long totalAmount;
+        private long totalAmount;
     }
 
     @Getter
     @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class TransactionItemDto {
-        private final Long transactionId;
-        private final String type;
-        private final long amount;
-        private final String description;
-        private final LocalDateTime createdAt;
+        private Long transactionId;
+        private String type;
+        private long amount;
+        private String description;
+        private LocalDateTime createdAt;
 
-        public static TransactionItemDto from(Payment payment, String description) {
-            return TransactionItemDto.builder()
-                    .transactionId(payment.getId())
-                    .type(payment.getType().name().toLowerCase())
-                    .amount(Math.abs(payment.getAmount()))
-                    .description(description)
-                    .createdAt(payment.getCreatedAt())
-                    .build();
+        public TransactionItemDto(Long transactionId, PaymentType type, Long amount, String description, LocalDateTime createdAt) {
+            this.transactionId = transactionId;
+            this.type = type.name().toLowerCase();
+            this.amount = amount;
+            this.description = description;
+            this.createdAt = createdAt;
         }
     }
 }
