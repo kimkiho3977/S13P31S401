@@ -865,8 +865,8 @@ public class ProjectService {
             projectPositionRepository.save(projectPosition);
         }
 
-        // 7. 프로젝트 soft delete
-        project.delete(memberId);
+        // 7. 프로젝트 soft delete (등록자가 삭제하므로 null 전달)
+        project.delete(null);
         projectRepository.save(project);
 
         log.info("프로젝트 삭제 완료 - projectId: {}, memberId: {}", projectId, memberId);
