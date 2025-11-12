@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader2, Upload, X } from 'lucide-react';
-import { updateMemberProfile } from '@/api/auth';
+import { updateMemberProfile, authAPI } from '@/api/auth';
 
 export default function SetupMyProfile() {
   const navigate = useNavigate();
@@ -85,6 +85,7 @@ export default function SetupMyProfile() {
     setError(null);
 
     try {
+      // 1. 프로필 데이터 준비
       const requestData: any = {
         nickname: nickname.trim(),
         biography: biography.trim(),
@@ -97,11 +98,20 @@ export default function SetupMyProfile() {
       console.log('📝 프로필 업데이트 요청:', requestData);
       console.log('📷 프로필 이미지:', profileImageFile ? '있음' : '없음');
 
+      // 2. 프로필 업데이트 API 호출
       const response = await updateMemberProfile(requestData, profileImageFile);
 
       console.log('✅ 프로필 설정 완료:', response);
 
-      // 로컬스토리지 업데이트
+      // 3. 토큰 갱신
+      console.log('🔄 Access Token 갱신 중...');
+      const refreshResponse = await authAPI.refresh();
+
+      // 4. 새 토큰 저장
+      localStorage.setItem('accessToken', refreshResponse.accessToken);
+      console.log('✅ Access Token 갱신 완료');
+
+      // 5. 로컬스토리지 업데이트
       const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
       userInfo.nickname = response.nickname;
       userInfo.biography = response.biography;
@@ -110,6 +120,7 @@ export default function SetupMyProfile() {
 
       console.log('💾 로컬스토리지 업데이트 완료');
 
+      // 6. 홈으로 이동
       navigate('/');
     } catch (error: any) {
       console.error('❌ 프로필 설정 실패:', error);
