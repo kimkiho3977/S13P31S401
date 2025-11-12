@@ -13,8 +13,8 @@ export type ContractStatus =
   | 'COMPLETED'            // 정산완료
   | 'CANCELLATION_REQUESTED'; // 취소요청
 
-// 계약 필터 타입 (4개 탭)
-export type ContractFilterType = 'all' | 'inProgress' | 'completed' | 'cancelled';
+// 계약 필터 타입 (3개 탭으로 변경)
+export type ContractFilterType = 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
 
 export type Section = 'applications' | 'contracts';
 
@@ -64,15 +64,14 @@ export const APPLICATION_FILTERS: FilterConfig[] = [
   { label: '거절됨', value: 'REJECTED' },
 ];
 
-// 계약 현황 필터 (4개 탭)
+// 계약 현황 필터 (3개 탭으로 변경)
 export const CONTRACT_FILTERS: FilterConfig[] = [
-  { label: '전체', value: 'all' },
-  { label: '계약 진행중', value: 'inProgress' },
-  { label: '계약 완료', value: 'completed' },
-  { label: '계약 취소', value: 'cancelled' },
+  { label: '계약 완료', value: 'BEFORE_START' },
+  { label: '수행 중', value: 'IN_PROGRESS' },
+  { label: '정산 완료', value: 'COMPLETED' },
 ];
 
-// 계약 상태별 분류
+// 계약 상태별 분류 (기존 로직 유지 - 가이드에서 사용)
 export const CONTRACT_STATUS_GROUPS = {
   inProgress: ['PENDING', 'ARTIST_SIGNED', 'PAYMENT_PENDING'],
   completed: ['PAYMENT_COMPLETED', 'COMPLETED'],

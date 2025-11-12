@@ -10,12 +10,7 @@ interface ArtistSidebarProps {
   contractCount: number;
 }
 
-export function ArtistSidebar({
-  activeSection,
-  onSectionChange,
-  //applicationCount,
-  //contractCount,
-}: ArtistSidebarProps) {
+export function ArtistSidebar({ activeSection, onSectionChange }: ArtistSidebarProps) {
   return (
     <aside className="w-56 shrink-0 px-0 pr-8 py-20">
       {/* 지원한 프로젝트 섹션 */}
