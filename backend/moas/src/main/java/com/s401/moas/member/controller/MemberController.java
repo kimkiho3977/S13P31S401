@@ -3,6 +3,10 @@ package com.s401.moas.member.controller;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.s401.moas.member.controller.response.*;
+import com.s401.moas.member.service.dto.TransactionHistoryDto;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -129,7 +133,7 @@ public class MemberController implements MemberControllerSpec {
      * PATCH 요청에 맞게 null이 아닌 필드만 업데이트됩니다.
      * 변경 가능한 필드: nickname, biography, phoneNumber, profileImageUrl
      *
-     * @param request 프로필 수정 요청 DTO
+     * @param data 프로필 수정 요청 DTO
      * @return 수정된 프로필 정보
      */
     @PatchMapping(value = "/me", consumes = "multipart/form-data")
@@ -351,7 +355,7 @@ public class MemberController implements MemberControllerSpec {
 
         BankAccountResponse response = BankAccountResponse.from(memberBank, bankName);
 
-        log.info("계좌 검증 성공: accountId={}, memberId={}, status={}", 
+        log.info("계좌 검증 성공: accountId={}, memberId={}, status={}",
                 accountId, memberId, memberBank.getStatus());
 
         return ResponseEntity.ok(response);
@@ -376,5 +380,22 @@ public class MemberController implements MemberControllerSpec {
         log.info("계좌 삭제 성공: accountId={}, memberId={}", accountId, memberId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @GetMapping("/me/transactions")
+    public ResponseEntity<TransactionHistoryResponse> getMyTransactions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        Integer memberId = SecurityUtil.getCurrentMemberId(); // 현재 로그인한 사용자 ID 가져오기
+        Pageable pageable = PageRequest.of(page, size);
+        // 1. Service는 Service DTO를 반환
+        TransactionHistoryDto resultDto = memberService.getTransactionHistory(memberId, pageable);
+
+        // 2. Controller가 Response DTO로 변환하여 최종 응답
+        TransactionHistoryResponse response = TransactionHistoryResponse.from(resultDto);
+
+        return ResponseEntity.ok(response);
     }
 }
