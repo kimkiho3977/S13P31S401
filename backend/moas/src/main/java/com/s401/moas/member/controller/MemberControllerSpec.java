@@ -1,5 +1,6 @@
 package com.s401.moas.member.controller;
 
+import com.s401.moas.member.controller.response.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,13 +12,6 @@ import com.s401.moas.global.exception.ErrorResponse;
 import com.s401.moas.member.controller.request.CreateBankAccountRequest;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
-import com.s401.moas.member.controller.response.DeleteMemberResponse;
-import com.s401.moas.member.controller.response.CreateBankAccountResponse;
-import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
-import com.s401.moas.member.controller.response.NicknameExistsResponse;
-import com.s401.moas.member.controller.response.ReviewListResponse;
-import com.s401.moas.member.controller.response.UpdateMemberProfileResponse;
-import com.s401.moas.member.controller.response.UpdateMemberRoleResponse;
 
 import jakarta.validation.Valid;
 
@@ -212,4 +206,24 @@ public interface MemberControllerSpec {
             @RequestParam(required = false, defaultValue = "received") String type,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size);
+
+    @Operation(operationId = "8-getMyTransactions", summary = "내 결제 및 정산 내역 조회", description = "플랫폼에서 발생한 자신의 모든 거래(결제, 환불, 정산) 내역을 조회합니다.\n" +
+            "• 사용자의 현재 역할(리더/아티스트)에 따라 summary 객체의 내용이 동적으로 변경됩니다.\n" +
+            "• transactions 목록에는 모든 타입의 거래 내역이 시간순으로 포함됩니다. (Pagination)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "성공적으로 조회되었습니다."),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "404", description = "회원을 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"계좌를 찾을 수 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<TransactionHistoryResponse> getMyTransactions(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    );
 }
