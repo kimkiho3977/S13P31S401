@@ -45,6 +45,7 @@ function ContractDraftPage() {
   const [startDateError, setStartDateError] = useState('');
   const [endDateError, setEndDateError] = useState('');
   const [amountError, setAmountError] = useState('');
+  const [invalidInputDetected, setInvalidInputDetected] = useState(false);
 
   // 시간 옵션 생성 (00:00 ~ 23:00)
   const hourOptions = Array.from({ length: 24 }, (_, i) => ({
@@ -85,6 +86,27 @@ function ContractDraftPage() {
   // 최소 날짜 가져오기 (오늘 날짜)
   const getMinDate = () => {
     return getMinDateAndTime().date;
+  };
+
+  // 시작 날짜가 오늘인 경우, 현재 시간 이전의 시간 비활성화
+  const getDisabledStartHours = () => {
+    const { date: minDate, time: minTime } = getMinDateAndTime();
+    const today = minDate;
+
+    if (startDateOnly === today) {
+      const minHour = parseInt(minTime);
+      return Array.from({ length: 24 }, (_, i) => i < minHour);
+    }
+    return Array.from({ length: 24 }, () => false);
+  };
+
+  // 종료 날짜가 시작 날짜와 같은 경우, 시작 시간 이전 비활성화
+  const getDisabledEndHours = () => {
+    if (endDateOnly === startDateOnly && startTime) {
+      const startHour = parseInt(startTime);
+      return Array.from({ length: 24 }, (_, i) => i <= startHour);
+    }
+    return Array.from({ length: 24 }, () => false);
   };
 
   // edit 모드일 때 기존 계약 정보로 폼 초기화
@@ -165,6 +187,19 @@ function ContractDraftPage() {
 
   // 금액 변경 핸들러
   const handleAmountChange = (value: string) => {
+    // 숫자가 아닌 문자가 포함되어 있는지 확인
+    const hasInvalidChars = /[^\d,]/.test(value);
+
+    if (hasInvalidChars) {
+      // 비정상 입력 감지
+      setInvalidInputDetected(true);
+
+      // 1초 후 자동으로 피드백 제거
+      setTimeout(() => {
+        setInvalidInputDetected(false);
+      }, 1000);
+    }
+
     const formatted = formatAmount(value);
     setTotalAmount(formatted);
 
@@ -278,7 +313,13 @@ function ContractDraftPage() {
   const getDescriptionError = () => submitted && !isDescriptionValid;
   const getStartDateError = () => submitted && startDateError !== '';
   const getEndDateError = () => submitted && endDateError !== '';
-  const getTotalAmountError = () => submitted && amountError !== '';
+  // 금액은 첫 입력부터 에러 표시 (단, 빈 값일 때는 에러 미표시)
+  const getTotalAmountError = () => {
+    if (!totalAmount || totalAmount.trim() === '') {
+      return false; // 아직 입력하지 않은 경우 에러 미표시
+    }
+    return amountError !== '';
+  };
 
   /**
    * 폼 전체의 유효성을 검사
@@ -477,9 +518,6 @@ function ContractDraftPage() {
           {submitted && isTitleValid && !mode && (
             <CheckCircle className="absolute right-14 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
           )}
-          {getTitleError() && !mode && (
-            <XCircle className="absolute right-14 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
-          )}
           {mode !== 'edit' && (
             <span
               className={`absolute right-4 top-1/2 -translate-y-1/2 text-[14px] ${
@@ -519,13 +557,12 @@ function ContractDraftPage() {
           {submitted && isDescriptionValid && (
             <CheckCircle className="absolute right-3 bottom-4 h-5 w-5 text-moas-state-1" />
           )}
-          {getDescriptionError() && (
-            <XCircle className="absolute right-3 bottom-4 h-5 w-5 text-moas-error" />
-          )}
         </div>
         {/* 설명 에러 메시지 */}
         {getDescriptionError() && (
-          <p className="mt-2 text-[14px] text-moas-error">계약 상세 설명은 필수입니다</p>
+          <div className="mt-2 flex items-center justify-between">
+            <p className="text-[14px] text-moas-error">계약 상세 설명은 필수입니다</p>
+          </div>
         )}
       </section>
 
@@ -576,11 +613,18 @@ function ContractDraftPage() {
                 }`}
               >
                 <option value="">시간</option>
-                {hourOptions.map((hour) => (
-                  <option key={hour.value} value={hour.value}>
-                    {hour.label}
-                  </option>
-                ))}
+                {hourOptions.map((hour, index) => {
+                  const disabledHours = getDisabledStartHours();
+                  return (
+                    <option
+                      key={hour.value}
+                      value={hour.value}
+                      disabled={disabledHours[index]}
+                    >
+                      {hour.label}
+                    </option>
+                  );
+                })}
               </select>
             </div>
             {/* 시작 날짜 에러 메시지 */}
@@ -631,11 +675,18 @@ function ContractDraftPage() {
                 }`}
               >
                 <option value="">시간</option>
-                {hourOptions.map((hour) => (
-                  <option key={hour.value} value={hour.value}>
-                    {hour.label}
-                  </option>
-                ))}
+                {hourOptions.map((hour, index) => {
+                  const disabledHours = getDisabledEndHours();
+                  return (
+                    <option
+                      key={hour.value}
+                      value={hour.value}
+                      disabled={disabledHours[index]}
+                    >
+                      {hour.label}
+                    </option>
+                  );
+                })}
               </select>
             </div>
             {/* 종료 날짜 에러 메시지 */}
@@ -656,23 +707,27 @@ function ContractDraftPage() {
             value={totalAmount}
             onChange={(e) => handleAmountChange(e.target.value)}
             className={`h-[56px] border-2 ${
-              getTotalAmountError()
+              getTotalAmountError() || invalidInputDetected
                 ? 'animate-shake border-moas-error'
                 : totalAmount && !amountError
                   ? 'border-moas-state-1'
                   : 'border-moas-gray-3'
             }`}
           />
-          {totalAmount && !amountError && (
+          {totalAmount && !amountError && !invalidInputDetected && (
             <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
           )}
-          {getTotalAmountError() && (
+          {(getTotalAmountError() || invalidInputDetected) && (
             <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
           )}
         </div>
         {/* 금액 에러 메시지 */}
         {getTotalAmountError() && (
           <p className="mt-2 text-[14px] text-moas-error">{amountError}</p>
+        )}
+        {/* 비정상 입력 피드백 메시지 */}
+        {invalidInputDetected && (
+          <p className="mt-2 text-[14px] text-moas-error">숫자만 입력 가능합니다</p>
         )}
       </section>
 
