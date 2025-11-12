@@ -401,6 +401,7 @@ public class ProjectService {
 
         List<ProjectListDto.ProjectItemDto> items = rows.stream().map(r -> {
             boolean isOnline = (r.getProvinceCode() == null && r.getDistrictCode() == null);
+            boolean isClosed = (r.getClosedAt() != null);
             return ProjectListDto.ProjectItemDto.builder()
                     .id(r.getId())
                     .title(r.getTitle())
@@ -419,6 +420,7 @@ public class ProjectService {
                     .createdAt(toOffsetDateTime(r.getCreatedAt()))
                     .updatedAt(toOffsetDateTime(r.getUpdatedAt()))
                     .bookmarked(toBoolean(r.getBookmarked()))
+                    .isClosed(isClosed)
                     .build();
         }).toList();
 
@@ -777,6 +779,7 @@ public class ProjectService {
                         project.getCreatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
                 .updatedAt(project.getUpdatedAt() != null ? 
                         project.getUpdatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
+                .isClosed(project.getClosedAt() != null)
                 .build();
     }
 
