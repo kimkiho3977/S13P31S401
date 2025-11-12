@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Eip712Signer } from '@/components/contract/Eip712Signer';
 import { useAuth } from '@/hooks/useAuth';
+import { generateContractPDF } from '@/lib/contractPdfGenerator';
 
 export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
@@ -55,8 +56,6 @@ export default function ContractViewPage() {
   const [showWithdrawErrorModal, setShowWithdrawErrorModal] = useState(false);
   const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
 
-  // 계약서 다운로드 모달
-  const [showDownloadModal, setShowDownloadModal] = useState(false);
 
   // 계약 파기 모달 (미구현 기능)
   const [showCancelContractModal, setShowCancelContractModal] = useState(false);
@@ -103,8 +102,17 @@ export default function ContractViewPage() {
     navigate(-1);
   };
 
-  const handleDownloadContract = () => {
-    setShowDownloadModal(true);
+  const handleDownloadContract = async () => {
+    if (!contract) {
+      alert('계약서 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+    try {
+      await generateContractPDF(contract);
+    } catch (error) {
+      console.error('PDF 생성 실패:', error);
+      alert('PDF 생성에 실패했습니다. 다시 시도해주세요.');
+    }
   };
 
   const handleChat = () => {
@@ -1095,14 +1103,6 @@ export default function ContractViewPage() {
         />
       )}
 
-      {/* 계약서 다운로드 모달 */}
-      {showDownloadModal && (
-        <ConfirmModal
-          message="아직 구현중인 기능입니다"
-          confirmText="확인"
-          onConfirm={() => setShowDownloadModal(false)}
-        />
-      )}
 
       {/* 계약 파기 모달 (미구현 기능) */}
       {showCancelContractModal && (
