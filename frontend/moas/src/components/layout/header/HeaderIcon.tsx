@@ -17,6 +17,7 @@ import {
 } from '@/api/notification';
 
 const NOTIFICATION_FETCH_KEY = 'lastNotificationFetch';
+const NOTIFICATION_CACHE_KEY = 'cachedNotifications';
 const FETCH_INTERVAL = 60000; // 1분 (밀리초)
 
 export function HeaderIcon() {
@@ -33,6 +34,28 @@ export function HeaderIcon() {
   // 읽지 않은 알림 개수
   const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;
 
+  // 로컬스토리지에서 캐시된 알림 불러오기
+  const loadCachedNotifications = () => {
+    try {
+      const cached = localStorage.getItem(NOTIFICATION_CACHE_KEY);
+      if (cached) {
+        const parsedNotifications = JSON.parse(cached) as ProcessedNotification[];
+        setNotifications(parsedNotifications);
+      }
+    } catch (error) {
+      console.error('캐시된 알림 로딩 실패:', error);
+    }
+  };
+
+  // 로컬스토리지에 알림 저장
+  const saveNotificationsToCache = (notifs: ProcessedNotification[]) => {
+    try {
+      localStorage.setItem(NOTIFICATION_CACHE_KEY, JSON.stringify(notifs));
+    } catch (error) {
+      console.error('알림 캐싱 실패:', error);
+    }
+  };
+
   // 알림 데이터 가져오기
   const fetchNotifications = async () => {
     try {
@@ -48,6 +71,9 @@ export function HeaderIcon() {
 
       setNotifications(processedNotifications);
 
+      // 로컬스토리지에 저장
+      saveNotificationsToCache(processedNotifications);
+
       // 마지막 호출 시간 저장
       localStorage.setItem(NOTIFICATION_FETCH_KEY, Date.now().toString());
     } catch (error) {
@@ -59,6 +85,9 @@ export function HeaderIcon() {
 
   // 초기 로딩 (로그인 시 & 새로고침 시)
   useEffect(() => {
+    // 먼저 캐시된 알림 로드
+    loadCachedNotifications();
+
     const shouldFetch = () => {
       const lastFetch = localStorage.getItem(NOTIFICATION_FETCH_KEY);
       if (!lastFetch) return true; // 처음 로드
@@ -70,10 +99,6 @@ export function HeaderIcon() {
 
     if (shouldFetch()) {
       fetchNotifications();
-    } else {
-      // 1분 이내라면 로컬 스토리지에서 캐시된 데이터를 불러오거나
-      // 다시 호출하지 않음 (여기서는 간단히 처리)
-      console.log('최근에 알림을 불러왔습니다. 1분 후 다시 시도하세요.');
     }
   }, []);
 
@@ -94,7 +119,13 @@ export function HeaderIcon() {
       await markNotificationAsRead(id);
 
       // 로컬 상태 업데이트
-      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: !n.isRead } : n)));
+      const updatedNotifications = notifications.map((n) =>
+        n.id === id ? { ...n, isRead: !n.isRead } : n,
+      );
+      setNotifications(updatedNotifications);
+
+      // 로컬스토리지에도 업데이트된 상태 저장
+      saveNotificationsToCache(updatedNotifications);
     } catch (error) {
       console.error('알림 읽음 처리 실패:', error);
     }
@@ -106,7 +137,11 @@ export function HeaderIcon() {
       await markAllNotificationsAsRead();
 
       // 로컬 상태 업데이트
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      const updatedNotifications = notifications.map((n) => ({ ...n, isRead: true }));
+      setNotifications(updatedNotifications);
+
+      // 로컬스토리지에도 업데이트된 상태 저장
+      saveNotificationsToCache(updatedNotifications);
     } catch (error) {
       console.error('전체 알림 읽음 처리 실패:', error);
     }

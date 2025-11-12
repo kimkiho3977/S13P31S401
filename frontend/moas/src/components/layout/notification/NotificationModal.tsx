@@ -67,14 +67,14 @@ export function NotificationModal({
   return (
     <div
       ref={modalRef}
-      className="absolute top-12 right-0 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-50 font-pretendard"
+      className="absolute top-12 right-0 w-96 h-[360px] bg-white rounded-lg shadow-xl border border-gray-200 z-50 font-pretendard flex flex-col"
     >
       {/* 헤더 */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-200 flex-shrink-0">
         <div className="flex items-center gap-2">
-          <h3 className="text-lg font-semibold text-gray-900">알림</h3>
+          <h3 className="text-base font-semibold text-gray-900">알림</h3>
           {unreadCount > 0 && (
-            <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+            <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
               {unreadCount}
             </span>
           )}
@@ -90,13 +90,20 @@ export function NotificationModal({
             </button>
           )}
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       </div>
 
       {/* 알림 목록 */}
-      <div className="max-h-[500px] overflow-y-auto" onScroll={handleScroll}>
+      <div
+        className="flex-1 overflow-y-auto scrollbar-hide"
+        onScroll={handleScroll}
+        style={{
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+        }}
+      >
         {notifications.length === 0 ? (
           <div className="p-8 text-center text-gray-500">
             <p>새로운 알림이 없습니다</p>
@@ -137,6 +144,12 @@ export function NotificationModal({
           </>
         )}
       </div>
+
+      <style>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+      `}</style>
     </div>
   );
 }

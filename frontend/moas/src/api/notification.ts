@@ -2,7 +2,7 @@
 
 import apiClient from './axios';
 
-// ===== 알림 타입 정의 =====
+// 알림타입 15가지
 export type AlarmType =
   | 'APPLICATION_REJECTED' // 1. 아티스트 - 지원 거절
   | 'CONTRACT_OFFERED' // 2. 아티스트 - 계약서 제시
@@ -19,7 +19,7 @@ export type AlarmType =
   | 'NFT_MINTED' // 14. 양측 - NFT 발행 완료
   | 'INQUIRY_ANSWERED'; // 15. 양측 - 문의 답변
 
-// ===== API 응답 타입 =====
+// api 응답타입
 export interface NotificationResponse {
   notifications: RawNotification[];
   timestamp: number[];
@@ -232,13 +232,13 @@ export const convertCreatedAtToISO = (createdAt: number[]): string => {
 };
 
 /**
- * 프로젝트명 truncate (12자 초과 시 ...)
+ * 프로젝트명 truncate (12자 초과 시 ...) - 대괄호 추가
  */
 export const truncateProjectName = (name: string): string => {
   if (name.length > 12) {
-    return name.substring(0, 12) + '...';
+    return `[${name.substring(0, 12)}...]`;
   }
-  return name;
+  return `[${name}]`;
 };
 
 /**
@@ -260,7 +260,6 @@ export const processNotification = async (
   try {
     switch (alarmType) {
       case 'APPLICATION_REJECTED': {
-        // 1. 내 지원 조회 -> 프로젝트명, 썸네일
         const myApps = await getMyApplications({ size: 50 });
         const app = myApps.applications.find((a) => a.applicationId === relatedId);
         if (app) {
@@ -277,7 +276,6 @@ export const processNotification = async (
       case 'PROJECT_COMPLETED':
       case 'CANCELLATION_REQUESTED_BY_LEADER':
       case 'CANCELLATION_APPROVED': {
-        // 2~7. 계약서 상세 조회
         const contract = await getContractDetail(relatedId);
         projectName = truncateProjectName(contract.project.title);
 
@@ -290,8 +288,8 @@ export const processNotification = async (
         } else if (alarmType === 'PROJECT_COMPLETED') {
           message = `${projectName} 프로젝트가 완료 처리되었습니다. 정산 대기 상태로 변경되었습니다.`;
         } else if (alarmType === 'CANCELLATION_REQUESTED_BY_LEADER') {
-          const leaderNickname = contract.leader.nickname;
-          message = `${leaderNickname}님이 ${projectName} 계약 취소를 요청했습니다.`;
+          const leaderNickname = contract.leader.nickname; // 대괄호 제거
+          message = `{${leaderNickname}}님이 ${projectName} 계약 취소를 요청했습니다.`;
         } else if (alarmType === 'CANCELLATION_APPROVED') {
           message = `${projectName} 계약 취소가 관리자에 의해 승인되었습니다.`;
         }
@@ -302,18 +300,16 @@ export const processNotification = async (
 
       case 'NEW_APPLICATION_RECEIVED':
       case 'APPLICATION_CANCELED_BY_ARTIST': {
-        // 8~9. 지원서 상세 조회
         const appDetail = await getApplicationDetail(relatedId);
-        artistNickname = appDetail.applicant.nickname;
-        positionName = appDetail.position.positionName;
+        artistNickname = appDetail.applicant.nickname; // 대괄호 제거
+        positionName = `[${appDetail.position.positionName}]`;
 
         if (alarmType === 'NEW_APPLICATION_RECEIVED') {
-          message = `${artistNickname}님이 ${positionName}에 새로 지원했습니다.`;
+          message = `{${artistNickname}}님이 ${positionName}에 새로 지원했습니다.`;
         } else {
-          message = `${artistNickname}님이 ${positionName} 지원을 취소했습니다.`;
+          message = `{${artistNickname}}님이 ${positionName} 지원을 취소했습니다.`;
         }
 
-        // projectId는 별도로 가져와야 할 수도 있지만 일단 임시로 처리
         link = `/applicant-list?applicationId=${relatedId}`;
         break;
       }
@@ -322,18 +318,17 @@ export const processNotification = async (
       case 'CONTRACT_ACCEPTED_BY_ARTIST':
       case 'CANCELLATION_REQUESTED_BY_ARTIST':
       case 'NFT_MINTED': {
-        // 10~14. 계약서 상세 조회
         const contract = await getContractDetail(relatedId);
         projectName = truncateProjectName(contract.project.title);
-        artistNickname = contract.artist.nickname;
-        positionName = contract.project.positionName;
+        artistNickname = contract.artist.nickname; // 대괄호 제거
+        positionName = `[${contract.project.positionName}]`;
 
         if (alarmType === 'CONTRACT_DECLINED') {
-          message = `${artistNickname}님이 ${projectName} 계약을 거절했습니다.`;
+          message = `{${artistNickname}}님이 ${projectName} 계약을 거절했습니다.`;
         } else if (alarmType === 'CONTRACT_ACCEPTED_BY_ARTIST') {
-          message = `${artistNickname}님이 ${projectName} 계약에 서명했습니다.`;
+          message = `{${artistNickname}}님이 ${projectName} 계약에 서명했습니다.`;
         } else if (alarmType === 'CANCELLATION_REQUESTED_BY_ARTIST') {
-          message = `${artistNickname}님이 ${projectName} 계약 취소를 요청했습니다.`;
+          message = `{${artistNickname}}님이 ${projectName} 계약 취소를 요청했습니다.`;
         } else if (alarmType === 'NFT_MINTED') {
           message = `${projectName} 계약 NFT 발행이 완료되었습니다.`;
         }
@@ -343,9 +338,8 @@ export const processNotification = async (
       }
 
       case 'INQUIRY_ANSWERED': {
-        // 15. 문의 상세 조회
         const inquiry = await getInquiryDetail(relatedId);
-        inquiryTitle = inquiry.title;
+        inquiryTitle = `[${inquiry.title}]`;
         message = `${inquiryTitle}에 답변이 작성되었습니다.`;
         link = `/inquiries/${relatedId}`;
         break;

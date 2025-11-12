@@ -53,19 +53,26 @@ function formatTimeAgo(dateString: string) {
 
 // 알림 메시지를 HTML로 변환 (굵은 글씨 처리)
 function formatNotificationMessage(message: string): ReactElement {
-  // [프로젝트명], [아티스트명], [포지션명] 등을 찾아서 굵게 표시
-  const parts = message.split(
-    /(\[[^\]]+\]|님이|프로젝트|계약서|지원|취소|거절|수락|승인|NFT|답변)/g,
-  );
+  // [...]는 굵게, {...}는 moas-artist 색상으로 표시
+  const parts = message.split(/(\[[^\]]+\]|\{[^}]+\})/g);
 
   return (
     <>
       {parts.map((part, index) => {
-        // 대괄호로 감싸진 부분이나 특정 키워드를 굵게 표시
+        // 대괄호로 감싸진 부분 (프로젝트명, 포지션명 등)
         if (part.match(/\[[^\]]+\]/)) {
           return (
-            <span key={index} className="font-bold">
+            <span key={index} className="font-extrabold">
               {part}
+            </span>
+          );
+        }
+        // 중괄호로 감싸진 부분 (닉네임)
+        if (part.match(/\{[^}]+\}/)) {
+          const nickname = part.slice(1, -1); // 중괄호 제거
+          return (
+            <span key={index} className="font-extrabold text-moas-artist">
+              {nickname}
             </span>
           );
         }
