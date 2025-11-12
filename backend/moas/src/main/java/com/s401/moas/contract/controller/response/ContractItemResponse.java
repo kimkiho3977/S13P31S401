@@ -47,9 +47,10 @@ public class ContractItemResponse {
         private final Integer projectId;
         private final String title;
         private final String positionName;
+        private final String categoryName;
 
         public static ProjectInfo from(ContractItemDto.ProjectInfo dto) {
-            return new ProjectInfo(dto.getProjectId(), dto.getTitle(), dto.getPositionName());
+            return new ProjectInfo(dto.getProjectId(), dto.getTitle(), dto.getPositionName(), dto.getCategoryName());
         }
     }
 

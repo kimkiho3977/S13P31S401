@@ -21,7 +21,7 @@ public class ContractItemDto {
 
     public ContractItemDto(
             Long contractId, String title, LocalDateTime startAt, LocalDateTime endAt, Long totalAmount, String status, LocalDateTime createdAt,
-            Integer projectId, String projectTitle, String positionName,
+            Integer projectId, String projectTitle, String positionName, String categoryName,
             Integer leaderId, String leaderNickname,
             Integer artistId, String artistNickname
     ) {
@@ -37,6 +37,7 @@ public class ContractItemDto {
                 .projectId(projectId)
                 .title(projectTitle)
                 .positionName(positionName)
+                .categoryName(categoryName)
                 .build();
 
         this.leader = ParticipantInfo.builder()
@@ -74,6 +75,7 @@ public class ContractItemDto {
         private final Integer projectId;
         private final String title;
         private final String positionName;
+        private final String categoryName;
     }
 
     @Getter @Builder
