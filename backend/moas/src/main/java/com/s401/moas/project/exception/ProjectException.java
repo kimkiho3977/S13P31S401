@@ -96,5 +96,12 @@ public class ProjectException extends BaseException {
     public static ProjectException projectBookmarkNotFound() {
         return new ProjectException(ProjectErrorCode.PROJECT_BOOKMARK_NOT_FOUND);
     }
+
+    /**
+     * 이미 마감된 포지션
+     */
+    public static ProjectException projectPositionAlreadyClosed() {
+        return new ProjectException(ProjectErrorCode.PROJECT_POSITION_ALREADY_CLOSED);
+    }
 }
 

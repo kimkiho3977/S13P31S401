@@ -149,6 +149,21 @@ public class ProjectController implements ProjectControllerSpec {
         return ResponseEntity.ok(response);
     }
 
+    @PatchMapping("/{projectId}/positions/{positionId}/close")
+    @Override
+    public ResponseEntity<Void> closePosition(
+            @PathVariable Integer projectId,
+            @PathVariable Long positionId) {
+        log.info("프로젝트 포지션 마감 처리 요청 - projectId: {}, positionId: {}", projectId, positionId);
+
+        // Authentication 객체에서 JWT 토큰 추출 후 memberId 가져오기
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        projectService.closePosition(projectId, positionId, memberId);
+
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/me")
     @Override
     public ResponseEntity<ProjectListResponse> getMyProjects(
