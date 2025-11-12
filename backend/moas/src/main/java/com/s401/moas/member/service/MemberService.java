@@ -4,8 +4,16 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
+import com.s401.moas.global.util.PageInfo;
+import com.s401.moas.member.service.dto.*;
+import com.s401.moas.payment.domain.PaymentType;
+import com.s401.moas.payment.repository.PaymentRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,10 +33,6 @@ import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.domain.OAuthProvider;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.repository.MemberRepository;
-import com.s401.moas.member.service.dto.ArtistMyProfileDto;
-import com.s401.moas.member.service.dto.LeaderMyProfileDto;
-import com.s401.moas.member.service.dto.MemberUpsertResultDto;
-import com.s401.moas.member.service.dto.NicknameCheckResultDto;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +46,7 @@ public class MemberService {
     private final ContractRepository contractRepository;
     private final ProjectApplicationRepository projectApplicationRepository;
     private final S3Service s3Service;
+    private final PaymentRepository paymentRepository;
 
     // 진행중인 계약 상태 목록 (탈퇴 제한 조건)
     // PENDING, DECLINED, WITHDRAWN, COMPLETED, CANCELED를 제외한 상태에서 탈퇴 불가
@@ -158,7 +163,6 @@ public class MemberService {
     /**
      * 회원 탈퇴 (Soft Delete)
      * deletedAt 필드를 현재 시각으로 설정합니다.
-     * 
      * 탈퇴 제한 조건:
      * - 진행중인 계약이 있는 경우 (리더 또는 아티스트로)
      * 진행중 상태: PENDING, WAITING_FOR_PAYMENT, PAID, CANCELLATION_REQUESTED
@@ -474,4 +478,53 @@ public class MemberService {
 
         return Pattern.matches(phonePattern, phoneNumber);
     }
+
+    public TransactionHistoryDto getTransactionHistory(Integer memberId, Pageable pageable) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(MemberException::memberNotFound);
+
+        TransactionHistoryDto.SummaryDto summaryDto = buildSummaryDto(memberId, member.getRole());
+
+        Page<TransactionHistoryDto.TransactionItemDto> transactionDtoPage =
+                paymentRepository.findTransactionItemsByMemberId(memberId, pageable);
+
+        List<TransactionHistoryDto.TransactionItemDto> transactionDtos = transactionDtoPage.getContent();
+
+        PageInfo pageInfo = PageInfo.from(transactionDtoPage);
+
+        return TransactionHistoryDto.builder()
+                .summary(summaryDto)
+                .transactions(transactionDtos)
+                .pagination(pageInfo)
+                .build();
+    }
+
+    private TransactionHistoryDto.SummaryDto buildSummaryDto(Integer memberId, MemberRole role) {
+        List<Map<String, Object>> totals = paymentRepository.findTotalAmountByType(memberId);
+        Map<PaymentType, Long> amountMap = totals.stream()
+                .collect(Collectors.toMap(
+                        map -> (PaymentType) map.get("type"),
+                        map -> ((Number) map.get("totalAmount")).longValue()
+                ));
+
+        TransactionHistoryDto.SummaryDto.SummaryDtoBuilder summaryBuilder = TransactionHistoryDto.SummaryDto.builder();
+
+        if (role == MemberRole.LEADER) {
+            long totalPayment = amountMap.getOrDefault(PaymentType.PAYMENT, 0L);
+            long totalRefund = amountMap.getOrDefault(PaymentType.REFUND, 0L);
+            summaryBuilder.leaderSummary(TransactionHistoryDto.LeaderSummaryDto.builder()
+                    .totalPaymentAmount(totalPayment)
+                    .totalRefundAmount(totalRefund)
+                    .totalAmount(totalPayment - totalRefund)
+                    .build());
+        } else if (role == MemberRole.ARTIST) {
+            long totalSettlement = amountMap.getOrDefault(PaymentType.SETTLEMENT, 0L);
+            summaryBuilder.artistSummary(TransactionHistoryDto.ArtistSummaryDto.builder()
+                    .totalAmount(totalSettlement)
+                    .build());
+        }
+
+        return summaryBuilder.build();
+    }
+
 }
