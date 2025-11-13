@@ -15,6 +15,8 @@ import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.web3j.protocol.Web3j;
+import org.web3j.protocol.core.methods.response.TransactionReceipt;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +29,7 @@ public class OnchainEventProcessService {
     private final OnchainRecordRepository onchainRecordRepository;
     private final ContractNftRepository contractNftRepository;
     private final ContractRepository contractRepository;
-    private final NotificationService notificationService; // NotificationService 주입
+    private final NotificationService notificationService;
 
     /**
      * ContractCreated 이벤트를 처리합니다.
