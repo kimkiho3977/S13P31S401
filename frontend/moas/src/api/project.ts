@@ -4,6 +4,8 @@ import apiClient from './axios';
 import type {
   CreateProjectRequest,
   CreateProjectResponse,
+  UpdateProjectRequest,
+  UpdateProjectResponse,
   ProjectListResponse,
   ApplicationsResponse,
   ProjectDetailResponse, // 추가
@@ -49,20 +51,15 @@ export const createProject = async (
 ): Promise<CreateProjectResponse> => {
   const formData = new FormData();
 
-  // 날짜를 ISO 형식으로 변환
-  const formatDateTime = (date: string) => {
-    return new Date(date).toISOString();
-  };
-
-  // JSON 데이터 준비
+  // JSON 데이터 준비 (날짜는 이미 ISO 형식)
   const projectData = {
     districtCode: data.districtCode,
     title: data.title,
     summary: data.summary,
     description: data.description,
-    startAt: formatDateTime(data.startDate),
-    endAt: formatDateTime(data.endDate),
-    applyDeadline: formatDateTime(data.deadline),
+    startAt: data.startDate, // ProjectForm에서 이미 ISO 형식으로 전달됨
+    endAt: data.endDate,
+    applyDeadline: data.deadline,
     positions: data.positions.map(pos => ({
       positionId: pos.positionId,
       budget: parseInt(pos.budget.replace(/,/g, ''), 10),
@@ -156,50 +153,15 @@ export const getProjectById = async (
 
 /**
  * 프로젝트 수정
+ * PATCH 요청으로 부분 업데이트
  */
 export const updateProject = async (
   projectId: number,
-  data: Partial<CreateProjectRequest>
-): Promise<CreateProjectResponse> => {
-  const formData = new FormData();
-
-  const formatDateTime = (date: string) => {
-    return new Date(date).toISOString();
-  };
-
-  const projectData: Record<string, any> = {};
-
-  if (data.districtCode) projectData.districtCode = data.districtCode;
-  if (data.title) projectData.title = data.title;
-  if (data.summary) projectData.summary = data.summary;
-  if (data.description) projectData.description = data.description;
-  if (data.startDate) projectData.startAt = formatDateTime(data.startDate);
-  if (data.endDate) projectData.endAt = formatDateTime(data.endDate);
-  if (data.deadline) projectData.applyDeadline = formatDateTime(data.deadline);
-
-  if (data.positions) {
-    projectData.positions = data.positions.map(pos => ({
-      positionId: pos.positionId,
-      budget: typeof pos.budget === 'string'
-        ? parseInt(pos.budget.replace(/,/g, ''), 10)
-        : pos.budget,
-    }));
-  }
-
-  formData.append('data', JSON.stringify(projectData));
-
-  if (data.thumbnail) {
-    formData.append('thumbnail', data.thumbnail);
-  }
-
-  const response = await apiClient.put<CreateProjectResponse>(
+  data: UpdateProjectRequest
+): Promise<UpdateProjectResponse> => {
+  const response = await apiClient.patch<UpdateProjectResponse>(
     `/projects/${projectId}`,
-    formData,
-    {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    }
+    data
   );
 
   return response.data;

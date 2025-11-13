@@ -8,13 +8,15 @@
  * - 수정 모드: 취소, 저장
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle, Trash2, ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ImageCropModal } from '@/components/ui/ImageCropModal';
+import { DatePicker } from '@/components/ui/date-picker';
+import { TimePicker } from '@/components/ui/time-picker';
 
 import imageIcon from '@/assets/icons/image-icon.svg';
 
@@ -76,9 +78,27 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const [title, setTitle] = useState(initialData?.title || '');
   const [summary, setSummary] = useState(initialData?.summary || '');
   const [description, setDescription] = useState(initialData?.description || '');
-  const [startDate, setStartDate] = useState(initialData?.startDate || '');
-  const [endDate, setEndDate] = useState(initialData?.endDate || '');
-  const [deadline, setDeadline] = useState(initialData?.deadline || '');
+
+  // 날짜/시간 상태 (Date 객체 + 시간 문자열)
+  const [startDate, setStartDate] = useState<Date | undefined>(
+    initialData?.startDate ? new Date(initialData.startDate.split('T')[0]) : undefined
+  );
+  const [startTime, setStartTime] = useState(
+    initialData?.startDate ? initialData.startDate.split('T')[1]?.substring(0, 2) || '00' : ''
+  );
+  const [endDate, setEndDate] = useState<Date | undefined>(
+    initialData?.endDate ? new Date(initialData.endDate.split('T')[0]) : undefined
+  );
+  const [endTime, setEndTime] = useState(
+    initialData?.endDate ? initialData.endDate.split('T')[1]?.substring(0, 2) || '00' : ''
+  );
+  const [deadline, setDeadline] = useState<Date | undefined>(
+    initialData?.deadline ? new Date(initialData.deadline.split('T')[0]) : undefined
+  );
+  const [deadlineTime, setDeadlineTime] = useState(
+    initialData?.deadline ? initialData.deadline.split('T')[1]?.substring(0, 2) || '23' : ''
+  );
+
   const [locationType, setLocationType] = useState<'online' | 'offline'>(
     initialData?.locationType || 'online',
   );
@@ -94,12 +114,82 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const [submitted, setSubmitted] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
+  // 날짜/시간 검증 에러 상태
+  const [startDateError, setStartDateError] = useState('');
+  const [endDateError, setEndDateError] = useState('');
+  const [deadlineError, setDeadlineError] = useState('');
+
+  // 예산 입력 비정상 입력 감지 상태 (포지션별)
+  const [invalidBudgetInputs, setInvalidBudgetInputs] = useState<Record<number, boolean>>({});
+
   // 모달 상태
   const [openModal, setOpenModal] = useState<ModalType>(null);
   const [activePositionId, setActivePositionId] = useState<number | null>(null);
 
   // AI assistant 상태
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
+
+  // === 날짜/시간 유틸리티 함수 ===
+
+  // Date 객체의 분/초/밀리초를 0으로 정규화 (시간 단위로 통일)
+  const normalizeToHour = (date: Date): Date => {
+    const normalized = new Date(date);
+    normalized.setMinutes(0);
+    normalized.setSeconds(0);
+    normalized.setMilliseconds(0);
+    return normalized;
+  };
+
+  // 현재 날짜와 시간을 1시간 단위로 올림 처리하여 Date 객체 반환
+  const getMinDateTime = () => {
+    const now = new Date();
+    const minutes = now.getMinutes();
+
+    // 1시간 단위로 올림
+    if (minutes > 0) {
+      now.setHours(now.getHours() + 1);
+    }
+    return normalizeToHour(now);
+  };
+
+  // DatePicker에서 사용할 최소 날짜 (시간 제외, 자정으로 설정)
+  const getMinDate = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+  };
+
+  // Date 객체를 YYYY-MM-DD 형식으로 변환
+  const formatDateToString = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // Date 객체와 시간 문자열(HH)을 결합하여 ISO 문자열 반환
+  const combineDateAndTimeToISO = (date: Date, timeHour: string): string => {
+    const dateStr = formatDateToString(date);
+    return `${dateStr}T${timeHour}:00:00`;
+  };
+
+  // Date가 오늘인지 확인
+  const isToday = (date: Date | undefined): boolean => {
+    if (!date) return false;
+    const today = new Date();
+
+    return (
+      date.getFullYear() === today.getFullYear() &&
+      date.getMonth() === today.getMonth() &&
+      date.getDate() === today.getDate()
+    );
+  };
+
+  // 두 Date가 같은 날인지 확인
+  const isSameDate = (date1: Date | undefined, date2: Date | undefined): boolean => {
+    if (!date1 || !date2) return false;
+    return formatDateToString(date1) === formatDateToString(date2);
+  };
 
   // 선택된 시/도에 따른 구/군 목록
   const availableDistricts = useMemo(() => {
@@ -147,6 +237,112 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     return positions;
   };
 
+  // 시간 비활성화 로직 (과거 시간 비활성화 + 모집 마감일 제약)
+  const disabledStartHours = useMemo(() => {
+    // 시작일 = 모집 마감일인 경우: 마감 시간 이전의 시간들을 비활성화
+    if (deadline && startDate && isSameDate(startDate, deadline) && deadlineTime) {
+      const deadlineHour = parseInt(deadlineTime);
+      return Array.from({ length: 24 }, (_, i) => i < deadlineHour);
+    }
+
+    // 오늘 날짜인 경우: 현재 시간 이전 비활성화
+    if (!isToday(startDate)) {
+      return Array.from({ length: 24 }, () => false);
+    }
+    const now = new Date();
+    const minHour = now.getMinutes() > 0 ? now.getHours() + 1 : now.getHours();
+    return Array.from({ length: 24 }, (_, i) => i < minHour);
+  }, [startDate, deadline, deadlineTime]);
+
+  const disabledEndHours = useMemo(() => {
+    if (!isSameDate(startDate, endDate) || !startTime) {
+      return Array.from({ length: 24 }, () => false);
+    }
+    const startHour = parseInt(startTime);
+    return Array.from({ length: 24 }, (_, i) => i <= startHour);
+  }, [startDate, endDate, startTime]);
+
+  const disabledDeadlineHours = useMemo(() => {
+    if (!isToday(deadline)) {
+      return Array.from({ length: 24 }, () => false);
+    }
+    const now = new Date();
+    const minHour = now.getMinutes() > 0 ? now.getHours() + 1 : now.getHours();
+    return Array.from({ length: 24 }, (_, i) => i < minHour);
+  }, [deadline]);
+
+  // edit 모드일 때 과거 시간 자동 조정
+  useEffect(() => {
+    if (mode === 'edit' && initialData) {
+      const minDateTime = getMinDateTime();
+      let adjustmentsNeeded = false;
+
+      // 모집 마감일이 과거인지 확인
+      if (deadline && deadlineTime) {
+        const deadlineDateTime = new Date(deadline);
+        deadlineDateTime.setHours(parseInt(deadlineTime), 0, 0, 0);
+
+        if (deadlineDateTime < minDateTime) {
+          adjustmentsNeeded = true;
+          console.log('⏰ 모집 마감일이 과거입니다. 현재 시간으로 조정:', deadlineDateTime, '->', minDateTime);
+          setDeadline(minDateTime);
+          setDeadlineTime(String(minDateTime.getHours()).padStart(2, '0'));
+        }
+      }
+
+      // 프로젝트 시작일이 과거인지 확인
+      if (startDate && startTime) {
+        const startDateTime = new Date(startDate);
+        startDateTime.setHours(parseInt(startTime), 0, 0, 0);
+
+        let adjustedStartDateTime = startDateTime;
+
+        if (startDateTime < minDateTime) {
+          adjustmentsNeeded = true;
+          adjustedStartDateTime = minDateTime;
+          console.log('⏰ 프로젝트 시작일이 과거입니다. 현재 시간으로 조정:', startDateTime, '->', minDateTime);
+        }
+
+        // 시작일이 모집 마감일보다 이전인지 확인
+        if (deadline && deadlineTime) {
+          const adjustedDeadlineDateTime = new Date(deadline);
+          adjustedDeadlineDateTime.setHours(parseInt(deadlineTime), 0, 0, 0);
+
+          if (adjustedStartDateTime < adjustedDeadlineDateTime) {
+            adjustmentsNeeded = true;
+            const newStartDateTime = new Date(adjustedDeadlineDateTime);
+            newStartDateTime.setHours(newStartDateTime.getHours() + 1);
+            adjustedStartDateTime = newStartDateTime;
+            console.log('⏰ 시작일이 마감일보다 이전입니다. 마감일 +1시간으로 조정:', adjustedStartDateTime);
+          }
+        }
+
+        if (adjustmentsNeeded && adjustedStartDateTime !== startDateTime) {
+          setStartDate(adjustedStartDateTime);
+          setStartTime(String(adjustedStartDateTime.getHours()).padStart(2, '0'));
+        }
+      }
+
+      // 프로젝트 종료일이 시작일보다 이전인지 확인
+      if (endDate && endTime && startDate && startTime) {
+        const currentStartDateTime = new Date(startDate);
+        currentStartDateTime.setHours(parseInt(startTime), 0, 0, 0);
+
+        const endDateTime = new Date(endDate);
+        endDateTime.setHours(parseInt(endTime), 0, 0, 0);
+
+        if (endDateTime <= currentStartDateTime) {
+          adjustmentsNeeded = true;
+          const newEndDateTime = new Date(currentStartDateTime);
+          newEndDateTime.setHours(newEndDateTime.getHours() + 1);
+          console.log('⏰ 종료일이 시작일보다 이전입니다. 시작일 +1시간으로 조정:', endDateTime, '->', newEndDateTime);
+          setEndDate(newEndDateTime);
+          setEndTime(String(newEndDateTime.getHours()).padStart(2, '0'));
+        }
+      }
+    }
+  }, [mode, initialData]);
+
   // 포지션 추가
   const handleAddPosition = () => {
     setPositions([...positions, { id: Date.now(), category: '', position: '', budget: '' }]);
@@ -187,6 +383,19 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
   // 예산 변경 핸들러
   const handleBudgetChange = (id: number, value: string) => {
+    // 숫자가 아닌 문자가 포함되어 있는지 확인
+    const hasInvalidChars = /[^\d,]/.test(value);
+
+    if (hasInvalidChars) {
+      // 비정상 입력 감지
+      setInvalidBudgetInputs(prev => ({ ...prev, [id]: true }));
+
+      // 1초 후 자동으로 피드백 제거
+      setTimeout(() => {
+        setInvalidBudgetInputs(prev => ({ ...prev, [id]: false }));
+      }, 1000);
+    }
+
     const formatted = formatBudget(value);
     handlePositionChange(id, 'budget', formatted);
   };
@@ -301,12 +510,12 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     // 설명 검사
     if (!description || description.length > 10000) errors.description = true;
 
-    // 프로젝트 기간 검사
-    if (!startDate) errors.startDate = true;
-    if (!endDate) errors.endDate = true;
+    // 프로젝트 기간 검사 (날짜 + 시간 모두 필수)
+    if (!startDate || !startTime) errors.startDate = true;
+    if (!endDate || !endTime) errors.endDate = true;
 
-    // 모집 마감일 검사
-    if (!deadline) errors.deadline = true;
+    // 모집 마감일 검사 (날짜 + 시간 모두 필수)
+    if (!deadline || !deadlineTime) errors.deadline = true;
 
     // 오프라인일 경우 지역 검사
     if (locationType === 'offline') {
@@ -339,9 +548,9 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       title,
       summary,
       description,
-      startDate,
-      endDate,
-      deadline,
+      startDate: startDate && startTime ? combineDateAndTimeToISO(startDate, startTime) : '',
+      endDate: endDate && endTime ? combineDateAndTimeToISO(endDate, endTime) : '',
+      deadline: deadline && deadlineTime ? combineDateAndTimeToISO(deadline, deadlineTime) : '',
       locationType,
       province,
       district,
@@ -355,10 +564,172 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const isSummaryValid = summary.length > 0 && summary.length <= 100;
   const isDescriptionValid = description.length > 0 && description.length <= 10000;
 
-  // 에러 상태 헬퍼
-  const getTitleError = () => submitted && !isTitleValid;
-  const getSummaryError = () => submitted && !isSummaryValid;
-  const getDescriptionError = () => submitted && !isDescriptionValid;
+  // 에러 상태 헬퍼 (텍스트 필드)
+  const getTitleError = () => {
+    if (title.length > 0) {
+      return !isTitleValid;
+    }
+    return submitted && !isTitleValid;
+  };
+
+  const getSummaryError = () => {
+    if (summary.length > 0) {
+      return !isSummaryValid;
+    }
+    return submitted && !isSummaryValid;
+  };
+
+  const getDescriptionError = () => {
+    if (description.length > 0) {
+      return !isDescriptionValid;
+    }
+    return submitted && !isDescriptionValid;
+  };
+
+  // 날짜/시간 검증 함수
+  const validateStartDate = () => {
+    if (!startDate && !startTime) {
+      setStartDateError('');
+      return '';
+    }
+
+    if (!startDate || !startTime) {
+      setStartDateError('프로젝트 시작일과 시간은 필수입니다');
+      return '프로젝트 시작일과 시간은 필수입니다';
+    }
+
+    const now = new Date();
+    const selected = new Date(startDate);
+    selected.setHours(parseInt(startTime), 0, 0, 0);
+
+    if (selected < now) {
+      setStartDateError('프로젝트 시작일은 현재 또는 미래 시점이어야 합니다');
+      return '프로젝트 시작일은 현재 또는 미래 시점이어야 합니다';
+    }
+
+    // 모집 마감일과의 관계 검증 (applyDeadline <= startAt)
+    if (deadline && deadlineTime) {
+      const deadlineDate = new Date(deadline);
+      deadlineDate.setHours(parseInt(deadlineTime), 0, 0, 0);
+
+      if (selected < deadlineDate) {
+        setStartDateError('프로젝트 시작일은 모집 마감일 이후여야 합니다');
+        return '프로젝트 시작일은 모집 마감일 이후여야 합니다';
+      }
+    }
+
+    setStartDateError('');
+    return '';
+  };
+
+  const validateEndDate = () => {
+    if (!endDate && !endTime) {
+      setEndDateError('');
+      return '';
+    }
+
+    if (!endDate || !endTime) {
+      setEndDateError('프로젝트 종료일과 시간은 필수입니다');
+      return '프로젝트 종료일과 시간은 필수입니다';
+    }
+
+    if (!startDate || !startTime) {
+      setEndDateError('');
+      return '';
+    }
+
+    const start = new Date(startDate);
+    start.setHours(parseInt(startTime), 0, 0, 0);
+
+    const end = new Date(endDate);
+    end.setHours(parseInt(endTime), 0, 0, 0);
+
+    if (end <= start) {
+      setEndDateError('프로젝트 종료일은 시작일보다 이후여야 합니다');
+      return '프로젝트 종료일은 시작일보다 이후여야 합니다';
+    }
+
+    setEndDateError('');
+    return '';
+  };
+
+  const validateDeadline = () => {
+    if (!deadline && !deadlineTime) {
+      setDeadlineError('');
+      return '';
+    }
+
+    if (!deadline || !deadlineTime) {
+      setDeadlineError('모집 마감일과 시간은 필수입니다');
+      return '모집 마감일과 시간은 필수입니다';
+    }
+
+    const now = new Date();
+    const selected = new Date(deadline);
+    selected.setHours(parseInt(deadlineTime), 0, 0, 0);
+
+    if (selected < now) {
+      setDeadlineError('모집 마감일은 현재 또는 미래 시점이어야 합니다');
+      return '모집 마감일은 현재 또는 미래 시점이어야 합니다';
+    }
+
+    if (startDate && startTime) {
+      const start = new Date(startDate);
+      start.setHours(parseInt(startTime), 0, 0, 0);
+
+      if (selected > start) {
+        setDeadlineError('모집 마감일은 프로젝트 시작일 이전이어야 합니다');
+        return '모집 마감일은 프로젝트 시작일 이전이어야 합니다';
+      }
+    }
+
+    setDeadlineError('');
+    return '';
+  };
+
+  // 날짜/시간 에러 상태 헬퍼 함수
+  const getStartDateError = () => {
+    // 날짜나 시간 중 하나라도 입력했으면 에러 상태 확인 시작
+    if (startDate || startTime) {
+      return startDateError !== '';
+    }
+    // 제출 버튼을 눌렀는데 비어있으면 에러 표시
+    return submitted && startDateError !== '';
+  };
+
+  const getEndDateError = () => {
+    if (endDate || endTime) {
+      return endDateError !== '';
+    }
+    return submitted && endDateError !== '';
+  };
+
+  const getDeadlineError = () => {
+    if (deadline || deadlineTime) {
+      return deadlineError !== '';
+    }
+    return submitted && deadlineError !== '';
+  };
+
+  // 날짜/시간 변경 시 자동 검증 (둘 다 입력될 때만)
+  useEffect(() => {
+    if (startDate && startTime) {
+      validateStartDate();
+      validateEndDate(); // 시작일 변경 시 종료일도 영향받음
+    }
+  }, [startDate, startTime, deadline, deadlineTime]); // 모집 마감일 변경 시에도 시작일 재검증
+
+  useEffect(() => {
+    if (endDate && endTime) {
+      validateEndDate();
+    }
+  }, [endDate, endTime, startDate, startTime]);
+
+  useEffect(() => {
+    if (deadline && deadlineTime) {
+      validateDeadline();
+    }
+  }, [deadline, deadlineTime, startDate, startTime]);
 
   /**
    * AI assistant를 사용하여 프로젝트 설명 자동 생성
@@ -373,29 +744,21 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       alert('요약을 먼저 입력해주세요.');
       return;
     }
-    if (!startDate) {
-      alert('프로젝트 시작일을 먼저 선택해주세요.');
+    if (!startDate || !startTime) {
+      alert('프로젝트 시작일과 시간을 먼저 선택해주세요.');
       return;
     }
-    if (!endDate) {
-      alert('프로젝트 종료일을 먼저 선택해주세요.');
+    if (!endDate || !endTime) {
+      alert('프로젝트 종료일과 시간을 먼저 선택해주세요.');
       return;
     }
 
     setIsGeneratingDescription(true);
 
     try {
-      // 날짜를 ISO 8601 형식으로 변환 (LocalDateTime)
-      const formatLocalDateTime = (dateString: string): string => {
-        const date = new Date(dateString);
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}T00:00:00`;
-      };
-
-      const startAt = formatLocalDateTime(startDate);
-      const endAt = formatLocalDateTime(endDate);
+      // 이미 ISO 8601 형식으로 변환
+      const startAt = combineDateAndTimeToISO(startDate, startTime);
+      const endAt = combineDateAndTimeToISO(endDate, endTime);
 
       // positions 변환
       const requestPositions = positions
@@ -432,7 +795,9 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       }
 
       // applyDeadline 변환
-      const applyDeadline = deadline ? formatLocalDateTime(deadline) : undefined;
+      const applyDeadline = deadline && deadlineTime
+        ? combineDateAndTimeToISO(deadline, deadlineTime)
+        : undefined;
 
       const requestData: DescribeProjectRequest = {
         title: title.trim(),
@@ -477,105 +842,93 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
         </div>
       </div>
 
-      {/* 모집 포지션 */}
-      <section className="mb-8">
-        <label className="mb-2 block text-[24px] font-bold text-moas-text">모집 포지션</label>
-        <p className="mb-6 text-[16px] font-medium text-moas-gray-6">
-          최소 1개 이상의 포지션을 등록해야 합니다.
-        </p>
 
-        {positions.map((position, index) => (
-          <div key={position.id} className="mb-6">
-            <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-4">
-              {/* 분야 */}
-              <div id={`position-${index}-category`}>
-                <label className="mb-2 block text-[16px] font-semibold text-moas-text">분야</label>
-                <button
-                  type="button"
-                  onClick={() => openCategoryModal(position.id)}
-                  className={`h-[48px] w-full rounded-xl border bg-white px-4 text-left text-[15px] transition-all ${
-                    submitted && !position.category
-                      ? 'animate-shake border-2 border-moas-error'
-                      : submitted && position.category
-                        ? 'border-2 border-moas-state-1'
-                        : 'border border-moas-gray-3 hover:border-moas-gray-4'
-                  } ${!position.category ? 'text-moas-gray-5' : 'text-moas-text'}`}
-                >
-                  {position.category || '분야 선택'}
-                </button>
-              </div>
-
-              {/* 포지션 */}
-              <div id={`position-${index}-position`}>
-                <label className="mb-2 block text-[16px] font-semibold text-moas-text">
-                  포지션
-                </label>
-                <button
-                  type="button"
-                  onClick={() => openPositionModal(position.id)}
-                  disabled={!position.category}
-                  className={`h-[48px] w-full rounded-xl border bg-white px-4 text-left text-[15px] transition-all disabled:bg-moas-gray-1 disabled:text-moas-gray-5 ${
-                    submitted && !position.position
-                      ? 'animate-shake border-2 border-moas-error'
-                      : submitted && position.position
-                        ? 'border-2 border-moas-state-1'
-                        : 'border border-moas-gray-3 hover:border-moas-gray-4'
-                  } ${!position.position ? 'text-moas-gray-5' : 'text-moas-text'}`}
-                >
-                  {position.position || '포지션 선택'}
-                </button>
-              </div>
-
-              {/* 예산 */}
-              <div id={`position-${index}-budget`}>
-                <label className="mb-2 block text-[16px] font-semibold text-moas-text">예산</label>
-                <div className="relative">
-                  <Input
-                    type="text"
-                    placeholder="예산 (원)"
-                    value={position.budget}
-                    onChange={(e) => handleBudgetChange(position.id, e.target.value)}
-                    className={`h-[48px] ${
-                      submitted && !position.budget
-                        ? 'animate-shake border-2 border-moas-error'
-                        : submitted && position.budget
-                          ? 'border-2 border-moas-state-1'
-                          : ''
-                    }`}
-                  />
-                  {submitted && position.budget && (
-                    <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
-                  )}
-                  {submitted && !position.budget && (
-                    <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
-                  )}
-                </div>
-              </div>
-
-              {/* 삭제 버튼 */}
-              {positions.length > 1 && (
-                <div className="flex items-end pb-[2px]">
-                  <button
-                    type="button"
-                    onClick={() => handleRemovePosition(position.id)}
-                    className="flex h-[48px] w-[48px] items-center justify-center rounded-xl transition-colors hover:bg-moas-gray-1"
-                  >
-                    <Trash2 className="h-5 w-5 text-moas-gray-6" />
-                  </button>
-                </div>
-              )}
-            </div>
+      {/* 모집 마감일 */}
+      <section className="mb-8" id="deadline">
+        <label className="mb-2 block text-[24px] font-bold text-moas-text">모집 마감일</label>
+        <p className="mb-4 text-[14px] text-moas-gray-6">시간은 1시간 단위로 선택 가능합니다.</p>
+        <div className="flex flex-col">
+          <div className="flex gap-2">
+            <DatePicker
+              date={deadline}
+              onSelect={(date) => setDeadline(date)}
+              minDate={getMinDate()}
+              placeholder="마감 날짜"
+              error={getDeadlineError()}
+              className="flex-1"
+            />
+            <TimePicker
+              value={deadlineTime}
+              onSelect={(time) => setDeadlineTime(time)}
+              disabled={disabledDeadlineHours}
+              placeholder="시간"
+              error={getDeadlineError()}
+              className="w-[140px]"
+            />
           </div>
-        ))}
+          {getDeadlineError() && (
+            <p className="mt-2 text-[14px] text-moas-error">{deadlineError}</p>
+          )}
+        </div>
+      </section>
 
-        {/* 포지션 추가 버튼 */}
-        <button
-          type="button"
-          onClick={handleAddPosition}
-          className="flex h-[64px] w-full items-center justify-center rounded-xl border-2 border-dashed border-moas-gray-3 text-[16px] font-normal text-moas-gray-4 transition-colors hover:border-moas-gray-4 hover:text-moas-gray-5"
-        >
-          + 포지션 추가
-        </button>
+
+      {/* 프로젝트 기간 */}
+      <section className="mb-8">
+        <label className="mb-2 block text-[24px] font-bold text-moas-text">프로젝트 기간</label>
+        <p className="mb-4 text-[14px] text-moas-gray-6">시간은 1시간 단위로 선택 가능합니다.</p>
+        <div className="flex flex-col md:flex-row items-start gap-2">
+          {/* 시작 날짜와 시간 */}
+          <div className="flex flex-col" id="startDate">
+            <div className="flex gap-2">
+              <DatePicker
+                date={startDate}
+                onSelect={(date) => setStartDate(date)}
+                minDate={deadline || getMinDate()}
+                placeholder="시작 날짜"
+                error={getStartDateError()}
+                className="flex-1"
+              />
+              <TimePicker
+                value={startTime}
+                onSelect={(time) => setStartTime(time)}
+                disabled={disabledStartHours}
+                placeholder="시간"
+                error={getStartDateError()}
+                className="w-[140px]"
+              />
+              <span className="mt-3 text-[18px] text-moas-gray-6"> ~</span>
+            </div>
+            {getStartDateError() && (
+              <p className="mt-2 text-[14px] text-moas-error">{startDateError}</p>
+            )}
+          </div>
+
+          {/* 종료 날짜와 시간 */}
+          <div className="flex flex-col" id="endDate">
+            <div className="flex gap-2">
+              <DatePicker
+                date={endDate}
+                onSelect={(date) => setEndDate(date)}
+                minDate={startDate || getMinDate()}
+                placeholder="종료 날짜"
+                error={getEndDateError()}
+                className="flex-1"
+              />
+              <TimePicker
+                value={endTime}
+                onSelect={(time) => setEndTime(time)}
+                disabled={disabledEndHours}
+                placeholder="시간"
+                error={getEndDateError()}
+                className="w-[140px]"
+              />
+            </div>
+            {getEndDateError() && (
+              <p className="mt-2 text-[14px] text-moas-error">{endDateError}</p>
+            )}
+          </div>
+        </div>
       </section>
 
       {/* 제목 */}
@@ -654,6 +1007,111 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
         </div>
       </section>
 
+      {/* 모집 포지션 */}
+      <section className="mb-8">
+        <label className="mb-2 block text-[24px] font-bold text-moas-text">모집 포지션</label>
+        <p className="mb-6 text-[16px] font-medium text-moas-gray-6">
+          최소 1개 이상의 포지션을 등록해야 합니다.
+        </p>
+
+        {positions.map((position, index) => (
+          <div key={position.id} className="mb-6">
+            <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-4">
+              {/* 분야 */}
+              <div id={`position-${index}-category`}>
+                <label className="mb-2 block text-[16px] font-semibold text-moas-text">분야</label>
+                <button
+                  type="button"
+                  onClick={() => openCategoryModal(position.id)}
+                  className={`h-[48px] w-full rounded-xl border bg-white px-4 text-left text-[15px] transition-all ${
+                    submitted && !position.category
+                      ? 'animate-shake border-2 border-moas-error'
+                      : submitted && position.category
+                        ? 'border-2 border-moas-state-1'
+                        : 'border border-moas-gray-3 hover:border-moas-gray-4'
+                  } ${!position.category ? 'text-moas-gray-5' : 'text-moas-text'}`}
+                >
+                  {position.category || '분야 선택'}
+                </button>
+              </div>
+
+              {/* 포지션 */}
+              <div id={`position-${index}-position`}>
+                <label className="mb-2 block text-[16px] font-semibold text-moas-text">
+                  포지션
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openPositionModal(position.id)}
+                  disabled={!position.category}
+                  className={`h-[48px] w-full rounded-xl border bg-white px-4 text-left text-[15px] transition-all disabled:bg-moas-gray-1 disabled:text-moas-gray-5 ${
+                    submitted && !position.position
+                      ? 'animate-shake border-2 border-moas-error'
+                      : submitted && position.position
+                        ? 'border-2 border-moas-state-1'
+                        : 'border border-moas-gray-3 hover:border-moas-gray-4'
+                  } ${!position.position ? 'text-moas-gray-5' : 'text-moas-text'}`}
+                >
+                  {position.position || '포지션 선택'}
+                </button>
+              </div>
+
+              {/* 예산 */}
+              <div id={`position-${index}-budget`}>
+                <label className="mb-2 block text-[16px] font-semibold text-moas-text">예산</label>
+                <div className="relative">
+                  <Input
+                    type="text"
+                    placeholder="예산 (원)"
+                    value={position.budget}
+                    onChange={(e) => handleBudgetChange(position.id, e.target.value)}
+                    className={`h-[48px] ${
+                      (submitted && !position.budget) || invalidBudgetInputs[position.id]
+                        ? 'animate-shake border-2 border-moas-error'
+                        : submitted && position.budget
+                          ? 'border-2 border-moas-state-1'
+                          : ''
+                    }`}
+                  />
+                  {submitted && position.budget && !invalidBudgetInputs[position.id] && (
+                    <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
+                  )}
+                  {((submitted && !position.budget) || invalidBudgetInputs[position.id]) && (
+                    <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
+                  )}
+                </div>
+                {/* 비정상 입력 피드백 메시지 */}
+                {invalidBudgetInputs[position.id] && (
+                  <p className="mt-1 text-[12px] text-moas-error">숫자만 입력 가능합니다</p>
+                )}
+              </div>
+
+              {/* 삭제 버튼 */}
+              {positions.length > 1 && (
+                <div className="flex items-end pb-[2px]">
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePosition(position.id)}
+                    className="flex h-[48px] w-[48px] items-center justify-center rounded-xl transition-colors hover:bg-moas-gray-1"
+                  >
+                    <Trash2 className="h-5 w-5 text-moas-gray-6" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {/* 포지션 추가 버튼 */}
+        <button
+          type="button"
+          onClick={handleAddPosition}
+          className="flex h-[64px] w-full items-center justify-center rounded-xl border-2 border-dashed border-moas-gray-3 text-[16px] font-normal text-moas-gray-4 transition-colors hover:border-moas-gray-4 hover:text-moas-gray-5"
+        >
+          + 포지션 추가
+        </button>
+      </section>
+
       {/* 설명 */}
       <section className="mb-8" id="description">
         <div className="mb-2 flex items-center justify-between">
@@ -697,7 +1155,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
             placeholder="프로젝트 내용 자세한 설명을 작성해주세요 (최대 10000자)"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className={`h-[200px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
+            className={`h-[500px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
               getDescriptionError()
                 ? 'animate-shake border-moas-error'
                 : submitted && isDescriptionValid
@@ -723,61 +1181,6 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           >
             {description.length}/10000
           </span>
-        </div>
-      </section>
-
-      {/* 프로젝트 기간 */}
-      <section className="mb-8">
-        <label className="mb-2 block text-[24px] font-bold text-moas-text">프로젝트 기간</label>
-        <div className="flex items-center gap-4">
-          <div className="relative flex-1" id="startDate">
-            <Input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className={`h-[48px] ${
-                submitted && !startDate
-                  ? 'animate-shake border-2 border-moas-error'
-                  : submitted && startDate
-                    ? 'border-2 border-moas-state-1'
-                    : ''
-              }`}
-            />
-          </div>
-          <span className="text-[18px] text-moas-gray-6">-</span>
-          <div className="relative flex-1" id="endDate">
-            <Input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className={`h-[48px] ${
-                submitted && !endDate
-                  ? 'animate-shake border-2 border-moas-error'
-                  : submitted && endDate
-                    ? 'border-2 border-moas-state-1'
-                    : ''
-              }`}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 모집 마감일 */}
-      <section className="mb-8" id="deadline">
-        <label className="mb-2 block text-[24px] font-bold text-moas-text">모집 마감일</label>
-        <div className="relative">
-          <Input
-            type="date"
-            value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
-            className={`h-[48px] ${
-              submitted && !deadline
-                ? 'animate-shake border-2 border-moas-error'
-                : submitted && deadline
-                  ? 'border-2 border-moas-state-1'
-                  : ''
-            }`}
-          />
         </div>
       </section>
 
