@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Send,
@@ -25,6 +25,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { formatTime } from '@/lib/timeUtils';
 import { formatDate, parseJavaLocalDateTime } from '@/lib/dateUtils';
 import { formatFileSize } from '@/lib/fileUtils';
+import { tokenManager } from '@/lib/token';
+
+// TODO: prevent scrolling to bottom every 3 seconds.
+// TODO: remove footer
+// TODO: remove message header. move vertical ... button to message list
 
 // New type for pending chat info
 interface PendingChatInfo {
@@ -56,28 +61,244 @@ const ChatPage: React.FC = () => {
   const [sending, setSending] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [canSendMessage, setCanSendMessage] = useState<boolean>(true);
-
-  // New state for pending chat (not yet created)
   const [pendingChat, setPendingChat] = useState<PendingChatInfo | null>(null);
+  const [isSSEConnected, setIsSSEConnected] = useState(false);
 
-  // const [sseController, setSseController] = useState<AbortController | null>(null);
-  // const [isSSEConnected, setIsSSEConnected] = useState(false);
-  // const sseControllerRef = useRef<AbortController | null>(null);
+  const sseControllerRef = useRef<AbortController | null>(null);
   const selectedRoomRef = useRef<ChatRoom | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Update ref when selectedRoom changes
   useEffect(() => {
     selectedRoomRef.current = selectedRoom;
   }, [selectedRoom]);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  // 채팅 방 목록 불러오기 (optimistic update 지원)
+  const loadChatRooms = async (silent: boolean = false) => {
+    try {
+      if (!silent) setLoading(true);
+      const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
+
+      const roomsWithDates = response.data.data.map((room) => ({
+        ...room,
+        lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
+      }));
+
+      setChatRooms(roomsWithDates);
+    } catch (err: any) {
+      console.error('Failed to load chat rooms:', err);
+      if (!silent) {
+        setError(err.response?.data?.message || '채팅방 목록을 불러올 수 없습니다.');
+      }
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
+
+  // 채팅 방 메시지 불러오기 (optimistic update 지원)
+  const loadMessages = async (chatroomId: number, silent: boolean = false) => {
+    // console.log('LOAD MESSAGES silent', silent);
+    try {
+      const response = await apiClient.get<ChatMessagesResponse>(
+        `/chat/rooms/${chatroomId}/messages`,
+        { params: { size: 20 } },
+      );
+
+      const {
+        messages: rawMessages,
+        // myLastReadMessageId,
+        otherLastReadMessageId,
+      } = response.data.data;
+
+      const messagesWithDates = rawMessages.map((msg) => {
+        // For messages I sent, check if the other person has read them
+        // For messages they sent, check if I have read them (though these should all be read since I'm loading them)
+        // const isMyMessage = msg.senderId === getCurrentUserId();
+
+        return {
+          ...msg,
+          createdAt: parseJavaLocalDateTime(msg.createdAt),
+          isRead: msg.messageId <= otherLastReadMessageId,
+          // isRead: isMyMessage
+          //   ? msg.messageId <= otherLastReadMessageId // My messages: check if other person read them
+          //   : msg.messageId <= myLastReadMessageId, // Their messages: check if I read them
+        };
+      });
+
+      setMessages(messagesWithDates.reverse());
+      setCanSendMessage(response.data.data.canSendMessage);
+    } catch (err: any) {
+      console.error('Failed to load messages:', err);
+      if (!silent) {
+        setError(err.response?.data?.message || '메시지를 불러올 수 없습니다.');
+      }
+    }
+  };
+
+  // SSE 연결 해제
+  const disconnectSSE = useCallback(() => {
+    if (sseControllerRef.current) {
+      sseControllerRef.current.abort();
+      sseControllerRef.current = null;
+      setIsSSEConnected(false);
+      // console.log('SSE 연결 해제');
+    }
+  }, []);
+
+  // SSE 연결
+  const connectSSE = useCallback(async () => {
+    // console.log('connectSSE LINE 1');
+    disconnectSSE();
+
+    const controller = new AbortController();
+    sseControllerRef.current = controller;
+
+    try {
+      const token = tokenManager.getAccessToken();
+
+      if (!token) {
+        console.error('No authorization token found');
+        return;
+      }
+
+      // console.log('SSE 연결 시도 중...');
+
+      // fetch('http://localhost:8080/api/stream', {
+      // fetch('http://k13s401.p.ssafy.io:8081/api/stream', {
+      fetch('https://k13s401.p.ssafy.io/api/stream', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'text/event-stream',
+        },
+        credentials: 'include',
+        signal: controller.signal,
+      })
+        .then((response) => {
+          // console.log('fetch resolved:', response.status);
+          // console.log('SSE 연결 성공!');
+          if (!response.ok) {
+            throw new Error(`SSE 연결 실패: ${response.status}`);
+          }
+
+          setIsSSEConnected(true);
+          const reader = response.body!.getReader();
+          const decoder = new TextDecoder();
+          if (!reader) {
+            throw new Error('ReadableStream을 사용할 수 없습니다');
+          }
+          let buffer = '';
+
+          const readStream = async () => {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) {
+                // console.log('SSE 스트림 종료');
+                setIsSSEConnected(false);
+                break;
+              }
+              buffer += decoder.decode(value, { stream: true });
+              // console.log('chunk received:', buffer);
+
+              const events = buffer.split('\n\n');
+              // console.log('events: ', events);
+              buffer = events.pop() || '';
+
+              for (const event of events) {
+                // console.log('event: ', event);
+                if (!event.trim()) continue;
+
+                const lines = event.split('\n');
+                let eventType = '';
+                let eventData = '';
+
+                for (const line of lines) {
+                  if (line.startsWith('event:')) {
+                    eventType = line.substring(6).trim();
+                  } else if (line.startsWith('data:')) {
+                    eventData = line.substring(5).trim();
+                  }
+                }
+
+                if (eventData) {
+                  if (eventData === 'connected') {
+                    // console.log('✅ SSE 초기 연결 확인');
+                  } else if (eventType === 'chat_message') {
+                    try {
+                      const parsed = JSON.parse(eventData);
+                      // console.log('✅ 채팅 메시지 SSE:', parsed);
+
+                      // Silently update chat rooms list
+                      loadChatRooms(true);
+
+                      // console.log(
+                      //   'TRUE? ',
+                      //   selectedRoomRef.current &&
+                      //     selectedRoomRef.current.chatroomId === parsed.roomId,
+                      // );
+
+                      // If we're viewing this room, silently reload messages
+                      if (
+                        selectedRoomRef.current &&
+                        selectedRoomRef.current.chatroomId === parsed.roomId
+                      ) {
+                        loadMessages(parsed.roomId, true);
+                      }
+                    } catch (error) {
+                      console.error('채팅 메시지 파싱 실패:', error);
+                    }
+                  } else if (eventType === 'message_read') {
+                    try {
+                      const parsed = JSON.parse(eventData);
+                      // console.log('✅ 메시지 읽음 SSE:', parsed);
+
+                      // Update messages to mark them as read
+                      if (
+                        selectedRoomRef.current &&
+                        selectedRoomRef.current.chatroomId === parsed.roomId
+                      ) {
+                        setMessages((prevMessages) =>
+                          prevMessages.map((msg) =>
+                            msg.messageId <= parsed.lastReadMessageId
+                              ? { ...msg, isRead: true }
+                              : msg,
+                          ),
+                        );
+                      }
+                    } catch (error) {
+                      console.error('메시지 읽음 파싱 실패:', error);
+                    }
+                  }
+                }
+              }
+            }
+          };
+
+          readStream();
+        })
+        .catch((err) => {
+          if (err.name === 'AbortError') {
+            console.log('SSE aborted');
+          } else {
+            console.error(err);
+          }
+        });
+    } catch (error) {
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          console.log('SSE 연결이 사용자에 의해 중단되었습니다');
+        } else {
+          console.error('SSE 연결 에러:', error);
+        }
+      }
+      setIsSSEConnected(false);
+    }
+  }, [disconnectSSE]);
 
   // 초기 데이터 로드
   useEffect(() => {
     const initializeChat = async () => {
       if (projectId && otherMemberId) {
-        // Set up pending chat info instead of creating room
         setPendingChat({
           projectId: parseInt(projectId),
           otherMemberId: parseInt(otherMemberId),
@@ -86,26 +307,44 @@ const ChatPage: React.FC = () => {
           otherMemberProfileUrl: otherMemberProfileUrl,
         });
 
-        // Hide room list on mobile when starting new chat
         if (window.innerWidth < 768) {
           setShowRoomList(false);
         }
       }
 
-      // Always load existing chat rooms
       await loadChatRooms();
+      connectSSE();
     };
 
     initializeChat();
-  }, []);
+
+    return () => {
+      disconnectSSE();
+    };
+  }, [connectSSE, disconnectSSE]);
 
   // 채팅 방 선택 시 메시지 불러오기
   useEffect(() => {
     if (selectedRoom) {
-      setPendingChat(null); // Clear pending chat when actual room is selected
+      setPendingChat(null);
       loadMessages(selectedRoom.chatroomId);
     }
   }, [selectedRoom]);
+
+  // Add a useEffect to periodically fetch messages when viewing a room
+  useEffect(() => {
+    if (!selectedRoom) return;
+
+    // Initial load is already handled in the other useEffect
+
+    // Set up polling to mark messages as read while viewing the chat
+    const interval = setInterval(() => {
+      // Fetch messages silently - backend should mark them as read
+      loadMessages(selectedRoom.chatroomId, true);
+    }, 3000); // Poll every 3 seconds while chat is open
+
+    return () => clearInterval(interval);
+  }, [selectedRoom?.chatroomId]);
 
   // 메시지 변경 시 스크롤 맨 아래로 이동
   useEffect(() => {
@@ -123,218 +362,6 @@ const ChatPage: React.FC = () => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // // SSE 연결 해제
-  // const disconnectSSE = useCallback(() => {
-  //   if (sseControllerRef.current) {
-  //     sseControllerRef.current.abort();
-  //     sseControllerRef.current = null;
-  //     setIsSSEConnected(false);
-  //     console.log('SSE 연결 해제');
-  //   }
-  // }, []);
-
-  // // SSE 연결
-  // const connectSSE = useCallback(async () => {
-  //   console.log('connectSSE LINE 1');
-  //   // Disconnect existing connection if any
-  //   disconnectSSE();
-
-  //   const controller = new AbortController();
-  //   sseControllerRef.current = controller;
-
-  //   try {
-  //     const token = tokenManager.getAccessToken();
-
-  //     if (!token) {
-  //       console.error('No authorization token found');
-  //       return;
-  //     }
-
-  //     console.log('SSE 연결 시도 중...');
-
-  //     fetch('https://yourwebsite.p.ssafy.io/api/stream', {
-  //       headers: {
-  //         Authorization: `Bearer ${token}`,
-  //         Accept: 'text/event-stream',
-  //       },
-  //       credentials: 'include',
-  //       signal: controller.signal,
-  //     })
-  //       .then((response) => {
-  //         console.log('fetch resolved:', response.status); // Should print 200
-  //         console.log('SSE 연결 성공!');
-  //         if (!response.ok) {
-  //           throw new Error(`SSE 연결 실패: ${response.status}`);
-  //         }
-
-  //         setIsSSEConnected(true);
-  //         const reader = response.body!.getReader();
-  //         const decoder = new TextDecoder();
-  //         if (!reader) {
-  //           throw new Error('ReadableStream을 사용할 수 없습니다');
-  //         }
-  //         let buffer = '';
-
-  //         const readStream = async () => {
-  //           while (true) {
-  //             const { done, value } = await reader.read();
-  //             if (done) {
-  //               console.log('SSE 스트림 종료');
-  //               setIsSSEConnected(false);
-  //               break;
-  //             }
-  //             buffer += decoder.decode(value, { stream: true });
-  //             console.log('chunk received:', buffer);
-
-  //             const events = buffer.split('\n\n');
-  //             console.log('events: ', events);
-  //             buffer = events.pop() || '';
-
-  //             for (const event of events) {
-  //               if (!event.trim()) continue;
-
-  //               const lines = event.split('\n');
-  //               let eventType = '';
-  //               let eventData = '';
-
-  //               for (const line of lines) {
-  //                 if (line.startsWith('event:')) {
-  //                   eventType = line.substring(6).trim();
-  //                 } else if (line.startsWith('data:')) {
-  //                   eventData = line.substring(5).trim();
-  //                 }
-  //               }
-
-  //               if (eventData) {
-  //                 if (eventData === 'connected') {
-  //                   console.log('✅ SSE 초기 연결 확인');
-  //                 } else if (eventType === 'chat_message') {
-  //                   try {
-  //                     const parsed = JSON.parse(eventData);
-  //                     console.log('✅ 채팅 메시지 SSE:', parsed);
-
-  //                     // 채팅방 목록 업데이트
-  //                     loadChatRooms();
-
-  //                     // Use ref to check current selected room
-  //                     if (
-  //                       selectedRoomRef.current &&
-  //                       selectedRoomRef.current.chatroomId === parsed.roomId
-  //                     ) {
-  //                       loadMessages(parsed.roomId);
-  //                     }
-  //                   } catch (error) {
-  //                     console.error('채팅 메시지 파싱 실패:', error);
-  //                   }
-  //                 }
-  //               }
-  //             }
-  //           }
-  //         };
-
-  //         readStream();
-  //       })
-  //       .catch((err) => {
-  //         if (err.name === 'AbortError') {
-  //           console.log('SSE aborted');
-  //         } else {
-  //           console.error(err);
-  //         }
-  //       });
-  //   } catch (error) {
-  //     console.log('ERROR LOL');
-  //     if (error instanceof Error) {
-  //       if (error.name === 'AbortError') {
-  //         console.log('SSE 연결이 사용자에 의해 중단되었습니다');
-  //       } else {
-  //         console.error('SSE 연결 에러:', error);
-  //       }
-  //     }
-  //     setIsSSEConnected(false);
-  //   }
-  // }, [disconnectSSE]); // Only depends on disconnectSSE
-
-  // 초기 데이터 로드
-  useEffect(() => {
-    const initializeChat = async () => {
-      if (projectId && otherMemberId) {
-        setPendingChat({
-          projectId: parseInt(projectId),
-          otherMemberId: parseInt(otherMemberId),
-          projectTitle: projectTitle || '프로젝트',
-          otherMemberName: otherMemberName || '사용자',
-          otherMemberProfileUrl: otherMemberProfileUrl,
-        });
-
-        if (window.innerWidth < 768) {
-          setShowRoomList(false);
-        }
-      }
-
-      await loadChatRooms();
-
-      // // SSE 연결 시작
-      // connectSSE();
-    };
-
-    initializeChat();
-
-    // // Cleanup on unmount
-    // return () => {
-    //   disconnectSSE();
-    // };
-  }, []);
-
-  // 채팅 방 목록 불러오기
-  const loadChatRooms = async () => {
-    try {
-      setLoading(true);
-      const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
-
-      // Transform date arrays to ISO strings
-      const roomsWithDates = response.data.data.map((room) => ({
-        ...room,
-        lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
-      }));
-
-      // console.log('loadChatRooms response.data: ', JSON.stringify(response.data, null, 2));
-
-      setChatRooms(roomsWithDates);
-    } catch (err: any) {
-      console.error('Failed to load chat rooms:', err);
-      setError(err.response?.data?.message || '채팅방 목록을 불러올 수 없습니다.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 채팅 방 메시지 불러오기
-  const loadMessages = async (chatroomId: number) => {
-    try {
-      const response = await apiClient.get<ChatMessagesResponse>(
-        `/chat/rooms/${chatroomId}/messages`,
-        { params: { /*lastMessageId: 414,*/ size: 20 } },
-      );
-
-      const { messages: rawMessages, otherLastReadMessageId } = response.data.data;
-
-      // Transform date arrays to ISO strings
-      const messagesWithDates = rawMessages.map((msg) => ({
-        ...msg,
-        createdAt: parseJavaLocalDateTime(msg.createdAt),
-        isRead: msg.messageId <= otherLastReadMessageId, // Mark as read if other user has read it
-      }));
-
-      // console.log('loadMessages response.data: ', JSON.stringify(response.data, null, 2));
-
-      setMessages(messagesWithDates.reverse());
-      setCanSendMessage(response.data.data.canSendMessage);
-    } catch (err: any) {
-      console.error('Failed to load messages:', err);
-      setError(err.response?.data?.message || '메시지를 불러올 수 없습니다.');
-    }
-  };
-
   // 스크롤 맨 아래로 이동
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -343,7 +370,7 @@ const ChatPage: React.FC = () => {
   // 채팅 방 선택 핸들러
   const handleRoomSelect = (room: ChatRoom) => {
     setSelectedRoom(room);
-    setPendingChat(null); // Clear pending chat
+    setPendingChat(null);
     if (isMobileView) {
       setShowRoomList(false);
     }
@@ -394,7 +421,6 @@ const ChatPage: React.FC = () => {
     try {
       setSending(true);
 
-      // First, create the chat room
       const createResponse = await apiClient.post<CreateChatRoomResponse>('/chat/rooms', {
         projectId: pendingChat.projectId,
         otherMemberId: pendingChat.otherMemberId,
@@ -402,7 +428,6 @@ const ChatPage: React.FC = () => {
 
       const newRoomId = createResponse.data.data.chatroomId;
 
-      // Prepare form data for the message
       const formData = new FormData();
       if (content.trim()) {
         formData.append('content', content);
@@ -411,17 +436,15 @@ const ChatPage: React.FC = () => {
         formData.append('files', file);
       });
 
-      // Send the message to the newly created room
       await apiClient.post(`/chat/rooms/${newRoomId}/messages`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
 
-      // Reload chat rooms to get the new room
-      await loadChatRooms();
+      // Silently reload rooms to get the new room
+      await loadChatRooms(true);
 
-      // Find and select the newly created room
       const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
       const roomsWithDates = response.data.data.map((room) => ({
         ...room,
@@ -432,7 +455,7 @@ const ChatPage: React.FC = () => {
       if (newRoom) {
         setSelectedRoom(newRoom);
         setPendingChat(null);
-        await loadMessages(newRoomId);
+        // Messages will be loaded via SSE, no need to manually reload
       }
 
       setInputMessage('');
@@ -449,13 +472,11 @@ const ChatPage: React.FC = () => {
   const handleSendMessage = async () => {
     if (!inputMessage.trim() && selectedFiles.length === 0) return;
 
-    // If this is a pending chat (not yet created), create room first
     if (pendingChat) {
       await createRoomAndSendMessage(inputMessage, selectedFiles);
       return;
     }
 
-    // Otherwise, send message to existing room
     if (!selectedRoom) return;
 
     if (!canSendMessage) {
@@ -482,11 +503,11 @@ const ChatPage: React.FC = () => {
         },
       });
 
-      // Reload messages after sending
-      await loadMessages(selectedRoom.chatroomId);
-
+      // Clear input immediately for better UX
       setInputMessage('');
       setSelectedFiles([]);
+
+      // Messages will be updated via SSE, no need to manually reload
     } catch (err: any) {
       console.error('Failed to send message:', err);
       alert(err.response?.data?.message || '메시지를 전송할 수 없습니다.');
@@ -580,12 +601,10 @@ const ChatPage: React.FC = () => {
     return status ? badges[status] : null;
   };
 
-  // TODO: 0 부분 수정하기
   const getCurrentUserId = (): number => {
     return userId || 0;
   };
 
-  // Determine what to show in the chat area
   const displayInfo = pendingChat || selectedRoom;
 
   if (loading) {
@@ -602,7 +621,7 @@ const ChatPage: React.FC = () => {
         <div className="text-center">
           <p className="text-red-600 mb-4">{error}</p>
           <button
-            onClick={loadChatRooms}
+            onClick={() => loadChatRooms()}
             className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
           >
             다시 시도
@@ -733,14 +752,14 @@ const ChatPage: React.FC = () => {
                   <p className="text-sm text-gray-600">
                     {pendingChat?.projectTitle || selectedRoom?.projectTitle}
                   </p>
-                  {/* <div className="flex items-center gap-2 ml-auto mr-4">
+                  <div className="flex items-center gap-2 ml-auto mr-4">
                     <div
                       className={`w-2 h-2 rounded-full ${isSSEConnected ? 'bg-green-500' : 'bg-red-500'}`}
                     />
                     <span className="text-xs text-gray-500">
                       {isSSEConnected ? '실시간 연결됨' : '연결 안됨'}
                     </span>
-                  </div> */}
+                  </div>
                 </div>
               </div>
 
@@ -781,7 +800,7 @@ const ChatPage: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {messages.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
-                  <p className="text-gray-500">
+                  <p className="text-moas-gray-5">
                     {pendingChat ? '메시지를 보내서 채팅을 시작해보세요' : '메시지를 시작해보세요'}
                   </p>
                 </div>
@@ -800,7 +819,7 @@ const ChatPage: React.FC = () => {
                     <div key={msg.messageId}>
                       {showDate && (
                         <div className="flex justify-center my-4">
-                          <span className="px-3 py-1 bg-gray-200 rounded-full text-xs text-gray-600">
+                          <span className="px-3 py-1 bg-moas-gray-2 rounded-full text-xs text-moas-gray-6">
                             {formatDate(msg.createdAt)}
                           </span>
                         </div>
@@ -829,7 +848,7 @@ const ChatPage: React.FC = () => {
                           className={`flex flex-col ${isMyMessage ? 'items-end' : 'items-start'} max-w-[70%]`}
                         >
                           {!isMyMessage && (
-                            <span className="text-xs text-gray-600 mb-1 ml-1">
+                            <span className="text-xs text-moas-gray-6 mb-1 ml-1">
                               {msg.senderName}
                             </span>
                           )}
@@ -837,10 +856,12 @@ const ChatPage: React.FC = () => {
                           {msg.content && (
                             <div
                               className={`px-4 py-2 rounded-2xl ${
-                                isMyMessage ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-900'
+                                isMyMessage
+                                  ? 'bg-moas-leader text-moas-white'
+                                  : 'bg-moas-gray-2 text-moas-gray-9'
                               }`}
                             >
-                              <p className="text-sm whitespace-pre-wrap break-words">
+                              <p className="text-sm whitespace-pre-wrap wrap-break-word">
                                 {msg.content}
                               </p>
                             </div>
