@@ -26,7 +26,7 @@ public interface AdminContractControllerSpec {
             summary = "계약 목록 조회",
             description = "관리자가 전체 계약 목록을 조회합니다. " +
                     "회원 ID/닉네임, 계약 제목으로 검색 가능하며, " +
-                    "상태별 필터링과 페이징을 지원합니다. " +
+                    "회원별, 프로젝트별 필터링과 상태별 필터링 및 페이징을 지원합니다. " +
                     "생성일 최신순으로 정렬되어 반환됩니다."
     )
     @ApiResponses({
@@ -88,6 +88,12 @@ public interface AdminContractControllerSpec {
 
             @Parameter(description = "계약 상태", example = "COMPLETED")
             @RequestParam(required = false) ContractStatus status,
+
+            @Parameter(description = "회원 ID (리더 또는 아티스트)", example = "123")
+            @RequestParam(required = false) Long memberId,
+
+            @Parameter(description = "프로젝트 ID", example = "456")
+            @RequestParam(required = false) Long projectId,
 
             @Parameter(description = "페이지 번호 (1부터 시작)", example = "1")
             @RequestParam(defaultValue = "1") int page,

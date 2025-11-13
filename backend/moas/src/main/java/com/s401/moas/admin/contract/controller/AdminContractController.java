@@ -31,11 +31,13 @@ public class AdminContractController implements AdminContractControllerSpec {
             @RequestParam(required = false) String searchKeyword,
             @RequestParam(required = false) String title,
             @RequestParam(required = false) ContractStatus status,
+            @RequestParam(required = false) Long memberId,
+            @RequestParam(required = false) Long projectId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
         Page<ContractListDto> result = adminContractService.getContracts(
-                searchType, searchKeyword, title, status, page, size
+                searchType, searchKeyword, title, status, memberId, projectId, page, size
         );
 
         ContractListResponse response = ContractListResponse.from(result);

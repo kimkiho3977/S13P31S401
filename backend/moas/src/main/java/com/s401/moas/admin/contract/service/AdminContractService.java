@@ -5,6 +5,7 @@ import com.s401.moas.admin.contract.service.dto.ContractLogDto;
 import com.s401.moas.admin.contract.service.dto.ContractStatisticsDto;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ActionLogRepository;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
@@ -41,6 +42,8 @@ public class AdminContractService {
             String searchKeyword,
             String title,
             ContractStatus status,
+            Long memberId,      // 추가
+            Long projectId,     // 추가
             int page,
             int size
     ) {
@@ -51,6 +54,8 @@ public class AdminContractService {
                 title,
                 searchType,
                 searchKeyword,
+                memberId,      // 추가
+                projectId,     // 추가
                 pageable
         );
     }
@@ -89,7 +94,7 @@ public class AdminContractService {
                     contract.getProjectId(), contract.getLeaderMemberId(), contract.getArtistMemberId());
         }
 
-        return result.orElseThrow(() -> new IllegalArgumentException("계약을 찾을 수 없습니다."));
+        return result.orElseThrow(ContractException::contractNotFound);
     }
 
     /**
