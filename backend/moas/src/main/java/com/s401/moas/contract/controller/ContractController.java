@@ -1,5 +1,6 @@
 package com.s401.moas.contract.controller;
 
+import com.s401.moas.contract.controller.response.ContractCancelResponse;
 import com.s401.moas.contract.controller.request.*;
 import com.s401.moas.contract.controller.response.*;
 import com.s401.moas.contract.domain.ContractStatus;
@@ -273,32 +274,6 @@ public class ContractController {
 
         ContractStatusUpdateDto updatedDto = contractService.requestContractCancellation(
                 contractId, memberId, request.getReason());
-
-        ContractCancelResponse response = ContractCancelResponse.from(updatedDto);
-
-        return ResponseEntity.ok(response);
-    }
-
-    @Operation(summary = "[임시] 계약 취소 승인 및 환불 (관리자용)",
-            description = "!!!개발 및 테스트용 임시 API!!! 취소 요청된 계약을 최종 승인하고 PG사에 환불을 요청합니다.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "취소 승인 및 환불 요청 성공", content = @Content(schema = @Schema(implementation = ContractCancelResponse.class))),
-            @ApiResponse(responseCode = "404", description = "계약 또는 관련 주문을 찾을 수 없음", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "계약이 취소 승인 가능한 상태(CANCELLATION_REQUESTED)가 아님", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    })
-    @PostMapping("/{contractId}/approve-cancellation-temp")
-    public ResponseEntity<ContractCancelResponse> approveContractCancellation(
-            @PathVariable Long contractId,
-            @RequestBody @Valid AdminCancelApproveRequest request) { // @Valid 추가 가능
-
-        Integer adminMemberId = SecurityUtil.getCurrentMemberId();
-
-        ContractStatusUpdateDto updatedDto = contractService.approveContractCancellation(
-                contractId,
-                adminMemberId,
-                request.getAdminMemo(),
-                request.getArtistWorkingRatio()
-        );
 
         ContractCancelResponse response = ContractCancelResponse.from(updatedDto);
 
