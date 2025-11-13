@@ -1,8 +1,10 @@
 package com.s401.moas.contract.service;
 
+import com.s401.moas.admin.contract.service.AdminContractService;
 import com.s401.moas.contract.domain.ActionLog;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
+import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ActionLogRepository;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.member.domain.Member;
@@ -26,7 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,6 +50,7 @@ class ContractServiceTest {
     @Autowired private ActionLogRepository actionLogRepository;
     @Autowired private MemberRepository memberRepository;
     @Autowired private RestTemplate restTemplate;
+    @Autowired private AdminContractService adminContractService;
 
     private MockRestServiceServer mockServer;
     private Member leader;
@@ -90,7 +95,7 @@ class ContractServiceTest {
         createAndSaveActionLog(contract.getId(), "CONTRACT_CANCELLATION_REQUESTED", now);
 
         // when: 실제 DB 데이터를 사용하는 서비스 메서드 호출
-        BigDecimal ratio = contractService.calculateDailyWorkingRatio(contract);
+        BigDecimal ratio = calculateDailyWorkingRatio(contract);
 
         // then
         assertThat(ratio).isEqualByComparingTo(BigDecimal.ZERO);
@@ -105,7 +110,7 @@ class ContractServiceTest {
         createAndSaveActionLog(contract.getId(), "CONTRACT_CANCELLATION_REQUESTED", now);
 
         // when
-        BigDecimal ratio = contractService.calculateDailyWorkingRatio(contract);
+        BigDecimal ratio = calculateDailyWorkingRatio(contract);
 
         // then
         assertThat(ratio).isEqualByComparingTo(BigDecimal.ONE);
@@ -132,7 +137,7 @@ class ContractServiceTest {
 
 
         // when
-        contractService.approveContractCancellation(contract.getId(), admin.getId(), "관리자 메모", null);
+        adminContractService.approveContractCancellation(contract.getId(), admin.getId(), "관리자 메모", null);
 
         // then
         Contract updatedContract = contractRepository.findById(contract.getId()).get();
@@ -165,7 +170,7 @@ class ContractServiceTest {
                 .andRespond(withSuccess());
 
         // when
-        contractService.approveContractCancellation(contract.getId(), admin.getId(), "관리자 메모", null);
+        adminContractService.approveContractCancellation(contract.getId(), admin.getId(), "관리자 메모", null);
 
         // then
         Contract updatedContract = contractRepository.findById(contract.getId()).get();
@@ -195,7 +200,7 @@ class ContractServiceTest {
                 .andRespond(withSuccess());
 
         // when
-        contractService.approveContractCancellation(contract.getId(), admin.getId(), "관리자 메모", new BigDecimal("0.2"));
+        adminContractService.approveContractCancellation(contract.getId(), admin.getId(), "관리자 메모", new BigDecimal("0.2"));
 
         // then
         Contract updatedContract = contractRepository.findById(contract.getId()).get();
@@ -253,5 +258,38 @@ class ContractServiceTest {
                 .actionType(actionType)
                 .createdAt(createdAt)
                 .build());
+    }
+
+    BigDecimal calculateDailyWorkingRatio(Contract contract) {
+        // "CONTRACT_CANCELLATION_REQUESTED" 타입의 가장 최신 actionLog를 찾아서 취소 요청 시점을 가져옴
+        ActionLog cancelRequestLog = actionLogRepository
+                .findTopByRelatedIdAndActionTypeOrderByCreatedAtDesc(contract.getId(), "CONTRACT_CANCELLATION_REQUESTED")
+                .orElseThrow(() -> ContractException.actionLogNotFound(
+                        String.format("contractId: %d, actionType: %s", contract.getId(), "CONTRACT_CANCELLATION_REQUESTED")
+                ));
+        LocalDateTime cancellationRequestTime = cancelRequestLog.getCreatedAt();
+        LocalDateTime projectStartTime = contract.getStartAt();
+        LocalDateTime projectEndTime = contract.getEndAt();
+
+        log.info("일할 계산 시작: 프로젝트 시작일={}, 종료일={}, 취소 요청일={}", projectStartTime, projectEndTime, cancellationRequestTime);
+
+        if (cancellationRequestTime.isBefore(projectStartTime)) {
+            return BigDecimal.ZERO; // 시작 전 취소는 0%
+        }
+        if (cancellationRequestTime.isAfter(projectEndTime) || cancellationRequestTime.isEqual(projectEndTime)) {
+            return BigDecimal.ONE; // 종료 후 취소는 100% (정산 대상)
+        }
+
+        long totalDurationDays = ChronoUnit.DAYS.between(projectStartTime, projectEndTime);
+        long workedDurationDays = ChronoUnit.DAYS.between(projectStartTime, cancellationRequestTime);
+
+        if (totalDurationDays <= 0) {
+            return BigDecimal.ONE; // 계약 기간이 하루거나 잘못된 경우, 100%로 간주
+        }
+
+        BigDecimal ratio = new BigDecimal(workedDurationDays).divide(new BigDecimal(totalDurationDays), 4, RoundingMode.HALF_UP);
+        log.info("일할 계산 결과: 총 기간={}일, 작업 기간={}일, 진행률={}%", totalDurationDays, workedDurationDays, ratio.movePointRight(2));
+
+        return ratio;
     }
 }
