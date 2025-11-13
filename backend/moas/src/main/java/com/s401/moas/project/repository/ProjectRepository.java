@@ -72,10 +72,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN category c ON c.id = pos.category_id
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -83,9 +83,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     long countBookmarkedProjects(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status);
 
@@ -102,19 +105,22 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN category c ON c.id = pos.category_id
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
             """, nativeQuery = true)
     long countAllWithFilters(
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status);
 
@@ -140,10 +146,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -153,9 +159,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findProjectsCreated(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);
@@ -182,10 +191,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -195,9 +204,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findProjectsViews(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);
@@ -224,10 +236,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -237,9 +249,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findProjectsStart(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);
@@ -266,10 +281,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -279,9 +294,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findProjectsAmount(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);
@@ -313,10 +331,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -324,9 +342,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     long countMyProjectsWithFilters(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status);
 
@@ -350,10 +371,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -363,9 +384,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findMyProjectsCreated(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);
@@ -390,10 +414,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -403,9 +427,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findMyProjectsViews(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);
@@ -430,10 +457,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -443,9 +470,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findMyProjectsStart(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);
@@ -470,10 +500,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -483,9 +513,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findMyProjectsAmount(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);
@@ -511,10 +544,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN category c ON c.id = pos.category_id
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
-            AND (:categoryIds IS NULL OR c.id IN (:categoryIds))
-            AND (:positionIds IS NULL OR pos.id IN (:positionIds))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
-            AND (:districtCodes IS NULL OR d.code IN (:districtCodes))
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
                  (:status = 'recruiting' AND r.closed_at IS NULL) OR
                  (:status = 'closed' AND r.closed_at IS NOT NULL))
@@ -524,9 +557,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<ProjectRow> findBookmarkedProjects(
             @Param("memberId") Integer memberId,
             @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
             @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
             @Param("positionIds") List<Integer> positionIds,
             @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status,
             Pageable pageable);

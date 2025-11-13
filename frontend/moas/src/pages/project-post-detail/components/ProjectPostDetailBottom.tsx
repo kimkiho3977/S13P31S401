@@ -13,7 +13,7 @@ interface ProjectPosition {
 
 interface RecruitArtist {
   role: string;
-  count: number;
+  budget: number; // ⭐ count에서 budget으로 변경
 }
 
 interface ProjectBottomProps {
@@ -56,7 +56,7 @@ export function ProjectPostDetailBottom({
             recruitArtists ||
             project.positions.map((p) => ({
               role: p.positionName,
-              count: 1, // 기본값
+              budget: p.budget, // ⭐ count에서 budget으로 변경
             }))
           }
         />

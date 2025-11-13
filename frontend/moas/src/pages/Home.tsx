@@ -37,7 +37,7 @@ const Home = () => {
   };
 
   useEffect(() => {
-    const delay = currentSlide === 0 ? 10000000 : 4000;
+    const delay = currentSlide === 0 ? 8000 : 4000;
     const interval = setInterval(nextSlide, delay);
     return () => clearInterval(interval);
   }, [currentSlide]);

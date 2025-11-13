@@ -13,7 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/admin/fee-policies")
+@RequestMapping("/admin/api/fee-policies")
 @RequiredArgsConstructor
 public class AdminFeePolicyController implements AdminFeePolicyControllerSpec {
 
