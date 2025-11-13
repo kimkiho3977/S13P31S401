@@ -118,6 +118,36 @@ public class AdminContractService {
     public List<ContractLogDto> getContractLogs(Long contractId) {
         return actionLogRepository.findContractLogs(contractId);
     }
+
+    /**
+     * 계약 취소 요청 반려
+     */
+    @Transactional
+    public ContractStatusUpdateDto rejectContractCancellation(Long contractId, Integer adminMemberId, String adminMemo) {
+        log.info("관리자 계약 취소 반려 처리 시작: contractId={}", contractId);
+
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        // 상태 변경 (도메인 메서드 호출)
+        contract.rejectCancellation();
+
+        // 액션 로그 기록
+        actionLogService.recordAction(
+                contract.getId(), "CONTRACT_CANCELLATION_REJECTED", adminMemberId,
+                Map.of("adminMemo", adminMemo)
+        );
+
+        notificationService.createNotification(
+                contract.getLeaderMemberId(),
+                "CANCELLATION_REJECTED",
+                contract.getId()
+        );
+
+        log.info("관리자 계약 취소 반려 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
+        return ContractStatusUpdateDto.from(contract);
+    }
+
     /**
      * [관리자] 요청된 계약 취소를 승인하고 환불/정산을 진행합니다.
      */
