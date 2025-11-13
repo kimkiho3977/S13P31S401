@@ -1,14 +1,9 @@
 // src/components/layout/notification/NotificationItems.tsx
-import type { Notification, ChatNotification } from './NotificationModal';
+import type { ProcessedNotification } from '@/api/notification';
+import type { ReactElement } from 'react';
 
 interface NotificationItemProps {
-  notification: Notification;
-  onClick: () => void;
-  onReadToggle: (e: React.MouseEvent) => void;
-}
-
-interface ChatNotificationItemProps {
-  notification: ChatNotification;
+  notification: ProcessedNotification;
   onClick: () => void;
   onReadToggle: (e: React.MouseEvent) => void;
 }
@@ -56,62 +51,39 @@ function formatTimeAgo(dateString: string) {
   }
 }
 
-// 1. 프로젝트 지원서 도착 알림 (리더)
-export function ApplicationNotificationItem({
-  notification,
-  onClick,
-  onReadToggle,
-}: NotificationItemProps) {
+// 알림 메시지를 HTML로 변환 (굵은 글씨 처리)
+function formatNotificationMessage(message: string): ReactElement {
+  // [...]는 굵게, {...}는 moas-artist 색상으로 표시
+  const parts = message.split(/(\[[^\]]+\]|\{[^}]+\})/g);
+
   return (
-    <div
-      onClick={onClick}
-      className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors relative ${
-        !notification.isRead ? 'bg-blue-50/30' : ''
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        {/* 프로필 이미지 */}
-        <img
-          src={notification.applicantProfileImage}
-          alt={notification.applicantNickname}
-          className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-        />
-
-        {/* 알림 내용 */}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-900">
-            <span className="font-semibold">{notification.applicantNickname}</span>님이 프로젝트에
-            지원했습니다
-          </p>
-          <p className="text-xs text-gray-500 mt-1">{formatTimeAgo(notification.createdAt)}</p>
-        </div>
-
-        {/* 읽음 여부 표시 */}
-        {!notification.isRead && (
-          <button
-            onClick={onReadToggle}
-            className="w-2 h-2 bg-red-500 rounded-full flex-shrink-0 hover:bg-red-600 transition-colors"
-            aria-label="읽음 표시"
-          />
-        )}
-        {notification.isRead && (
-          <button
-            onClick={onReadToggle}
-            className="w-2 h-2 bg-gray-300 rounded-full flex-shrink-0 hover:bg-red-500 transition-colors"
-            aria-label="안읽음으로 표시"
-          />
-        )}
-      </div>
-    </div>
+    <>
+      {parts.map((part, index) => {
+        // 대괄호로 감싸진 부분 (프로젝트명, 포지션명 등)
+        if (part.match(/\[[^\]]+\]/)) {
+          return (
+            <span key={index} className="font-extrabold">
+              {part}
+            </span>
+          );
+        }
+        // 중괄호로 감싸진 부분 (닉네임)
+        if (part.match(/\{[^}]+\}/)) {
+          const nickname = part.slice(1, -1); // 중괄호 제거
+          return (
+            <span key={index} className="font-extrabold text-moas-artist">
+              {nickname}
+            </span>
+          );
+        }
+        return <span key={index}>{part}</span>;
+      })}
+    </>
   );
 }
 
-// 2. 계약서 제시 알림 (아티스트)
-export function ContractOfferNotificationItem({
-  notification,
-  onClick,
-  onReadToggle,
-}: NotificationItemProps) {
+// 통합 알림 아이템 컴포넌트
+export function NotificationItem({ notification, onClick, onReadToggle }: NotificationItemProps) {
   return (
     <div
       onClick={onClick}
@@ -120,169 +92,9 @@ export function ContractOfferNotificationItem({
       }`}
     >
       <div className="flex items-start gap-3">
-        {/* 프로젝트 썸네일 */}
-        <img
-          src={notification.projectThumbnail}
-          alt={notification.projectName}
-          className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
-        />
-
         {/* 알림 내용 */}
         <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-900">
-            <span className="font-semibold">{notification.projectName}</span> 프로젝트의 계약서가
-            도착했습니다
-          </p>
-          <p className="text-xs text-gray-500 mt-1">{formatTimeAgo(notification.createdAt)}</p>
-        </div>
-
-        {/* 읽음 여부 표시 */}
-        {!notification.isRead && (
-          <button
-            onClick={onReadToggle}
-            className="w-2 h-2 bg-red-500 rounded-full flex-shrink-0 hover:bg-red-600 transition-colors"
-            aria-label="읽음 표시"
-          />
-        )}
-        {notification.isRead && (
-          <button
-            onClick={onReadToggle}
-            className="w-2 h-2 bg-gray-300 rounded-full flex-shrink-0 hover:bg-red-500 transition-colors"
-            aria-label="안읽음으로 표시"
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-// 3. 계약서 수락 알림 (리더)
-export function ContractAcceptNotificationItem({
-  notification,
-  onClick,
-  onReadToggle,
-}: NotificationItemProps) {
-  return (
-    <div
-      onClick={onClick}
-      className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors relative ${
-        !notification.isRead ? 'bg-blue-50/30' : ''
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        {/* 지원자 프로필 이미지 */}
-        <img
-          src={notification.applicantProfileImage}
-          alt={notification.applicantNickname}
-          className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-        />
-
-        {/* 알림 내용 */}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-900">
-            <span className="font-semibold">{notification.applicantNickname}</span>님이 계약서를
-            수락했습니다
-          </p>
-          <p className="text-xs text-gray-500 mt-1">{formatTimeAgo(notification.createdAt)}</p>
-        </div>
-
-        {/* 읽음 여부 표시 */}
-        {!notification.isRead && (
-          <button
-            onClick={onReadToggle}
-            className="w-2 h-2 bg-red-500 rounded-full flex-shrink-0 hover:bg-red-600 transition-colors"
-            aria-label="읽음 표시"
-          />
-        )}
-        {notification.isRead && (
-          <button
-            onClick={onReadToggle}
-            className="w-2 h-2 bg-gray-300 rounded-full flex-shrink-0 hover:bg-red-500 transition-colors"
-            aria-label="안읽음으로 표시"
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-// 4. 정산 완료 알림 (아티스트)
-export function SettlementNotificationItem({
-  notification,
-  onClick,
-  onReadToggle,
-}: NotificationItemProps) {
-  return (
-    <div
-      onClick={onClick}
-      className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors relative ${
-        !notification.isRead ? 'bg-blue-50/30' : ''
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        {/* 프로젝트 썸네일 */}
-        <img
-          src={notification.projectThumbnail}
-          alt={notification.projectName}
-          className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
-        />
-
-        {/* 알림 내용 */}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-900">
-            <span className="font-semibold">{notification.projectName}</span> 프로젝트의 정산이
-            완료되었습니다
-          </p>
-          <p className="text-xs text-gray-500 mt-1">{formatTimeAgo(notification.createdAt)}</p>
-        </div>
-
-        {/* 읽음 여부 표시 */}
-        {!notification.isRead && (
-          <button
-            onClick={onReadToggle}
-            className="w-2 h-2 bg-red-500 rounded-full flex-shrink-0 hover:bg-red-600 transition-colors"
-            aria-label="읽음 표시"
-          />
-        )}
-        {notification.isRead && (
-          <button
-            onClick={onReadToggle}
-            className="w-2 h-2 bg-gray-300 rounded-full flex-shrink-0 hover:bg-red-500 transition-colors"
-            aria-label="안읽음으로 표시"
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-// 채팅 알림 아이템
-export function ChatNotificationItem({
-  notification,
-  onClick,
-  onReadToggle,
-}: ChatNotificationItemProps) {
-  return (
-    <div
-      onClick={onClick}
-      className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors relative ${
-        !notification.isRead ? 'bg-blue-50/30' : ''
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        {/* 프로필 이미지 */}
-        <img
-          src={notification.profileImage}
-          alt={notification.nickname}
-          className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-        />
-
-        {/* 알림 내용 */}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-900">
-            <span className="font-semibold">{notification.nickname}</span>님에게 메시지가
-            도착했습니다
-          </p>
+          <p className="text-sm text-gray-900">{formatNotificationMessage(notification.message)}</p>
           <p className="text-xs text-gray-500 mt-1">{formatTimeAgo(notification.createdAt)}</p>
         </div>
 

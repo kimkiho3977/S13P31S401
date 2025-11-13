@@ -1,25 +1,4 @@
 // src/pages/project-post-detail/ProjectPostDetail.tsx
-// // 더미 데이터 (추후 API로 대체)
-// const DUMMY_PROJECT_DETAIL = {
-//   id: 1,
-//   title:
-//     '3D 디자이너 구합니다 3D 디자이너 구합니다  3D 디자이너 구합니다 3D 디자이너 구합니다 3D 디자이너 구합니다',
-//   category: '디자인',
-//   registeredDate: '2025.11.01',
-//   views: 1234,
-//   isBookmarked: false,
-//   thumbnail: '',
-//   leader: {
-//     id: 5,
-//     profileImg: '',
-//     name: '삼초고려',
-//     projectCount: 15,
-//     rating: 4.8,
-//   },
-//   description: `우리는 프로젝트를 진행중입니다.
-
-// 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다. 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다. 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다.
-
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
@@ -76,7 +55,6 @@ function ProjectPostDetail() {
 
   const handleChat = () => {
     console.log('채팅 문의하기');
-    // const projectFromState = location.state?.project as (ProjectItem | Project) | undefined;
 
     // TODO: 채팅 기능 구현
     navigate('/chat', {
@@ -150,10 +128,10 @@ function ProjectPostDetail() {
     },
   };
 
-  // recruitArtists 생성
+  // ⭐ recruitArtists 생성 (예산 포함)
   const recruitArtists = projectData.positions.map((p) => ({
     role: p.positionName,
-    count: 1,
+    budget: p.budget,
   }));
 
   // ⭐ ProjectPostDetailBottom에 전달할 데이터 (projectPositionId 포함)
