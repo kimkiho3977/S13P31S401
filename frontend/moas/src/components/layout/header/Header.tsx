@@ -17,6 +17,10 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useAccount } from 'wagmi';
 
+// 알림 관련 로컬스토리지 키
+const NOTIFICATION_FETCH_KEY = 'lastNotificationFetch';
+const NOTIFICATION_CACHE_KEY = 'cachedNotifications';
+
 export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -58,6 +62,11 @@ export function Header() {
       await disconnect();
     }
     handleLogout();
+
+    // 알림 관련 로컬스토리지 삭제
+    localStorage.removeItem(NOTIFICATION_FETCH_KEY);
+    localStorage.removeItem(NOTIFICATION_CACHE_KEY);
+
     setBackendLoginAttempted(false);
     navigate('/');
     window.location.reload();

@@ -4,6 +4,10 @@ import apiClient from './axios';
 import type { LoginRequest, LoginResponse } from '@/types/auth';
 import type { MemberMeResponse, UpdateProfileRequest } from '@/types/member';
 
+// 알림 관련 로컬스토리지 키
+const NOTIFICATION_FETCH_KEY = 'lastNotificationFetch';
+const NOTIFICATION_CACHE_KEY = 'cachedNotifications';
+
 // 로그인 API
 export const login = async (idToken: string, walletAddress: string): Promise<LoginResponse> => {
   const loginRequest: LoginRequest = {
@@ -67,6 +71,10 @@ export const authAPI = {
   // 로그아웃
   logout: async () => {
     await apiClient.post('/auth/logout');
+    
+    // 알림 관련 로컬스토리지 삭제
+    localStorage.removeItem(NOTIFICATION_FETCH_KEY);
+    localStorage.removeItem(NOTIFICATION_CACHE_KEY);
   },
 
   // 현재 사용자 정보 조회

@@ -79,7 +79,7 @@ public class ProjectDetailResponse {
         private String positionName;
         private Integer categoryId;
         private String categoryName;
-        private Integer budget;
+        private Long budget;
     }
 
     @Getter
