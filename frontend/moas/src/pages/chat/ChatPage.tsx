@@ -632,7 +632,7 @@ const ChatPage: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 font-pretendard">
+    <div className="flex h-full bg-gray-50 font-pretendard">
       {/* Chat Room List */}
       <div
         className={`${showRoomList ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-80 bg-white border-r border-gray-200`}

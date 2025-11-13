@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
+import { ChatLayout } from '@/components/layout';
 import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
 import ContractList from '@/pages/contract-list/ContractList';
@@ -39,7 +40,6 @@ export const router = createBrowserRouter([
       { path: 'artist-project-list', element: <ArtistProjectList /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
-      { path: 'chat', element: <ChatPage /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
@@ -68,5 +68,10 @@ export const router = createBrowserRouter([
         element: <PortfolioEditor />,
       },
     ],
+  },
+  {
+    path: '/',
+    element: <ChatLayout />,
+    children: [{ path: 'chat', element: <ChatPage /> }],
   },
 ]);
