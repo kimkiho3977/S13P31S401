@@ -80,7 +80,7 @@ public class ContractPromptBuilder {
         13. 기타 사항 (권리 양도 금지 등)
         14. 면책 조항 (System Prompt에서 지시한 내용)
 
-        **응답 형식 (반드시 이 JSON 구조를 준수하세요):**
+        **응답 형식 (반드시 이 JSON 구조와 ISO 8601 날짜 형식을 준수하세요):**
         {
           "title": "생성된 계약서 제목",
           "description": "위 필수 조항 목록을 모두 포함한 계약서 전체 본문 (줄바꿈은 \\n 사용)",
@@ -98,8 +98,8 @@ public class ContractPromptBuilder {
                 endDate,
                 request.getAdditionalDetails() != null ? request.getAdditionalDetails() : "없음",
                 request.getTotalAmount(),
-                request.getStartAt().toString(), // ISO 8601 형식으로 응답
-                request.getEndAt().toString()    // ISO 8601 형식으로 응답
+                request.getStartAt().withNano(0).toString(),
+                request.getEndAt().withNano(0).toString()
         );
     }
 }
