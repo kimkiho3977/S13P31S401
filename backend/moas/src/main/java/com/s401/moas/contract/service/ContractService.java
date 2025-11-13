@@ -292,9 +292,9 @@ public class ContractService {
         // 4. 계약 철회 시, 관련된 원본 지원서의 상태를 변경
         ProjectApplication application = applicationRepository.findByContractId(contractId)
                 .orElseThrow(() -> PaymentException.relatedApplicationNotFound(contractId));
-        application.complete(); // 지원서 상태를 COMPLETED로 변경
+        application.rejectFromOffered(); // '제안 철회로 인한 거절' 처리
 
-        log.info("계약(ID: {}) 철회에 따라 지원서(ID: {}) 상태를 COMPLETED로 변경했습니다.", contract.getId(), application.getId());
+        log.info("계약(ID: {}) 철회에 따라 지원서(ID: {}) 상태를 REJECTED로 변경했습니다.", contract.getId(), application.getId());
 
         // [알림] 아티스트에게 계약 제안 철회 알림
         try {
