@@ -66,7 +66,7 @@ public class UpdateProjectRequest implements DateRange {
 
         @NotNull(message = "예산은 필수입니다.")
         @Min(value = 0, message = "예산은 0 이상이어야 합니다.")
-        private Integer budget;
+        private Long budget;
 
         @NotNull(message = "인원수는 필수입니다.")
         @Min(value = 1, message = "인원수는 1 이상이어야 합니다.")
