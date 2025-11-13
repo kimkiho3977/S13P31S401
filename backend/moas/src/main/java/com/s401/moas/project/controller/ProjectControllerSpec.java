@@ -28,6 +28,7 @@ public interface ProjectControllerSpec {
             operationId = "1-getProjects",
             summary = "프로젝트 목록 조회",
             description = "프로젝트 모집공고 카드를 페이지네이션, 정렬 및 필터로 조회합니다.\n" +
+                    "각 카드에는 리더 닉네임과 프로필 이미지 URL이 포함됩니다.\n" +
                     "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회\n" +
                     "bookmarked 파라미터: true일 경우 현재 로그인한 사용자가 북마크한 프로젝트만 조회 (인증 필요)"
     )
@@ -322,6 +323,7 @@ public interface ProjectControllerSpec {
             operationId = "5-getMyProjects",
             summary = "자신이 등록한 프로젝트 목록 조회",
             description = "인증된 리더가 자신이 등록한 프로젝트 모집공고 목록을 페이지네이션, 정렬 및 필터로 조회합니다.\n" +
+                    "각 카드에는 리더 닉네임과 프로필 이미지 URL이 포함됩니다.\n" +
                     "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회"
     )
     @ApiResponses({
