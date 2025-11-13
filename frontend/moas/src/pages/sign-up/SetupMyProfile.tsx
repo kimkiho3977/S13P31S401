@@ -2,29 +2,51 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Loader2, Upload, X } from 'lucide-react';
+import { Loader2, Upload, X, Check } from 'lucide-react';
 import { updateMemberProfile, authAPI } from '@/api/auth';
+import { useMemberStore } from '@/store/memberStore';
 
 export default function SetupMyProfile() {
   const navigate = useNavigate();
   const location = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const initialNickname = (location.state as any)?.nickname || '';
-  const initialBiography = (location.state as any)?.biography || '';
+  const { memberInfo } = useMemberStore();
+  const isEditMode = location.pathname.includes('setup-profile');
+
+  // 초기값 설정 (수정 모드일 때 기존 정보 사용)
+  const initialNickname =
+    isEditMode && memberInfo ? memberInfo.nickname : (location.state as any)?.nickname || '';
+  const initialBiography =
+    isEditMode && memberInfo ? memberInfo.biography : (location.state as any)?.biography || '';
+  const initialPhoneNumber = isEditMode && memberInfo?.phoneNumber ? memberInfo.phoneNumber : '';
+  const initialProfileImageUrl =
+    isEditMode && memberInfo?.profileImageUrl ? memberInfo.profileImageUrl : null;
 
   const [nickname, setNickname] = useState(initialNickname);
   const [biography, setBiography] = useState(initialBiography);
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
+  const [profileImage, setProfileImage] = useState<string | null>(initialProfileImageUrl);
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // 닉네임 중복 확인 관련 상태
+  const [isCheckingNickname, setIsCheckingNickname] = useState(false);
+  const [nicknameChecked, setNicknameChecked] = useState(false);
+  const [nicknameAvailable, setNicknameAvailable] = useState(false);
+
   useEffect(() => {
-    if (initialNickname) setNickname(initialNickname);
-    if (initialBiography) setBiography(initialBiography);
-  }, [initialNickname, initialBiography]);
+    if (isEditMode && memberInfo) {
+      setNickname(memberInfo.nickname);
+      setBiography(memberInfo.biography || '');
+      setPhoneNumber(memberInfo.phoneNumber || '');
+      setProfileImage(memberInfo.profileImageUrl || null);
+      // 수정 모드에서는 초기 닉네임은 중복 확인 완료로 간주
+      setNicknameChecked(true);
+      setNicknameAvailable(true);
+    }
+  }, [isEditMode, memberInfo]);
 
   const handleProfileImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -68,16 +90,85 @@ export default function SetupMyProfile() {
     setPhoneNumber(formatted);
   };
 
+  const handleNicknameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (value.length <= 10) {
+      setNickname(value);
+      // 닉네임이 변경되면 중복 확인 초기화 (초기 닉네임과 다른 경우)
+      if (isEditMode && value !== initialNickname) {
+        setNicknameChecked(false);
+        setNicknameAvailable(false);
+      } else if (isEditMode && value === initialNickname) {
+        // 초기 닉네임으로 되돌린 경우 중복 확인 통과로 간주
+        setNicknameChecked(true);
+        setNicknameAvailable(true);
+      } else if (!isEditMode) {
+        setNicknameChecked(false);
+        setNicknameAvailable(false);
+      }
+    }
+  };
+
+  const handleCheckNickname = async () => {
+    if (!nickname.trim() || nickname.length < 2) {
+      alert('닉네임은 2자 이상 입력해주세요.');
+      return;
+    }
+
+    setIsCheckingNickname(true);
+    setError(null);
+
+    try {
+      const result = await authAPI.checkNickname(nickname.trim());
+      setNicknameChecked(true);
+      setNicknameAvailable(result.available);
+
+      if (result.available) {
+        alert('사용 가능한 닉네임입니다.');
+      } else {
+        alert('이미 사용 중인 닉네임입니다.');
+      }
+    } catch (error: any) {
+      console.error('❌ 닉네임 중복 확인 실패:', error);
+      setError(error.response?.data?.message || '닉네임 중복 확인에 실패했습니다.');
+      setNicknameChecked(false);
+      setNicknameAvailable(false);
+    } finally {
+      setIsCheckingNickname(false);
+    }
+  };
+
+  // 변경 사항 확인
+  const hasChanges = () => {
+    if (!isEditMode) return true; // 신규 등록 모드는 항상 true
+
+    return (
+      nickname !== initialNickname ||
+      biography !== initialBiography ||
+      phoneNumber !== initialPhoneNumber ||
+      profileImageFile !== null ||
+      (profileImage === null && initialProfileImageUrl !== null)
+    );
+  };
+
   const isFormValid = () => {
     if (!nickname.trim()) return false;
-    if (nickname.length < 2 || nickname.length > 50) return false;
+    if (nickname.length < 2 || nickname.length > 10) return false;
     if (!biography.trim()) return false;
+    if (!nicknameChecked || !nicknameAvailable) return false;
+    if (isEditMode && !hasChanges()) return false; // 수정 모드에서는 변경사항이 있어야 함
     return true;
   };
 
   const handleSubmit = async () => {
     if (!isFormValid()) {
-      setError('필수 항목을 모두 입력해주세요.');
+      if (!nicknameChecked || !nicknameAvailable) {
+        setError('닉네임 중복 확인을 완료해주세요.');
+      } else if (isEditMode && !hasChanges()) {
+        setError('변경된 내용이 없습니다.');
+      } else {
+        setError('필수 항목을 모두 입력해주세요.');
+      }
       return;
     }
 
@@ -120,8 +211,12 @@ export default function SetupMyProfile() {
 
       console.log('💾 로컬스토리지 업데이트 완료');
 
-      // 6. 홈으로 이동
-      navigate('/');
+      // 6. 이동 (수정 모드면 마이페이지로, 신규 등록이면 홈으로)
+      if (isEditMode) {
+        navigate('/my-account');
+      } else {
+        navigate('/');
+      }
     } catch (error: any) {
       console.error('❌ 프로필 설정 실패:', error);
       setError(error.response?.data?.message || error.message || '프로필 설정에 실패했습니다.');
@@ -134,7 +229,9 @@ export default function SetupMyProfile() {
     <div className="min-h-screen from-moas-main/5 to-white py-12 font-pretendard">
       <div className="max-w-3xl mx-auto px-8">
         <div className="text-left mb-10">
-          <h1 className="text-4xl font-bold text-gray-900 mb-3">프로필 설정</h1>
+          <h1 className="text-4xl font-bold text-gray-900 mb-3">
+            {isEditMode ? '프로필 수정' : '프로필 설정'}
+          </h1>
         </div>
 
         <div className="bg-white rounded-2xl p-8 space-y-8">
@@ -181,15 +278,41 @@ export default function SetupMyProfile() {
             <label className="block text-sm font-semibold text-gray-900 mb-2">
               닉네임 <span className="text-red-500">*</span>
             </label>
-            <input
-              type="text"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              placeholder="사용할 닉네임을 입력해주세요 (2-50자)"
-              maxLength={50}
-              className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-moas-main focus:outline-none transition-colors"
-            />
-            <p className="text-xs text-gray-500 mt-1">{nickname.length}/50</p>
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <input
+                  type="text"
+                  value={nickname}
+                  onChange={handleNicknameChange}
+                  placeholder="사용할 닉네임을 입력해주세요 (2-10자)"
+                  maxLength={10}
+                  className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-moas-main focus:outline-none transition-colors h-12"
+                />
+              </div>
+              <button
+                onClick={handleCheckNickname}
+                disabled={isCheckingNickname || !nickname.trim() || nickname.length < 2}
+                className="px-4 h-12 bg-moas-navy text-white font-medium rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+              >
+                {isCheckingNickname ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    확인 중
+                  </>
+                ) : (
+                  '중복 확인'
+                )}
+              </button>
+            </div>
+            <div className="flex items-center justify-between mt-1">
+              <p className="text-xs text-gray-500">{nickname.length}/10</p>
+              {nicknameChecked && nicknameAvailable && (
+                <p className="text-xs text-green-600 flex items-center gap-1">
+                  <Check className="w-3 h-3" />
+                  확인 완료
+                </p>
+              )}
+            </div>
           </div>
 
           {/* 자기소개 */}
@@ -233,13 +356,15 @@ export default function SetupMyProfile() {
             <button
               onClick={handleSubmit}
               disabled={!isFormValid() || isSubmitting}
-              className="px-8 py-4 bg-moas-main text-white font-semibold text-lg rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 bg-moas-main text-white font-semibold text-lg rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  등록 중...
+                  {isEditMode ? '수정 중...' : '등록 중...'}
                 </>
+              ) : isEditMode ? (
+                '프로필 수정 완료'
               ) : (
                 '프로필 설정 완료'
               )}
