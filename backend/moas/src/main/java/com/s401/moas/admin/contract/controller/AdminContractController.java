@@ -1,15 +1,22 @@
 package com.s401.moas.admin.contract.controller;
 
+import com.s401.moas.admin.contract.controller.request.AdminCancelRequest;
 import com.s401.moas.admin.contract.controller.response.ContractListResponse;
 import com.s401.moas.admin.contract.controller.response.ContractLogResponse;
 import com.s401.moas.admin.contract.controller.response.ContractStatisticsResponse;
+import com.s401.moas.admin.contract.controller.response.ContractStatusUpdateResponse;
 import com.s401.moas.admin.contract.service.AdminContractService;
 import com.s401.moas.admin.contract.service.dto.ContractListDto;
 import com.s401.moas.admin.contract.service.dto.ContractLogDto;
 import com.s401.moas.admin.contract.service.dto.ContractStatisticsDto;
+import com.s401.moas.contract.controller.request.AdminCancelApproveRequest;
+import com.s401.moas.contract.controller.response.ContractCancelResponse;
 import com.s401.moas.contract.controller.response.ContractDetailResponse;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
+import com.s401.moas.contract.service.dto.ContractStatusUpdateDto;
+import com.s401.moas.global.security.SecurityUtil;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -68,6 +75,26 @@ public class AdminContractController implements AdminContractControllerSpec {
     ) {
         List<ContractLogDto> dtos = adminContractService.getContractLogs(contractId);
         ContractLogResponse response = ContractLogResponse.from(dtos);
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
+    @PostMapping("/cancellation-requests/{contractId}/approve")
+    public ResponseEntity<ContractStatusUpdateResponse> approveContractCancellation(
+            @PathVariable Long contractId,
+            @RequestBody @Valid AdminCancelRequest request) {
+
+        Integer adminMemberId = SecurityUtil.getCurrentMemberId();
+
+        ContractStatusUpdateDto updatedDto = adminContractService.approveContractCancellation(
+                contractId,
+                adminMemberId,
+                request.getAdminMemo(),
+                request.getArtistWorkingRatio()
+        );
+
+        ContractStatusUpdateResponse response = ContractStatusUpdateResponse.from(updatedDto);
+
         return ResponseEntity.ok(response);
     }
 }
