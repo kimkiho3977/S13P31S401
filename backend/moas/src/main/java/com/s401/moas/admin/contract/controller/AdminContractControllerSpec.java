@@ -266,4 +266,22 @@ public interface AdminContractControllerSpec {
     ResponseEntity<ContractStatusUpdateResponse> approveContractCancellation(
             @PathVariable Long contractId,
             @RequestBody @Valid AdminCancelRequest request);
+
+    @Operation(
+            operationId = "06-reject-contract-cancellation",
+            summary = "취소 요청 반려 (관리자용)",
+            description = "관리자가 특정 계약의 취소 요청을 반려합니다. 계약 상태는 취소 요청 이전 상태인 'PAYMENT_COMPLETED'로 되돌아갑니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "취소 요청 반려 성공"),
+            @ApiResponse(responseCode = "400", description = "요청 본문이 유효하지 않은 경우 (예: 메모 누락)", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "관리자 권한이 없는 경우", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "존재하지 않는 계약일 경우", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "계약이 취소 반려 가능한 상태('CANCELLATION_REQUESTED')가 아닐 때 발생", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/cancellation-requests/{contractId}/reject")
+    ResponseEntity<ContractStatusUpdateResponse> rejectCancellation(
+            @PathVariable Long contractId,
+            @RequestBody @Valid AdminCancelRequest request
+    );
 }

@@ -97,4 +97,18 @@ public class AdminContractController implements AdminContractControllerSpec {
 
         return ResponseEntity.ok(response);
     }
+
+    @Override
+    @PostMapping("/cancellation-requests/{contractId}/reject")
+    public ResponseEntity<ContractStatusUpdateResponse> rejectCancellation(
+            @PathVariable Long contractId,
+            @RequestBody @Valid AdminCancelRequest request
+    ) {
+        Integer adminMemberId = SecurityUtil.getCurrentMemberId();
+        ContractStatusUpdateDto dto = adminContractService.rejectContractCancellation(
+                contractId, adminMemberId, request.getAdminMemo()
+        );
+        ContractStatusUpdateResponse response = ContractStatusUpdateResponse.from(dto);
+        return ResponseEntity.ok(response);
+    }
 }
