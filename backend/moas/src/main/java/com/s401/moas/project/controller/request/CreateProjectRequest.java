@@ -67,6 +67,6 @@ public class CreateProjectRequest implements DateRange {
 
         @NotNull(message = "예산은 필수입니다.")
         @Min(value = 1, message = "예산은 1 이상이어야 합니다.")
-        private Integer budget;
+        private Long budget;
     }
 }
