@@ -14,7 +14,7 @@ import com.s401.moas.project.exception.ProjectException;
 import com.s401.moas.project.repository.PositionRepository;
 import com.s401.moas.project.repository.ProjectPositionRepository;
 import com.s401.moas.project.repository.ProjectRepository;
-import com.s401.moas.project.service.assistant.LlmClient;
+import com.s401.moas.global.service.LlmClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
