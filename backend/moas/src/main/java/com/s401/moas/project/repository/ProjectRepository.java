@@ -41,6 +41,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
 
         Timestamp getEndAt();
 
+        Timestamp getApplyDeadline();
+
         Long getTotalBudget();
 
         Long getViewCount();
@@ -71,6 +73,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
             WHERE r.deleted_at IS NULL
+            AND r.closed_at IS NULL
+            AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
             AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
             AND (:hasPositionIds = false OR pos.id IN (:positionIds))
@@ -129,7 +133,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -174,7 +178,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -219,7 +223,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -264,7 +268,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -356,7 +360,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -399,7 +403,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -442,7 +446,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -485,7 +489,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -529,8 +533,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at,
-                r.created_at, r.updated_at, r.view_count,
+                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
                 COALESCE(SUM(pp.budget), 0) AS total_budget,
@@ -543,6 +547,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
             WHERE r.deleted_at IS NULL
+            AND r.closed_at IS NULL
+            AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
             AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
             AND (:hasPositionIds = false OR pos.id IN (:positionIds))
