@@ -101,7 +101,7 @@ public class ApplicationService {
             notificationService.createNotification(
                     project.getMemberId(),
                     "NEW_APPLICATION_RECEIVED",
-                    savedApplication.getId()
+                    Long.valueOf(project.getId())
             );
         } catch (Exception e) {
             log.error("신규 지원 알림 전송 실패: applicationId={}, leaderMemberId={}",
@@ -132,22 +132,22 @@ public class ApplicationService {
         // 3. 엔티티의 비즈니스 메서드 호출
         application.cancel();
 
-        // [알림] 리더에게 지원 취소 알림
-        try {
-            // 알림을 보낼 리더의 ID를 조회
-            ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId())
-                    .orElseThrow(() -> ProjectException.projectPositionNotFound(application.getProjectPositionId()));
-            Project project = projectRepository.findById(projectPosition.getProjectId())
-                    .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId()));
-
-            notificationService.createNotification(
-                    project.getMemberId(),
-                    "APPLICATION_CANCELED_BY_ARTIST",
-                    application.getId()
-            );
-        } catch (Exception e) {
-            log.error("지원 취소 알림 전송 실패: applicationId={}", applicationId, e);
-        }
+//        // [알림] 리더에게 지원 취소 알림
+//        try {
+//            // 알림을 보낼 리더의 ID를 조회
+//            ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId())
+//                    .orElseThrow(() -> ProjectException.projectPositionNotFound(application.getProjectPositionId()));
+//            Project project = projectRepository.findById(projectPosition.getProjectId())
+//                    .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId()));
+//
+//            notificationService.createNotification(
+//                    project.getMemberId(),
+//                    "APPLICATION_CANCELED_BY_ARTIST",
+//                    application.getId()
+//            );
+//        } catch (Exception e) {
+//            log.error("지원 취소 알림 전송 실패: applicationId={}", applicationId, e);
+//        }
     }
 
     private void validateDuplicateApplication(Long projectPositionId, Integer memberId) {
