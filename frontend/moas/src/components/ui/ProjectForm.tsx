@@ -10,7 +10,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle, Trash2, ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
+import { CheckCircle, Trash2, ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -118,6 +118,9 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const [startDateError, setStartDateError] = useState('');
   const [endDateError, setEndDateError] = useState('');
   const [deadlineError, setDeadlineError] = useState('');
+
+  // 예산 범위 에러 메시지 상태 (포지션별)
+  const [budgetRangeErrors, setBudgetRangeErrors] = useState<Record<number, string>>({});
 
   // 예산 입력 비정상 입력 감지 상태 (포지션별)
   const [invalidBudgetInputs, setInvalidBudgetInputs] = useState<Record<number, boolean>>({});
@@ -383,21 +386,66 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
   // 예산 변경 핸들러
   const handleBudgetChange = (id: number, value: string) => {
-    // 숫자가 아닌 문자가 포함되어 있는지 확인
-    const hasInvalidChars = /[^\d,]/.test(value);
+    // 숫자와 콤마만 추출 (한글/특수문자 제거)
+    const cleanValue = value.replace(/[^\d,]/g, '');
 
-    if (hasInvalidChars) {
-      // 비정상 입력 감지
+    // 원래 값과 다르면 (한글/특수문자가 있었으면) shake 효과
+    if (cleanValue !== value) {
       setInvalidBudgetInputs(prev => ({ ...prev, [id]: true }));
-
-      // 1초 후 자동으로 피드백 제거
+      // 에러 메시지 초기화
+      setBudgetRangeErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[id];
+        return newErrors;
+      });
       setTimeout(() => {
         setInvalidBudgetInputs(prev => ({ ...prev, [id]: false }));
       }, 1000);
+      return; // 입력 차단 - 유효성 검사 호출 안 함
     }
 
-    const formatted = formatBudget(value);
+    // 정리된 값으로 포맷팅
+    const formatted = formatBudget(cleanValue);
+
+    // 1000억 초과 체크
+    const numbers = formatted.replace(/,/g, '');
+    const budgetNumber = parseInt(numbers || '0');
+    const isOverLimit = budgetNumber > 100000000000;
+
+    // 1000억 초과 시 입력 차단 + 흔들림 + 에러 메시지
+    if (isOverLimit) {
+      setInvalidBudgetInputs(prev => ({ ...prev, [id]: true }));
+      setBudgetRangeErrors(prev => ({ ...prev, [id]: '최대 1,000억원까지 입력 가능합니다' }));
+      setTimeout(() => {
+        setInvalidBudgetInputs(prev => ({ ...prev, [id]: false }));
+      }, 1000);
+      return; // 입력 차단
+    }
+
     handlePositionChange(id, 'budget', formatted);
+
+    // 예산 범위 검증
+    if (formatted && formatted.trim() !== '') {
+      const budgetNum = parseInt(formatted.replace(/,/g, ''));
+
+      if (budgetNum <= 0) {
+        setBudgetRangeErrors(prev => ({ ...prev, [id]: '예산은 양수여야 합니다' }));
+      } else {
+        // 에러 제거
+        setBudgetRangeErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[id];
+          return newErrors;
+        });
+      }
+    } else {
+      // 빈 값이면 에러 제거
+      setBudgetRangeErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[id];
+        return newErrors;
+      });
+    }
   };
 
   // 썸네일 파일 선택 (크롭 모달 열기)
@@ -498,7 +546,15 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     positions.forEach((position, index) => {
       if (!position.category) errors[`position-${index}-category`] = true;
       if (!position.position) errors[`position-${index}-position`] = true;
-      if (!position.budget) errors[`position-${index}-budget`] = true;
+      if (!position.budget) {
+        errors[`position-${index}-budget`] = true;
+      } else {
+        // 예산 범위 검증
+        const budgetNumber = parseInt(position.budget.replace(/,/g, ''));
+        if (budgetNumber <= 0 || budgetNumber > 100000000000) {
+          errors[`position-${index}-budget`] = true;
+        }
+      }
     });
 
     // 제목 검사
@@ -1066,23 +1122,22 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
                     value={position.budget}
                     onChange={(e) => handleBudgetChange(position.id, e.target.value)}
                     className={`h-[48px] ${
-                      (submitted && !position.budget) || invalidBudgetInputs[position.id]
-                        ? 'animate-shake border-2 border-moas-error'
-                        : submitted && position.budget
+                      (submitted && !position.budget) || budgetRangeErrors[position.id] || invalidBudgetInputs[position.id]
+                        ? 'animate-shake !border-2 !border-moas-error'
+                        : submitted && position.budget && !budgetRangeErrors[position.id]
                           ? 'border-2 border-moas-state-1'
                           : ''
                     }`}
                   />
-                  {submitted && position.budget && !invalidBudgetInputs[position.id] && (
+                  {submitted && position.budget && !budgetRangeErrors[position.id] && !invalidBudgetInputs[position.id] && (
                     <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
                   )}
-                  {((submitted && !position.budget) || invalidBudgetInputs[position.id]) && (
-                    <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
-                  )}
                 </div>
-                {/* 비정상 입력 피드백 메시지 */}
-                {invalidBudgetInputs[position.id] && (
-                  <p className="mt-1 text-[12px] text-moas-error">숫자만 입력 가능합니다</p>
+                {/* 예산 범위 에러 메시지 */}
+                {(budgetRangeErrors[position.id] || invalidBudgetInputs[position.id]) && (
+                  <p className="mt-1 text-[12px] text-moas-error">
+                    {budgetRangeErrors[position.id] || '숫자만 입력할 수 있습니다'}
+                  </p>
                 )}
               </div>
 

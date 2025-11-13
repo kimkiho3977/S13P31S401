@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, XCircle, Sparkles, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Sparkles, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -269,20 +269,37 @@ function ContractDraftPage() {
 
   // 금액 변경 핸들러
   const handleAmountChange = (value: string) => {
-    // 숫자가 아닌 문자가 포함되어 있는지 확인
-    const hasInvalidChars = /[^\d,]/.test(value);
+    // 숫자와 콤마만 추출 (한글/특수문자 제거)
+    const cleanValue = value.replace(/[^\d,]/g, '');
 
-    if (hasInvalidChars) {
-      // 비정상 입력 감지
+    // 원래 값과 다르면 (한글/특수문자가 있었으면) shake 효과
+    if (cleanValue !== value) {
       setInvalidInputDetected(true);
-
-      // 1초 후 자동으로 피드백 제거
+      setAmountError(''); // 에러 메시지 초기화
       setTimeout(() => {
         setInvalidInputDetected(false);
       }, 1000);
+      return; // 입력 차단 - validateAmount 호출 안 함
     }
 
-    const formatted = formatAmount(value);
+    // 정리된 값으로 포맷팅
+    const formatted = formatAmount(cleanValue);
+
+    // 1000억 초과 체크
+    const numbers = formatted.replace(/,/g, '');
+    const amount = parseInt(numbers || '0');
+    const isOverLimit = amount > 100000000000;
+
+    // 1000억 초과 시 입력 차단 + 흔들림 + 에러 메시지
+    if (isOverLimit) {
+      setInvalidInputDetected(true);
+      setAmountError('최대 1,000억원까지 입력 가능합니다');
+      setTimeout(() => {
+        setInvalidInputDetected(false);
+      }, 1000);
+      return; // 입력 차단
+    }
+
     setTotalAmount(formatted);
 
     // 실시간 금액 유효성 검사
@@ -389,6 +406,11 @@ function ContractDraftPage() {
     if (amount <= 0) {
       setAmountError('총 계약금액은 양수여야 합니다');
       return '총 계약금액은 양수여야 합니다';
+    }
+
+    if (amount > 100000000000) {
+      setAmountError('최대 1,000억원까지 입력 가능합니다');
+      return '최대 1,000억원까지 입력 가능합니다';
     }
 
     setAmountError('');
@@ -801,7 +823,7 @@ function ContractDraftPage() {
             onChange={(e) => handleAmountChange(e.target.value)}
             className={`h-[56px] border-2 ${
               getTotalAmountError() || invalidInputDetected
-                ? 'animate-shake border-moas-error'
+                ? 'animate-shake !border-moas-error'
                 : totalAmount && !amountError
                   ? 'border-moas-state-1'
                   : 'border-moas-gray-3'
@@ -810,17 +832,12 @@ function ContractDraftPage() {
           {totalAmount && !amountError && !invalidInputDetected && (
             <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
           )}
-          {(getTotalAmountError() || invalidInputDetected) && (
-            <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
-          )}
         </div>
         {/* 금액 에러 메시지 */}
-        {getTotalAmountError() && (
-          <p className="mt-2 text-[14px] text-moas-error">{amountError}</p>
-        )}
-        {/* 비정상 입력 피드백 메시지 */}
-        {invalidInputDetected && (
-          <p className="mt-2 text-[14px] text-moas-error">숫자만 입력 가능합니다</p>
+        {(getTotalAmountError() || invalidInputDetected) && (
+          <p className="mt-2 text-[14px] text-moas-error">
+            {amountError || '숫자만 입력할 수 있습니다'}
+          </p>
         )}
       </section>
 
