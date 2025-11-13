@@ -51,6 +51,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
 
         Timestamp getUpdatedAt();
 
+        String getLeaderNickname();
+
+        String getLeaderProfileImageUrl();
+
         /**
          * 북마크 여부 (네이티브 쿼리에서 0 또는 1로 반환됨)
          * MySQL의 CASE WHEN ... THEN FALSE ELSE ... END는 숫자로 반환됨
@@ -133,7 +137,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -148,6 +155,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
             LEFT JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
             AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
@@ -178,7 +186,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -193,6 +204,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
             LEFT JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
             AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
@@ -223,7 +235,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -238,6 +253,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
             LEFT JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
             AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
@@ -268,7 +284,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -283,6 +302,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
             LEFT JOIN project_bookmark pb ON pb.project_id = r.id AND pb.member_id = :memberId
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
             AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
@@ -360,7 +380,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -372,6 +395,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_position pp ON pp.project_id = r.id
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
@@ -403,7 +427,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -415,6 +442,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_position pp ON pp.project_id = r.id
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
@@ -446,7 +474,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -458,6 +489,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_position pp ON pp.project_id = r.id
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
@@ -489,7 +521,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -501,6 +536,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_position pp ON pp.project_id = r.id
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND r.member_id = :memberId
             AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
@@ -533,7 +569,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query(value = """
             SELECT
-                r.id, r.title, r.summary, r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
+                r.id, r.title, r.summary,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                r.thumbnail_url, r.start_at, r.end_at, r.apply_deadline,
                 r.created_at, r.updated_at, r.view_count, r.closed_at,
                 p.code AS province_code, p.name_ko AS province,
                 d.code AS district_code, d.name_ko AS district,
@@ -546,6 +585,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             LEFT JOIN project_position pp ON pp.project_id = r.id
             LEFT JOIN position pos ON pos.id = pp.position_id
             LEFT JOIN category c ON c.id = pos.category_id
+            LEFT JOIN member m ON m.id = r.member_id
             WHERE r.deleted_at IS NULL
             AND r.closed_at IS NULL
             AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())
