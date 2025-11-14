@@ -15,10 +15,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
-import { offerContract, updateContract } from '@/api/contract';
-import { describeProject } from '@/api/project';
+import { offerContract, updateContract, describeContract } from '@/api/contract';
 import type { OfferContractRequest, Contract } from '@/types/contract';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { AiPromptModal } from '@/components/contract/AiPromptModal';
+import { AiLoadingModal } from '@/components/contract/AiLoadingModal';
 
 import btcContractImage from '@/assets/img/btc-contract.png';
 
@@ -28,12 +29,11 @@ function ContractDraftPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // URL에서 applicationId 가져오기 (신규 계약)
-  const applicationId = searchParams.get('applicationId');
-
-  // location state에서 mode와 contract 가져오기 (수정 모드)
+  // location state에서 데이터 가져오기
+  const applicationId = location.state?.applicationId || searchParams.get('applicationId');
   const mode = location.state?.mode as 'create' | 'edit' | undefined;
   const existingContract = location.state?.contract as Contract | undefined;
+  const initialProjectPositionId = location.state?.projectPositionId || existingContract?.position?.projectPositionId;
 
   // 상태 관리
   const [title, setTitle] = useState('');
@@ -57,6 +57,9 @@ function ContractDraftPage() {
 
   // AI assistant 상태
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
+  const [showPromptModal, setShowPromptModal] = useState(false);
+  const [showAiLoadingModal, setShowAiLoadingModal] = useState(false);
+  const projectPositionId = initialProjectPositionId;
 
   // 모달 상태
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -147,6 +150,22 @@ function ContractDraftPage() {
     });
 
     return result;
+  };
+
+  // 종료일의 최소 날짜 계산 (시작 시간이 23시면 다음날부터)
+  const getEndMinDate = (): Date => {
+    if (!startDate) return getMinDate();
+
+    // 시작 시간이 23시인 경우, 종료일은 최소 다음날
+    if (startTime === '23') {
+      const nextDay = new Date(startDate);
+      nextDay.setDate(nextDay.getDate() + 1);
+      console.log('📅 종료일 최소 날짜 (23시 선택): 다음날', formatDateToString(nextDay));
+      return nextDay;
+    }
+
+    // 그 외의 경우 시작일과 같은 날 가능
+    return startDate;
   };
 
   // 시작 날짜가 오늘인 경우, 현재 시간 이전의 시간 비활성화 (useMemo로 최적화)
@@ -514,6 +533,22 @@ function ContractDraftPage() {
   }, [startDate, startTime]); // startDate와 startTime 모두 의존 - 둘 다 변경 시 검증
 
   /**
+   * 시작 시간이 23시로 변경될 때, 종료일이 시작일과 같으면 자동으로 다음날로 조정
+   */
+  useEffect(() => {
+    if (startDate && startTime === '23' && endDate) {
+      // 종료일이 시작일과 같은 날이면 다음날로 조정
+      if (isSameDate(startDate, endDate)) {
+        const nextDay = new Date(startDate);
+        nextDay.setDate(nextDay.getDate() + 1);
+        setEndDate(nextDay);
+        setEndTime('00'); // 다음날 00시로 설정
+        console.log('⏰ 시작 시간 23시 → 종료일 자동 조정:', formatDateToString(nextDay), '00:00');
+      }
+    }
+  }, [startTime, startDate, endDate]);
+
+  /**
    * 시작 날짜/시간 변경 시 자동 검증
    * - 시작 날짜/시간 검증
    * - 종료 날짜/시간 검증 (시작일에 영향받음)
@@ -538,7 +573,7 @@ function ContractDraftPage() {
   /**
    * AI assistant를 사용하여 계약서 설명 자동 생성
    */
-  const handleGenerateDescription = async () => {
+  const handleGenerateDescription = () => {
     // 필수 필드 검증
     if (!title.trim()) {
       alert('계약명을 먼저 입력해주세요.');
@@ -552,31 +587,72 @@ function ContractDraftPage() {
       alert('계약 종료일을 먼저 선택해주세요.');
       return;
     }
+    if (!totalAmount || totalAmount.trim() === '') {
+      alert('총 금액을 먼저 입력해주세요.');
+      return;
+    }
 
+    // 프롬프트 입력 모달 열기
+    setShowPromptModal(true);
+  };
+
+  /**
+   * AI 프롬프트 확인 시 실제 API 호출
+   */
+  const handlePromptConfirm = async (prompt: string) => {
+    setShowPromptModal(false);
+    setShowAiLoadingModal(true);
     setIsGeneratingDescription(true);
 
     try {
-      const startAt = combineDateAndTimeToISO(startDate, startTime);
-      const endAt = combineDateAndTimeToISO(endDate, endTime);
+      const startAt = combineDateAndTimeToISO(startDate!, startTime);
+      const endAt = combineDateAndTimeToISO(endDate!, endTime);
+      const amount = parseInt(totalAmount.replace(/,/g, ''));
 
-      // 프로젝트 API를 활용해 계약서 설명 생성
+      // projectPositionId 확인
+      if (!projectPositionId) {
+        throw new Error('프로젝트 포지션 정보를 찾을 수 없습니다.');
+      }
+
+      // 계약서 AI API 호출
       const requestData = {
+        projectPositionId,
         title: title.trim(),
-        summary: totalAmount
-          ? `총 계약금액: ${totalAmount}원`
-          : '계약서 작성 - 계약 조건 및 세부 내용',
+        totalAmount: amount,
         startAt,
         endAt,
+        additionalDetails: prompt || undefined,
       };
 
-      const response = await describeProject(requestData);
+      console.log('📤 AI 계약서 생성 요청:', requestData);
+
+      const response = await describeContract(requestData);
       setDescription(response.description);
+
+      console.log('✅ AI 계약서 생성 성공');
     } catch (error: any) {
-      console.error('AI 설명 생성 실패:', error);
+      console.error('❌ AI 설명 생성 실패:', error);
+      console.error('❌ 에러 응답:', error.response?.data);
+      console.error('❌ 에러 상태:', error.response?.status);
+      console.error('❌ 요청 데이터:', {
+        projectPositionId,
+        title: title.trim(),
+        totalAmount: parseInt(totalAmount.replace(/,/g, '')),
+        startAt: combineDateAndTimeToISO(startDate!, startTime),
+        endAt: combineDateAndTimeToISO(endDate!, endTime),
+      });
       alert(error.response?.data?.message || '설명 생성에 실패했습니다. 다시 시도해주세요.');
     } finally {
+      setShowAiLoadingModal(false);
       setIsGeneratingDescription(false);
     }
+  };
+
+  /**
+   * AI 프롬프트 취소
+   */
+  const handlePromptCancel = () => {
+    setShowPromptModal(false);
   };
 
   // 폼 제출
@@ -788,7 +864,7 @@ function ContractDraftPage() {
                 onSelect={(date) => {
                   setEndDate(date);
                 }}
-                minDate={startDate || getMinDate()}
+                minDate={getEndMinDate()}
                 placeholder="종료 날짜"
                 error={getEndDateError()}
                 className="flex-1"
@@ -897,16 +973,21 @@ function ContractDraftPage() {
             type="button"
             onClick={handleGenerateDescription}
             disabled={
-              isGeneratingDescription || !title.trim() || !startDate || !endDate
+              isGeneratingDescription ||
+              !projectPositionId ||
+              !title.trim() ||
+              !startDate ||
+              !endDate ||
+              !totalAmount
             }
             className={`relative flex items-center gap-2 rounded-lg border px-4 py-2 text-[14px] font-medium transition-all duration-200 overflow-hidden ${
-              isGeneratingDescription || !title.trim() || !startDate || !endDate
+              isGeneratingDescription || !projectPositionId || !title.trim() || !startDate || !endDate || !totalAmount
                 ? 'border-moas-gray-3 bg-white text-moas-gray-5 cursor-not-allowed opacity-50 hover:border-moas-gray-3 hover:bg-white'
                 : 'border-moas-main bg-moas-main text-white cursor-pointer hover:bg-moas-main/90 hover:border-moas-main/90 hover:scale-105 hover:shadow-lg hover:shadow-moas-main/50 active:scale-100'
             }`}
           >
             {/* 홀로그램 효과 - 활성화 상태일 때만 표시 */}
-            {!isGeneratingDescription && title.trim() && startDate && endDate && (
+            {!isGeneratingDescription && projectPositionId && title.trim() && startDate && endDate && totalAmount && (
               <>
                 <div className="hologram-rainbow" />
                 <div className="hologram-effect" />
@@ -998,6 +1079,17 @@ function ContractDraftPage() {
           type="danger"
         />
       )}
+
+      {/* AI 프롬프트 입력 모달 */}
+      {showPromptModal && (
+        <AiPromptModal
+          onConfirm={handlePromptConfirm}
+          onCancel={handlePromptCancel}
+        />
+      )}
+
+      {/* AI 로딩 모달 */}
+      {showAiLoadingModal && <AiLoadingModal />}
     </div>
   );
 }

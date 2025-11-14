@@ -194,6 +194,21 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     return formatDateToString(date1) === formatDateToString(date2);
   };
 
+  // 프로젝트 종료일의 최소 날짜 계산 (시작 시간이 23시면 다음날부터)
+  const getProjectEndMinDate = (): Date => {
+    if (!startDate) return getMinDate();
+
+    // 시작 시간이 23시인 경우, 종료일은 최소 다음날
+    if (startTime === '23') {
+      const nextDay = new Date(startDate);
+      nextDay.setDate(nextDay.getDate() + 1);
+      return nextDay;
+    }
+
+    // 그 외의 경우 시작일과 같은 날 가능
+    return startDate;
+  };
+
   // 선택된 시/도에 따른 구/군 목록
   const availableDistricts = useMemo(() => {
     const selectedProvince = PROVINCES.find((p) => p.name === province);
@@ -788,6 +803,22 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   }, [deadline, deadlineTime, startDate, startTime]);
 
   /**
+   * 시작 시간이 23시로 변경될 때, 종료일이 시작일과 같으면 자동으로 다음날로 조정
+   */
+  useEffect(() => {
+    if (startDate && startTime === '23' && endDate) {
+      // 종료일이 시작일과 같은 날이면 다음날로 조정
+      if (isSameDate(startDate, endDate)) {
+        const nextDay = new Date(startDate);
+        nextDay.setDate(nextDay.getDate() + 1);
+        setEndDate(nextDay);
+        setEndTime('00'); // 다음날 00시로 설정
+        console.log('⏰ 프로젝트 시작 시간 23시 → 종료일 자동 조정:', formatDateToString(nextDay), '00:00');
+      }
+    }
+  }, [startTime, startDate, endDate]);
+
+  /**
    * AI assistant를 사용하여 프로젝트 설명 자동 생성
    */
   const handleGenerateDescription = async () => {
@@ -966,7 +997,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
               <DatePicker
                 date={endDate}
                 onSelect={(date) => setEndDate(date)}
-                minDate={startDate || getMinDate()}
+                minDate={getProjectEndMinDate()}
                 placeholder="종료 날짜"
                 error={getEndDateError()}
                 className="flex-1"

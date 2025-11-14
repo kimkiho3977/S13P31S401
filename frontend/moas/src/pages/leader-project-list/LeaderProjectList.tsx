@@ -51,6 +51,7 @@ function LeaderProjectList() {
   const [projectFilter, setProjectFilter] = useState<ProjectFilterType>('all');
   const [contractFilter, setContractFilter] = useState<ContractFilterType>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [shouldAnimate, setShouldAnimate] = useState(false);
 
   // 프로젝트 상태
   const [projects, setProjects] = useState<ProjectItem[]>([]);
@@ -228,6 +229,7 @@ function LeaderProjectList() {
   const handleSectionChange = (section: Section) => {
     setActiveSection(section);
     setCurrentPage(1);
+    setShouldAnimate(true);
   };
 
   // 필터 변경
@@ -238,6 +240,7 @@ function LeaderProjectList() {
       setContractFilter(filter as ContractFilterType);
     }
     setCurrentPage(1);
+    setShouldAnimate(false);
   };
 
   // 프로젝트 삭제
@@ -394,7 +397,7 @@ function LeaderProjectList() {
 
         {/* 프로젝트 목록 */}
         {!loading && activeSection === 'projects' && (
-          <div className="animate-fadeIn">
+          <div className={shouldAnimate ? 'animate-fadeIn' : ''}>
             {projects.length === 0 ? (
               <div className="flex items-center justify-center py-20">
                 <p className="text-lg text-moas-gray-6">등록된 프로젝트가 없습니다.</p>
@@ -417,7 +420,7 @@ function LeaderProjectList() {
 
         {/* 계약 목록 */}
         {!loading && activeSection === 'contracts' && (
-          <div className="animate-fadeIn">
+          <div className={shouldAnimate ? 'animate-fadeIn' : ''}>
             {contracts.length === 0 ? (
               <div className="flex items-center justify-center py-20">
                 <p className="text-lg text-moas-gray-6">계약 내역이 없습니다.</p>

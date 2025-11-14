@@ -104,7 +104,12 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
   };
 
   const handleContractOffer = () => {
-    navigate(`/contract-draft?applicationId=${applicant.id}`);
+    navigate('/contract-draft', {
+      state: {
+        applicationId: applicant.id,
+        projectPositionId: position?.id,
+      },
+    });
   };
 
   const handleModifyContract = () => {
