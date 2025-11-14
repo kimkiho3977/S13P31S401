@@ -65,6 +65,8 @@ function LeaderProjectList() {
 
   // 공통 상태
   const [loading, setLoading] = useState(false);
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  const [skeletonShowTime, setSkeletonShowTime] = useState<number | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<number | null>(null);
   const [closeConfirmModalOpen, setCloseConfirmModalOpen] = useState(false);
@@ -175,6 +177,13 @@ function LeaderProjectList() {
   const fetchProjects = async () => {
     try {
       setLoading(true);
+
+      // 200ms 후에 스켈레톤 표시
+      const skeletonTimer = setTimeout(() => {
+        setShowSkeleton(true);
+        setSkeletonShowTime(Date.now());
+      }, 200);
+
       const status = projectFilter === 'all' ? undefined : projectFilter;
 
       const response = await getMyProjects({
@@ -185,10 +194,29 @@ function LeaderProjectList() {
 
       setProjects(response.items || []);
       setTotalProjectPages(Math.ceil((response.total || 0) / ITEMS_PER_PAGE));
+
+      clearTimeout(skeletonTimer);
+
+      // 스켈레톤이 표시되었다면 최소 500ms 유지
+      if (showSkeleton && skeletonShowTime) {
+        const elapsed = Date.now() - skeletonShowTime;
+        const remaining = Math.max(0, 500 - elapsed);
+
+        setTimeout(() => {
+          setLoading(false);
+          setShowSkeleton(false);
+          setSkeletonShowTime(null);
+        }, remaining);
+      } else {
+        setLoading(false);
+        setShowSkeleton(false);
+        setSkeletonShowTime(null);
+      }
     } catch (error: any) {
       console.error('프로젝트 목록 조회 실패:', error);
-    } finally {
       setLoading(false);
+      setShowSkeleton(false);
+      setSkeletonShowTime(null);
     }
   };
 
@@ -196,6 +224,12 @@ function LeaderProjectList() {
   const fetchContracts = async () => {
     try {
       setLoading(true);
+
+      // 200ms 후에 스켈레톤 표시
+      const skeletonTimer = setTimeout(() => {
+        setShowSkeleton(true);
+        setSkeletonShowTime(Date.now());
+      }, 200);
 
       const status: ContractListStatus | undefined =
         contractFilter === 'BEFORE_START' ||
@@ -212,10 +246,29 @@ function LeaderProjectList() {
 
       setContracts(paginatedContracts);
       setTotalContractPages(Math.ceil(response.contracts.length / ITEMS_PER_PAGE));
+
+      clearTimeout(skeletonTimer);
+
+      // 스켈레톤이 표시되었다면 최소 500ms 유지
+      if (showSkeleton && skeletonShowTime) {
+        const elapsed = Date.now() - skeletonShowTime;
+        const remaining = Math.max(0, 500 - elapsed);
+
+        setTimeout(() => {
+          setLoading(false);
+          setShowSkeleton(false);
+          setSkeletonShowTime(null);
+        }, remaining);
+      } else {
+        setLoading(false);
+        setShowSkeleton(false);
+        setSkeletonShowTime(null);
+      }
     } catch (error: any) {
       console.error('계약 목록 조회 실패:', error);
-    } finally {
       setLoading(false);
+      setShowSkeleton(false);
+      setSkeletonShowTime(null);
     }
   };
 
@@ -400,15 +453,137 @@ function LeaderProjectList() {
           )}
         </div>
 
-        {/* 로딩 */}
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-moas-main border-t-transparent" />
+        {/* 로딩 스켈레톤 - 프로젝트 */}
+        {showSkeleton && activeSection === 'projects' && (
+          <div className="space-y-4">
+            {[...Array(3)].map((_, index) => (
+              <div key={index} className="overflow-hidden bg-moas-gray-1 p-4 rounded-xl animate-pulse">
+                <div className="flex gap-4">
+                  {/* 썸네일 */}
+                  <div className="relative shrink-0">
+                    <div className="h-52 w-[288px] rounded-2xl bg-gray-300" />
+                  </div>
+
+                  {/* 프로젝트 정보 */}
+                  <div className="flex flex-1 flex-col justify-between">
+                    <div className="flex flex-1 justify-between">
+                      {/* 좌측: 프로젝트 정보 */}
+                      <div className="flex flex-col justify-between">
+                        {/* 상단 정보 */}
+                        <div>
+                          {/* 카테고리 뱃지 */}
+                          <div className="mb-2 flex flex-wrap gap-1.5">
+                            <div className="h-[22px] w-[76px] rounded-[20px] bg-gray-300" />
+                            <div className="h-[22px] w-[58px] rounded-[20px] bg-gray-300" />
+                          </div>
+
+                          {/* 프로젝트명 */}
+                          <div className="mb-2 h-6 w-80 rounded bg-gray-300" />
+
+                          {/* 프로젝트 요약 */}
+                          <div className="mb-3 h-4 w-96 rounded bg-gray-300" />
+
+                          {/* 날짜/지역/예산 정보 */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <div className="size-4 rounded bg-gray-300" />
+                              <div className="h-3 w-40 rounded bg-gray-300" />
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <div className="size-4 rounded bg-gray-300" />
+                              <div className="h-3 w-24 rounded bg-gray-300" />
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <div className="size-4 rounded bg-gray-300" />
+                              <div className="h-3 w-32 rounded bg-gray-300" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 우측: 수정/삭제 아이콘 */}
+                      <div className="flex items-start gap-2">
+                        <div className="size-5 rounded bg-gray-300" />
+                        <div className="size-5 rounded bg-gray-300" />
+                      </div>
+                    </div>
+
+                    {/* 하단 버튼 */}
+                    <div className="mt-4 flex gap-2">
+                      <div className="h-9 flex-1 rounded-lg bg-gray-300" />
+                      <div className="h-9 flex-1 rounded-lg bg-gray-300" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* 로딩 스켈레톤 - 계약 */}
+        {showSkeleton && activeSection === 'contracts' && (
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
+            {[...Array(6)].map((_, index) => (
+              <div key={index} className="animate-pulse">
+                <div className="relative h-[600px] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-gray-300 to-gray-400">
+                  {/* 카드 내용 */}
+                  <div className="relative z-10 flex h-full flex-col p-8">
+                    {/* 카테고리 배지 */}
+                    <div className="mb-2 h-9 w-24 rounded-full bg-gray-200" />
+
+                    {/* 프로젝트명 */}
+                    <div className="mb-4 h-6 w-3/4 rounded bg-gray-200" />
+
+                    {/* 프로젝트 이미지 */}
+                    <div className="mb-8">
+                      <div className="h-48 w-full rounded-xl bg-gray-200" />
+                    </div>
+
+                    {/* 참여자 정보 */}
+                    <div className="mb-8 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-24 rounded bg-gray-200" />
+                        <div className="h-4 w-20 rounded bg-gray-200" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-20 rounded bg-gray-200" />
+                        <div className="h-4 w-20 rounded bg-gray-200" />
+                      </div>
+                    </div>
+
+                    {/* 금액 및 기간 */}
+                    <div className="mb-8 space-y-4">
+                      <div>
+                        <div className="mb-1 h-3 w-10 rounded bg-gray-200" />
+                        <div className="mb-1 h-7 w-32 rounded bg-gray-200" />
+                        <div className="h-3 w-24 rounded bg-gray-200" />
+                      </div>
+
+                      <div>
+                        <div className="mb-1 h-3 w-10 rounded bg-gray-200" />
+                        <div className="h-4 w-48 rounded bg-gray-200" />
+                      </div>
+                    </div>
+
+                    {/* NFT 블록체인 정보 */}
+                    <div className="mt-auto rounded-2xl bg-white/10 p-5 backdrop-blur-sm">
+                      <div className="mb-3 flex items-center gap-2">
+                        <div className="h-4 w-4 rounded bg-gray-200" />
+                        <div className="h-4 w-24 rounded bg-gray-200" />
+                      </div>
+                      <div className="rounded-lg bg-white/10 px-3 py-2">
+                        <div className="h-4 w-full rounded bg-gray-200" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
         {/* 프로젝트 목록 */}
-        {!loading && activeSection === 'projects' && (
+        {!showSkeleton && activeSection === 'projects' && (
           <div className={shouldAnimate ? 'animate-fadeIn' : ''}>
             {projects.length === 0 ? (
               <div className="flex items-center justify-center py-20">
@@ -431,7 +606,7 @@ function LeaderProjectList() {
         )}
 
         {/* 계약 목록 */}
-        {!loading && activeSection === 'contracts' && (
+        {!showSkeleton && activeSection === 'contracts' && (
           <div className={shouldAnimate ? 'animate-fadeIn' : ''}>
             {contracts.length === 0 ? (
               <div className="flex items-center justify-center py-20">
@@ -448,7 +623,7 @@ function LeaderProjectList() {
         )}
 
         {/* 페이지네이션 */}
-        {!loading && totalPages > 1 && (
+        {!showSkeleton && totalPages > 1 && (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
