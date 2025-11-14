@@ -10,7 +10,7 @@ import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.project.controller.request.GenerateDescriptionRequest;
 import com.s401.moas.project.controller.response.GenerateDescriptionResponse;
-import com.s401.moas.project.service.assistant.LlmClient;
+import com.s401.moas.global.service.LlmClient;
 import com.s401.moas.project.service.assistant.PromptBuilder;
 import com.s401.moas.project.service.assistant.ResponseParser;
 import com.s401.moas.project.service.assistant.ContentGuard;

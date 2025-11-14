@@ -292,9 +292,9 @@ public class ContractService {
         // 4. 계약 철회 시, 관련된 원본 지원서의 상태를 변경
         ProjectApplication application = applicationRepository.findByContractId(contractId)
                 .orElseThrow(() -> PaymentException.relatedApplicationNotFound(contractId));
-        application.complete(); // 지원서 상태를 COMPLETED로 변경
+        application.rejectFromOffered(); // '제안 철회로 인한 거절' 처리
 
-        log.info("계약(ID: {}) 철회에 따라 지원서(ID: {}) 상태를 COMPLETED로 변경했습니다.", contract.getId(), application.getId());
+        log.info("계약(ID: {}) 철회에 따라 지원서(ID: {}) 상태를 REJECTED로 변경했습니다.", contract.getId(), application.getId());
 
         // [알림] 아티스트에게 계약 제안 철회 알림
         try {
@@ -521,24 +521,35 @@ public class ContractService {
         if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
             throw ContractException.contractAccessDenied();
         }
-        // b. 계약이 '결제 완료' 상태인지 확인 (우리 시스템 내부 상태 기준)
+
+        Contract updatedContract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        return ContractStatusUpdateDto.from(updatedContract);
+    }
+
+    @Transactional
+    public void processContractCompletion(Long contractId){
+        // 1. 계약이 '결제 완료' 상태인지 확인 (우리 시스템 내부 상태 기준)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
         if (contract.getStatus() != ContractStatus.PAYMENT_COMPLETED) {
             throw ContractException.cannotConfirmInvalidStatus();
         }
 
-        // --- 2. DB 작업 및 PG사 요청 ---
-        // a. 관련 주문(Order) 정보 조회
-        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
+        // 2. 관련 주문(Order) 정보 조회
+        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contract.getId(), OrderStatus.PAID)
                 .orElseThrow(PaymentException::orderNotFound);
 
-        // b. PaymentService를 통해 PG사 구매 확정 요청 및 내부 정산 처리
+        // 3. PaymentService를 통해 PG사 구매 확정 요청 및 내부 정산 처리
         //    (이 메서드 내부에서 실패 시 예외가 발생하여 롤백됨)
         paymentService.processPurchaseConfirmation(order.getId());
 
-        // c. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
-        contract.complete(); // Contract 엔티티의 상태 변경 메서드 호출
+        // 4. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
+        contract.complete();
 
-        applicationEventPublisher.publishEvent(new ContractCompletedEvent(contractId));
+        applicationEventPublisher.publishEvent(new ContractCompletedEvent(contract.getId()));
 
         // [알림] 아티스트에게 프로젝트 완료 및 정산 시작 알림
         try {
@@ -553,7 +564,6 @@ public class ContractService {
         }
 
         log.info("계약 구매 확정 프로세스 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
-        return ContractStatusUpdateDto.from(contract);
     }
 
     /**
@@ -599,146 +609,6 @@ public class ContractService {
 
         log.info("계약 취소 요청 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
         return ContractStatusUpdateDto.from(contract);
-    }
-
-    /**
-     * [관리자] 요청된 계약 취소를 승인하고 환불/정산을 진행합니다.
-     */
-    @Transactional
-    public ContractStatusUpdateDto approveContractCancellation(Long contractId, Integer adminMemberId, String adminMemo, BigDecimal forcedWorkingRatio) {
-        log.info("관리자 계약 취소 승인 처리 시작: contractId={}", contractId);
-
-        Contract contract = contractRepository.findById(contractId)
-                .orElseThrow(ContractException::contractNotFound);
-        log.info("contractId: {}", contractId);
-        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
-                .orElseThrow(PaymentException::relatedOrderNotFound);
-
-        // --- 1. 수수료 계산 ---
-        long totalAmount = order.getAmount();
-        BigDecimal feeRate = contract.getAppliedFeeRate().movePointLeft(2); // 3.5 -> 0.035
-        long serviceFee = new BigDecimal(totalAmount).multiply(feeRate).setScale(0, RoundingMode.DOWN).longValue();
-        long amountAfterFee = totalAmount - serviceFee; // 수수료를 제외하고 분배할 실제 금액
-
-        log.info("취소 처리 금액 계산: 총액={}, 수수료={}, 분배 대상액={}", totalAmount, serviceFee, amountAfterFee);
-
-        long settlementAmountToArtist;
-        long refundAmountToLeader;
-
-        // --- 2. 아티스트 정산액 & 리더 환불액 계산 ---
-        boolean isBeforeProjectStart = LocalDateTime.now().isBefore(contract.getStartAt());
-
-        if (isBeforeProjectStart) {
-            // 시나리오 A: 프로젝트 시작 전 취소 -> 아티스트 정산액 0, 리더에게 전액(수수료 제외) 환불
-            log.info("프로젝트 시작 전 취소. 아티스트 정산액은 0입니다.");
-            settlementAmountToArtist = 0L;
-            refundAmountToLeader = amountAfterFee;
-        } else {
-            // 시나리오 B: 프로젝트 진행 중 취소 -> 일할 계산 또는 관리자 지정 비율로 분배
-            BigDecimal workingRatio;
-
-            if (forcedWorkingRatio != null) {
-                // 관리자가 비율을 강제로 지정한 경우
-                log.info("관리자가 작업 진행률을 {}%로 강제 지정했습니다.", forcedWorkingRatio.movePointRight(2));
-                workingRatio = forcedWorkingRatio;
-            } else {
-                // 관리자 지정이 없으면 자동으로 일할 계산
-                workingRatio = calculateDailyWorkingRatio(contract);
-            }
-
-            settlementAmountToArtist = new BigDecimal(amountAfterFee).multiply(workingRatio).setScale(0, RoundingMode.DOWN).longValue();
-            refundAmountToLeader = amountAfterFee - settlementAmountToArtist;
-        }
-
-        log.info("최종 분배 결정: 아티스트 정산액={}, 리더 환불액={}", settlementAmountToArtist, refundAmountToLeader);
-
-        // --- 3. 실제 환불 및 정산 처리 ---
-        // a. 리더에게 (부분)환불 요청
-        if (refundAmountToLeader > 0) {
-            paymentService.refundPartialAmount(order.getId(), adminMemo, refundAmountToLeader);
-        }
-
-        // b. 아티스트에게 지급할 금액을 '정산 예정(PENDING)'으로 기록
-        if (settlementAmountToArtist > 0) {
-            paymentService.createSettlementRecordForArtist(order, settlementAmountToArtist);
-        }
-
-        // c. 서비스 수수료(FEE) 기록
-        if (serviceFee > 0) {
-            // 이 메서드는 PaymentService에 새로 만들어야 합니다.
-            paymentService.createFeeRecord(order, serviceFee, "계약 취소에 따른 수수료");
-        }
-
-        // d. 계약 상태 CANCELED로 변경
-        contract.approveCancellation();
-
-        // e. 액션 로그 기록
-        actionLogService.recordAction(
-                contract.getId(), "CONTRACT_CANCELLATION_APPROVED", adminMemberId,
-                Map.of("adminMemo", adminMemo,
-                        "serviceFee", serviceFee,
-                        "settlementAmountToArtist", settlementAmountToArtist,
-                        "refundAmountToLeader", refundAmountToLeader)
-        );
-
-        applicationEventPublisher.publishEvent(new ContractCanceledEvent(contractId));
-
-        // [알림] 리더와 아티스트 모두에게 계약 취소 승인 알림
-        try {
-            // 리더에게 알림
-            notificationService.createNotification(
-                    contract.getLeaderMemberId(),
-                    "CANCELLATION_APPROVED",
-                    contract.getId()
-            );
-            // 아티스트에게 알림
-            notificationService.createNotification(
-                    contract.getArtistMemberId(),
-                    "CANCELLATION_APPROVED",
-                    contract.getId()
-            );
-        } catch (Exception e) {
-            log.error("계약 취소 승인 알림 전송 실패: contractId={}", contract.getId(), e);
-        }
-
-        log.info("관리자 계약 취소 승인 처리 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
-        return ContractStatusUpdateDto.from(contract);
-    }
-
-    /**
-     * 계약 취소 요청 시점을 기준으로, 전체 계약 기간 대비 실제 경과된 기간의 비율(일할)을 계산합니다.
-     */
-    BigDecimal calculateDailyWorkingRatio(Contract contract) {
-        // "CONTRACT_CANCELLATION_REQUESTED" 타입의 가장 최신 actionLog를 찾아서 취소 요청 시점을 가져옴
-        ActionLog cancelRequestLog = actionLogRepository
-                .findTopByRelatedIdAndActionTypeOrderByCreatedAtDesc(contract.getId(), "CONTRACT_CANCELLATION_REQUESTED")
-                .orElseThrow(() -> ContractException.actionLogNotFound(
-                        String.format("contractId: %d, actionType: %s", contract.getId(), "CONTRACT_CANCELLATION_REQUESTED")
-                ));
-        LocalDateTime cancellationRequestTime = cancelRequestLog.getCreatedAt();
-        LocalDateTime projectStartTime = contract.getStartAt();
-        LocalDateTime projectEndTime = contract.getEndAt();
-
-        log.info("일할 계산 시작: 프로젝트 시작일={}, 종료일={}, 취소 요청일={}", projectStartTime, projectEndTime, cancellationRequestTime);
-
-        if (cancellationRequestTime.isBefore(projectStartTime)) {
-            return BigDecimal.ZERO; // 시작 전 취소는 0%
-        }
-        if (cancellationRequestTime.isAfter(projectEndTime) || cancellationRequestTime.isEqual(projectEndTime)) {
-            return BigDecimal.ONE; // 종료 후 취소는 100% (정산 대상)
-        }
-
-        long totalDurationDays = ChronoUnit.DAYS.between(projectStartTime, projectEndTime);
-        long workedDurationDays = ChronoUnit.DAYS.between(projectStartTime, cancellationRequestTime);
-
-        if (totalDurationDays <= 0) {
-            return BigDecimal.ONE; // 계약 기간이 하루거나 잘못된 경우, 100%로 간주
-        }
-
-        BigDecimal ratio = new BigDecimal(workedDurationDays).divide(new BigDecimal(totalDurationDays), 4, RoundingMode.HALF_UP);
-        log.info("일할 계산 결과: 총 기간={}일, 작업 기간={}일, 진행률={}%", totalDurationDays, workedDurationDays, ratio.movePointRight(2));
-
-        return ratio;
     }
 
     public MyContractListDto findMyContracts(int memberId, ContractViewStatus viewStatus, Pageable pageable) {
@@ -798,7 +668,7 @@ public class ContractService {
                         nftInfo = ContractItemDto.NftInfo.builder()
                                 .onchainStatus("SUCCEEDED") // ContractNft 테이블에 있으면 성공
                                 .tokenId(nft.getContractId().toString())
-                                .explorerUrl(nft.getMintTxHash()) // 임시로 mintTxHash를 전달
+                                .explorerUrl(buildEtherscanUrl(nft.getContractId()))
                                 .build();
                     } else if (onchainRecordMap.containsKey(contract.getContractId())) {
                         // case 2: NFT 발행 시도 기록 있음 (PENDING or FAILED)

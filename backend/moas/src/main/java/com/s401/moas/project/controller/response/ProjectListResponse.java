@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import com.s401.moas.project.service.dto.ProjectListDto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Value;
 
@@ -32,6 +33,10 @@ public class ProjectListResponse {
         Integer id;
         String title;
         String summary;
+        @Schema(description = "프로젝트를 등록한 리더 닉네임", example = "아트리더")
+        String leaderNickname;
+        @Schema(description = "프로젝트를 등록한 리더 프로필 이미지 URL", example = "https://cdn.example.com/profile/leader.png")
+        String leaderProfileImageUrl;
         String thumbnailUrl;
         Boolean isOnline;
         String provinceCode;
@@ -53,6 +58,8 @@ public class ProjectListResponse {
                     .id(dto.getId())
                     .title(dto.getTitle())
                     .summary(dto.getSummary())
+                    .leaderNickname(dto.getLeaderNickname())
+                    .leaderProfileImageUrl(dto.getLeaderProfileImageUrl())
                     .thumbnailUrl(dto.getThumbnailUrl())
                     .isOnline(dto.getIsOnline())
                     .provinceCode(dto.getProvinceCode())
