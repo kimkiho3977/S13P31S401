@@ -6,7 +6,6 @@ import { ProjectListSkeleton } from './ProjectCardSkeleton';
 import { ProjectCard } from './ProjectCard';
 import type { Project } from '@/types/project';
 import { Pagination } from '@/pages/leader-project-list/components/Pagination';
-import defaultProfile from '../../../assets/header/default_profile/default_profile_1.png';
 
 // Unix timestamp를 날짜 문자열로 변환하는 함수
 function formatUnixTimestamp(timestamp: number): string {
@@ -17,37 +16,30 @@ function formatUnixTimestamp(timestamp: number): string {
 }
 
 // API 응답을 Project 타입으로 변환하는 함수
-function convertToProject(item: ProjectItem, index: number): Project {
-  // 첫 번째 포지션 정보 가져오기
+function convertToProject(item: ProjectItem): Project {
   const firstPosition = item.positions[0];
-
-  // 온라인 여부: province가 null이면 온라인
   const isOnline = !item.province;
 
-  // 날짜 변환
   const startDate = formatUnixTimestamp(Number(item.startAt));
   const endDate = formatUnixTimestamp(Number(item.endAt));
 
   return {
     id: item.id,
     title: item.title,
-    mainCategoryId: 1, // 더미 값
-    subCategoryIds: [1], // 더미 값
+    mainCategoryId: 1,
+    subCategoryIds: [1],
     price: item.totalBudget,
     startDate: startDate,
     endDate: endDate,
     isOnline: isOnline,
     region: isOnline ? '온라인' : item.district || item.province || '',
-    authorProfileImg: defaultProfile,
-    authorName: `리더${(index % 20) + 1}`,
+    authorProfileImg: item.leaderProfileImageUrl || '',
+    authorName: item.leaderNickname || '',
     isBookmarked: item.bookmarked,
     thumbnail: item.thumbnailUrl || '',
-    // 추가 정보
     categoryName: firstPosition?.categoryName || '기타',
     positionName: firstPosition?.positionName || '포지션',
-    // ⭐ 중요: positions 필드 추가 (디테일 페이지에서 필요)
     positions: item.positions,
-    // ⭐ 추가 필드들도 전달
     summary: item.summary,
     provinceCode: item.provinceCode,
     province: item.province,
@@ -62,6 +54,9 @@ function convertToProject(item: ProjectItem, index: number): Project {
     bookmarked: item.bookmarked,
     thumbnailUrl: item.thumbnailUrl,
     isClosed: item.isClosed,
+    // 리더 정보 추가
+    leaderNickname: item.leaderNickname,
+    leaderProfileImageUrl: item.leaderProfileImageUrl,
   };
 }
 
@@ -80,15 +75,12 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
     const fetchProjects = async () => {
       setIsLoading(true);
       try {
-        // 0.5초 최소 로딩 시간 보장
         const [response] = await Promise.all([
           getAvailableProjects(),
           new Promise((resolve) => setTimeout(resolve, 500)),
         ]);
 
-        const convertedProjects = response.items.map((item, index) =>
-          convertToProject(item, index),
-        );
+        const convertedProjects = response.items.map((item) => convertToProject(item));
         setAllProjects(convertedProjects);
       } catch (error) {
         console.error('프로젝트 목록 조회 실패:', error);
@@ -100,20 +92,13 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
     fetchProjects();
   }, []);
 
-  // 현재 페이지에 표시할 프로젝트 계산
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
   const currentProjects = allProjects.slice(startIndex, endIndex);
   const totalPages = Math.ceil(allProjects.length / ITEMS_PER_PAGE);
 
-  // 디버깅용 로그
-  console.log('Total projects:', allProjects.length);
-  console.log('Total pages:', totalPages);
-  console.log('Current page:', currentPage);
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    // 페이지 변경 시 스크롤을 상단으로 이동
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -132,7 +117,6 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
             ))}
           </div>
 
-          {/* 페이지네이션 - 항상 표시 (디버깅용) */}
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

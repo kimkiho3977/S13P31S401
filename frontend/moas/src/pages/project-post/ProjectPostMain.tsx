@@ -7,7 +7,14 @@ import { ResultHeader } from './components/ResultHeader';
 import { ProjectList } from './components';
 import { AvailableProjectsSection } from './components/AvailableProjectsSection';
 import { ProjectListSkeleton } from './components/ProjectCardSkeleton';
+import BookmarkConfirmationModal from './components/BookmarkConfirmationModal';
 import { getProjects } from '@/api/project';
+import { addBookmark, removeBookmark } from '@/api/bookmark';
+import {
+  isProjectBookmarked,
+  addBookmarkToStorage,
+  removeBookmarkFromStorage,
+} from '@/pages/project-post/bookmarkUtils';
 import type { Project, ProjectItem } from '@/types/project';
 
 export type SortOption = 'latest' | 'popular' | 'deadline' | 'postDate' | 'startDate' | 'reward';
@@ -33,6 +40,9 @@ function convertToProject(item: ProjectItem): Project {
     thumbnail: item.thumbnailUrl || '',
     categoryName: item.positions[0]?.categoryName,
     positionName: item.positions[0]?.positionName,
+    // 리더 정보 추가
+    leaderNickname: item.leaderNickname,
+    leaderProfileImageUrl: item.leaderProfileImageUrl,
   };
 }
 
@@ -44,6 +54,11 @@ function ProjectPostMain() {
   const [isLoading, setIsLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [hasSearched, setHasSearched] = useState(false);
+
+  // 북마크 모달 상태
+  const [showBookmarkModal, setShowBookmarkModal] = useState(false);
+  const [bookmarkAction, setBookmarkAction] = useState<'add' | 'remove'>('add');
+  const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
   const handleKeywordToggle = (keyword: string) => {
     setSelectedKeywords((prev) =>
@@ -64,7 +79,7 @@ function ProjectPostMain() {
           size: 20,
           sort: 'created',
         }),
-        new Promise((resolve) => setTimeout(resolve, 1000)), // 1초 최소 로딩
+        new Promise((resolve) => setTimeout(resolve, 1000)),
       ]);
       setProjects(response.items.map(convertToProject));
       setTotalCount(response.total);
@@ -84,7 +99,42 @@ function ProjectPostMain() {
   };
 
   const handleBookmark = (id: number) => {
-    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, bookmarked: !p.bookmarked } : p)));
+    const isBookmarked = isProjectBookmarked(id);
+    setSelectedProjectId(id);
+    setBookmarkAction(isBookmarked ? 'remove' : 'add');
+    setShowBookmarkModal(true);
+  };
+
+  const handleConfirmBookmark = async () => {
+    if (selectedProjectId === null) return;
+
+    try {
+      if (bookmarkAction === 'add') {
+        await addBookmark(selectedProjectId);
+        addBookmarkToStorage(selectedProjectId);
+        console.log('북마크 등록 완료:', selectedProjectId);
+      } else {
+        await removeBookmark(selectedProjectId);
+        removeBookmarkFromStorage(selectedProjectId);
+        console.log('북마크 해제 완료:', selectedProjectId);
+      }
+
+      // 커스텀 이벤트 발생으로 다른 컴포넌트에 알림
+      window.dispatchEvent(new Event('bookmarkUpdate'));
+
+      setShowBookmarkModal(false);
+      setSelectedProjectId(null);
+    } catch (error) {
+      console.error('북마크 처리 실패:', error);
+      alert('북마크 처리에 실패했습니다. 다시 시도해주세요.');
+      setShowBookmarkModal(false);
+      setSelectedProjectId(null);
+    }
+  };
+
+  const handleCancelBookmark = () => {
+    setShowBookmarkModal(false);
+    setSelectedProjectId(null);
   };
 
   useEffect(() => {
@@ -130,6 +180,14 @@ function ProjectPostMain() {
       <div className={hasSearched ? 'mt-0' : 'mt-4'}>
         <AvailableProjectsSection onBookmark={handleBookmark} />
       </div>
+
+      {/* 북마크 확인 모달 */}
+      <BookmarkConfirmationModal
+        isOpen={showBookmarkModal}
+        onConfirm={handleConfirmBookmark}
+        onCancel={handleCancelBookmark}
+        type={bookmarkAction}
+      />
     </div>
   );
 }
