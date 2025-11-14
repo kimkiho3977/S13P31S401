@@ -16,7 +16,7 @@ import { LeaderSidebar } from './components/LeaderSidebar';
 import { Pagination } from './components/Pagination';
 import { ProjectListCard } from './components/ProjectListCard';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import { getMyProjects, deleteProject } from '@/api/project';
+import { getMyProjects, deleteProject, closeProject } from '@/api/project';
 import type { ProjectItem } from '@/types/project';
 
 type FilterType = 'all' | 'recruiting' | 'closed';
@@ -35,6 +35,10 @@ function LeaderProjectList() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<number | null>(null);
   const [showNotImplementedModal, setShowNotImplementedModal] = useState(false);
+  const [closeConfirmModalOpen, setCloseConfirmModalOpen] = useState(false);
+  const [projectToClose, setProjectToClose] = useState<number | null>(null);
+  const [closeSuccessModalOpen, setCloseSuccessModalOpen] = useState(false);
+  const [closeErrorMessage, setCloseErrorMessage] = useState('');
 
   // 내가 등록한 프로젝트 목록 불러오기
   useEffect(() => {
@@ -142,9 +146,72 @@ function LeaderProjectList() {
     setProjectToDelete(null);
   };
 
-  // 공고 마감하기 핸들러
-  const handleCloseProject = () => {
-    setShowNotImplementedModal(true);
+  // 공고 마감하기 핸들러 - 확인 모달 열기
+  const handleCloseProject = (projectId: number) => {
+    setProjectToClose(projectId);
+    setCloseConfirmModalOpen(true);
+  };
+
+  // 공고 마감 확인
+  const handleCloseConfirm = async () => {
+    if (projectToClose !== null) {
+      try {
+        await closeProject(projectToClose);
+
+        // 목록 새로고침
+        const status = activeFilter === 'all' ? undefined : activeFilter;
+        const response = await getMyProjects({
+          page: currentPage,
+          size: ITEMS_PER_PAGE,
+          status,
+        });
+        setProjects(response.items || []);
+        setTotalCount(response.total || 0);
+
+        // 성공 모달 표시
+        setCloseSuccessModalOpen(true);
+      } catch (error: any) {
+        console.error('프로젝트 마감 실패:', error);
+
+        // 에러 메시지 처리
+        let errorMessage = '프로젝트 마감에 실패했습니다.';
+
+        if (error.response) {
+          const { status } = error.response;
+
+          switch (status) {
+            case 401:
+              errorMessage = '인증이 필요합니다.';
+              break;
+            case 403:
+              errorMessage = '프로젝트 소유자만 마감할 수 있습니다.';
+              break;
+            case 404:
+              errorMessage = '요청한 리소스를 찾을 수 없습니다.';
+              break;
+            case 409:
+              errorMessage = '마감 또는 종료된 프로젝트는 수정할 수 없습니다.';
+              break;
+            case 500:
+              errorMessage = '서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+              break;
+            default:
+              errorMessage = error.response.data?.message || errorMessage;
+          }
+        }
+
+        setCloseErrorMessage(errorMessage);
+      } finally {
+        setCloseConfirmModalOpen(false);
+        setProjectToClose(null);
+      }
+    }
+  };
+
+  // 공고 마감 취소
+  const handleCloseCancel = () => {
+    setCloseConfirmModalOpen(false);
+    setProjectToClose(null);
   };
 
   // 프로젝트 수정 핸들러
@@ -176,7 +243,7 @@ function LeaderProjectList() {
                   key={project.id}
                   project={project}
                   onDelete={handleDeleteClick}
-                  onCloseProject={handleCloseProject}
+                  onCloseProject={() => handleCloseProject(project.id)}
                   onEdit={() => handleEditClick(project.id)}
                 />
               ))}
@@ -198,6 +265,40 @@ function LeaderProjectList() {
         onConfirm={handleDeleteConfirm}
         onCancel={handleDeleteCancel}
       />
+
+      {/* 공고 마감 확인 모달 */}
+      {closeConfirmModalOpen && (
+        <ConfirmModal
+          title="공고 마감"
+          message="정말 이 공고를 마감하시겠습니까?&#10;마감 후에는 되돌릴 수 없습니다."
+          confirmText="마감하기"
+          cancelText="취소"
+          onConfirm={handleCloseConfirm}
+          onCancel={handleCloseCancel}
+          type="danger"
+        />
+      )}
+
+      {/* 공고 마감 성공 모달 */}
+      {closeSuccessModalOpen && (
+        <ConfirmModal
+          title="마감 완료"
+          message="공고가 성공적으로 마감되었습니다."
+          confirmText="확인"
+          onConfirm={() => setCloseSuccessModalOpen(false)}
+        />
+      )}
+
+      {/* 공고 마감 에러 모달 */}
+      {closeErrorMessage && (
+        <ConfirmModal
+          title="마감 실패"
+          message={closeErrorMessage}
+          confirmText="확인"
+          onConfirm={() => setCloseErrorMessage('')}
+          type="danger"
+        />
+      )}
 
       {/* 미구현 기능 모달 */}
       {showNotImplementedModal && (
