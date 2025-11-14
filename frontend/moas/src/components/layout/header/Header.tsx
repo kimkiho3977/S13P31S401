@@ -13,9 +13,13 @@ import {
   useWeb3AuthDisconnect,
   useWeb3AuthUser,
 } from '@web3auth/modal/react';
-// import web3authLogo from '@/assets/web3auth.png';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccount } from 'wagmi';
+import { getMyBookmarks } from '@/api/bookmark';
+import {
+  saveBookmarksToStorage,
+  clearBookmarksFromStorage,
+} from '@/pages/project-post/bookmarkUtils';
 
 // 알림 관련 로컬스토리지 키
 const NOTIFICATION_FETCH_KEY = 'lastNotificationFetch';
@@ -67,6 +71,9 @@ export function Header() {
     localStorage.removeItem(NOTIFICATION_FETCH_KEY);
     localStorage.removeItem(NOTIFICATION_CACHE_KEY);
 
+    // 북마크 로컬스토리지 삭제
+    clearBookmarksFromStorage();
+
     setBackendLoginAttempted(false);
     navigate('/');
     window.location.reload();
@@ -88,6 +95,16 @@ export function Header() {
 
         if (storedUser && hasToken) {
           setIsLoggedIn(true);
+
+          // 로그인 상태면 북마크 목록 로드
+          try {
+            clearBookmarksFromStorage();
+            const bookmarks = await getMyBookmarks();
+            saveBookmarksToStorage(bookmarks);
+            console.log('북마크 목록 로드 완료:', bookmarks);
+          } catch (error) {
+            console.error('북마크 목록 로드 실패:', error);
+          }
         }
       } finally {
         setIsLoading(false);
@@ -134,6 +151,16 @@ export function Header() {
             if (result.success) {
               console.log('🎉 전체 로그인 프로세스 완료!');
 
+              // 로그인 성공 시 북마크 목록 로드
+              try {
+                clearBookmarksFromStorage();
+                const bookmarks = await getMyBookmarks();
+                saveBookmarksToStorage(bookmarks);
+                console.log('북마크 목록 로드 완료:', bookmarks);
+              } catch (error) {
+                console.error('북마크 목록 로드 실패:', error);
+              }
+
               // ✅ 로그인 성공 시 모달 닫기
               setIsWeb3AuthModalOpen(false);
 
@@ -144,18 +171,18 @@ export function Header() {
               }
             } else {
               console.error('❌ 백엔드 로그인 실패:', result.error);
-              setIsWeb3AuthModalOpen(false); // ✅ 실패 시에도 모달 닫기
+              setIsWeb3AuthModalOpen(false);
               await disconnect();
             }
           } else {
             console.error('❌ idToken 또는 wagmiAddress가 없습니다.');
-            setIsWeb3AuthModalOpen(false); // ✅ 에러 시에도 모달 닫기
+            setIsWeb3AuthModalOpen(false);
             await disconnect();
           }
         })
         .catch(async (err) => {
           console.error('❌ 로그인 프로세스 실패:', err);
-          setIsWeb3AuthModalOpen(false); // ✅ catch 시에도 모달 닫기
+          setIsWeb3AuthModalOpen(false);
           await disconnect();
         });
     }
@@ -269,14 +296,12 @@ export function Header() {
             animation: 'fadeIn 0.4s ease-out',
           }}
         >
-          {/* 왼쪽 텍스트 */}
           <p className="animate-slideUp font-pretendard text-3xl">
             별도의 회원가입 절차가
             <br />
             <span className="bg-red-500 text-white px-2 py-1 rounded">필요 없습니다</span>
           </p>
 
-          {/* 오른쪽 텍스트 */}
           <p className="animate-slideUp font-pretendard text-center leading-relaxed">
             소셜 로그인으로
             <br />
