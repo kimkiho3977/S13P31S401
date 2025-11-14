@@ -462,13 +462,13 @@ function ApplicantListPage() {
       </div>
 
       {/* 통계 카드 */}
-      <div className="mb-6 flex items-center justify-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
+      <div className="mb-6 flex flex-nowrap items-center justify-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
         <StatsCard
           label="미결정"
           count={stats.pending}
           iconType="text"
-          bgColor="bg-[#E5F8FF]"
-          textColor="text-[#47B8E0]"
+          bgColor="bg-[#F5F5F5]"
+          textColor="text-[#666666]"
         />
 
         <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
@@ -478,8 +478,8 @@ function ApplicantListPage() {
           count={stats.waiting}
           iconType="image"
           iconSrc={hourglassIcon}
-          bgColor="bg-[#E4FFFA]"
-          textColor="text-[#258E93]"
+          bgColor="bg-[#E5F8FF]"
+          textColor="text-[#47B8E0]"
         />
 
         <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
