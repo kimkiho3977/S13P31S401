@@ -53,7 +53,7 @@ public class BlockchainConfig {
     public Web3j webSocketWeb3j() {
         log.info("WebSocket Web3j Bean을 생성합니다. WS URL: {}", wsUrl);
         try {
-            WebSocketService webSocketService = new WebSocketService(wsUrl, false);
+            WebSocketService webSocketService = new WebSocketService(wsUrl, true);
             webSocketService.connect();
             return Web3j.build(webSocketService);
         } catch (ConnectException e) {
