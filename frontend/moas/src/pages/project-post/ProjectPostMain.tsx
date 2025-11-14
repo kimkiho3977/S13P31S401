@@ -7,6 +7,7 @@ import { ResultHeader } from './components/ResultHeader';
 import { ProjectList } from './components';
 import { AvailableProjectsSection } from './components/AvailableProjectsSection';
 import { ProjectListSkeleton } from './components/ProjectCardSkeleton';
+import { Pagination } from '../leader-project-list/components/Pagination';
 import BookmarkConfirmationModal from './components/BookmarkConfirmationModal';
 import { getProjects } from '@/api/project';
 import { addBookmark, removeBookmark } from '@/api/bookmark';
@@ -40,49 +41,74 @@ function convertToProject(item: ProjectItem): Project {
     thumbnail: item.thumbnailUrl || '',
     categoryName: item.positions[0]?.categoryName,
     positionName: item.positions[0]?.positionName,
-    // 리더 정보 추가
     leaderNickname: item.leaderNickname,
     leaderProfileImageUrl: item.leaderProfileImageUrl,
   };
 }
 
 function ProjectPostMain() {
-  const [selectedKeywords, setSelectedKeywords] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy] = useState<SortOption>('latest');
+  const [selectedPositions, setSelectedPositions] = useState<number[]>([]);
+  const [selectedRegions, setSelectedRegions] = useState<
+    Array<{ provinceCode: string; districtCode: string }>
+  >([]);
+  const [sortBy, setSortBy] = useState<SortOption>('latest');
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [hasSearched, setHasSearched] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   // 북마크 모달 상태
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
   const [bookmarkAction, setBookmarkAction] = useState<'add' | 'remove'>('add');
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
-  const handleKeywordToggle = (keyword: string) => {
-    setSelectedKeywords((prev) =>
-      prev.includes(keyword) ? prev.filter((k) => k !== keyword) : [...prev, keyword],
-    );
-  };
-
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) return;
+  const handleSearch = async (page: number = 1) => {
+    if (!searchQuery.trim() && selectedPositions.length === 0 && selectedRegions.length === 0)
+      return;
 
     setIsLoading(true);
     setHasSearched(true);
+    setCurrentPage(page);
+
     try {
+      // 정렬 옵션을 API 파라미터로 변환
+      const getSortParam = () => {
+        switch (sortBy) {
+          case 'popular':
+            return 'viewCount';
+          case 'latest':
+            return 'created';
+          case 'startDate':
+            return 'startAt';
+          case 'reward':
+            return 'totalBudget';
+          default:
+            return 'created';
+        }
+      };
+
       const [response] = await Promise.all([
         getProjects({
-          q: searchQuery,
-          page: 1,
-          size: 20,
-          sort: 'created',
+          q: searchQuery.trim() || undefined,
+          positionIds: selectedPositions.length > 0 ? selectedPositions.join(',') : undefined,
+          provinceCode: selectedRegions.length > 0 ? selectedRegions[0].provinceCode : undefined,
+          districtCodes:
+            selectedRegions.length > 0
+              ? selectedRegions.map((r) => r.districtCode).join(',')
+              : undefined,
+          page: page,
+          size: 16,
+          sort: getSortParam(),
         }),
         new Promise((resolve) => setTimeout(resolve, 1000)),
       ]);
+
       setProjects(response.items.map(convertToProject));
       setTotalCount(response.total);
+      setTotalPages(Math.ceil(response.total / 16));
     } catch (error) {
       console.error('검색 실패:', error);
     } finally {
@@ -91,11 +117,26 @@ function ProjectPostMain() {
   };
 
   const handleReset = () => {
-    setSelectedKeywords([]);
     setSearchQuery('');
+    setSelectedPositions([]);
+    setSelectedRegions([]);
     setProjects([]);
     setTotalCount(0);
     setHasSearched(false);
+    setCurrentPage(1);
+    setTotalPages(1);
+  };
+
+  const handleSortChange = (newSort: SortOption) => {
+    setSortBy(newSort);
+    if (hasSearched) {
+      handleSearch(1);
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    handleSearch(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBookmark = (id: number) => {
@@ -119,7 +160,6 @@ function ProjectPostMain() {
         console.log('북마크 해제 완료:', selectedProjectId);
       }
 
-      // 커스텀 이벤트 발생으로 다른 컴포넌트에 알림
       window.dispatchEvent(new Event('bookmarkUpdate'));
 
       setShowBookmarkModal(false);
@@ -140,12 +180,19 @@ function ProjectPostMain() {
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && searchQuery.trim()) {
-        handleSearch();
+        handleSearch(1);
       }
     };
     window.addEventListener('keypress', handleKeyPress);
     return () => window.removeEventListener('keypress', handleKeyPress);
-  }, [searchQuery]);
+  }, [searchQuery, selectedPositions, selectedRegions, sortBy]);
+
+  // 정렬 변경 시 자동 재검색
+  useEffect(() => {
+    if (hasSearched) {
+      handleSearch(1);
+    }
+  }, [sortBy]);
 
   return (
     <div className="min-h-screen">
@@ -155,23 +202,34 @@ function ProjectPostMain() {
       />
       <div className="mt-6"></div>
       <SearchSection
-        selectedKeywords={selectedKeywords}
-        onKeywordToggle={handleKeywordToggle}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        selectedPositions={selectedPositions}
+        onPositionsChange={setSelectedPositions}
+        selectedRegions={selectedRegions}
+        onRegionsChange={setSelectedRegions}
       />
       <div className="mt-4">
-        <FilterButtons onSearch={handleSearch} onReset={handleReset} />
+        <FilterButtons onSearch={() => handleSearch(1)} onReset={handleReset} />
       </div>
 
       {/* 검색 결과 섹션 - 검색했을 때만 표시 */}
       {hasSearched && (
         <div className="mt-4 mb-12">
-          <ResultHeader totalCount={totalCount} sortBy={sortBy} />
+          <ResultHeader totalCount={totalCount} sortBy={sortBy} onSortChange={handleSortChange} />
           {isLoading ? (
             <ProjectListSkeleton />
           ) : (
-            <ProjectList projects={projects} onBookmark={handleBookmark} />
+            <>
+              <ProjectList projects={projects} onBookmark={handleBookmark} />
+              {totalPages > 1 && (
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
+              )}
+            </>
           )}
         </div>
       )}

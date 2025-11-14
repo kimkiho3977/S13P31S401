@@ -16,24 +16,26 @@ const CATEGORY_TABS = [
 ];
 
 interface SearchSectionProps {
-  selectedKeywords: string[];
-  onKeywordToggle: (keyword: string) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  selectedPositions: number[];
+  onPositionsChange: (positions: number[]) => void;
+  selectedRegions: Array<{ provinceCode: string; districtCode: string }>;
+  onRegionsChange: (regions: Array<{ provinceCode: string; districtCode: string }>) => void;
 }
 
 type ModalType = 'position' | 'region' | null;
 
-export function SearchSection({ searchQuery, onSearchChange }: SearchSectionProps) {
+export function SearchSection({
+  searchQuery,
+  onSearchChange,
+  selectedPositions,
+  onPositionsChange,
+  selectedRegions,
+  onRegionsChange,
+}: SearchSectionProps) {
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
   const [openModal, setOpenModal] = useState<ModalType>(null);
-  const [selectedPositions, setSelectedPositions] = useState<number[]>([]);
-  const [selectedRegions, setSelectedRegions] = useState<
-    Array<{
-      provinceCode: string;
-      districtCode: string;
-    }>
-  >([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [underlineStyle, setUnderlineStyle] = useState({ left: 0, width: 0 });
@@ -59,14 +61,15 @@ export function SearchSection({ searchQuery, onSearchChange }: SearchSectionProp
   const handleTabChange = (index: number) => {
     setSelectedTabIndex(index);
     // 탭 변경 시 모든 필터 초기화
-    setSelectedPositions([]);
-    setSelectedRegions([]);
+    onPositionsChange([]);
+    onRegionsChange([]);
   };
 
   const handlePositionSelect = (positionId: number) => {
-    setSelectedPositions((prev) =>
-      prev.includes(positionId) ? prev.filter((id) => id !== positionId) : [...prev, positionId],
-    );
+    const newPositions = selectedPositions.includes(positionId)
+      ? selectedPositions.filter((id) => id !== positionId)
+      : [...selectedPositions, positionId];
+    onPositionsChange(newPositions);
   };
 
   const handlePositionApply = () => {
@@ -75,18 +78,16 @@ export function SearchSection({ searchQuery, onSearchChange }: SearchSectionProp
   };
 
   const handleRegionSelect = (region: { provinceCode: string; districtCode: string }) => {
-    setSelectedRegions((prev) => {
-      const exists = prev.some(
-        (r) => r.provinceCode === region.provinceCode && r.districtCode === region.districtCode,
-      );
-      if (exists) {
-        return prev.filter(
+    const exists = selectedRegions.some(
+      (r) => r.provinceCode === region.provinceCode && r.districtCode === region.districtCode,
+    );
+    const newRegions = exists
+      ? selectedRegions.filter(
           (r) =>
             !(r.provinceCode === region.provinceCode && r.districtCode === region.districtCode),
-        );
-      }
-      return [...prev, region];
-    });
+        )
+      : [...selectedRegions, region];
+    onRegionsChange(newRegions);
   };
 
   const handleRegionApply = () => {
@@ -95,12 +96,14 @@ export function SearchSection({ searchQuery, onSearchChange }: SearchSectionProp
   };
 
   const removePosition = (positionId: number) => {
-    setSelectedPositions((prev) => prev.filter((id) => id !== positionId));
+    onPositionsChange(selectedPositions.filter((id) => id !== positionId));
   };
 
   const removeRegion = (provinceCode: string, districtCode: string) => {
-    setSelectedRegions((prev) =>
-      prev.filter((r) => !(r.provinceCode === provinceCode && r.districtCode === districtCode)),
+    onRegionsChange(
+      selectedRegions.filter(
+        (r) => !(r.provinceCode === provinceCode && r.districtCode === districtCode),
+      ),
     );
   };
 

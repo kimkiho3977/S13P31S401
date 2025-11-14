@@ -41,7 +41,7 @@ const AdminLayout = () => {
         {/* 로고 */}
         <div className="h-16 flex items-center gap-4 px-6 ">
           <img src={favicon} alt="MOAS logo" className="w-8 h-8 object-contain" />
-          <h1 className="text-xl font-bold text-gray-800 tracking-tight">MOAS 관리자</h1>
+          <h1 className="text-xl font-bold text-gray-800 tracking-tight">관리자 시스템</h1>
         </div>
 
         {/* 메뉴 */}
