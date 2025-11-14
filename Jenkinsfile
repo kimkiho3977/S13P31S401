@@ -40,7 +40,8 @@ pipeline {
                     string(credentialsId: 'TOSS_PAYMENTS_SECRET_KEY', variable: 'TOSS_PAYMENTS_SECRET_KEY'),
                     string(credentialsId: 'TOSS_PAYMENTS_API_URL', variable: 'TOSS_PAYMENTS_API_URL'),
                     string(credentialsId: 'REDIS_PASSWORD', variable: 'REDIS_PASSWORD'),
-                    string(credentialsId: 'GMS_KEY', variable: 'GMS_KEY')
+                    string(credentialsId: 'GMS_KEY', variable: 'GMS_KEY'),
+                    string(credentialsId: 'ACCOUNT_ENCRYPTION_KEY', variable: 'ACCOUNT_ENCRYPTION_KEY')
                 ]) {
                     sh """
                         echo 'DEV_DB_USERNAME=${DEV_DB_USERNAME}' > .env
@@ -60,6 +61,7 @@ pipeline {
                         echo 'TOSS_PAYMENTS_API_URL=${TOSS_PAYMENTS_API_URL}' >> .env
                         echo 'REDIS_PASSWORD=${REDIS_PASSWORD}' >> .env
                         echo 'GMS_KEY=${GMS_KEY}' >> .env
+                        echo 'ACCOUNT_ENCRYPTION_KEY=${ACCOUNT_ENCRYPTION_KEY}' >> .env
                         
                         docker-compose down
                         docker-compose up -d --build backend redis
