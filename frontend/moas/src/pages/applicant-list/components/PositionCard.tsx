@@ -34,7 +34,13 @@ interface PositionCardProps {
   children?: ReactNode;
 }
 
-export function PositionCard({ position, isExpanded, onToggle, onCloseRecruit, children }: PositionCardProps) {
+export function PositionCard({
+  position,
+  isExpanded,
+  onToggle,
+  onCloseRecruit,
+  children,
+}: PositionCardProps) {
   const [showCloseModal, setShowCloseModal] = useState(false);
 
   const handleCloseRecruitClick = (e: React.MouseEvent) => {
@@ -57,10 +63,7 @@ export function PositionCard({ position, isExpanded, onToggle, onCloseRecruit, c
     <div className="overflow-hidden rounded-2xl border-2 border-moas-gray-2 bg-white">
       {/* 포지션 헤더 */}
       <div className="flex w-full items-center justify-between px-8 py-6 transition-colors hover:bg-moas-gray-1">
-        <button
-          onClick={onToggle}
-          className="flex flex-1 items-center gap-4"
-        >
+        <button onClick={onToggle} className="flex flex-1 items-center gap-4">
           <h3 className="text-[24px] font-bold text-moas-text">
             {position.category} - {position.position}
           </h3>
@@ -83,9 +86,9 @@ export function PositionCard({ position, isExpanded, onToggle, onCloseRecruit, c
           {position.status === 'recruiting' && (
             <button
               onClick={handleCloseRecruitClick}
-              className="h-10 rounded-lg border-2 border-moas-gray-2 bg-white px-6 text-[14px] font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+              className="h-10 rounded-lg border-2 border-moas-gray-2 bg-white px-4 text-[14px] font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
             >
-              모집 마감
+              모집 마감하기
             </button>
           )}
 

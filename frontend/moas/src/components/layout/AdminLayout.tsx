@@ -22,9 +22,9 @@ const AdminLayout = () => {
   const menuItems = [
     { icon: LayoutGrid, label: '대시보드', path: '/admin/dashboard' },
     { icon: UserCog, label: '사용자 관리', path: '/admin/users' },
-    { icon: ClipboardList, label: '프로젝트 공고 관리', path: '/admin/project-post' },
+    // { icon: ClipboardList, label: '프로젝트 공고 관리', path: '/admin/project-post' },
     { icon: FileSignature, label: '계약 관리', path: '/admin/contract' },
-    { icon: Briefcase, label: '포트폴리오 관리', path: '/admin/portfolio' },
+    // { icon: Briefcase, label: '포트폴리오 관리', path: '/admin/portfolio' },
     { icon: Wallet, label: '정산 관리', path: '/admin/settlement' },
     { icon: ChartAreaIcon, label: '분석', path: '/admin/analytics' },
     { icon: MessageCircle, label: '이용문의', path: '/admin/inquiry' },
