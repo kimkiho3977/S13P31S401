@@ -135,12 +135,17 @@ public class ProjectService {
         Map<Integer, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
                 rows.stream().map(ProjectRepository.ProjectRow::getId).collect(Collectors.toSet()));
 
+        LocalDateTime now = LocalDateTime.now();
         List<ProjectListDto.ProjectItemDto> items = rows.stream().map(r -> {
             boolean isOnline = (r.getProvinceCode() == null && r.getDistrictCode() == null);
+            boolean isClosed = (r.getClosedAt() != null) || 
+                    (r.getApplyDeadline() != null && !r.getApplyDeadline().toLocalDateTime().isAfter(now));
             return ProjectListDto.ProjectItemDto.builder()
                     .id(r.getId())
                     .title(r.getTitle())
                     .summary(r.getSummary())
+                    .leaderNickname(r.getLeaderNickname())
+                    .leaderProfileImageUrl(r.getLeaderProfileImageUrl())
                     .thumbnailUrl(r.getThumbnailUrl())
                     .isOnline(isOnline)
                     .provinceCode(isOnline ? null : r.getProvinceCode())
@@ -155,6 +160,7 @@ public class ProjectService {
                     .createdAt(toOffsetDateTime(r.getCreatedAt()))
                     .updatedAt(toOffsetDateTime(r.getUpdatedAt()))
                     .bookmarked(toBoolean(r.getBookmarked()))
+                    .isClosed(isClosed)
                     .build();
         }).toList();
 
@@ -428,13 +434,17 @@ public class ProjectService {
         Map<Integer, List<ProjectListDto.PositionBriefDto>> posMap = findPositionsByProjectIds(
                 rows.stream().map(ProjectRepository.ProjectRow::getId).collect(Collectors.toSet()));
 
+        LocalDateTime now = LocalDateTime.now();
         List<ProjectListDto.ProjectItemDto> items = rows.stream().map(r -> {
             boolean isOnline = (r.getProvinceCode() == null && r.getDistrictCode() == null);
-            boolean isClosed = (r.getClosedAt() != null);
+            boolean isClosed = (r.getClosedAt() != null) || 
+                    (r.getApplyDeadline() != null && !r.getApplyDeadline().toLocalDateTime().isAfter(now));
             return ProjectListDto.ProjectItemDto.builder()
                     .id(r.getId())
                     .title(r.getTitle())
                     .summary(r.getSummary())
+                    .leaderNickname(r.getLeaderNickname())
+                    .leaderProfileImageUrl(r.getLeaderProfileImageUrl())
                     .thumbnailUrl(r.getThumbnailUrl())
                     .isOnline(isOnline)
                     .provinceCode(isOnline ? null : r.getProvinceCode())
@@ -808,7 +818,8 @@ public class ProjectService {
                         project.getCreatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
                 .updatedAt(project.getUpdatedAt() != null ? 
                         project.getUpdatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
-                .isClosed(project.getClosedAt() != null)
+                .isClosed(project.getClosedAt() != null || 
+                        (project.getApplyDeadline() != null && !project.getApplyDeadline().isAfter(LocalDateTime.now())))
                 .build();
     }
 

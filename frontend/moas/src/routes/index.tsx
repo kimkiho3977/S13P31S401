@@ -1,5 +1,7 @@
-import { createBrowserRouter } from 'react-router-dom';
+// src/routes/index.tsx
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 
+// 기존 페이지 임포트
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
 import { ChatLayout } from '@/components/layout';
 import { ChatPage } from '@/pages/chat';
@@ -26,8 +28,35 @@ import SelectRole from '@/pages/sign-up/SelectRole';
 import SetupMyProfile from '@/pages/sign-up/SetupMyProfile';
 import PaymentSuccessPage from '@/pages/payment/PaymentSuccessPage';
 import PaymentFailPage from '@/pages/payment/PaymentFailPage';
+import InquiryEdit from '@/pages/help/InquiryEdit';
+import InquiryDetail from '@/pages/help/InquiryDetail';
+
+// 관리자 페이지 임포트
+import AdminLayout from '@/components/layout/AdminLayout';
+import AdminLogin from '@/pages/admin/AdminLogin';
+import Dashboard from '@/pages/admin/Dashboard';
+import { Users } from '@/pages/admin/Users';
+import { ProjectPost } from '@/pages/admin/ProjectPost';
+import { Settlement } from '@/pages/admin/Settlement';
+import { Analytics } from '@/pages/admin/Analytics';
+import { Settings } from '@/pages/admin/Settings';
+import { Portfolio } from '@/pages/admin/Portfolio';
+import { Inquiry } from '@/pages/admin/Inquiry';
+import { Contract } from '@/pages/admin/Contract';
+
+// 관리자 인증 체크 컴포넌트
+const AdminProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const isAuthenticated = localStorage.getItem('adminToken');
+
+  if (!isAuthenticated) {
+    return <Navigate to="/admin/login" replace />;
+  }
+
+  return <>{children}</>;
+};
 
 export const router = createBrowserRouter([
+  // 기존 사용자 라우트
   {
     path: '/',
     element: <MainLayout />,
@@ -47,7 +76,7 @@ export const router = createBrowserRouter([
         path: 'my-account',
         element: <MyAccountPage />,
         children: [
-          { index: true, element: <MainAccountSection /> }, // default 탭
+          { index: true, element: <MainAccountSection /> },
           { path: 'account', element: <AccountSection /> },
           { path: 'my-portfolio', element: <MyPortfolio /> },
           { path: 'reviews', element: <MyReviewsSection /> },
@@ -63,15 +92,78 @@ export const router = createBrowserRouter([
       { path: 'payment-fail', element: <PaymentFailPage /> },
       { path: 'select-role', element: <SelectRole /> },
       { path: 'setup-profile', element: <SetupMyProfile /> },
+      { path: 'inquiry-edit', element: <InquiryEdit /> },
+      { path: 'inquiry/:inquiryId', element: <InquiryDetail /> },
       {
         path: '/write-portfolio/:portfolioId',
         element: <PortfolioEditor />,
       },
     ],
   },
+
+  // 채팅
   {
     path: '/',
     element: <ChatLayout />,
     children: [{ path: 'chat', element: <ChatPage /> }],
+  },
+
+  // 관리자 로그인 라우트
+  {
+    path: '/admin/login',
+    element: <AdminLogin />,
+  },
+
+  // 관리자 대시보드 라우트
+  {
+    path: '/admin',
+    element: (
+      <AdminProtectedRoute>
+        <AdminLayout />
+      </AdminProtectedRoute>
+    ),
+    children: [
+      {
+        index: true,
+        element: <Navigate to="/admin/dashboard" replace />,
+      },
+      {
+        path: 'dashboard',
+        element: <Dashboard />,
+      },
+      {
+        path: 'users',
+        element: <Users />,
+      },
+      {
+        path: 'project-post',
+        element: <ProjectPost />,
+      },
+      {
+        path: 'settlement',
+        element: <Settlement />,
+      },
+      {
+        path: 'analytics',
+        element: <Analytics />,
+      },
+      {
+        path: 'portfolio',
+        element: <Portfolio />,
+      },
+      {
+        path: 'inquiry',
+        element: <Inquiry />,
+      },
+
+      {
+        path: 'settings',
+        element: <Settings />,
+      },
+      {
+        path: 'contract',
+        element: <Contract />,
+      },
+    ],
   },
 ]);

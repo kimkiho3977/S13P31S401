@@ -1,5 +1,6 @@
 package com.s401.moas.notification.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.notification.service.dto.NotificationListDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
@@ -17,6 +18,7 @@ public class NotificationListResponse {
     private List<NotificationItemResponse> notifications;
 
     @Schema(description = "응답 시간", example = "2025-01-15T10:30:00")
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime timestamp;
 
     public static NotificationListResponse from(NotificationListDto dto) {
@@ -47,6 +49,7 @@ public class NotificationListResponse {
         @Schema(description = "읽음 여부", example = "false")
         private Boolean isRead;
 
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         @Schema(description = "생성일시", example = "2025-01-15T10:30:00")
         private LocalDateTime createdAt;
 

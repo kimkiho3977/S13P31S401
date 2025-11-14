@@ -32,9 +32,9 @@ public class SecurityWhitelist {
             new WhitelistEntry(HttpMethod.POST, "/api/auth/refresh"),
 
             // 관리자 인증 추가
-            new WhitelistEntry(HttpMethod.POST, "/api/admin/signup"),
-            new WhitelistEntry(HttpMethod.POST, "/api/admin/login"),
-            new WhitelistEntry(HttpMethod.POST, "/api/admin/refresh"),
+            new WhitelistEntry(HttpMethod.POST, "/admin/api/signup"),
+            new WhitelistEntry(HttpMethod.POST, "/admin/api/login"),
+            new WhitelistEntry(HttpMethod.POST, "/admin/api/refresh"),
 
             // 헬스체크
             new WhitelistEntry(HttpMethod.GET, "/health"),

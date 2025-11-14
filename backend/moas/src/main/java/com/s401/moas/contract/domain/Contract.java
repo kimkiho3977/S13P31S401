@@ -221,4 +221,14 @@ public class Contract extends BaseTimeEntity {
         }
         this.status = ContractStatus.CANCELED;
     }
+
+    /**
+     * 관리자가 계약 취소를 반려하고 상태를 'PAYMENT_COMPLETED'으로 되돌립니다.
+     */
+    public void rejectCancellation() {
+        if (this.status != ContractStatus.CANCELLATION_REQUESTED) {
+            throw ContractException.cannotApproveCancellationInvalidStatus();
+        }
+        this.status = ContractStatus.PAYMENT_COMPLETED;
+    }
 }

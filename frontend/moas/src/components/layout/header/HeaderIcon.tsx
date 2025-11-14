@@ -34,19 +34,27 @@ export function HeaderIcon() {
   // 애니메이션 상태 - 페이지 리로드 시에만 실행
   const [shouldAnimate, setShouldAnimate] = useState(false);
 
-  // 읽지 않은 알림 개수
-  const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;
+  // 읽지 않은 알림 개수 (null 체크 추가)
+  const unreadNotificationCount = notifications.filter((n) => n && !n.isRead).length;
 
-  // 로컬스토리지에서 캐시된 알림 불러오기
+  // 로컬스토리지에서 캐시된 알림 불러오기 (null 필터링 추가)
   const loadCachedNotifications = () => {
     try {
       const cached = localStorage.getItem(NOTIFICATION_CACHE_KEY);
       if (cached) {
-        const parsedNotifications = JSON.parse(cached) as ProcessedNotification[];
-        setNotifications(parsedNotifications);
+        const parsedNotifications = JSON.parse(cached);
+
+        // null 값 필터링
+        const validNotifications = (parsedNotifications as (ProcessedNotification | null)[]).filter(
+          (notif): notif is ProcessedNotification => notif !== null,
+        );
+
+        setNotifications(validNotifications);
       }
     } catch (error) {
       console.error('캐시된 알림 로딩 실패:', error);
+      // 캐시 로딩 실패 시 캐시 초기화
+      localStorage.removeItem(NOTIFICATION_CACHE_KEY);
     }
   };
 
@@ -67,9 +75,14 @@ export function HeaderIcon() {
       // API 호출
       const response = await getNotifications({ size: 50 });
 
-      // 각 알림을 처리하여 메시지와 링크 생성
-      const processedNotifications = await Promise.all(
+      // 각 알림을 처리하여 메시지와 링크 생성 (null 필터링)
+      const processedNotificationsWithNull = await Promise.all(
         response.notifications.map((rawNotif) => processNotification(rawNotif)),
+      );
+
+      // null 값 필터링 (9번 알림 및 오류 발생한 알림 제외)
+      const processedNotifications = processedNotificationsWithNull.filter(
+        (notif): notif is ProcessedNotification => notif !== null,
       );
 
       setNotifications(processedNotifications);
@@ -117,7 +130,7 @@ export function HeaderIcon() {
 
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [userInfo?.memberId]); // 로그인 사용자가 바뀔 때마다 실행
 
   // 알림 토글
   const handleNotificationToggle = () => {
