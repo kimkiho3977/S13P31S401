@@ -100,6 +100,20 @@ public class ProjectApplication extends BaseTimeEntity {
     }
 
     /**
+     * 리더가 제안했던 계약을 철회하여 지원을 거절 처리합니다.
+     * 지원서의 상태가 OFFERED일 때만 거절(철회)할 수 있습니다.
+     */
+    public void rejectFromOffered() {
+        // 409 Conflict 조건: OFFERED 상태가 아니면 처리 불가
+        if (this.status != ApplicationStatus.OFFERED) {
+            // 예외는 상황에 맞게 새로 만드시거나 기존 것을 활용하세요.
+            // ex: throw ApplicationException.cannotProcessNotOffered();
+            throw ApplicationException.invalidApplicationStatus();
+        }
+        this.status = ApplicationStatus.REJECTED;
+    }
+
+    /**
      * 계약이 최종 성사되어 지원을 완료 처리합니다.
      * 지원서의 상태가 OFFERED일 때만 완료할 수 있습니다.
      */

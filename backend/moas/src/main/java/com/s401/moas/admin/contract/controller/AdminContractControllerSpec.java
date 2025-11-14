@@ -1,8 +1,12 @@
 package com.s401.moas.admin.contract.controller;
 
+import com.s401.moas.admin.contract.controller.request.AdminCancelRequest;
 import com.s401.moas.admin.contract.controller.response.ContractListResponse;
 import com.s401.moas.admin.contract.controller.response.ContractLogResponse;
 import com.s401.moas.admin.contract.controller.response.ContractStatisticsResponse;
+import com.s401.moas.admin.contract.controller.response.ContractStatusUpdateResponse;
+import com.s401.moas.contract.controller.request.AdminCancelApproveRequest;
+import com.s401.moas.contract.controller.response.ContractCancelResponse;
 import com.s401.moas.contract.controller.response.ContractDetailResponse;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.global.exception.ErrorResponse;
@@ -14,8 +18,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Tag(name = "Admin Contract", description = "관리자 계약 관리 API")
@@ -244,5 +251,37 @@ public interface AdminContractControllerSpec {
     ResponseEntity<ContractLogResponse> getContractLogs(
             @Parameter(description = "계약 ID", example = "123")
             @PathVariable Long contractId
+    );
+
+    @Operation(
+            operationId = "05-approve-contract-cancellation",
+            summary = "계약 취소 승인 및 환불 (관리자용)",
+            description = "관리자가 특정 계약의 취소 요청을 최종 승인합니다. 이 작업은 환불/정산 로직을 트리거하고, 계약 상태를 'CANCELED'로 변경합니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "취소 승인 및 환불 요청 성공", content = @Content(schema = @Schema(implementation = ContractCancelResponse.class))),
+            @ApiResponse(responseCode = "404", description = "계약 또는 관련 주문을 찾을 수 없음", content = @Content(schema = @Schema(implementation = org.springframework.web.ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "계약이 취소 승인 가능한 상태(CANCELLATION_REQUESTED)가 아님", content = @Content(schema = @Schema(implementation = org.springframework.web.ErrorResponse.class)))
+    })
+    @PostMapping("/cancellation-requests/{contractId}/approve")
+    ResponseEntity<ContractStatusUpdateResponse> approveContractCancellation(
+            @PathVariable Long contractId,
+            @RequestBody @Valid AdminCancelRequest request);
+
+    @Operation(
+            operationId = "06-reject-contract-cancellation",
+            summary = "취소 요청 반려 (관리자용)",
+            description = "관리자가 특정 계약의 취소 요청을 반려합니다. 계약 상태는 취소 요청 이전 상태인 'PAYMENT_COMPLETED'로 되돌아갑니다.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "취소 요청 반려 성공"),
+            @ApiResponse(responseCode = "400", description = "요청 본문이 유효하지 않은 경우 (예: 메모 누락)", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "관리자 권한이 없는 경우", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "존재하지 않는 계약일 경우", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "계약이 취소 반려 가능한 상태('CANCELLATION_REQUESTED')가 아닐 때 발생", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/cancellation-requests/{contractId}/reject")
+    ResponseEntity<ContractStatusUpdateResponse> rejectCancellation(
+            @PathVariable Long contractId,
+            @RequestBody @Valid AdminCancelRequest request
     );
 }

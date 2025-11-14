@@ -53,7 +53,7 @@ export function NotificationModal({
     const bottom = target.scrollHeight - target.scrollTop <= target.clientHeight + 50;
 
     if (bottom && displayCount < notifications.length) {
-      // 20개씩 추가 (최대 50개까지)
+      // 20개씩 추가
       const nextCount = Math.min(displayCount + 20, notifications.length);
       setDisplayCount(nextCount);
     }

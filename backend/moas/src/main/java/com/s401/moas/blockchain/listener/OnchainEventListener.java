@@ -1,29 +1,15 @@
 package com.s401.moas.blockchain.listener;
 
-import com.s401.moas.blockchain.domain.*;
-import com.s401.moas.blockchain.repository.ContractNftRepository;
-import com.s401.moas.blockchain.repository.OnchainRecordRepository;
 import com.s401.moas.blockchain.service.OnchainEventProcessService;
 import com.s401.moas.blockchain.wrapper.MOASContract;
-import com.s401.moas.contract.domain.Contract;
-import com.s401.moas.contract.repository.ContractRepository;
 import io.reactivex.disposables.Disposable;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionCallback;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.web3j.protocol.core.DefaultBlockParameterName;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Component
@@ -46,23 +32,47 @@ public class OnchainEventListener {
 
     @PostConstruct
     public void startListening() {
-        log.info("===== 블록체인 이벤트 리스너를 시작합니다. =====");
+        log.info("===== 블록체인 이벤트 리스너를 시작합니다. (자동 재시도 로직 포함) =====");
+        final int RETRY_DELAY_SECONDS = 5; // 재시도 대기 시간 (초)
 
+        // --- 1. ContractCreated 구독 ---
         this.contractCreatedSubscription = moasContractListener.contractCreatedEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
+                .retryWhen(errors -> errors
+                        .doOnNext(error -> log.error(
+                                "## ContractCreated 구독 오류. {}초 후 재시도합니다...", RETRY_DELAY_SECONDS, error))
+                        .delay(RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
+                )
                 .subscribe(
                         this::handleContractCreatedEvent,
-                        error -> log.error("## ContractCreated 이벤트 구독 중 오류 발생", error)
+                        error -> log.error("ContractCreated 구독이 [복구 불가능] 상태입니다.", error)
                 );
+
+        // --- 2. StatusUpdated 구독 ---
         this.statusUpdatedSubscription = moasContractListener.contractStatusUpdatedEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
-                .subscribe(this::handleStatusUpdatedEvent,
-                        error -> log.error("## ContractStatusUpdated 이벤트 구독 중 오류 발생", error));
+                .retryWhen(errors -> errors
+                        .doOnNext(error -> log.error(
+                                "ContractStatusUpdated 구독 오류. {}초 후 재시도합니다...", RETRY_DELAY_SECONDS, error))
+                        .delay(RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
+                )
+                .subscribe(
+                        this::handleStatusUpdatedEvent,
+                        error -> log.error("ContractStatusUpdated 구독이 [복구 불가능] 상태입니다.", error)
+                );
 
+        // --- 3. ContractCanceled 구독 ---
         this.contractCanceledSubscription = moasContractListener.contractCanceledEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
-                .subscribe(this::handleContractCanceledEvent,
-                        error -> log.error("## ContractCanceled 이벤트 구독 중 오류 발생", error));
+                .retryWhen(errors -> errors
+                        .doOnNext(error -> log.error(
+                                "ContractCanceled 구독 오류. {}초 후 재시도합니다...", RETRY_DELAY_SECONDS, error))
+                        .delay(RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
+                )
+                .subscribe(
+                        this::handleContractCanceledEvent,
+                        error -> log.error("ContractCanceled 구독이 [복구 불가능] 상태입니다.", error)
+                );
     }
 
     @PreDestroy
