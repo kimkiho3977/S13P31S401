@@ -25,11 +25,14 @@ import imageIcon from '@/assets/icons/image-icon.svg';
 import { CATEGORIES, POSITION_CATEGORIES } from '@/constants/categories';
 import { PROVINCES, DISTRICTS } from '@/constants/regions';
 import { SelectModal } from '@/pages/leader-project-post/components/SelectModal';
-import { describeProject, type DescribeProjectRequest } from '@/api/project';
+import { describeProject, checkPositionDeletable, type DescribeProjectRequest } from '@/api/project';
 import { getPositionId } from '@/constants/categories';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 interface Position {
   id: number;
+  positionId?: number; // API에서 받은 포지션 ID (edit 모드에서만 존재)
+  projectPositionId?: number; // 프로젝트-포지션 매핑 ID (삭제 API에 사용)
   category: string;
   position: string;
   budget: string;
@@ -44,6 +47,7 @@ type ModalType = 'category' | 'position' | 'province' | 'district' | null;
 
 interface ProjectFormProps {
   mode: 'create' | 'edit';
+  projectId?: number; // edit 모드에서 필요
   initialData?: {
     title?: string;
     summary?: string;
@@ -78,7 +82,7 @@ interface ProjectFormProps {
   onCancel?: () => void;
 }
 
-export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFormProps) {
+export function ProjectForm({ mode, projectId, initialData, onSubmit, onCancel }: ProjectFormProps) {
   const navigate = useNavigate();
 
   // 상태 관리
@@ -123,6 +127,10 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const [positions, setPositions] = useState<Position[]>(
     initialData?.positions || [{ id: 1, category: '', position: '', budget: '' }],
   );
+  // 초기 데이터에서 받아온 원본 projectPositionId 목록 (edit 모드에서 새로 추가된 포지션 구분용)
+  const [originalProjectPositionIds] = useState<Set<number>>(
+    new Set(initialData?.positions?.map(p => p.projectPositionId).filter((id): id is number => id !== undefined) || [])
+  );
   const [submitted, setSubmitted] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
@@ -140,6 +148,10 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   // 모달 상태
   const [openModal, setOpenModal] = useState<ModalType>(null);
   const [activePositionId, setActivePositionId] = useState<number | null>(null);
+
+  // 포지션 삭제 관련 상태
+  const [showDeleteErrorModal, setShowDeleteErrorModal] = useState(false);
+  const [deleteErrorMessage, setDeleteErrorMessage] = useState('');
 
   // AI assistant 상태
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
@@ -397,10 +409,51 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   };
 
   // 포지션 삭제
-  const handleRemovePosition = (id: number) => {
-    if (positions.length > 1) {
-      setPositions(positions.filter((p) => p.id !== id));
+  const handleRemovePosition = async (id: number) => {
+    if (positions.length <= 1) return;
+
+    const position = positions.find(p => p.id === id);
+
+    // edit 모드이고, projectPositionId가 있으며, 원본 데이터에 있던 포지션인 경우에만 API로 삭제 가능 여부 확인
+    // 새로 추가된 포지션(originalProjectPositionIds에 없는)은 API 호출 없이 바로 삭제
+    if (mode === 'edit' && projectId && position?.projectPositionId && originalProjectPositionIds.has(position.projectPositionId)) {
+      try {
+        const result = await checkPositionDeletable(projectId, position.projectPositionId);
+
+        if (!result.deletable) {
+          // 삭제 불가능한 경우 에러 모달 표시
+          setDeleteErrorMessage(result.message);
+          setShowDeleteErrorModal(true);
+          return;
+        }
+      } catch (error: any) {
+        console.error('❌ 포지션 삭제 가능 여부 조회 실패:', error);
+
+        // 에러 처리
+        let errorMsg = '포지션 삭제 가능 여부를 확인할 수 없습니다.';
+
+        if (error.response) {
+          const { status, data } = error.response;
+
+          if (status === 400) {
+            errorMsg = data?.message || '해당 포지션에 지원자가 있어 삭제할 수 없습니다.';
+          } else if (status === 403) {
+            errorMsg = '프로젝트 소유자만 가능한 작업입니다.';
+          } else if (status === 404) {
+            errorMsg = '프로젝트 또는 포지션을 찾을 수 없습니다.';
+          } else {
+            errorMsg = data?.message || errorMsg;
+          }
+        }
+
+        setDeleteErrorMessage(errorMsg);
+        setShowDeleteErrorModal(true);
+        return;
+      }
     }
+
+    // 삭제 가능한 경우 포지션 제거
+    setPositions(positions.filter((p) => p.id !== id));
   };
 
   // 포지션 변경
@@ -1605,6 +1658,16 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
               최적의 프로젝트 설명을 구성 중입니다.
             </>
           }
+        />
+      )}
+
+      {/* 포지션 삭제 에러 모달 */}
+      {showDeleteErrorModal && (
+        <ConfirmModal
+          message={deleteErrorMessage}
+          confirmText="확인"
+          onConfirm={() => setShowDeleteErrorModal(false)}
+          type="danger"
         />
       )}
     </div>

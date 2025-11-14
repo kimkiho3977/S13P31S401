@@ -13,6 +13,7 @@ import { ProjectForm } from '@/components/ui/ProjectForm';
 import { getProjectById, updateProject } from '@/api/project';
 import type { UpdateProjectRequest } from '@/types/project';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { getPositionId } from '@/constants/categories';
 
 function LeaderProjectEdit() {
   const navigate = useNavigate();
@@ -54,6 +55,7 @@ function LeaderProjectEdit() {
           positions: project.positions.map((pos, index) => ({
             id: index + 1,
             positionId: pos.positionId,
+            projectPositionId: pos.projectPositionId, // 삭제 API에 필요
             category: pos.categoryName,
             position: pos.positionName,
             budget: pos.budget.toLocaleString('ko-KR'),
@@ -118,6 +120,7 @@ function LeaderProjectEdit() {
     positions: Array<{
       id: number;
       positionId?: number;
+      projectPositionId?: number;
       category: string;
       position: string;
       budget: string;
@@ -141,7 +144,7 @@ function LeaderProjectEdit() {
         startAt: data.startDate,
         endAt: data.endDate,
         positions: data.positions.map(pos => ({
-          positionId: pos.positionId || 0, // positionId는 필수
+          positionId: pos.positionId || getPositionId(pos.position) || 0, // 기존 포지션 ID 또는 새로 선택한 포지션 이름으로 ID 조회
           budget: parseInt(pos.budget.replace(/,/g, ''), 10),
           headcount: parseInt(pos.headcount || '1', 10),
         })),
@@ -255,7 +258,7 @@ function LeaderProjectEdit() {
 
   return (
     <>
-      <ProjectForm mode="edit" initialData={initialData} onSubmit={handleSubmit} onCancel={handleCancel} />
+      <ProjectForm mode="edit" projectId={Number(id)} initialData={initialData} onSubmit={handleSubmit} onCancel={handleCancel} />
 
       {/* 성공 모달 */}
       {showSuccessModal && (

@@ -232,3 +232,21 @@ export const closeProjectPosition = async (
 ): Promise<void> => {
   await apiClient.patch(`/projects/${projectId}/positions/${positionId}/close`, {});
 };
+
+/**
+ * 프로젝트 포지션 삭제 가능 여부 조회
+ */
+export interface CheckPositionDeletableResponse {
+  deletable: boolean;
+  message: string;
+}
+
+export const checkPositionDeletable = async (
+  projectId: number,
+  positionId: number
+): Promise<CheckPositionDeletableResponse> => {
+  const response = await apiClient.get<CheckPositionDeletableResponse>(
+    `/projects/${projectId}/positions/${positionId}/deletable`
+  );
+  return response.data;
+};
