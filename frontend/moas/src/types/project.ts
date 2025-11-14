@@ -109,6 +109,59 @@ export interface CreateProjectRequest {
   thumbnail: File;
 }
 
+// 프로젝트 수정 요청 타입 (부분 업데이트)
+export interface UpdateProjectRequest {
+  title?: string;
+  summary?: string;
+  description?: string;
+  districtId?: number;
+  thumbnailUrl?: string;
+  applyDeadline?: string; // ISO 8601
+  startAt?: string; // ISO 8601
+  endAt?: string; // ISO 8601
+  positions?: Array<{
+    positionId: number;
+    budget: number;
+    headcount: number;
+  }>;
+}
+
+// 프로젝트 수정 응답 타입
+export interface UpdateProjectResponse {
+  projectId: number;
+  title: string;
+  summary: string;
+  description: string;
+  thumbnailUrl: string | null;
+  province: {
+    id: number;
+    nameKo: string;
+  } | null;
+  district: {
+    id: number;
+    nameKo: string;
+  } | null;
+  positions: Array<{
+    positionId: number;
+    positionName: string;
+    categoryId: number;
+    categoryName: string;
+    budget: number;
+    headcount: number;
+  }>;
+  viewCount: number;
+  applyDeadline: string;
+  startAt: string;
+  endAt: string;
+  leader: {
+    userId: number;
+    nickname: string;
+    profileImageUrl: string | null;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
 // 프로젝트 등록 응답 타입
 export interface CreateProjectResponse {
   projectId: number;

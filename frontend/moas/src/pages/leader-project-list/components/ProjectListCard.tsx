@@ -26,7 +26,7 @@ interface ProjectListCardProps {
   project: ProjectItem;
   onDelete: (id: number) => void;
   onCloseProject?: () => void;
-  onEdit?: () => void;
+  onEdit?: (id: number) => void;
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
@@ -73,7 +73,7 @@ export function ProjectListCard({ project, onDelete, onCloseProject, onEdit }: P
   const handleEdit = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (onEdit) {
-      onEdit();
+      onEdit(project.id);
     }
   };
 

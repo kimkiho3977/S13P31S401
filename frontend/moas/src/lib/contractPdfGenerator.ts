@@ -1,0 +1,349 @@
+// src/lib/contractPdfGenerator.ts
+
+import jsPDF from 'jspdf';
+import type { Contract } from '@/types/contract';
+import { getStatusBadgeStyle } from '@/types/contract';
+import { FONTS } from './fonts';
+
+/**
+ * 날짜를 한글 형식으로 포맷팅
+ * @param dateString - ISO 8601 형식의 날짜 문자열
+ * @returns "YYYY년 MM월 DD일 HH:mm" 형식
+ */
+const formatDate = (dateString: string): string => {
+  const date = new Date(dateString);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}년 ${month}월 ${day}일 ${hours}:${minutes}`;
+};
+
+/**
+ * 금액을 한글 통화 형식으로 포맷팅
+ * @param amount - 금액
+ * @returns "₩ 1,000,000" 형식
+ */
+const formatCurrency = (amount: number): string => {
+  return `₩ ${amount.toLocaleString('ko-KR')}`;
+};
+
+/**
+ * 파일명에 사용할 수 없는 특수문자 제거
+ */
+const sanitizeFilename = (filename: string): string => {
+  return filename.replace(/[/\\?%*:|"<>]/g, '-');
+};
+
+/**
+ * BookkMyungjo 폰트를 jsPDF에 로드
+ */
+const loadCustomFonts = (doc: jsPDF): void => {
+  // Normal weight 폰트 추가
+  doc.addFileToVFS('BookkMyungjo-normal.ttf', FONTS['BookkMyungjo-normal']);
+  doc.addFont('BookkMyungjo-normal.ttf', 'BookkMyungjo', 'normal');
+
+  // Bold weight 폰트 추가
+  doc.addFileToVFS('BookkMyungjo-bold.ttf', FONTS['BookkMyungjo-bold']);
+  doc.addFont('BookkMyungjo-bold.ttf', 'BookkMyungjo', 'bold');
+};
+
+/**
+ * 계약서 PDF 생성 및 다운로드
+ * @param contract - 계약 상세 정보
+ */
+export const generateContractPDF = async (contract: Contract): Promise<void> => {
+  try {
+    // jsPDF 인스턴스 생성 (A4 크기)
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    // 한글 폰트 로드
+    loadCustomFonts(doc);
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 20;
+    let yPosition = margin;
+
+    // ===== 헤더 영역 =====
+    doc.setFont('BookkMyungjo', 'bold');
+    doc.setFontSize(24);
+    doc.text('MOAS 프로젝트 계약서', pageWidth / 2, yPosition, { align: 'center' });
+    yPosition += 8;
+
+    doc.setFont('BookkMyungjo', 'normal');
+    doc.setFontSize(12);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Project Contract', pageWidth / 2, yPosition, { align: 'center' });
+    yPosition += 12;
+
+    // 구분선
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.5);
+    doc.line(margin, yPosition, pageWidth - margin, yPosition);
+    yPosition += 10;
+
+    // ===== 계약 기본 정보 =====
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(10);
+    doc.setFont('BookkMyungjo', 'normal');
+
+    const statusInfo = getStatusBadgeStyle(contract.status);
+    doc.text(`계약 번호: ${contract.contractId}`, margin, yPosition);
+    if (statusInfo) {
+      doc.text(`상태: ${statusInfo.label}`, pageWidth - margin - 30, yPosition);
+    }
+    yPosition += 6;
+    doc.text(`작성일: ${formatDate(contract.createdAt)}`, margin, yPosition);
+    yPosition += 12;
+
+    // ===== 프로젝트 정보 섹션 =====
+    doc.setFontSize(14);
+    doc.setFont('BookkMyungjo', 'bold');
+    doc.text('프로젝트 정보', margin, yPosition);
+    yPosition += 2;
+
+    // 밑줄
+    doc.setLineWidth(0.3);
+    doc.line(margin, yPosition, pageWidth - margin, yPosition);
+    yPosition += 8;
+
+    doc.setFontSize(11);
+    doc.setFont('BookkMyungjo', 'normal');
+    doc.text('프로젝트명', margin, yPosition);
+    doc.text(contract.project.title, margin + 35, yPosition);
+    yPosition += 6;
+
+    if (contract.position) {
+      doc.text('포지션', margin, yPosition);
+      doc.text(contract.position.positionName, margin + 35, yPosition);
+      yPosition += 6;
+      doc.text('카테고리', margin, yPosition);
+      doc.text(contract.position.categoryName, margin + 35, yPosition);
+      yPosition += 6;
+    }
+    yPosition += 5;
+
+    // ===== 계약 당사자 섹션 =====
+    doc.setFontSize(14);
+    doc.setFont('BookkMyungjo', 'bold');
+    doc.text('계약 당사자', margin, yPosition);
+    yPosition += 2;
+
+    doc.setLineWidth(0.3);
+    doc.line(margin, yPosition, pageWidth - margin, yPosition);
+    yPosition += 8;
+
+    doc.setFontSize(11);
+    doc.setFont('BookkMyungjo', 'normal');
+    doc.text('리더', margin, yPosition);
+    doc.text(`${contract.leader.nickname} (ID: ${contract.leader.userId})`, margin + 35, yPosition);
+    yPosition += 6;
+    doc.text('아티스트', margin, yPosition);
+    doc.text(`${contract.artist.nickname} (ID: ${contract.artist.userId})`, margin + 35, yPosition);
+    yPosition += 10;
+
+    // ===== 계약 상세 정보 섹션 =====
+    doc.setFontSize(14);
+    doc.setFont('BookkMyungjo', 'bold');
+    doc.text('계약 상세', margin, yPosition);
+    yPosition += 2;
+
+    doc.setLineWidth(0.3);
+    doc.line(margin, yPosition, pageWidth - margin, yPosition);
+    yPosition += 8;
+
+    doc.setFontSize(13);
+    doc.setFont('BookkMyungjo', 'bold');
+    doc.text(contract.title, margin, yPosition);
+    yPosition += 8;
+
+    doc.setFontSize(11);
+    doc.setFont('BookkMyungjo', 'normal');
+    doc.text('계약 기간', margin, yPosition);
+    const periodText = `${formatDate(contract.startAt)} ~ ${formatDate(contract.endAt)}`;
+    doc.text(periodText, margin + 35, yPosition);
+    yPosition += 6;
+
+    doc.text('계약 금액', margin, yPosition);
+    doc.setFont('BookkMyungjo', 'bold');
+    doc.setFontSize(13);
+    doc.text(formatCurrency(contract.totalAmount), margin + 35, yPosition);
+    yPosition += 10;
+
+    // 계약 설명
+    doc.setFontSize(11);
+    doc.setFont('BookkMyungjo', 'bold');
+    doc.text('계약 내용', margin, yPosition);
+    yPosition += 6;
+
+    doc.setFont('BookkMyungjo', 'normal');
+    doc.setFontSize(10);
+    const descLines = doc.splitTextToSize(contract.description, pageWidth - margin * 2);
+    descLines.forEach((line: string) => {
+      if (yPosition > pageHeight - margin - 20) {
+        doc.addPage();
+        yPosition = margin;
+      }
+      doc.text(line, margin, yPosition);
+      yPosition += 5;
+    });
+
+    yPosition += 5;
+
+    // ===== NFT 정보 (있는 경우) =====
+    if (contract.nftInfo) {
+      if (yPosition > pageHeight - margin - 60) {
+        doc.addPage();
+        yPosition = margin;
+      }
+
+      doc.setFontSize(14);
+      doc.setFont('BookkMyungjo', 'bold');
+      doc.text('NFT 정보', margin, yPosition);
+      yPosition += 2;
+
+      doc.setLineWidth(0.3);
+      doc.line(margin, yPosition, pageWidth - margin, yPosition);
+      yPosition += 8;
+
+      doc.setFontSize(10);
+      doc.setFont('BookkMyungjo', 'normal');
+
+      doc.text('토큰 ID', margin, yPosition);
+      doc.text(contract.nftInfo.tokenId, margin + 35, yPosition);
+      yPosition += 6;
+
+      doc.text('트랜잭션 해시', margin, yPosition);
+      yPosition += 5;
+      const txHashLines = doc.splitTextToSize(contract.nftInfo.mintTxHash, pageWidth - margin * 2 - 10);
+      txHashLines.forEach((line: string) => {
+        doc.text(line, margin + 5, yPosition);
+        yPosition += 5;
+      });
+      yPosition += 2;
+
+      doc.text('익스플로러 URL', margin, yPosition);
+      yPosition += 5;
+
+      // 클릭 가능한 링크 추가
+      doc.setTextColor(0, 0, 255);
+      doc.textWithLink('여기를 클릭하여 확인', margin + 5, yPosition, {
+        url: contract.nftInfo.explorerUrl,
+      });
+      doc.setTextColor(0, 0, 0);
+      yPosition += 8;
+
+      if (contract.nftInfo.onchainStatus) {
+        doc.text('온체인 상태', margin, yPosition);
+        doc.text(contract.nftInfo.onchainStatus, margin + 35, yPosition);
+        yPosition += 6;
+      }
+      yPosition += 5;
+    }
+
+    // ===== 서명 섹션 =====
+    if (contract.leaderSignature || contract.artistSignature) {
+      if (yPosition > pageHeight - margin - 70) {
+        doc.addPage();
+        yPosition = margin;
+      }
+
+      doc.setFontSize(14);
+      doc.setFont('BookkMyungjo', 'bold');
+      doc.text('전자 서명', margin, yPosition);
+      yPosition += 2;
+
+      doc.setLineWidth(0.3);
+      doc.line(margin, yPosition, pageWidth - margin, yPosition);
+      yPosition += 8;
+
+      doc.setFontSize(9);
+      doc.setFont('BookkMyungjo', 'normal');
+
+      if (contract.leaderSignature) {
+        doc.setFont('BookkMyungjo', 'bold');
+        doc.text('리더 서명', margin, yPosition);
+        yPosition += 5;
+
+        doc.setFont('BookkMyungjo', 'normal');
+        const leaderSigLines = doc.splitTextToSize(
+          contract.leaderSignature,
+          pageWidth - margin * 2 - 5,
+        );
+        leaderSigLines.forEach((line: string) => {
+          if (yPosition > pageHeight - margin - 10) {
+            doc.addPage();
+            yPosition = margin;
+          }
+          doc.text(line, margin + 2, yPosition);
+          yPosition += 4;
+        });
+        yPosition += 3;
+      }
+
+      if (contract.artistSignature) {
+        if (yPosition > pageHeight - margin - 30) {
+          doc.addPage();
+          yPosition = margin;
+        }
+
+        doc.setFont('BookkMyungjo', 'bold');
+        doc.text('아티스트 서명', margin, yPosition);
+        yPosition += 5;
+
+        doc.setFont('BookkMyungjo', 'normal');
+        const artistSigLines = doc.splitTextToSize(
+          contract.artistSignature,
+          pageWidth - margin * 2 - 5,
+        );
+        artistSigLines.forEach((line: string) => {
+          if (yPosition > pageHeight - margin - 10) {
+            doc.addPage();
+            yPosition = margin;
+          }
+          doc.text(line, margin + 2, yPosition);
+          yPosition += 4;
+        });
+      }
+    }
+
+    // ===== 푸터 =====
+    const totalPages = doc.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      doc.setPage(i);
+      const footerY = pageHeight - 10;
+      doc.setFontSize(8);
+      doc.setFont('BookkMyungjo', 'normal');
+      doc.setTextColor(150, 150, 150);
+      const generatedAt = new Date().toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      doc.text(
+        `본 계약서는 MOAS 플랫폼에서 ${generatedAt}에 생성되었습니다.`,
+        pageWidth / 2,
+        footerY,
+        { align: 'center' },
+      );
+      doc.setTextColor(0, 0, 0);
+    }
+
+    // ===== PDF 다운로드 =====
+    const filename = sanitizeFilename(
+      `계약서_${contract.project.title}_${contract.artist.nickname}.pdf`,
+    );
+    doc.save(filename);
+  } catch (error) {
+    console.error('PDF 생성 중 오류 발생:', error);
+    throw error;
+  }
+};

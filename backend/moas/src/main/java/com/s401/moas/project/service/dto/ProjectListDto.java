@@ -20,6 +20,8 @@ public class ProjectListDto {
         Integer id;
         String title;
         String summary;
+        String leaderNickname;
+        String leaderProfileImageUrl;
         String thumbnailUrl;
         Boolean isOnline;
         String provinceCode;

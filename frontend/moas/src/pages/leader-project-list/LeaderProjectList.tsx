@@ -9,6 +9,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { LeaderSidebar } from './components/LeaderSidebar';
@@ -23,6 +24,8 @@ type FilterType = 'all' | 'recruiting' | 'closed';
 const ITEMS_PER_PAGE = 10;
 
 function LeaderProjectList() {
+  const navigate = useNavigate();
+
   // 상태 관리
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [currentPage, setCurrentPage] = useState(1);
@@ -145,8 +148,8 @@ function LeaderProjectList() {
   };
 
   // 프로젝트 수정 핸들러
-  const handleEditClick = () => {
-    setShowNotImplementedModal(true);
+  const handleEditClick = (projectId: number) => {
+    navigate(`/leader-project-edit/${projectId}`);
   };
 
   return (
@@ -174,7 +177,7 @@ function LeaderProjectList() {
                   project={project}
                   onDelete={handleDeleteClick}
                   onCloseProject={handleCloseProject}
-                  onEdit={handleEditClick}
+                  onEdit={() => handleEditClick(project.id)}
                 />
               ))}
             </div>
