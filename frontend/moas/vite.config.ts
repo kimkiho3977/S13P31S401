@@ -1,7 +1,7 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
-import path from 'path'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import path from 'path';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -27,10 +27,10 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'https://k13s401.p.ssafy.io', //서버
-        // target: 'http://localhost:8080', // 로컬       
+        // target: 'http://localhost:8080', // 로컬
         changeOrigin: true,
         secure: false,
       },
     },
   },
-})
+});
