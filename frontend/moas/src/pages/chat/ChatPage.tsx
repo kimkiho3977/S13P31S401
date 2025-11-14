@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Send,
-  Paperclip,
-  X,
-  MoreVertical,
   ArrowLeft,
-  FileText,
   Download,
-  User,
+  FileText,
   Loader2,
+  MoreHorizontal,
+  MoreVertical,
+  Paperclip,
+  Send,
+  User,
+  X,
 } from 'lucide-react';
 
 import apiClient from '@/api/axios';
@@ -27,9 +28,11 @@ import { formatDate, parseJavaLocalDateTime } from '@/lib/dateUtils';
 import { formatFileSize } from '@/lib/fileUtils';
 import { tokenManager } from '@/lib/token';
 
-// TODO: prevent scrolling to bottom every 3 seconds.
-// TODO: remove footer
-// TODO: remove message header. move vertical ... button to message list
+// TODO: 메시지 무한 스크롤
+// TODO: isMobileView 일 때, 선택된 방이 없으면 방 목록 표시하기
+// TODO: menuRef 버그 고치기
+// TODO: change selectedRoom to selectedRoomId?
+// TODO: 채팅방이 열려있을 때, 새로운 메시지가 오면 왼쪽 빨간색 알림수 생기면 안됨
 
 // New type for pending chat info
 interface PendingChatInfo {
@@ -48,31 +51,64 @@ const ChatPage: React.FC = () => {
   const { getUserInfoFromStorage } = useAuth();
   const userInfo = getUserInfoFromStorage();
   const userId = userInfo?.memberId;
+  const isArtist = userInfo?.role === 'ARTIST';
 
   const [chatRooms, setChatRooms] = useState<ChatRoom[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<ChatRoom | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputMessage, setInputMessage] = useState<string>('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [showMenu, setShowMenu] = useState<boolean>(false);
-  const [isMobileView, setIsMobileView] = useState<boolean>(false);
-  const [showRoomList, setShowRoomList] = useState<boolean>(true);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [sending, setSending] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
   const [canSendMessage, setCanSendMessage] = useState<boolean>(true);
   const [pendingChat, setPendingChat] = useState<PendingChatInfo | null>(null);
   const [isSSEConnected, setIsSSEConnected] = useState(false);
 
-  const sseControllerRef = useRef<AbortController | null>(null);
+  const [showMenu, setShowMenu] = useState<boolean>(false);
+  const [hoverRoomId, setHoverRoomId] = useState<number | null>(null);
+  const [shownMenuRoomId, setShownMenuRoomId] = useState<number | null>(null);
+  const [isMobileView, setIsMobileView] = useState<boolean>(false);
+  const [showRoomList, setShowRoomList] = useState<boolean>(true);
+
+  const [loading, setLoading] = useState<boolean>(true);
+  const [sending, setSending] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const prevRoomIdRef = useRef<number | null>(null);
+  const prevMessagesRef = useRef<number | null>(null);
   const selectedRoomRef = useRef<ChatRoom | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const sseControllerRef = useRef<AbortController | null>(null);
 
-  // Update ref when selectedRoom changes
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // 선택된 방(selectedRoom)이 바꾸면 ref 업데이트
   useEffect(() => {
     selectedRoomRef.current = selectedRoom;
   }, [selectedRoom]);
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      console.log('handleClickOutside menuRef.current', menuRef.current);
+      console.log(
+        'handleClickOutside !menuRef.current.contains(event.target as Node)',
+        !menuRef?.current?.contains(event.target as Node),
+      );
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        console.log('CLICK OUTSIDE');
+        setShowMenu(false);
+        setShownMenuRoomId(null);
+      }
+    };
+
+    if (showMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showMenu]);
 
   // 채팅 방 목록 불러오기 (optimistic update 지원)
   const loadChatRooms = async (silent: boolean = false) => {
@@ -98,31 +134,23 @@ const ChatPage: React.FC = () => {
 
   // 채팅 방 메시지 불러오기 (optimistic update 지원)
   const loadMessages = async (chatroomId: number, silent: boolean = false) => {
-    // console.log('LOAD MESSAGES silent', silent);
     try {
       const response = await apiClient.get<ChatMessagesResponse>(
         `/chat/rooms/${chatroomId}/messages`,
-        { params: { size: 20 } },
+        {
+          params: {
+            size: 20 /*lastMessageId (커서 기준 메시지 ID (이 ID보다 이전 메시지 조회)) */,
+          },
+        },
       );
 
-      const {
-        messages: rawMessages,
-        // myLastReadMessageId,
-        otherLastReadMessageId,
-      } = response.data.data;
+      const { messages: rawMessages, otherLastReadMessageId } = response.data.data;
 
       const messagesWithDates = rawMessages.map((msg) => {
-        // For messages I sent, check if the other person has read them
-        // For messages they sent, check if I have read them (though these should all be read since I'm loading them)
-        // const isMyMessage = msg.senderId === getCurrentUserId();
-
         return {
           ...msg,
           createdAt: parseJavaLocalDateTime(msg.createdAt),
           isRead: msg.messageId <= otherLastReadMessageId,
-          // isRead: isMyMessage
-          //   ? msg.messageId <= otherLastReadMessageId // My messages: check if other person read them
-          //   : msg.messageId <= myLastReadMessageId, // Their messages: check if I read them
         };
       });
 
@@ -231,12 +259,6 @@ const ChatPage: React.FC = () => {
                       // Silently update chat rooms list
                       loadChatRooms(true);
 
-                      // console.log(
-                      //   'TRUE? ',
-                      //   selectedRoomRef.current &&
-                      //     selectedRoomRef.current.chatroomId === parsed.roomId,
-                      // );
-
                       // If we're viewing this room, silently reload messages
                       if (
                         selectedRoomRef.current &&
@@ -336,7 +358,6 @@ const ChatPage: React.FC = () => {
     if (!selectedRoom) return;
 
     // Initial load is already handled in the other useEffect
-
     // Set up polling to mark messages as read while viewing the chat
     const interval = setInterval(() => {
       // Fetch messages silently - backend should mark them as read
@@ -346,10 +367,31 @@ const ChatPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [selectedRoom?.chatroomId]);
 
-  // 메시지 변경 시 스크롤 맨 아래로 이동
+  // TODO: Delete
+  // useEffect(() => {
+  //   setShowMenu(false);
+  // }, [selectedRoom?.chatroomId]);
+
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    const currentRoomId = selectedRoom?.chatroomId;
+
+    // Condition 1: room changed
+    const roomChanged = currentRoomId && prevRoomIdRef.current !== currentRoomId;
+
+    // Condition 2: new messages added
+    const newMessagesAdded =
+      messages.length > 0 && messages[messages.length - 1].messageId !== prevMessagesRef.current;
+
+    if (roomChanged) {
+      scrollToBottom('instant');
+    } else if (newMessagesAdded) {
+      scrollToBottom('smooth');
+    }
+
+    // Update refs
+    prevRoomIdRef.current = currentRoomId || null;
+    prevMessagesRef.current = messages.length > 0 ? messages[messages.length - 1].messageId : null;
+  }, [selectedRoom?.chatroomId, messages]);
 
   // 화면 사이즈 관련
   useEffect(() => {
@@ -363,8 +405,8 @@ const ChatPage: React.FC = () => {
   }, []);
 
   // 스크롤 맨 아래로 이동
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToBottom = (behavior: 'smooth' | 'instant') => {
+    messagesEndRef.current?.scrollIntoView({ behavior });
   };
 
   // 채팅 방 선택 핸들러
@@ -407,11 +449,10 @@ const ChatPage: React.FC = () => {
   };
 
   // 프로필 보기 핸들러
-  const handleViewProfile = () => {
+  const handleViewProfile = (otherMemberId: number) => {
     setShowMenu(false);
-    if (selectedRoom) {
-      navigate(`/profile/${selectedRoom.otherMemberId}`);
-    }
+    setShownMenuRoomId(null);
+    navigate(`/profile/${otherMemberId}`);
   };
 
   // 새 채팅방 생성 후 메시지 전송
@@ -517,21 +558,18 @@ const ChatPage: React.FC = () => {
   };
 
   // 사용자 차단 핸들러
-  const handleBlockUser = async () => {
-    if (!selectedRoom) return;
-
+  const handleBlockUser = async (roomId: number) => {
     try {
-      await apiClient.patch(`/chat/rooms/${selectedRoom.chatroomId}/block`);
+      await apiClient.patch(`/chat/rooms/${roomId}/block`);
       setShowMenu(false);
+      setShownMenuRoomId(null);
 
       // Update room in list
       setChatRooms((prev) =>
-        prev.map((room) =>
-          room.chatroomId === selectedRoom.chatroomId ? { ...room, isBlockedByMe: true } : room,
-        ),
+        prev.map((room) => (room.chatroomId === roomId ? { ...room, isBlockedByMe: true } : room)),
       );
 
-      if (selectedRoom) {
+      if (selectedRoom?.chatroomId === roomId) {
         setSelectedRoom({ ...selectedRoom, isBlockedByMe: true });
       }
 
@@ -543,21 +581,18 @@ const ChatPage: React.FC = () => {
   };
 
   // 차단 해제 핸들러
-  const handleUnblockUser = async () => {
-    if (!selectedRoom) return;
-
+  const handleUnblockUser = async (roomId: number) => {
     try {
-      await apiClient.patch(`/chat/rooms/${selectedRoom.chatroomId}/unblock`);
+      await apiClient.patch(`/chat/rooms/${roomId}/unblock`);
       setShowMenu(false);
+      setShownMenuRoomId(null);
 
       // Update room in list
       setChatRooms((prev) =>
-        prev.map((room) =>
-          room.chatroomId === selectedRoom.chatroomId ? { ...room, isBlockedByMe: false } : room,
-        ),
+        prev.map((room) => (room.chatroomId === roomId ? { ...room, isBlockedByMe: false } : room)),
       );
 
-      if (selectedRoom) {
+      if (selectedRoom?.chatroomId === roomId) {
         setSelectedRoom({ ...selectedRoom, isBlockedByMe: false });
       }
 
@@ -569,19 +604,21 @@ const ChatPage: React.FC = () => {
   };
 
   // 방 나가기 핸들러
-  const handleLeaveRoom = async () => {
-    if (!selectedRoom) return;
-
+  const handleLeaveRoom = async (roomId: number) => {
     if (!confirm('채팅방을 나가시겠습니까?')) return;
 
     try {
-      await apiClient.delete(`/chat/rooms/${selectedRoom.chatroomId}`);
+      await apiClient.delete(`/chat/rooms/${roomId}`);
       setShowMenu(false);
+      setShownMenuRoomId(null);
 
       // Remove room from list
-      setChatRooms((prev) => prev.filter((room) => room.chatroomId !== selectedRoom.chatroomId));
-      setSelectedRoom(null);
-      setShowRoomList(true);
+      setChatRooms((prev) => prev.filter((room) => room.chatroomId !== roomId));
+
+      if (selectedRoom?.chatroomId === roomId) {
+        setSelectedRoom(null);
+        setShowRoomList(true);
+      }
 
       alert('채팅방을 나갔습니다.');
     } catch (err: any) {
@@ -650,17 +687,20 @@ const ChatPage: React.FC = () => {
             </div>
           ) : (
             chatRooms.map((room) => {
+              const isSelectedRoom = selectedRoom?.chatroomId === room.chatroomId;
               const badge = getStatusBadge(room.myApplicationStatus);
               return (
                 <div
                   key={room.chatroomId}
-                  onClick={() => handleRoomSelect(room)}
                   className={`p-4 border-b border-gray-100 cursor-pointer transition-colors hover:bg-gray-50 ${
-                    selectedRoom?.chatroomId === room.chatroomId ? 'bg-blue-50' : ''
+                    isSelectedRoom ? 'bg-blue-50' : ''
                   }`}
+                  onMouseEnter={() => setHoverRoomId(room.chatroomId)}
+                  onMouseLeave={() => setHoverRoomId(null)}
+                  onClick={() => handleRoomSelect(room)}
                 >
                   <div className="flex items-start gap-3">
-                    <div className="relative flex-shrink-0">
+                    <div className="relative shrink-0">
                       <div className="w-12 h-12 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden shrink-0">
                         {room.otherMemberProfileUrl ? (
                           <img
@@ -682,14 +722,79 @@ const ChatPage: React.FC = () => {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <h3 className="font-semibold text-gray-900 truncate">
+                      <div
+                        className="flex items-center justify-between mb-1 h-7"
+                        // style={{ borderColor: 'red', borderWidth: 1 }}
+                      >
+                        <h3
+                          className="font-semibold text-gray-900 truncate"
+                          // style={{ borderColor: 'blue', borderWidth: 1 }}
+                        >
                           {room.otherMemberName}
                         </h3>
-                        {room.lastMessageAt && (
-                          <span className="text-xs text-gray-500">
-                            {formatTime(room.lastMessageAt)}
-                          </span>
+
+                        {selectedRoom?.chatroomId === room.chatroomId ||
+                        hoverRoomId === room.chatroomId ||
+                        shownMenuRoomId === room.chatroomId ? (
+                          <div
+                            ref={menuRef}
+                            className="flex"
+                            // style={{ borderColor: 'green', borderWidth: 1 }}
+                          >
+                            <button
+                              className="p-1 hover:bg-gray-100 rounded-lg relative"
+                              // style={{ borderColor: 'green', borderWidth: 1 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowMenu(!showMenu);
+                                setShownMenuRoomId(room.chatroomId);
+                              }}
+                            >
+                              <MoreHorizontal className="w-4 h-4" />
+                              {showMenu && shownMenuRoomId === room.chatroomId && (
+                                <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleViewProfile(room.otherMemberId);
+                                    }}
+                                    className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
+                                  >
+                                    프로필 보기
+                                  </button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      room.isBlockedByMe
+                                        ? handleUnblockUser(room.chatroomId)
+                                        : handleBlockUser(room.chatroomId);
+                                    }}
+                                    className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
+                                  >
+                                    {room.isBlockedByMe ? '차단 해제' : '차단하기'}
+                                  </button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleLeaveRoom(room.chatroomId);
+                                    }}
+                                    className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm text-red-600"
+                                  >
+                                    채팅방 나가기
+                                  </button>
+                                </div>
+                              )}
+                            </button>
+                          </div>
+                        ) : (
+                          room.lastMessageAt && (
+                            <span
+                              className="text-xs text-gray-500"
+                              // style={{ borderColor: 'green', borderWidth: 1 }}
+                            >
+                              {formatTime(room.lastMessageAt)}
+                            </span>
+                          )
                         )}
                       </div>
 
@@ -703,9 +808,19 @@ const ChatPage: React.FC = () => {
                         </span>
                       )}
 
-                      {room.lastMessage && (
-                        <p className="text-sm text-gray-500 truncate">{room.lastMessage}</p>
-                      )}
+                      <div
+                        className="flex"
+                        // style={{ borderColor: 'blue', borderWidth: 1 }}
+                      >
+                        {room.lastMessage && (
+                          <p
+                            className="flex-1 text-sm text-gray-500 truncate"
+                            // style={{ borderColor: 'red', borderWidth: 1 }}
+                          >
+                            {room.lastMessage}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -722,79 +837,96 @@ const ChatPage: React.FC = () => {
         {displayInfo ? (
           <>
             {/* Chat Header */}
-            <div className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
-              <div className="flex items-center gap-3">
-                {isMobileView && (
-                  <button onClick={handleBackToList} className="p-2 hover:bg-gray-100 rounded-lg">
-                    <ArrowLeft className="w-5 h-5" />
-                  </button>
-                )}
-                <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden">
-                  {pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl ? (
-                    <img
-                      src={
-                        pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl
-                      }
-                      alt={pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-white text-lg font-semibold">
-                      {(pendingChat?.otherMemberName || selectedRoom?.otherMemberName)?.charAt(0) ||
-                        '?'}
-                    </span>
+            {isMobileView && (
+              <div
+                className="flex items-center justify-between p-4 bg-white border-b border-gray-200"
+                // style={{ borderColor: 'dodgerblue', borderWidth: 1 }}
+              >
+                <div
+                  className="flex items-center gap-3"
+                  // style={{ borderColor: 'green', borderWidth: 1 }}
+                >
+                  {isMobileView && (
+                    <button onClick={handleBackToList} className="p-2 hover:bg-gray-100 rounded-lg">
+                      <ArrowLeft className="w-5 h-5" />
+                    </button>
                   )}
-                </div>
-                <div>
-                  <h2 className="font-semibold text-gray-900">
-                    {pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
-                  </h2>
-                  <p className="text-sm text-gray-600">
-                    {pendingChat?.projectTitle || selectedRoom?.projectTitle}
-                  </p>
-                  <div className="flex items-center gap-2 ml-auto mr-4">
-                    <div
-                      className={`w-2 h-2 rounded-full ${isSSEConnected ? 'bg-green-500' : 'bg-red-500'}`}
-                    />
-                    <span className="text-xs text-gray-500">
-                      {isSSEConnected ? '실시간 연결됨' : '연결 안됨'}
-                    </span>
+                  <div
+                    className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden"
+                    // style={{ borderColor: 'red', borderWidth: 1 }}
+                  >
+                    {pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl ? (
+                      <img
+                        src={
+                          pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl
+                        }
+                        alt={pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-white text-lg font-semibold">
+                        {(pendingChat?.otherMemberName || selectedRoom?.otherMemberName)?.charAt(
+                          0,
+                        ) || '?'}
+                      </span>
+                    )}
+                  </div>
+                  <div
+                  // style={{ borderColor: 'blue', borderWidth: 1 }}
+                  >
+                    <h2 className="font-semibold text-gray-900">
+                      {pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
+                    </h2>
+                    <p className="text-sm text-gray-600">
+                      {pendingChat?.projectTitle || selectedRoom?.projectTitle}
+                    </p>
+                    {/* <div className="flex items-center gap-2 ml-auto mr-4">
+                      <div
+                        className={`w-2 h-2 rounded-full ${isSSEConnected ? 'bg-green-500' : 'bg-red-500'}`}
+                      />
+                      <span className="text-xs text-gray-500">
+                        {isSSEConnected ? '실시간 연결됨' : '연결 안됨'}
+                      </span>
+                    </div> */}
                   </div>
                 </div>
-              </div>
 
-              {/* Only show menu for existing rooms, not pending chats */}
-              {selectedRoom && (
-                <button
-                  onClick={() => setShowMenu(!showMenu)}
-                  className="p-2 hover:bg-gray-100 rounded-lg relative"
-                >
-                  <MoreVertical className="w-5 h-5" />
-                  {showMenu && (
-                    <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
-                      <button
-                        onClick={handleViewProfile}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
-                      >
-                        프로필 보기
-                      </button>
-                      <button
-                        onClick={selectedRoom.isBlockedByMe ? handleUnblockUser : handleBlockUser}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
-                      >
-                        {selectedRoom.isBlockedByMe ? '차단 해제' : '차단하기'}
-                      </button>
-                      <button
-                        onClick={handleLeaveRoom}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm text-red-600"
-                      >
-                        채팅방 나가기
-                      </button>
-                    </div>
-                  )}
-                </button>
-              )}
-            </div>
+                {selectedRoom && (
+                  <button
+                    onClick={() => setShowMenu(!showMenu)}
+                    className="p-2 hover:bg-gray-100 rounded-lg relative"
+                  >
+                    <MoreVertical className="w-5 h-5" />
+                    {showMenu && (
+                      <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
+                        <button
+                          onClick={() => handleViewProfile(selectedRoom.otherMemberId)}
+                          className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
+                        >
+                          프로필 보기
+                        </button>
+                        <button
+                          onClick={() =>
+                            selectedRoom.isBlockedByMe
+                              ? handleUnblockUser(selectedRoom.chatroomId)
+                              : handleBlockUser(selectedRoom.chatroomId)
+                          }
+                          className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm"
+                        >
+                          {selectedRoom.isBlockedByMe ? '차단 해제' : '차단하기'}
+                        </button>
+                        <button
+                          onClick={() => handleLeaveRoom(selectedRoom.chatroomId)}
+                          className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm text-red-600"
+                        >
+                          채팅방 나가기
+                        </button>
+                      </div>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -807,10 +939,6 @@ const ChatPage: React.FC = () => {
               ) : (
                 messages.map((msg, idx) => {
                   const isMyMessage = msg.senderId === getCurrentUserId();
-                  // TODO: 삭제할 것
-                  // const tempUserId = userInfo?.role === 'ARTIST' ? 3 : 2;
-                  // const isMyMessage = msg.senderId === tempUserId;
-
                   const showDate =
                     idx === 0 ||
                     formatDate(messages[idx - 1].createdAt) !== formatDate(msg.createdAt);
@@ -857,7 +985,9 @@ const ChatPage: React.FC = () => {
                             <div
                               className={`px-4 py-2 rounded-2xl ${
                                 isMyMessage
-                                  ? 'bg-moas-leader text-moas-white'
+                                  ? isArtist
+                                    ? 'bg-moas-artist text-moas-white'
+                                    : 'bg-moas-leader text-moas-white'
                                   : 'bg-moas-gray-2 text-moas-gray-9'
                               }`}
                             >
