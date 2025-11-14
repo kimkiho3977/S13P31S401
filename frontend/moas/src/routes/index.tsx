@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 // 기존 페이지 임포트
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
+import { ChatLayout } from '@/components/layout';
 import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
 import ContractList from '@/pages/contract-list/ContractList';
@@ -68,7 +69,6 @@ export const router = createBrowserRouter([
       { path: 'artist-project-list', element: <ArtistProjectList /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
-      { path: 'chat', element: <ChatPage /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
@@ -99,6 +99,13 @@ export const router = createBrowserRouter([
         element: <PortfolioEditor />,
       },
     ],
+  },
+
+  // 채팅
+  {
+    path: '/',
+    element: <ChatLayout />,
+    children: [{ path: 'chat', element: <ChatPage /> }],
   },
 
   // 관리자 로그인 라우트

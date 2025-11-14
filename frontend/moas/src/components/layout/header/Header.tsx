@@ -14,6 +14,7 @@ import {
   useWeb3AuthUser,
 } from '@web3auth/modal/react';
 // import web3authLogo from '@/assets/web3auth.png';
+import { useSSEStore } from '@/store/sseStore';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccount } from 'wagmi';
 
@@ -57,6 +58,10 @@ export function Header() {
   };
 
   const handleLogoutClick = async () => {
+    const disconnectSSE = useSSEStore.getState().disconnect;
+    // Disconnect SSE
+    disconnectSSE();
+
     setIsLoggedIn(false);
     if (isConnected) {
       await disconnect();
