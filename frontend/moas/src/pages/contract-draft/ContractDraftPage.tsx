@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, XCircle, Sparkles, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Sparkles, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +19,8 @@ import { offerContract, updateContract } from '@/api/contract';
 import { describeProject } from '@/api/project';
 import type { OfferContractRequest, Contract } from '@/types/contract';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+
+import btcContractImage from '@/assets/img/btc-contract.png';
 
 function ContractDraftPage() {
   // 라우팅 훅
@@ -267,20 +269,37 @@ function ContractDraftPage() {
 
   // 금액 변경 핸들러
   const handleAmountChange = (value: string) => {
-    // 숫자가 아닌 문자가 포함되어 있는지 확인
-    const hasInvalidChars = /[^\d,]/.test(value);
+    // 숫자와 콤마만 추출 (한글/특수문자 제거)
+    const cleanValue = value.replace(/[^\d,]/g, '');
 
-    if (hasInvalidChars) {
-      // 비정상 입력 감지
+    // 원래 값과 다르면 (한글/특수문자가 있었으면) shake 효과
+    if (cleanValue !== value) {
       setInvalidInputDetected(true);
-
-      // 1초 후 자동으로 피드백 제거
+      setAmountError(''); // 에러 메시지 초기화
       setTimeout(() => {
         setInvalidInputDetected(false);
       }, 1000);
+      return; // 입력 차단 - validateAmount 호출 안 함
     }
 
-    const formatted = formatAmount(value);
+    // 정리된 값으로 포맷팅
+    const formatted = formatAmount(cleanValue);
+
+    // 1000억 초과 체크
+    const numbers = formatted.replace(/,/g, '');
+    const amount = parseInt(numbers || '0');
+    const isOverLimit = amount > 100000000000;
+
+    // 1000억 초과 시 입력 차단 + 흔들림 + 에러 메시지
+    if (isOverLimit) {
+      setInvalidInputDetected(true);
+      setAmountError('최대 1,000억원까지 입력 가능합니다');
+      setTimeout(() => {
+        setInvalidInputDetected(false);
+      }, 1000);
+      return; // 입력 차단
+    }
+
     setTotalAmount(formatted);
 
     // 실시간 금액 유효성 검사
@@ -387,6 +406,11 @@ function ContractDraftPage() {
     if (amount <= 0) {
       setAmountError('총 계약금액은 양수여야 합니다');
       return '총 계약금액은 양수여야 합니다';
+    }
+
+    if (amount > 100000000000) {
+      setAmountError('최대 1,000억원까지 입력 가능합니다');
+      return '최대 1,000억원까지 입력 가능합니다';
     }
 
     setAmountError('');
@@ -691,26 +715,131 @@ function ContractDraftPage() {
   };
 
   return (
-    <div className="mx-auto min-h-screen max-w-[800px] px-8 py-16 font-pretendard">
+    <div className="mx-auto min-h-screen max-w-[1200px] px-8 font-pretendard">
       {/* 헤더 */}
-      <div className="mb-12 flex items-center gap-4">
-        <button
-          onClick={handleBack}
-          className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1"
-        >
-          <ArrowLeft className="h-6 w-6 text-moas-text" />
-        </button>
-        <div>
-          <h1 className="mb-2 text-[48px] font-bold leading-none text-moas-text">
-            {mode === 'edit' ? '계약서 재작성' : '계약서 작성'}
-          </h1>
-          <p className="text-[18px] font-medium leading-relaxed text-moas-gray-6">
-            {mode === 'edit'
-              ? '수정된 계약 내용을 작성해주세요.'
-              : '지원자에게 제안할 계약 내용을 작성해주세요.'}
-          </p>
+      <div className="mb-8 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={handleBack}
+            className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-moas-gray-1"
+          >
+            <ArrowLeft className="h-6 w-6 text-moas-text" />
+          </button>
+          <div>
+            <h1 className="mb-2 text-[48px] font-bold leading-none text-moas-text">
+              {mode === 'edit' ? '계약서 재작성' : '계약서 작성'}
+            </h1>
+            <p className="text-[18px] font-medium leading-relaxed text-moas-gray-6">
+              {mode === 'edit'
+                ? '수정된 계약 내용을 작성해주세요.'
+                : '지원자에게 제안할 계약 내용을 작성해주세요.'}
+            </p>
+          </div>
         </div>
+        <img src={btcContractImage} alt="계약서" className="h-[150px] w-auto mr-12 animate-float" />
       </div>
+
+      {/* 계약 기간 */}
+      <section className="mb-8">
+        <div className="space-y-1 mb-3">
+          <label className="block text-[24px] font-bold text-moas-text leading-tight">계약 기간</label>
+          <p className="text-[14px] text-moas-gray-6 leading-snug">시간은 1시간 단위로 선택 가능합니다.</p>
+        </div>
+        <div className="flex flex-col md:flex-row items-start gap-4">
+          {/* 시작 날짜와 시간 */}
+          <div className="flex flex-col" id="startDate">
+            <div className="flex gap-2">
+              <DatePicker
+                date={startDate}
+                onSelect={(date) => {
+                  setStartDate(date);
+                }}
+                minDate={getMinDate()}
+                placeholder="시작 날짜"
+                error={getStartDateError()}
+                className="flex-1"
+              />
+              <TimePicker
+                value={startTime}
+                onSelect={(time) => {
+                  console.log('⏰ 시작 시간 선택:', time);
+                  setStartTime(time);
+                }}
+                disabled={disabledStartHours}
+                placeholder="시간"
+                error={getStartDateError()}
+                className="w-[140px]"
+              />
+              <span className="mt-3 text-[18px] text-moas-gray-6">ㅤ~</span>
+            </div>
+            {/* 시작 날짜 에러 메시지 */}
+            {getStartDateError() && (
+              <p className="mt-2 text-[14px] text-moas-error">{startDateError}</p>
+            )}
+          </div>
+
+          
+
+          {/* 종료 날짜와 시간 */}
+          <div className="flex flex-col" id="endDate">
+            <div className="flex gap-2">
+              <DatePicker
+                date={endDate}
+                onSelect={(date) => {
+                  setEndDate(date);
+                }}
+                minDate={startDate || getMinDate()}
+                placeholder="종료 날짜"
+                error={getEndDateError()}
+                className="flex-1"
+              />
+              <TimePicker
+                value={endTime}
+                onSelect={(time) => {
+                  setEndTime(time);
+                }}
+                disabled={disabledEndHours}
+                placeholder="시간"
+                error={getEndDateError()}
+                className="w-[140px]"
+              />
+            </div>
+            {/* 종료 날짜 에러 메시지 */}
+            {getEndDateError() && (
+              <p className="mt-2 text-[14px] text-moas-error">{endDateError}</p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 총 금액 */}
+      <section className="mb-12" id="totalAmount">
+        <label className="mb-2 block text-[24px] font-bold text-moas-text">총 금액</label>
+        <div className="relative">
+          <Input
+            type="text"
+            placeholder="총 금액 (원)"
+            value={totalAmount}
+            onChange={(e) => handleAmountChange(e.target.value)}
+            className={`h-[56px] border-2 ${
+              getTotalAmountError() || invalidInputDetected
+                ? 'animate-shake !border-moas-error'
+                : totalAmount && !amountError
+                  ? 'border-moas-state-1'
+                  : 'border-moas-gray-3'
+            }`}
+          />
+          {totalAmount && !amountError && !invalidInputDetected && (
+            <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
+          )}
+        </div>
+        {/* 금액 에러 메시지 */}
+        {(getTotalAmountError() || invalidInputDetected) && (
+          <p className="mt-2 text-[14px] text-moas-error">
+            {amountError || '숫자만 입력할 수 있습니다'}
+          </p>
+        )}
+      </section>
 
       {/* 계약명 */}
       <section className="mb-8" id="title">
@@ -803,7 +932,7 @@ function ContractDraftPage() {
             placeholder="계약의 주요 조건과 세부 내용을 구체적으로 작성해주세요. &#10;(예: 작업 범위, 일정, 지급 방식, 수정 조건 등)"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className={`h-[200px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
+            className={`h-[400px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
               getDescriptionError()
                 ? 'animate-shake border-moas-error'
                 : submitted && isDescriptionValid
@@ -820,113 +949,6 @@ function ContractDraftPage() {
           <div className="mt-2 flex items-center justify-between">
             <p className="text-[14px] text-moas-error">계약 상세 설명은 필수입니다</p>
           </div>
-        )}
-      </section>
-
-      {/* 계약 기간 */}
-      <section className="mb-8">
-        <div className="space-y-1 mb-3">
-          <label className="block text-[24px] font-bold text-moas-text leading-tight">계약 기간</label>
-          <p className="text-[14px] text-moas-gray-6 leading-snug">시간은 1시간 단위로 선택 가능합니다.</p>
-        </div>
-        <div className="flex flex-col md:flex-row items-start gap-4">
-          {/* 시작 날짜와 시간 */}
-          <div className="flex flex-1 flex-col" id="startDate">
-            <div className="flex gap-2">
-              <DatePicker
-                date={startDate}
-                onSelect={(date) => {
-                  setStartDate(date);
-                }}
-                minDate={getMinDate()}
-                placeholder="시작 날짜"
-                error={getStartDateError()}
-                className="flex-1"
-              />
-              <TimePicker
-                value={startTime}
-                onSelect={(time) => {
-                  console.log('⏰ 시작 시간 선택:', time);
-                  setStartTime(time);
-                }}
-                disabled={disabledStartHours}
-                placeholder="시간"
-                error={getStartDateError()}
-                className="w-[140px]"
-              />
-              <span className="mt-3 text-[18px] text-moas-gray-6"> ~</span>
-            </div>
-            {/* 시작 날짜 에러 메시지 */}
-            {getStartDateError() && (
-              <p className="mt-2 text-[14px] text-moas-error">{startDateError}</p>
-            )}
-          </div>
-
-          
-
-          {/* 종료 날짜와 시간 */}
-          <div className="flex flex-1 flex-col" id="endDate">
-            <div className="flex gap-2">
-              <DatePicker
-                date={endDate}
-                onSelect={(date) => {
-                  setEndDate(date);
-                }}
-                minDate={startDate || getMinDate()}
-                placeholder="종료 날짜"
-                error={getEndDateError()}
-                className="flex-1"
-              />
-              <TimePicker
-                value={endTime}
-                onSelect={(time) => {
-                  setEndTime(time);
-                }}
-                disabled={disabledEndHours}
-                placeholder="시간"
-                error={getEndDateError()}
-                className="w-[140px]"
-              />
-            </div>
-            {/* 종료 날짜 에러 메시지 */}
-            {getEndDateError() && (
-              <p className="mt-2 text-[14px] text-moas-error">{endDateError}</p>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 총 금액 */}
-      <section className="mb-12" id="totalAmount">
-        <label className="mb-2 block text-[24px] font-bold text-moas-text">총 금액</label>
-        <div className="relative">
-          <Input
-            type="text"
-            placeholder="총 금액 (원)"
-            value={totalAmount}
-            onChange={(e) => handleAmountChange(e.target.value)}
-            className={`h-[56px] border-2 ${
-              getTotalAmountError() || invalidInputDetected
-                ? 'animate-shake border-moas-error'
-                : totalAmount && !amountError
-                  ? 'border-moas-state-1'
-                  : 'border-moas-gray-3'
-            }`}
-          />
-          {totalAmount && !amountError && !invalidInputDetected && (
-            <CheckCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-state-1" />
-          )}
-          {(getTotalAmountError() || invalidInputDetected) && (
-            <XCircle className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-moas-error" />
-          )}
-        </div>
-        {/* 금액 에러 메시지 */}
-        {getTotalAmountError() && (
-          <p className="mt-2 text-[14px] text-moas-error">{amountError}</p>
-        )}
-        {/* 비정상 입력 피드백 메시지 */}
-        {invalidInputDetected && (
-          <p className="mt-2 text-[14px] text-moas-error">숫자만 입력 가능합니다</p>
         )}
       </section>
 
