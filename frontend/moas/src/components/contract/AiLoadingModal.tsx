@@ -2,13 +2,20 @@
  * AiLoadingModal
  *
  * Description:
- * AI 계약서 생성 중 로딩 상태를 표시하는 모달
+ * AI 생성 중 로딩 상태를 표시하는 모달
  */
 
+import { ReactNode } from 'react';
 import Lottie from 'react-lottie-player';
 import aiBotAnimation from '@/assets/ai_bot.json';
 
-export function AiLoadingModal() {
+interface AiLoadingModalProps {
+  message?: ReactNode;
+}
+
+export function AiLoadingModal({
+  message
+}: AiLoadingModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="flex flex-col items-center justify-center rounded-2xl bg-white p-12 shadow-2xl">
@@ -25,9 +32,13 @@ export function AiLoadingModal() {
 
         {/* 안내 문구 */}
         <p className="mt-6 text-center text-[18px] font-medium leading-relaxed text-moas-text">
-          AI가 고객님의 요구사항에 맞춰
-          <br />
-          최적의 계약 내용을 구성 중입니다.
+          {message || (
+            <>
+              AI가 고객님의 요구사항에 맞춰
+              <br />
+              최적의 계약 내용을 구성 중입니다.
+            </>
+          )}
         </p>
 
         {/* 로딩 도트 애니메이션 */}

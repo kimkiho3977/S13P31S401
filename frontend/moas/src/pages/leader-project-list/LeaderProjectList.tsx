@@ -367,7 +367,16 @@ function LeaderProjectList() {
     <div className="min-h-screen bg-white">
       {/* 페이지 헤더 */}
       <header className="mx-auto max-w-[1400px] px-8 py-0">
-        <PageHeader title="내 프로젝트" description="프로젝트 공고와 계약 현황을 관리해보세요." />
+        <div className="flex items-start justify-between">
+          <PageHeader title="내 프로젝트" description="프로젝트 공고와 계약 현황을 관리해보세요." />
+          <button
+            onClick={() => navigate('/leader-project-post')}
+            className="mt-8 flex items-center gap-2 rounded-xl bg-moas-main px-6 py-3 text-[16px] font-bold text-moas-text transition-all hover:bg-moas-main/90 hover:scale-105"
+          >
+            <span>+</span>
+            <span>프로젝트 등록</span>
+          </button>
+        </div>
       </header>
 
       <div className="mx-auto max-w-[1400px] px-8 py-6">

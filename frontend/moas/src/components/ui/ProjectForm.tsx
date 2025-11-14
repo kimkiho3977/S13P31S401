@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { ImageCropModal } from '@/components/ui/ImageCropModal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
+import { AiLoadingModal } from '@/components/contract/AiLoadingModal';
 
 import imageIcon from '@/assets/icons/image-icon.svg';
 
@@ -107,6 +108,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const [thumbnail, setThumbnail] = useState<File | null>(initialData?.thumbnail || null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
   const [originalImageSrc, setOriginalImageSrc] = useState<string | null>(null);
+  const [originalFileName, setOriginalFileName] = useState<string>('');
   const [showCropModal, setShowCropModal] = useState(false);
   const [positions, setPositions] = useState<Position[]>(
     initialData?.positions || [{ id: 1, category: '', position: '', budget: '' }],
@@ -131,6 +133,10 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
   // AI assistant 상태
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
+  const [showAiLoadingModal, setShowAiLoadingModal] = useState(false);
+
+  // 드래그앤드롭 상태
+  const [isDragging, setIsDragging] = useState(false);
 
   // === 날짜/시간 유틸리티 함수 ===
 
@@ -463,27 +469,78 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     }
   };
 
+  // 파일 처리 공통 함수
+  const processImageFile = (file: File) => {
+    // 파일 타입 검증
+    if (!file.type.match('image/jpeg') && !file.type.match('image/png')) {
+      alert('JPG 또는 PNG 파일만 업로드 가능합니다.');
+      return;
+    }
+
+    // 파일 크기 검증 (10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      alert('파일 크기는 최대 10MB까지 업로드 가능합니다.');
+      return;
+    }
+
+    // 원본 파일 이름 저장
+    setOriginalFileName(file.name);
+
+    // 원본 이미지를 읽어서 크롭 모달에 표시
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setOriginalImageSrc(reader.result as string);
+      setShowCropModal(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
   // 썸네일 파일 선택 (크롭 모달 열기)
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-
-      // 원본 이미지를 읽어서 크롭 모달에 표시
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setOriginalImageSrc(reader.result as string);
-        setShowCropModal(true);
-      };
-      reader.readAsDataURL(file);
+      processImageFile(e.target.files[0]);
     }
     // input 값 초기화 (같은 파일을 다시 선택할 수 있도록)
     e.target.value = '';
   };
 
+  // 드래그앤드롭 핸들러
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      processImageFile(files[0]);
+    }
+  };
+
   // 크롭 완료
   const handleCropComplete = (croppedImage: Blob) => {
-    // Blob을 File로 변환
-    const file = new File([croppedImage], 'thumbnail.jpg', { type: 'image/jpeg' });
+    // 원본 파일 이름에서 확장자 제거하고 _cropped 추가
+    const fileNameWithoutExt = originalFileName.replace(/\.[^/.]+$/, '');
+    const finalFileName = `${fileNameWithoutExt}_cropped.jpg`;
+
+    // Blob을 File로 변환 (원본 파일 이름 사용)
+    const file = new File([croppedImage], finalFileName, { type: 'image/jpeg' });
     setThumbnail(file);
 
     // 미리보기 생성
@@ -840,12 +897,14 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       return;
     }
 
+    // 로딩 모달 표시
+    setShowAiLoadingModal(true);
     setIsGeneratingDescription(true);
 
     try {
       // 이미 ISO 8601 형식으로 변환
-      const startAt = combineDateAndTimeToISO(startDate, startTime);
-      const endAt = combineDateAndTimeToISO(endDate, endTime);
+      const startAt = combineDateAndTimeToISO(startDate!, startTime);
+      const endAt = combineDateAndTimeToISO(endDate!, endTime);
 
       // positions 변환
       const requestPositions = positions
@@ -897,12 +956,19 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
         ...(applyDeadline && { applyDeadline }),
       };
 
+      console.log('📤 AI 프로젝트 설명 생성 요청:', requestData);
+
       const response = await describeProject(requestData);
       setDescription(response.description);
+
+      console.log('✅ AI 프로젝트 설명 생성 성공');
     } catch (error: any) {
-      console.error('AI 설명 생성 실패:', error);
+      console.error('❌ AI 설명 생성 실패:', error);
+      console.error('❌ 에러 응답:', error.response?.data);
+      console.error('❌ 에러 상태:', error.response?.status);
       alert(error.response?.data?.message || '설명 생성에 실패했습니다. 다시 시도해주세요.');
     } finally {
+      setShowAiLoadingModal(false);
       setIsGeneratingDescription(false);
     }
   };
@@ -1367,20 +1433,32 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           </div>
         ) : (
           <div
-            className={`flex h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-colors hover:border-moas-gray-4 ${
-              submitted && !thumbnail
-                ? 'animate-shake border-moas-error'
-                : submitted && thumbnail
-                  ? 'border-moas-state-1'
-                  : 'border-moas-gray-3'
+            className={`flex h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
+              isDragging
+                ? 'border-moas-main bg-moas-main/5 scale-[1.02]'
+                : submitted && !thumbnail
+                  ? 'animate-shake border-moas-error'
+                  : submitted && thumbnail
+                    ? 'border-moas-state-1'
+                    : 'border-moas-gray-3 hover:border-moas-gray-4'
             }`}
             onClick={() => document.getElementById('thumbnail-upload')?.click()}
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
           >
-            <img src={imageIcon} alt="이미지 업로드" className="mb-4 h-16 w-16 opacity-40" />
-            <p className="mb-2 text-[16px] font-medium text-moas-gray-6">
-              클릭하거나 파일을 드래그해서 업로드하세요
+            <img
+              src={imageIcon}
+              alt="이미지 업로드"
+              className={`pointer-events-none mb-4 h-16 w-16 transition-opacity ${isDragging ? 'opacity-60' : 'opacity-40'}`}
+            />
+            <p className={`pointer-events-none mb-2 text-[16px] font-medium transition-colors ${
+              isDragging ? 'text-moas-main' : 'text-moas-gray-6'
+            }`}>
+              {isDragging ? '파일을 놓으세요' : '클릭하거나 파일을 드래그해서 업로드하세요'}
             </p>
-            <p className="text-[14px] text-moas-gray-5">JPG, PNG 파일만 업로드 가능 (최대 10MB)</p>
+            <p className="pointer-events-none text-[14px] text-moas-gray-5">JPG, PNG 파일만 업로드 가능 (최대 10MB)</p>
           </div>
         )}
         <input
@@ -1459,6 +1537,19 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           imageSrc={originalImageSrc}
           onComplete={handleCropComplete}
           onCancel={handleCropCancel}
+        />
+      )}
+
+      {/* AI 로딩 모달 */}
+      {showAiLoadingModal && (
+        <AiLoadingModal
+          message={
+            <>
+              AI가 고객님의 요구사항에 맞춰
+              <br />
+              최적의 프로젝트 설명을 구성 중입니다.
+            </>
+          }
         />
       )}
     </div>
