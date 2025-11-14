@@ -71,7 +71,7 @@ const Dashboard = () => {
               >
                 <div>
                   <p className="font-medium text-gray-800">주문 #{1000 + i}</p>
-                  <p className="text-sm text-gray-600">홍길동 · 2시간 전</p>
+                  <p className="text-sm text-gray-600">홍</p>
                 </div>
                 <span className="px-3 py-1 bg-green-100 text-green-700 text-sm font-medium rounded-full">
                   완료

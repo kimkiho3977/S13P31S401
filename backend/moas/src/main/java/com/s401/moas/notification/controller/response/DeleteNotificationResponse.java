@@ -1,5 +1,6 @@
 package com.s401.moas.notification.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Getter;
@@ -17,6 +18,7 @@ public class DeleteNotificationResponse {
     @Schema(description = "성공 메시지", example = "알림이 삭제되었습니다.")
     private String message;
 
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     @Schema(description = "응답 시간", example = "2025-01-15T10:30:00")
     private LocalDateTime timestamp;
 

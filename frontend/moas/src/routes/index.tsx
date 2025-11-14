@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 // 기존 페이지 임포트
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
+import { ChatLayout } from '@/components/layout';
 import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
 import ContractList from '@/pages/contract-list/ContractList';
@@ -27,6 +28,8 @@ import SelectRole from '@/pages/sign-up/SelectRole';
 import SetupMyProfile from '@/pages/sign-up/SetupMyProfile';
 import PaymentSuccessPage from '@/pages/payment/PaymentSuccessPage';
 import PaymentFailPage from '@/pages/payment/PaymentFailPage';
+import InquiryEdit from '@/pages/help/InquiryEdit';
+import InquiryDetail from '@/pages/help/InquiryDetail';
 
 // 관리자 페이지 임포트
 import AdminLayout from '@/components/layout/AdminLayout';
@@ -66,7 +69,6 @@ export const router = createBrowserRouter([
       { path: 'artist-project-list', element: <ArtistProjectList /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
-      { path: 'chat', element: <ChatPage /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
@@ -90,11 +92,20 @@ export const router = createBrowserRouter([
       { path: 'payment-fail', element: <PaymentFailPage /> },
       { path: 'select-role', element: <SelectRole /> },
       { path: 'setup-profile', element: <SetupMyProfile /> },
+      { path: 'inquiry-edit', element: <InquiryEdit /> },
+      { path: 'inquiry/:inquiryId', element: <InquiryDetail /> },
       {
         path: '/write-portfolio/:portfolioId',
         element: <PortfolioEditor />,
       },
     ],
+  },
+
+  // 채팅
+  {
+    path: '/',
+    element: <ChatLayout />,
+    children: [{ path: 'chat', element: <ChatPage /> }],
   },
 
   // 관리자 로그인 라우트

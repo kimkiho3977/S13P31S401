@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -230,4 +231,14 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                             "AND (:status IS NULL OR c.status = :status)"
     )
     Page<ContractItemDto> findMyCanceledContracts(@Param("memberId") int memberId, @Param("status") ContractStatus status, Pageable pageable);
+
+    /**
+     * 특정 상태와 특정 날짜 이전에 종료된 계약 목록을 조회합니다.
+     * 자동 완료 배치 작업에서 사용됩니다.
+     * @param status 조회할 계약 상태
+     * @param dateTime 기준 시간
+     * @return 조건을 만족하는 계약 리스트
+     */
+    List<Contract> findByStatusAndEndAtBefore(ContractStatus status, LocalDateTime dateTime);
+
 }

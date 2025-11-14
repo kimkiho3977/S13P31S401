@@ -53,7 +53,7 @@ public class BlockchainConfig {
     public Web3j webSocketWeb3j() {
         log.info("WebSocket Web3j Bean을 생성합니다. WS URL: {}", wsUrl);
         try {
-            WebSocketService webSocketService = new WebSocketService(wsUrl, false);
+            WebSocketService webSocketService = new WebSocketService(wsUrl, true);
             webSocketService.connect();
             return Web3j.build(webSocketService);
         } catch (ConnectException e) {
@@ -69,7 +69,6 @@ public class BlockchainConfig {
     }
 
     /**
-     * [★★★★★ 최종 핵심 변경 1 ★★★★★]
      * [쓰기용] MOASContract Bean을 등록합니다.
      * 트랜잭션 전송에는 안정적인 HTTP 기반 Web3j와 실제 서버 지갑(Credentials)을 사용합니다.
      */

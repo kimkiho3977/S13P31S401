@@ -521,24 +521,35 @@ public class ContractService {
         if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
             throw ContractException.contractAccessDenied();
         }
-        // b. 계약이 '결제 완료' 상태인지 확인 (우리 시스템 내부 상태 기준)
+
+        Contract updatedContract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        return ContractStatusUpdateDto.from(updatedContract);
+    }
+
+    @Transactional
+    public void processContractCompletion(Long contractId){
+        // 1. 계약이 '결제 완료' 상태인지 확인 (우리 시스템 내부 상태 기준)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
         if (contract.getStatus() != ContractStatus.PAYMENT_COMPLETED) {
             throw ContractException.cannotConfirmInvalidStatus();
         }
 
-        // --- 2. DB 작업 및 PG사 요청 ---
-        // a. 관련 주문(Order) 정보 조회
-        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
+        // 2. 관련 주문(Order) 정보 조회
+        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contract.getId(), OrderStatus.PAID)
                 .orElseThrow(PaymentException::orderNotFound);
 
-        // b. PaymentService를 통해 PG사 구매 확정 요청 및 내부 정산 처리
+        // 3. PaymentService를 통해 PG사 구매 확정 요청 및 내부 정산 처리
         //    (이 메서드 내부에서 실패 시 예외가 발생하여 롤백됨)
         paymentService.processPurchaseConfirmation(order.getId());
 
-        // c. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
-        contract.complete(); // Contract 엔티티의 상태 변경 메서드 호출
+        // 4. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
+        contract.complete();
 
-        applicationEventPublisher.publishEvent(new ContractCompletedEvent(contractId));
+        applicationEventPublisher.publishEvent(new ContractCompletedEvent(contract.getId()));
 
         // [알림] 아티스트에게 프로젝트 완료 및 정산 시작 알림
         try {
@@ -553,7 +564,6 @@ public class ContractService {
         }
 
         log.info("계약 구매 확정 프로세스 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
-        return ContractStatusUpdateDto.from(contract);
     }
 
     /**
