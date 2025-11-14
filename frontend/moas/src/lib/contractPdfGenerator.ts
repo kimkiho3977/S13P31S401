@@ -4,6 +4,8 @@ import jsPDF from 'jspdf';
 import type { Contract } from '@/types/contract';
 import { getStatusBadgeStyle } from '@/types/contract';
 import { FONTS } from './fonts';
+import moasStamp from '@/assets/img/moas_stamp.jpg';
+import moasLogo from '@/assets/img/moas_logo_pdf.png';
 
 /**
  * 날짜를 한글 형식으로 포맷팅
@@ -142,10 +144,10 @@ export const generateContractPDF = async (contract: Contract): Promise<void> => 
     doc.setFontSize(11);
     doc.setFont('BookkMyungjo', 'normal');
     doc.text('리더', margin, yPosition);
-    doc.text(`${contract.leader.nickname} (ID: ${contract.leader.userId})`, margin + 35, yPosition);
+    doc.text(`${contract.leader.nickname}`, margin + 35, yPosition);
     yPosition += 6;
     doc.text('아티스트', margin, yPosition);
-    doc.text(`${contract.artist.nickname} (ID: ${contract.artist.userId})`, margin + 35, yPosition);
+    doc.text(`${contract.artist.nickname}`, margin + 35, yPosition);
     yPosition += 10;
 
     // ===== 계약 상세 정보 섹션 =====
@@ -220,31 +222,23 @@ export const generateContractPDF = async (contract: Contract): Promise<void> => 
       yPosition += 6;
 
       doc.text('트랜잭션 해시', margin, yPosition);
-      yPosition += 5;
-      const txHashLines = doc.splitTextToSize(contract.nftInfo.mintTxHash, pageWidth - margin * 2 - 10);
-      txHashLines.forEach((line: string) => {
-        doc.text(line, margin + 5, yPosition);
-        yPosition += 5;
+      const txHashLines = doc.splitTextToSize(contract.nftInfo.mintTxHash, pageWidth - margin * 2 - 35);
+      txHashLines.forEach((line: string, index: number) => {
+        doc.text(line, margin + 35, yPosition);
+        if (index < txHashLines.length - 1) {
+          yPosition += 3;
+        }
       });
-      yPosition += 2;
+      yPosition += 6;
 
-      doc.text('익스플로러 URL', margin, yPosition);
-      yPosition += 5;
-
+      doc.text('NFT 등록 정보', margin, yPosition);
       // 클릭 가능한 링크 추가
       doc.setTextColor(0, 0, 255);
-      doc.textWithLink('여기를 클릭하여 확인', margin + 5, yPosition, {
+      doc.textWithLink(contract.nftInfo.explorerUrl, margin + 35, yPosition, {
         url: contract.nftInfo.explorerUrl,
       });
       doc.setTextColor(0, 0, 0);
-      yPosition += 8;
-
-      if (contract.nftInfo.onchainStatus) {
-        doc.text('온체인 상태', margin, yPosition);
-        doc.text(contract.nftInfo.onchainStatus, margin + 35, yPosition);
-        yPosition += 6;
-      }
-      yPosition += 5;
+      yPosition += 16;
     }
 
     // ===== 서명 섹션 =====
@@ -313,10 +307,25 @@ export const generateContractPDF = async (contract: Contract): Promise<void> => 
       }
     }
 
-    // ===== 푸터 =====
+    // ===== 워터마크 및 푸터 =====
     const totalPages = doc.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
       doc.setPage(i);
+
+      // 페이지 중앙에 로고 워터마크 추가
+      try {
+        const logoSize = 100; // 로고 크기 (mm)
+        const logoX = (pageWidth - logoSize) / 2;
+        const logoY = ((pageHeight - logoSize) / 2 ) - 10;
+
+        // 투명도 설정
+        doc.addImage(moasLogo, 'PNG', logoX, logoY, logoSize, logoSize);
+        // 투명도 복원
+        doc.setGState({ opacity: 1 });
+      } catch (error) {
+        console.warn('로고 워터마크 추가 실패:', error);
+      }
+
       const footerY = pageHeight - 10;
       doc.setFontSize(8);
       doc.setFont('BookkMyungjo', 'normal');
@@ -335,6 +344,18 @@ export const generateContractPDF = async (contract: Contract): Promise<void> => 
         { align: 'center' },
       );
       doc.setTextColor(0, 0, 0);
+
+      // 마지막 페이지 우측 하단에 도장 추가
+      if (i === totalPages) {
+        try {
+          const stampSize = 30; // 도장 크기 (mm)
+          const stampX = pageWidth - margin - stampSize;
+          const stampY = pageHeight - margin - stampSize;
+          doc.addImage(moasStamp, 'JPEG', stampX, stampY, stampSize, stampSize);
+        } catch (error) {
+          console.warn('도장 추가 실패:', error);
+        }
+      }
     }
 
     // ===== PDF 다운로드 =====
