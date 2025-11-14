@@ -3,9 +3,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutGrid,
   UserCog,
-  ClipboardList,
   FileSignature,
-  Briefcase,
   Wallet,
   ChartAreaIcon,
   MessageCircle,

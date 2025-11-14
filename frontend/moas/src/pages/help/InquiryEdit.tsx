@@ -2,8 +2,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Upload, X, FileText } from 'lucide-react';
-import { PageHeader } from '../../components/layout/PageHeader';
-import { createInquiry } from '@/api/inquiry';
 import faviconImage from '@/assets/favicon.png';
 
 interface FileItem {
@@ -60,7 +58,7 @@ const InquiryEdit = () => {
         });
       }
 
-      const response = await createInquiry(formData);
+      // const response = await createInquiry(formData);
       navigate(`/help`);
     } catch (err) {
       console.error('문의 작성 실패:', err);
