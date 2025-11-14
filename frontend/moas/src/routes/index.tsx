@@ -27,6 +27,8 @@ import SelectRole from '@/pages/sign-up/SelectRole';
 import SetupMyProfile from '@/pages/sign-up/SetupMyProfile';
 import PaymentSuccessPage from '@/pages/payment/PaymentSuccessPage';
 import PaymentFailPage from '@/pages/payment/PaymentFailPage';
+import InquiryEdit from '@/pages/help/InquiryEdit';
+import InquiryDetail from '@/pages/help/InquiryDetail';
 
 // 관리자 페이지 임포트
 import AdminLayout from '@/components/layout/AdminLayout';
@@ -90,6 +92,8 @@ export const router = createBrowserRouter([
       { path: 'payment-fail', element: <PaymentFailPage /> },
       { path: 'select-role', element: <SelectRole /> },
       { path: 'setup-profile', element: <SetupMyProfile /> },
+      { path: 'inquiry-edit', element: <InquiryEdit /> },
+      { path: 'inquiry/:inquiryId', element: <InquiryDetail /> },
       {
         path: '/write-portfolio/:portfolioId',
         element: <PortfolioEditor />,

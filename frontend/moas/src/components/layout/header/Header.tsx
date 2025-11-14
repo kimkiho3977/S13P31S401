@@ -228,7 +228,7 @@ export function Header() {
                     isActive('/help') ? 'text-moas-main' : ''
                   }`}
                 >
-                  이용안내
+                  이용 문의
                 </Link>
               </nav>
 
