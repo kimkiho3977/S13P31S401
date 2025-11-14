@@ -92,6 +92,7 @@ export const getProjects = async (
     positionIds?: string;
     provinceCode?: string;
     districtCodes?: string;
+    bookmarked?: boolean; // 이것만 추가됨
     page?: number;
     size?: number;
     sort?: string;
@@ -104,6 +105,7 @@ export const getProjects = async (
       positionIds: params.positionIds || '',
       provinceCode: params.provinceCode || '',
       districtCodes: params.districtCodes || '',
+      bookmarked: params.bookmarked, // 이것만 추가됨
       page: params.page || 1,
       size: params.size || 20,
       sort: params.sort || 'created',
