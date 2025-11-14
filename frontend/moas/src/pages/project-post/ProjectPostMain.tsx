@@ -52,6 +52,7 @@ function ProjectPostMain() {
   const [selectedRegions, setSelectedRegions] = useState<
     Array<{ provinceCode: string; districtCode: string }>
   >([]);
+  const [isOnlineSelected, setIsOnlineSelected] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('latest');
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -66,7 +67,12 @@ function ProjectPostMain() {
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
   const handleSearch = async (page: number = 1) => {
-    if (!searchQuery.trim() && selectedPositions.length === 0 && selectedRegions.length === 0)
+    if (
+      !searchQuery.trim() &&
+      selectedPositions.length === 0 &&
+      selectedRegions.length === 0 &&
+      !isOnlineSelected
+    )
       return;
 
     setIsLoading(true);
@@ -94,9 +100,12 @@ function ProjectPostMain() {
         getProjects({
           q: searchQuery.trim() || undefined,
           positionIds: selectedPositions.length > 0 ? selectedPositions.join(',') : undefined,
-          provinceCode: selectedRegions.length > 0 ? selectedRegions[0].provinceCode : undefined,
+          provinceCode:
+            !isOnlineSelected && selectedRegions.length > 0
+              ? selectedRegions[0].provinceCode
+              : undefined,
           districtCodes:
-            selectedRegions.length > 0
+            !isOnlineSelected && selectedRegions.length > 0
               ? selectedRegions.map((r) => r.districtCode).join(',')
               : undefined,
           page: page,
@@ -106,9 +115,17 @@ function ProjectPostMain() {
         new Promise((resolve) => setTimeout(resolve, 1000)),
       ]);
 
-      setProjects(response.items.map(convertToProject));
-      setTotalCount(response.total);
-      setTotalPages(Math.ceil(response.total / 16));
+      // isOnline 필터링
+      let filteredItems = response.items;
+      if (isOnlineSelected) {
+        filteredItems = filteredItems.filter((item) => item.isOnline === true);
+      } else if (selectedRegions.length > 0) {
+        filteredItems = filteredItems.filter((item) => item.isOnline === false);
+      }
+
+      setProjects(filteredItems.map(convertToProject));
+      setTotalCount(filteredItems.length);
+      setTotalPages(Math.ceil(filteredItems.length / 16));
     } catch (error) {
       console.error('검색 실패:', error);
     } finally {
@@ -120,11 +137,7 @@ function ProjectPostMain() {
     setSearchQuery('');
     setSelectedPositions([]);
     setSelectedRegions([]);
-    setProjects([]);
-    setTotalCount(0);
-    setHasSearched(false);
-    setCurrentPage(1);
-    setTotalPages(1);
+    setIsOnlineSelected(false);
   };
 
   const handleSortChange = (newSort: SortOption) => {
@@ -185,7 +198,7 @@ function ProjectPostMain() {
     };
     window.addEventListener('keypress', handleKeyPress);
     return () => window.removeEventListener('keypress', handleKeyPress);
-  }, [searchQuery, selectedPositions, selectedRegions, sortBy]);
+  }, [searchQuery, selectedPositions, selectedRegions, isOnlineSelected, sortBy]);
 
   // 정렬 변경 시 자동 재검색
   useEffect(() => {
@@ -208,6 +221,8 @@ function ProjectPostMain() {
         onPositionsChange={setSelectedPositions}
         selectedRegions={selectedRegions}
         onRegionsChange={setSelectedRegions}
+        isOnlineSelected={isOnlineSelected}
+        onIsOnlineChange={setIsOnlineSelected}
       />
       <div className="mt-4">
         <FilterButtons onSearch={() => handleSearch(1)} onReset={handleReset} />
@@ -235,7 +250,7 @@ function ProjectPostMain() {
       )}
 
       {/* 지원 가능한 프로젝트 섹션 - 항상 표시 */}
-      <div className={hasSearched ? 'mt-0' : 'mt-4'}>
+      <div className={hasSearched ? 'mt-24' : 'mt-4'}>
         <AvailableProjectsSection onBookmark={handleBookmark} />
       </div>
 

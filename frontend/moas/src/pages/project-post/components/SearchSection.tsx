@@ -22,6 +22,8 @@ interface SearchSectionProps {
   onPositionsChange: (positions: number[]) => void;
   selectedRegions: Array<{ provinceCode: string; districtCode: string }>;
   onRegionsChange: (regions: Array<{ provinceCode: string; districtCode: string }>) => void;
+  isOnlineSelected: boolean;
+  onIsOnlineChange: (isOnline: boolean) => void;
 }
 
 type ModalType = 'position' | 'region' | null;
@@ -33,6 +35,8 @@ export function SearchSection({
   onPositionsChange,
   selectedRegions,
   onRegionsChange,
+  isOnlineSelected,
+  onIsOnlineChange,
 }: SearchSectionProps) {
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
   const [openModal, setOpenModal] = useState<ModalType>(null);
@@ -63,6 +67,7 @@ export function SearchSection({
     // 탭 변경 시 모든 필터 초기화
     onPositionsChange([]);
     onRegionsChange([]);
+    onIsOnlineChange(false);
   };
 
   const handlePositionSelect = (positionId: number) => {
@@ -92,6 +97,7 @@ export function SearchSection({
 
   const handleRegionApply = () => {
     console.log('선택된 지역:', selectedRegions);
+    console.log('온라인 선택:', isOnlineSelected);
     setOpenModal(null);
   };
 
@@ -156,7 +162,7 @@ export function SearchSection({
         <button
           onClick={() => setOpenModal('region')}
           className={`px-2 py-1.5 rounded-lg border transition-all flex items-center gap-2 ${
-            selectedRegions.length > 0 || openModal === 'region'
+            selectedRegions.length > 0 || isOnlineSelected || openModal === 'region'
               ? 'border-moas-main text-moas-text bg-moas-main/5'
               : 'border-moas-gray-3 text-moas-gray-7 hover:border-moas-gray-4'
           }`}
@@ -167,7 +173,7 @@ export function SearchSection({
       </div>
 
       {/* 선택된 필터 표시 */}
-      {(selectedPositions.length > 0 || selectedRegions.length > 0) && (
+      {(selectedPositions.length > 0 || selectedRegions.length > 0 || isOnlineSelected) && (
         <div className="flex flex-wrap gap-2">
           {selectedPositions.map((positionId) => (
             <div
@@ -183,6 +189,17 @@ export function SearchSection({
               </button>
             </div>
           ))}
+          {isOnlineSelected && (
+            <div className="flex items-center gap-1 px-3 py-1.5 bg-moas-main/10 text-moas-text rounded-lg text-sm font-medium">
+              <span>온라인</span>
+              <button
+                onClick={() => onIsOnlineChange(false)}
+                className="hover:bg-moas-main/20 rounded-full p-0.5"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           {selectedRegions.map((region, index) => (
             <div
               key={`${region.provinceCode}-${region.districtCode}-${index}`}
@@ -231,6 +248,8 @@ export function SearchSection({
           onSelect={handleRegionSelect}
           onClose={() => setOpenModal(null)}
           onApply={handleRegionApply}
+          isOnlineSelected={isOnlineSelected}
+          onIsOnlineChange={onIsOnlineChange}
         />
       )}
     </div>

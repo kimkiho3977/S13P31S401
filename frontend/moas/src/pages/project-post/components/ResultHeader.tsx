@@ -8,33 +8,44 @@ interface ResultHeaderProps {
 }
 
 export function ResultHeader({ totalCount, sortBy, onSortChange }: ResultHeaderProps) {
-  const sortOptions: { value: SortOption; label: string }[] = [
-    { value: 'popular', label: '인기순' },
-    { value: 'latest', label: '등록순' },
-    { value: 'startDate', label: '시작일순' },
-    { value: 'reward', label: '금액순' },
-  ];
-
   return (
-    <div className="flex items-center justify-between mb-6">
-      <h2 className="text-xl font-semibold text-moas-text">
-        총 <span className="text-moas-main">{totalCount.toLocaleString()}</span>개의 프로젝트
+    <div className="flex items-end justify-between py-6 font-pretendard">
+      <h2 className="text-2xl font-semibold text-moas-text text-moas-text">
+        검색 결과 <span className="text-moas-main">{totalCount}</span>건
       </h2>
-
-      <div className="flex items-center gap-2">
-        {sortOptions.map((option) => (
-          <button
-            key={option.value}
-            onClick={() => onSortChange(option.value)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              sortBy === option.value
-                ? 'bg-moas-main text-moas-text'
-                : 'bg-moas-gray-1 text-moas-gray-7 hover:bg-moas-gray-2'
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className="flex gap-4">
+        <button
+          onClick={() => onSortChange('popular')}
+          className={`text-sm font-medium transition-colors ${
+            sortBy === 'popular' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
+          }`}
+        >
+          인기순
+        </button>
+        <button
+          onClick={() => onSortChange('latest')}
+          className={`text-sm font-medium transition-colors ${
+            sortBy === 'latest' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
+          }`}
+        >
+          등록순
+        </button>
+        <button
+          onClick={() => onSortChange('startDate')}
+          className={`text-sm font-medium transition-colors ${
+            sortBy === 'startDate' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
+          }`}
+        >
+          시작일순
+        </button>
+        <button
+          onClick={() => onSortChange('reward')}
+          className={`text-sm font-medium transition-colors ${
+            sortBy === 'reward' ? 'text-moas-text' : 'text-moas-gray-5 hover:text-moas-text'
+          }`}
+        >
+          금액순
+        </button>
       </div>
     </div>
   );
