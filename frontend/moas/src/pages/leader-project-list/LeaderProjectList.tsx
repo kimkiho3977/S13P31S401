@@ -367,16 +367,7 @@ function LeaderProjectList() {
     <div className="min-h-screen bg-white">
       {/* 페이지 헤더 */}
       <header className="mx-auto max-w-[1400px] px-8 py-0">
-        <div className="flex items-start justify-between">
-          <PageHeader title="내 프로젝트" description="프로젝트 공고와 계약 현황을 관리해보세요." />
-          <button
-            onClick={() => navigate('/leader-project-post')}
-            className="mt-8 flex items-center gap-2 rounded-xl bg-moas-main px-6 py-3 text-[16px] font-bold text-moas-text transition-all hover:bg-moas-main/90 hover:scale-105"
-          >
-            <span>+</span>
-            <span>프로젝트 등록</span>
-          </button>
-        </div>
+        <PageHeader title="내 프로젝트" description="프로젝트 공고와 계약 현황을 관리해보세요." />
       </header>
 
       <div className="mx-auto max-w-[1400px] px-8 py-6">
@@ -384,17 +375,29 @@ function LeaderProjectList() {
         {/* 섹션 탭 */}
         <SectionTabs activeSection={activeSection} onSectionChange={handleSectionChange} />
 
-        {/* 필터 버튼 */}
-        <div className="mb-6 flex gap-2 animate-fadeIn">
-          {currentFilters.map((filter) => (
-            <FilterButton
-              key={filter.value}
-              label={filter.label}
-              count={currentCounts[filter.value as keyof typeof currentCounts]}
-              isActive={currentFilter === filter.value}
-              onClick={() => handleFilterChange(filter.value)}
-            />
-          ))}
+        {/* 필터 버튼 + 프로젝트 등록 버튼 */}
+        <div className="mb-6 flex items-center justify-between animate-fadeIn">
+          <div className="flex gap-2">
+            {currentFilters.map((filter) => (
+              <FilterButton
+                key={filter.value}
+                label={filter.label}
+                count={currentCounts[filter.value as keyof typeof currentCounts]}
+                isActive={currentFilter === filter.value}
+                onClick={() => handleFilterChange(filter.value)}
+              />
+            ))}
+          </div>
+
+          {activeSection === 'projects' && (
+            <button
+              onClick={() => navigate('/leader-project-post')}
+              className="flex items-center gap-2 rounded-xl bg-moas-main px-6 py-3 text-[16px] font-bold text-moas-text transition-all hover:bg-moas-main/90 hover:scale-105"
+            >
+              <span>+</span>
+              <span>프로젝트 등록</span>
+            </button>
+          )}
         </div>
 
         {/* 로딩 */}
