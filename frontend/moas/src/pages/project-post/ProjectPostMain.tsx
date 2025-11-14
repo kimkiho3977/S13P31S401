@@ -115,7 +115,7 @@ function ProjectPostMain() {
         new Promise((resolve) => setTimeout(resolve, 1000)),
       ]);
 
-      // isOnline 필터링
+      // isOnline 필터링 (클라이언트 측)
       let filteredItems = response.items;
       if (isOnlineSelected) {
         filteredItems = filteredItems.filter((item) => item.isOnline === true);
@@ -124,8 +124,10 @@ function ProjectPostMain() {
       }
 
       setProjects(filteredItems.map(convertToProject));
-      setTotalCount(filteredItems.length);
-      setTotalPages(Math.ceil(filteredItems.length / 16));
+
+      // API의 total 값 사용 (전체 결과 개수)
+      setTotalCount(response.total);
+      setTotalPages(Math.ceil(response.total / 16));
     } catch (error) {
       console.error('검색 실패:', error);
     } finally {
@@ -142,9 +144,6 @@ function ProjectPostMain() {
 
   const handleSortChange = (newSort: SortOption) => {
     setSortBy(newSort);
-    if (hasSearched) {
-      handleSearch(1);
-    }
   };
 
   const handlePageChange = (page: number) => {
