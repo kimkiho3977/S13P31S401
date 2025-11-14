@@ -1,0 +1,131 @@
+package com.s401.moas.admin.member.controller;
+
+import com.s401.moas.admin.member.controller.response.MemberListResponse;
+import com.s401.moas.global.exception.ErrorResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
+
+@Tag(name = "Admin Member", description = "관리자 회원 관리 API")
+public interface AdminMemberControllerSpec {
+
+    @Operation(
+            operationId = "01-admin-get-members",
+            summary = "회원 목록 조회/검색",
+            description = "관리자가 회원 목록을 조회하고 검색합니다. " +
+                    "역할, 닉네임으로 필터링하고 정렬할 수 있으며, 페이징을 지원합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "회원 목록 조회 성공",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberListResponse.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "content": [
+                                        {
+                                          "id": 123,
+                                          "nickname": "기깔난개발자",
+                                          "email": "developer@example.com",
+                                          "role": "LEADER",
+                                          "profileImageUrl": "https://example.com/profile.jpg",
+                                          "createdAt": "2024-01-01T00:00:00",
+                                          "deletedAt": null,
+                                          "stats": {
+                                            "penaltyScore": 0,
+                                            "averageRating": 4.5,
+                                            "reviewCount": 10,
+                                            "pendingInquiries": 1
+                                          }
+                                        }
+                                      ],
+                                      "pageInfo": {
+                                        "page": 1,
+                                        "size": 20,
+                                        "totalElements": 200,
+                                        "totalPages": 10
+                                      }
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (파라미터 값 오류) - errorCode: BAD_REQUEST",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "errorCode": "BAD_REQUEST",
+                                      "message": "요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.",
+                                      "timestamp": 1762067112276
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "errorCode": "UNAUTHORIZED",
+                                      "message": "인증이 필요합니다.",
+                                      "timestamp": 1762067112276
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "권한 없음 - errorCode: FORBIDDEN",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "errorCode": "FORBIDDEN",
+                                      "message": "접근 권한이 없습니다.",
+                                      "timestamp": 1762067112276
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "errorCode": "INTERNAL_SERVER_ERROR",
+                                      "message": "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+                                      "timestamp": 1762067112276
+                                    }
+                                    """)
+                    )
+            )
+    })
+    ResponseEntity<MemberListResponse> getMembers(
+            @Parameter(description = "회원 역할 필터 (LEADER, ARTIST)", example = "LEADER")
+            @RequestParam(required = false) String role,
+            @Parameter(description = "닉네임 검색 키워드", example = "홍길동")
+            @RequestParam(required = false) String keyword,
+            @Parameter(description = "정렬 방향 (asc, desc)", example = "desc")
+            @RequestParam(defaultValue = "desc") String order,
+            @Parameter(description = "페이지 번호 (1부터 시작)", example = "1")
+            @RequestParam(defaultValue = "1") Integer page,
+            @Parameter(description = "페이지 크기", example = "20")
+            @RequestParam(defaultValue = "20") Integer size
+    );
+}
