@@ -92,6 +92,18 @@ function ContractDraftPage() {
 
   // DatePicker에서 사용할 최소 날짜 (시간 제외, 자정으로 설정)
   const getMinDate = () => {
+    const now = new Date();
+    const currentHour = now.getHours();
+
+    // 현재 시간이 23시 이상이면 내일부터 선택 가능
+    if (currentHour >= 23) {
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      return tomorrow;
+    }
+
+    // 그 외의 경우 오늘부터 선택 가능
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return today;

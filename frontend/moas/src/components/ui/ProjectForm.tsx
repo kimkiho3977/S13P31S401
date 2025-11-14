@@ -54,8 +54,11 @@ interface ProjectFormProps {
     locationType?: 'online' | 'offline';
     province?: string;
     district?: string;
+    districtCode?: string;
+    districtId?: number;
     positions?: Position[];
     thumbnail?: File | null;
+    thumbnailUrl?: string;
   };
   onSubmit: (data: {
     title: string;
@@ -67,6 +70,8 @@ interface ProjectFormProps {
     locationType: 'online' | 'offline';
     province: string;
     district: string;
+    districtCode?: string;
+    districtId?: number;
     positions: Position[];
     thumbnail: File | null;
   }) => void;
@@ -106,8 +111,12 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   );
   const [province, setProvince] = useState(initialData?.province || '');
   const [district, setDistrict] = useState(initialData?.district || '');
+  const [districtCode, setDistrictCode] = useState(initialData?.districtCode || '');
+  const [districtId, setDistrictId] = useState(initialData?.districtId);
   const [thumbnail, setThumbnail] = useState<File | null>(initialData?.thumbnail || null);
-  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
+    initialData?.thumbnailUrl || null
+  );
   const [originalImageSrc, setOriginalImageSrc] = useState<string | null>(null);
   const [originalFileName, setOriginalFileName] = useState<string>('');
   const [showCropModal, setShowCropModal] = useState(false);
@@ -164,6 +173,18 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
   // DatePicker에서 사용할 최소 날짜 (시간 제외, 자정으로 설정)
   const getMinDate = () => {
+    const now = new Date();
+    const currentHour = now.getHours();
+
+    // 현재 시간이 23시 이상이면 내일부터 선택 가능
+    if (currentHour >= 23) {
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      return tomorrow;
+    }
+
+    // 그 외의 경우 오늘부터 선택 가능
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return today;
@@ -271,12 +292,14 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     }
 
     // 오늘 날짜인 경우: 현재 시간 이전 비활성화
-    if (!isToday(startDate)) {
-      return Array.from({ length: 24 }, () => false);
+    if (isToday(startDate)) {
+      const now = new Date();
+      const minHour = now.getMinutes() > 0 ? now.getHours() + 1 : now.getHours();
+      return Array.from({ length: 24 }, (_, i) => i < minHour);
     }
-    const now = new Date();
-    const minHour = now.getMinutes() > 0 ? now.getHours() + 1 : now.getHours();
-    return Array.from({ length: 24 }, (_, i) => i < minHour);
+
+    // 오늘이 아닌 경우: 모든 시간 활성화
+    return Array.from({ length: 24 }, () => false);
   }, [startDate, deadline, deadlineTime]);
 
   const disabledEndHours = useMemo(() => {
@@ -605,6 +628,16 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       handleProvinceChange(value);
     } else if (openModal === 'district') {
       setDistrict(value);
+      // districtCode 설정 (PROVINCES에서 현재 province의 code 찾기)
+      const provinceCode = PROVINCES.find(p => p.name === province)?.code;
+      if (provinceCode) {
+        const selectedDistrict = DISTRICTS[provinceCode]?.find(d => d.name === value);
+        if (selectedDistrict) {
+          setDistrictCode(selectedDistrict.code);
+          // districtId는 edit 모드에서 initialData로 전달된 값을 유지
+          // (새로 선택하면 districtId는 초기화되고 districtCode만 사용)
+        }
+      }
     }
   };
 
@@ -652,8 +685,8 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       if (!district) errors.district = true;
     }
 
-    // 대표 이미지 검사
-    if (!thumbnail) errors.thumbnail = true;
+    // 대표 이미지 검사 (edit 모드에서는 thumbnailPreview가 있으면 OK)
+    if (!thumbnail && !thumbnailPreview) errors.thumbnail = true;
 
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
@@ -683,6 +716,8 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       locationType,
       province,
       district,
+      districtCode,
+      districtId,
       positions,
       thumbnail,
     });
@@ -1434,7 +1469,15 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
               />
             </div>
             <div className="mx-auto flex max-w-[600px] items-center justify-between rounded-xl border border-moas-gray-3 bg-white px-4 py-3">
-              <p className="text-[14px] font-medium text-moas-text">{thumbnail?.name}</p>
+              <p className="text-[14px] font-medium text-moas-text">
+                {thumbnail?.name ||
+                  (initialData?.thumbnailUrl
+                    ? decodeURIComponent(initialData.thumbnailUrl)
+                        .split('/').pop()!
+                        .replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i, '')
+                        .replace(/_cropped\.(jpg|jpeg|png|gif|webp)$/i, '.$1')
+                    : '기존 이미지')}
+              </p>
               <Button
                 onClick={() => document.getElementById('thumbnail-upload')?.click()}
                 className="h-[36px] rounded-lg bg-moas-gray-3 px-4 text-[14px] font-medium text-moas-text hover:bg-moas-gray-4"
