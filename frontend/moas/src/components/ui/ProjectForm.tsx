@@ -10,7 +10,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, Trash2, ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
+import { CheckCircle, Trash2, ArrowLeft, Sparkles, Loader2, XCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
