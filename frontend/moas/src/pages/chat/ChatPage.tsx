@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -26,7 +26,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { formatTime } from '@/lib/timeUtils';
 import { formatDate, parseJavaLocalDateTime } from '@/lib/dateUtils';
 import { formatFileSize } from '@/lib/fileUtils';
-import { tokenManager } from '@/lib/token';
 
 // TODO: 메시지 무한 스크롤
 // TODO: isMobileView 일 때, 선택된 방이 없으면 방 목록 표시하기
@@ -44,6 +43,7 @@ interface PendingChatInfo {
 }
 
 const ChatPage: React.FC = () => {
+  // const isSSEConnected = useSSEStore((state) => state.isConnected);
   const navigate = useNavigate();
   const { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl } =
     useLocation().state || {};
@@ -60,7 +60,7 @@ const ChatPage: React.FC = () => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [canSendMessage, setCanSendMessage] = useState<boolean>(true);
   const [pendingChat, setPendingChat] = useState<PendingChatInfo | null>(null);
-  const [isSSEConnected, setIsSSEConnected] = useState(false);
+  // const [isSSEConnected, setIsSSEConnected] = useState(false);
 
   const [showMenu, setShowMenu] = useState<boolean>(false);
   const [hoverRoomId, setHoverRoomId] = useState<number | null>(null);
@@ -77,9 +77,46 @@ const ChatPage: React.FC = () => {
   const selectedRoomRef = useRef<ChatRoom | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const sseControllerRef = useRef<AbortController | null>(null);
+  // const sseControllerRef = useRef<AbortController | null>(null);
 
-  const menuRef = useRef<HTMLDivElement>(null);
+  // const menuRef = useRef<HTMLDivElement>(null);
+  const menuRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
+
+  // Listen for SSE events via custom events
+  useEffect(() => {
+    const handleChatMessage = (event: CustomEvent) => {
+      const data = event.detail;
+
+      // Silently update chat rooms list
+      loadChatRooms(true);
+
+      // If viewing this room, silently reload messages
+      if (selectedRoomRef.current && selectedRoomRef.current.chatroomId === data.roomId) {
+        loadMessages(data.roomId, true);
+      }
+    };
+
+    const handleMessageRead = (event: CustomEvent) => {
+      const data = event.detail;
+
+      // Update messages to mark them as read
+      if (selectedRoomRef.current && selectedRoomRef.current.chatroomId === data.roomId) {
+        setMessages((prevMessages) =>
+          prevMessages.map((msg) =>
+            msg.messageId <= data.lastReadMessageId ? { ...msg, isRead: true } : msg,
+          ),
+        );
+      }
+    };
+
+    window.addEventListener('sse-chat-message', handleChatMessage as EventListener);
+    window.addEventListener('sse-message-read', handleMessageRead as EventListener);
+
+    return () => {
+      window.removeEventListener('sse-chat-message', handleChatMessage as EventListener);
+      window.removeEventListener('sse-message-read', handleMessageRead as EventListener);
+    };
+  }, []);
 
   // 선택된 방(selectedRoom)이 바꾸면 ref 업데이트
   useEffect(() => {
@@ -89,15 +126,12 @@ const ChatPage: React.FC = () => {
   // Close menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      console.log('handleClickOutside menuRef.current', menuRef.current);
-      console.log(
-        'handleClickOutside !menuRef.current.contains(event.target as Node)',
-        !menuRef?.current?.contains(event.target as Node),
-      );
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        console.log('CLICK OUTSIDE');
-        setShowMenu(false);
-        setShownMenuRoomId(null);
+      if (shownMenuRoomId !== null) {
+        const menuElement = menuRefs.current[shownMenuRoomId];
+        if (menuElement && !menuElement.contains(event.target as Node)) {
+          setShowMenu(false);
+          setShownMenuRoomId(null);
+        }
       }
     };
 
@@ -108,7 +142,7 @@ const ChatPage: React.FC = () => {
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [showMenu]);
+  }, [showMenu, shownMenuRoomId]);
 
   // 채팅 방 목록 불러오기 (optimistic update 지원)
   const loadChatRooms = async (silent: boolean = false) => {
@@ -164,186 +198,191 @@ const ChatPage: React.FC = () => {
     }
   };
 
-  // SSE 연결 해제
-  const disconnectSSE = useCallback(() => {
-    if (sseControllerRef.current) {
-      sseControllerRef.current.abort();
-      sseControllerRef.current = null;
-      setIsSSEConnected(false);
-      // console.log('SSE 연결 해제');
-    }
-  }, []);
+  // // SSE 연결 해제
+  // const disconnectSSE = useCallback(() => {
+  //   if (sseControllerRef.current) {
+  //     sseControllerRef.current.abort();
+  //     sseControllerRef.current = null;
+  //     // setIsSSEConnected(false);
+  //     // console.log('SSE 연결 해제');
+  //   }
+  // }, []);
 
-  // SSE 연결
-  const connectSSE = useCallback(async () => {
-    // console.log('connectSSE LINE 1');
-    disconnectSSE();
+  // // SSE 연결
+  // const connectSSE = useCallback(async () => {
+  //   // console.log('connectSSE LINE 1');
+  //   disconnectSSE();
 
-    const controller = new AbortController();
-    sseControllerRef.current = controller;
+  //   const controller = new AbortController();
+  //   sseControllerRef.current = controller;
 
-    try {
-      const token = tokenManager.getAccessToken();
+  //   try {
+  //     const token = tokenManager.getAccessToken();
 
-      if (!token) {
-        console.error('No authorization token found');
-        return;
-      }
+  //     if (!token) {
+  //       console.error('No authorization token found');
+  //       return;
+  //     }
 
-      // console.log('SSE 연결 시도 중...');
+  //     // console.log('SSE 연결 시도 중...');
 
-      // fetch('http://localhost:8080/api/stream', {
-      // fetch('http://k13s401.p.ssafy.io:8081/api/stream', {
-      fetch('https://k13s401.p.ssafy.io/api/stream', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'text/event-stream',
-        },
-        credentials: 'include',
-        signal: controller.signal,
-      })
-        .then((response) => {
-          // console.log('fetch resolved:', response.status);
-          // console.log('SSE 연결 성공!');
-          if (!response.ok) {
-            throw new Error(`SSE 연결 실패: ${response.status}`);
-          }
+  //     // fetch('http://localhost:8080/api/stream', {
+  //     // fetch('http://k13s401.p.ssafy.io:8081/api/stream', {
+  //     fetch('https://k13s401.p.ssafy.io/api/stream', {
+  //       headers: {
+  //         Authorization: `Bearer ${token}`,
+  //         Accept: 'text/event-stream',
+  //       },
+  //       credentials: 'include',
+  //       signal: controller.signal,
+  //     })
+  //       .then((response) => {
+  //         // console.log('fetch resolved:', response.status);
+  //         // console.log('SSE 연결 성공!');
+  //         if (!response.ok) {
+  //           throw new Error(`SSE 연결 실패: ${response.status}`);
+  //         }
 
-          setIsSSEConnected(true);
-          const reader = response.body!.getReader();
-          const decoder = new TextDecoder();
-          if (!reader) {
-            throw new Error('ReadableStream을 사용할 수 없습니다');
-          }
-          let buffer = '';
+  //         // setIsSSEConnected(true);
+  //         const reader = response.body!.getReader();
+  //         const decoder = new TextDecoder();
+  //         if (!reader) {
+  //           throw new Error('ReadableStream을 사용할 수 없습니다');
+  //         }
+  //         let buffer = '';
 
-          const readStream = async () => {
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) {
-                // console.log('SSE 스트림 종료');
-                setIsSSEConnected(false);
-                break;
-              }
-              buffer += decoder.decode(value, { stream: true });
-              // console.log('chunk received:', buffer);
+  //         const readStream = async () => {
+  //           while (true) {
+  //             const { done, value } = await reader.read();
+  //             if (done) {
+  //               // console.log('SSE 스트림 종료');
+  //               // setIsSSEConnected(false);
+  //               break;
+  //             }
+  //             buffer += decoder.decode(value, { stream: true });
+  //             // console.log('chunk received:', buffer);
 
-              const events = buffer.split('\n\n');
-              // console.log('events: ', events);
-              buffer = events.pop() || '';
+  //             const events = buffer.split('\n\n');
+  //             // console.log('events: ', events);
+  //             buffer = events.pop() || '';
 
-              for (const event of events) {
-                // console.log('event: ', event);
-                if (!event.trim()) continue;
+  //             for (const event of events) {
+  //               // console.log('event: ', event);
+  //               if (!event.trim()) continue;
 
-                const lines = event.split('\n');
-                let eventType = '';
-                let eventData = '';
+  //               const lines = event.split('\n');
+  //               let eventType = '';
+  //               let eventData = '';
 
-                for (const line of lines) {
-                  if (line.startsWith('event:')) {
-                    eventType = line.substring(6).trim();
-                  } else if (line.startsWith('data:')) {
-                    eventData = line.substring(5).trim();
-                  }
-                }
+  //               for (const line of lines) {
+  //                 if (line.startsWith('event:')) {
+  //                   eventType = line.substring(6).trim();
+  //                 } else if (line.startsWith('data:')) {
+  //                   eventData = line.substring(5).trim();
+  //                 }
+  //               }
 
-                if (eventData) {
-                  if (eventData === 'connected') {
-                    // console.log('✅ SSE 초기 연결 확인');
-                  } else if (eventType === 'chat_message') {
-                    try {
-                      const parsed = JSON.parse(eventData);
-                      // console.log('✅ 채팅 메시지 SSE:', parsed);
+  //               if (eventData) {
+  //                 if (eventData === 'connected') {
+  //                   // console.log('✅ SSE 초기 연결 확인');
+  //                 } else if (eventType === 'chat_message') {
+  //                   try {
+  //                     const parsed = JSON.parse(eventData);
+  //                     // console.log('✅ 채팅 메시지 SSE:', parsed);
 
-                      // Silently update chat rooms list
-                      loadChatRooms(true);
+  //                     // Silently update chat rooms list
+  //                     loadChatRooms(true);
 
-                      // If we're viewing this room, silently reload messages
-                      if (
-                        selectedRoomRef.current &&
-                        selectedRoomRef.current.chatroomId === parsed.roomId
-                      ) {
-                        loadMessages(parsed.roomId, true);
-                      }
-                    } catch (error) {
-                      console.error('채팅 메시지 파싱 실패:', error);
-                    }
-                  } else if (eventType === 'message_read') {
-                    try {
-                      const parsed = JSON.parse(eventData);
-                      // console.log('✅ 메시지 읽음 SSE:', parsed);
+  //                     // If we're viewing this room, silently reload messages
+  //                     if (
+  //                       selectedRoomRef.current &&
+  //                       selectedRoomRef.current.chatroomId === parsed.roomId
+  //                     ) {
+  //                       loadMessages(parsed.roomId, true);
+  //                     }
+  //                   } catch (error) {
+  //                     console.error('채팅 메시지 파싱 실패:', error);
+  //                   }
+  //                 } else if (eventType === 'message_read') {
+  //                   try {
+  //                     const parsed = JSON.parse(eventData);
+  //                     // console.log('✅ 메시지 읽음 SSE:', parsed);
 
-                      // Update messages to mark them as read
-                      if (
-                        selectedRoomRef.current &&
-                        selectedRoomRef.current.chatroomId === parsed.roomId
-                      ) {
-                        setMessages((prevMessages) =>
-                          prevMessages.map((msg) =>
-                            msg.messageId <= parsed.lastReadMessageId
-                              ? { ...msg, isRead: true }
-                              : msg,
-                          ),
-                        );
-                      }
-                    } catch (error) {
-                      console.error('메시지 읽음 파싱 실패:', error);
-                    }
-                  }
-                }
-              }
-            }
-          };
+  //                     // Update messages to mark them as read
+  //                     if (
+  //                       selectedRoomRef.current &&
+  //                       selectedRoomRef.current.chatroomId === parsed.roomId
+  //                     ) {
+  //                       setMessages((prevMessages) =>
+  //                         prevMessages.map((msg) =>
+  //                           msg.messageId <= parsed.lastReadMessageId
+  //                             ? { ...msg, isRead: true }
+  //                             : msg,
+  //                         ),
+  //                       );
+  //                     }
+  //                   } catch (error) {
+  //                     console.error('메시지 읽음 파싱 실패:', error);
+  //                   }
+  //                 }
+  //               }
+  //             }
+  //           }
+  //         };
 
-          readStream();
-        })
-        .catch((err) => {
-          if (err.name === 'AbortError') {
-            console.log('SSE aborted');
-          } else {
-            console.error(err);
-          }
-        });
-    } catch (error) {
-      if (error instanceof Error) {
-        if (error.name === 'AbortError') {
-          console.log('SSE 연결이 사용자에 의해 중단되었습니다');
-        } else {
-          console.error('SSE 연결 에러:', error);
-        }
-      }
-      setIsSSEConnected(false);
-    }
-  }, [disconnectSSE]);
+  //         readStream();
+  //       })
+  //       .catch((err) => {
+  //         if (err.name === 'AbortError') {
+  //           console.log('SSE aborted');
+  //         } else {
+  //           console.error(err);
+  //         }
+  //       });
+  //   } catch (error) {
+  //     if (error instanceof Error) {
+  //       if (error.name === 'AbortError') {
+  //         console.log('SSE 연결이 사용자에 의해 중단되었습니다');
+  //       } else {
+  //         console.error('SSE 연결 에러:', error);
+  //       }
+  //     }
+  //     // setIsSSEConnected(false);
+  //   }
+  // }, [disconnectSSE]);
 
   // 초기 데이터 로드
-  useEffect(() => {
-    const initializeChat = async () => {
-      if (projectId && otherMemberId) {
-        setPendingChat({
-          projectId: parseInt(projectId),
-          otherMemberId: parseInt(otherMemberId),
-          projectTitle: projectTitle || '프로젝트',
-          otherMemberName: otherMemberName || '사용자',
-          otherMemberProfileUrl: otherMemberProfileUrl,
-        });
+  useEffect(
+    () => {
+      const initializeChat = async () => {
+        if (projectId && otherMemberId) {
+          setPendingChat({
+            projectId: parseInt(projectId),
+            otherMemberId: parseInt(otherMemberId),
+            projectTitle: projectTitle || '프로젝트',
+            otherMemberName: otherMemberName || '사용자',
+            otherMemberProfileUrl: otherMemberProfileUrl,
+          });
 
-        if (window.innerWidth < 768) {
-          setShowRoomList(false);
+          if (window.innerWidth < 768) {
+            setShowRoomList(false);
+          }
         }
-      }
 
-      await loadChatRooms();
-      connectSSE();
-    };
+        await loadChatRooms();
+        // connectSSE();
+      };
 
-    initializeChat();
+      initializeChat();
 
-    return () => {
-      disconnectSSE();
-    };
-  }, [connectSSE, disconnectSSE]);
+      // return () => {
+      //   disconnectSSE();
+      // };
+    },
+    [
+      /*connectSSE, disconnectSSE*/
+    ],
+  );
 
   // 채팅 방 선택 시 메시지 불러오기
   useEffect(() => {
@@ -737,7 +776,7 @@ const ChatPage: React.FC = () => {
                         hoverRoomId === room.chatroomId ||
                         shownMenuRoomId === room.chatroomId ? (
                           <div
-                            ref={menuRef}
+                            ref={(el) => void (menuRefs.current[room.chatroomId] = el)}
                             className="flex"
                             // style={{ borderColor: 'green', borderWidth: 1 }}
                           >
