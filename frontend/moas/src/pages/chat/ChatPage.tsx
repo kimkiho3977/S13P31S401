@@ -60,7 +60,6 @@ const ChatPage: React.FC = () => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [canSendMessage, setCanSendMessage] = useState<boolean>(true);
   const [pendingChat, setPendingChat] = useState<PendingChatInfo | null>(null);
-  // const [isSSEConnected, setIsSSEConnected] = useState(false);
 
   const [showMenu, setShowMenu] = useState<boolean>(false);
   const [hoverRoomId, setHoverRoomId] = useState<number | null>(null);
@@ -77,9 +76,7 @@ const ChatPage: React.FC = () => {
   const selectedRoomRef = useRef<ChatRoom | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  // const sseControllerRef = useRef<AbortController | null>(null);
 
-  // const menuRef = useRef<HTMLDivElement>(null);
   const menuRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
   // Listen for SSE events via custom events
@@ -198,191 +195,28 @@ const ChatPage: React.FC = () => {
     }
   };
 
-  // // SSE 연결 해제
-  // const disconnectSSE = useCallback(() => {
-  //   if (sseControllerRef.current) {
-  //     sseControllerRef.current.abort();
-  //     sseControllerRef.current = null;
-  //     // setIsSSEConnected(false);
-  //     // console.log('SSE 연결 해제');
-  //   }
-  // }, []);
-
-  // // SSE 연결
-  // const connectSSE = useCallback(async () => {
-  //   // console.log('connectSSE LINE 1');
-  //   disconnectSSE();
-
-  //   const controller = new AbortController();
-  //   sseControllerRef.current = controller;
-
-  //   try {
-  //     const token = tokenManager.getAccessToken();
-
-  //     if (!token) {
-  //       console.error('No authorization token found');
-  //       return;
-  //     }
-
-  //     // console.log('SSE 연결 시도 중...');
-
-  //     // fetch('http://localhost:8080/api/stream', {
-  //     // fetch('http://k13s401.p.ssafy.io:8081/api/stream', {
-  //     fetch('https://k13s401.p.ssafy.io/api/stream', {
-  //       headers: {
-  //         Authorization: `Bearer ${token}`,
-  //         Accept: 'text/event-stream',
-  //       },
-  //       credentials: 'include',
-  //       signal: controller.signal,
-  //     })
-  //       .then((response) => {
-  //         // console.log('fetch resolved:', response.status);
-  //         // console.log('SSE 연결 성공!');
-  //         if (!response.ok) {
-  //           throw new Error(`SSE 연결 실패: ${response.status}`);
-  //         }
-
-  //         // setIsSSEConnected(true);
-  //         const reader = response.body!.getReader();
-  //         const decoder = new TextDecoder();
-  //         if (!reader) {
-  //           throw new Error('ReadableStream을 사용할 수 없습니다');
-  //         }
-  //         let buffer = '';
-
-  //         const readStream = async () => {
-  //           while (true) {
-  //             const { done, value } = await reader.read();
-  //             if (done) {
-  //               // console.log('SSE 스트림 종료');
-  //               // setIsSSEConnected(false);
-  //               break;
-  //             }
-  //             buffer += decoder.decode(value, { stream: true });
-  //             // console.log('chunk received:', buffer);
-
-  //             const events = buffer.split('\n\n');
-  //             // console.log('events: ', events);
-  //             buffer = events.pop() || '';
-
-  //             for (const event of events) {
-  //               // console.log('event: ', event);
-  //               if (!event.trim()) continue;
-
-  //               const lines = event.split('\n');
-  //               let eventType = '';
-  //               let eventData = '';
-
-  //               for (const line of lines) {
-  //                 if (line.startsWith('event:')) {
-  //                   eventType = line.substring(6).trim();
-  //                 } else if (line.startsWith('data:')) {
-  //                   eventData = line.substring(5).trim();
-  //                 }
-  //               }
-
-  //               if (eventData) {
-  //                 if (eventData === 'connected') {
-  //                   // console.log('✅ SSE 초기 연결 확인');
-  //                 } else if (eventType === 'chat_message') {
-  //                   try {
-  //                     const parsed = JSON.parse(eventData);
-  //                     // console.log('✅ 채팅 메시지 SSE:', parsed);
-
-  //                     // Silently update chat rooms list
-  //                     loadChatRooms(true);
-
-  //                     // If we're viewing this room, silently reload messages
-  //                     if (
-  //                       selectedRoomRef.current &&
-  //                       selectedRoomRef.current.chatroomId === parsed.roomId
-  //                     ) {
-  //                       loadMessages(parsed.roomId, true);
-  //                     }
-  //                   } catch (error) {
-  //                     console.error('채팅 메시지 파싱 실패:', error);
-  //                   }
-  //                 } else if (eventType === 'message_read') {
-  //                   try {
-  //                     const parsed = JSON.parse(eventData);
-  //                     // console.log('✅ 메시지 읽음 SSE:', parsed);
-
-  //                     // Update messages to mark them as read
-  //                     if (
-  //                       selectedRoomRef.current &&
-  //                       selectedRoomRef.current.chatroomId === parsed.roomId
-  //                     ) {
-  //                       setMessages((prevMessages) =>
-  //                         prevMessages.map((msg) =>
-  //                           msg.messageId <= parsed.lastReadMessageId
-  //                             ? { ...msg, isRead: true }
-  //                             : msg,
-  //                         ),
-  //                       );
-  //                     }
-  //                   } catch (error) {
-  //                     console.error('메시지 읽음 파싱 실패:', error);
-  //                   }
-  //                 }
-  //               }
-  //             }
-  //           }
-  //         };
-
-  //         readStream();
-  //       })
-  //       .catch((err) => {
-  //         if (err.name === 'AbortError') {
-  //           console.log('SSE aborted');
-  //         } else {
-  //           console.error(err);
-  //         }
-  //       });
-  //   } catch (error) {
-  //     if (error instanceof Error) {
-  //       if (error.name === 'AbortError') {
-  //         console.log('SSE 연결이 사용자에 의해 중단되었습니다');
-  //       } else {
-  //         console.error('SSE 연결 에러:', error);
-  //       }
-  //     }
-  //     // setIsSSEConnected(false);
-  //   }
-  // }, [disconnectSSE]);
-
   // 초기 데이터 로드
-  useEffect(
-    () => {
-      const initializeChat = async () => {
-        if (projectId && otherMemberId) {
-          setPendingChat({
-            projectId: parseInt(projectId),
-            otherMemberId: parseInt(otherMemberId),
-            projectTitle: projectTitle || '프로젝트',
-            otherMemberName: otherMemberName || '사용자',
-            otherMemberProfileUrl: otherMemberProfileUrl,
-          });
+  useEffect(() => {
+    const initializeChat = async () => {
+      if (projectId && otherMemberId) {
+        setPendingChat({
+          projectId: parseInt(projectId),
+          otherMemberId: parseInt(otherMemberId),
+          projectTitle: projectTitle || '프로젝트',
+          otherMemberName: otherMemberName || '사용자',
+          otherMemberProfileUrl: otherMemberProfileUrl,
+        });
 
-          if (window.innerWidth < 768) {
-            setShowRoomList(false);
-          }
+        if (window.innerWidth < 768) {
+          setShowRoomList(false);
         }
+      }
 
-        await loadChatRooms();
-        // connectSSE();
-      };
+      await loadChatRooms();
+    };
 
-      initializeChat();
-
-      // return () => {
-      //   disconnectSSE();
-      // };
-    },
-    [
-      /*connectSSE, disconnectSSE*/
-    ],
-  );
+    initializeChat();
+  }, []);
 
   // 채팅 방 선택 시 메시지 불러오기
   useEffect(() => {
@@ -405,11 +239,6 @@ const ChatPage: React.FC = () => {
 
     return () => clearInterval(interval);
   }, [selectedRoom?.chatroomId]);
-
-  // TODO: Delete
-  // useEffect(() => {
-  //   setShowMenu(false);
-  // }, [selectedRoom?.chatroomId]);
 
   useEffect(() => {
     const currentRoomId = selectedRoom?.chatroomId;
@@ -761,14 +590,8 @@ const ChatPage: React.FC = () => {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div
-                        className="flex items-center justify-between mb-1 h-7"
-                        // style={{ borderColor: 'red', borderWidth: 1 }}
-                      >
-                        <h3
-                          className="font-semibold text-gray-900 truncate"
-                          // style={{ borderColor: 'blue', borderWidth: 1 }}
-                        >
+                      <div className="flex items-center justify-between mb-1 h-7">
+                        <h3 className="font-semibold text-gray-900 truncate">
                           {room.otherMemberName}
                         </h3>
 
@@ -778,11 +601,9 @@ const ChatPage: React.FC = () => {
                           <div
                             ref={(el) => void (menuRefs.current[room.chatroomId] = el)}
                             className="flex"
-                            // style={{ borderColor: 'green', borderWidth: 1 }}
                           >
                             <button
                               className="p-1 hover:bg-gray-100 rounded-lg relative"
-                              // style={{ borderColor: 'green', borderWidth: 1 }}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setShowMenu(!showMenu);
@@ -827,10 +648,7 @@ const ChatPage: React.FC = () => {
                           </div>
                         ) : (
                           room.lastMessageAt && (
-                            <span
-                              className="text-xs text-gray-500"
-                              // style={{ borderColor: 'green', borderWidth: 1 }}
-                            >
+                            <span className="text-xs text-gray-500">
                               {formatTime(room.lastMessageAt)}
                             </span>
                           )
@@ -847,15 +665,9 @@ const ChatPage: React.FC = () => {
                         </span>
                       )}
 
-                      <div
-                        className="flex"
-                        // style={{ borderColor: 'blue', borderWidth: 1 }}
-                      >
+                      <div className="flex">
                         {room.lastMessage && (
-                          <p
-                            className="flex-1 text-sm text-gray-500 truncate"
-                            // style={{ borderColor: 'red', borderWidth: 1 }}
-                          >
+                          <p className="flex-1 text-sm text-gray-500 truncate">
                             {room.lastMessage}
                           </p>
                         )}
@@ -877,23 +689,14 @@ const ChatPage: React.FC = () => {
           <>
             {/* Chat Header */}
             {isMobileView && (
-              <div
-                className="flex items-center justify-between p-4 bg-white border-b border-gray-200"
-                // style={{ borderColor: 'dodgerblue', borderWidth: 1 }}
-              >
-                <div
-                  className="flex items-center gap-3"
-                  // style={{ borderColor: 'green', borderWidth: 1 }}
-                >
+              <div className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
+                <div className="flex items-center gap-3">
                   {isMobileView && (
                     <button onClick={handleBackToList} className="p-2 hover:bg-gray-100 rounded-lg">
                       <ArrowLeft className="w-5 h-5" />
                     </button>
                   )}
-                  <div
-                    className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden"
-                    // style={{ borderColor: 'red', borderWidth: 1 }}
-                  >
+                  <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden">
                     {pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl ? (
                       <img
                         src={
@@ -910,9 +713,7 @@ const ChatPage: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div
-                  // style={{ borderColor: 'blue', borderWidth: 1 }}
-                  >
+                  <div>
                     <h2 className="font-semibold text-gray-900">
                       {pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
                     </h2>
