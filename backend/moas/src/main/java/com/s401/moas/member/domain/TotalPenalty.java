@@ -34,4 +34,12 @@ public class TotalPenalty {
     void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
+
+    /**
+     * 점수 업데이트
+     */
+    public void updateScore(Integer score) {
+        this.score = score;
+        this.updatedAt = LocalDateTime.now();
+    }
 }

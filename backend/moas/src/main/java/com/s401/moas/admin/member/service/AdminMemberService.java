@@ -3,13 +3,22 @@ package com.s401.moas.admin.member.service;
 import com.s401.moas.admin.inquiry.domain.InquiryStatus;
 import com.s401.moas.admin.inquiry.repository.InquiryRepository;
 import com.s401.moas.admin.inquiry.repository.projection.MemberInquiryCountProjection;
+import com.s401.moas.admin.member.controller.request.UpdatePenaltyRequest;
 import com.s401.moas.admin.member.exception.AdminMemberException;
 import com.s401.moas.admin.member.repository.projection.MemberWithStatsProjection;
 import com.s401.moas.admin.member.service.dto.MemberDetailDto;
 import com.s401.moas.admin.member.service.dto.MemberListDto;
+import com.s401.moas.admin.member.service.dto.MemberPenaltyListDto;
+import com.s401.moas.admin.member.service.dto.UpdatePenaltyDto;
+import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
+import com.s401.moas.member.domain.PenaltyRecord;
+import com.s401.moas.member.domain.TotalPenalty;
 import com.s401.moas.member.repository.MemberRepository;
+import com.s401.moas.member.repository.PenaltyRecordRepository;
+import com.s401.moas.member.repository.TotalPenaltyRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,6 +39,9 @@ public class AdminMemberService {
 
     private final MemberRepository memberRepository;
     private final InquiryRepository inquiryRepository;
+    private final PenaltyRecordRepository penaltyRecordRepository;
+    private final TotalPenaltyRepository totalPenaltyRepository;
+    private final ContractRepository contractRepository;
 
     public MemberListDto getMembers(String role, String keyword, String order, Integer page, Integer size) {
         // 파라미터 검증
@@ -217,5 +229,117 @@ public class AdminMemberService {
                 .reviewCount(reviewCount.intValue())
                 .pendingInquiries(pendingInquiries.intValue())
                 .build();
+    }
+
+    /**
+     * 회원 페널티 이력 조회
+     */
+    public MemberPenaltyListDto getMemberPenalties(Integer memberId) {
+        // 회원 존재 확인
+        memberRepository.findById(memberId)
+                .orElseThrow(AdminMemberException::memberNotFound);
+
+        // 페널티 이력 조회
+        List<PenaltyRecord> records = penaltyRecordRepository.findByMemberIdOrderByCreatedAtDesc(memberId);
+
+        List<MemberPenaltyListDto.PenaltyItemDto> penalties = records.stream()
+                .map(record -> MemberPenaltyListDto.PenaltyItemDto.builder()
+                        .id(record.getId())
+                        .memberId(record.getMemberId())
+                        .contractId(record.getContractId())
+                        .changedBy(record.getChangedBy())
+                        .penaltyScore(record.getPenaltyScore())
+                        .createdAt(record.getCreatedAt())
+                        .changedAt(record.getChangedAt())
+                        .build())
+                .collect(Collectors.toList());
+
+        return MemberPenaltyListDto.builder()
+                .penalties(penalties)
+                .build();
+    }
+
+    /**
+     * 회원 페널티 수정
+     */
+    @Transactional
+    public UpdatePenaltyDto updateMemberPenalty(Integer memberId, UpdatePenaltyRequest request) {
+        // 회원 존재 확인
+        memberRepository.findById(memberId)
+                .orElseThrow(AdminMemberException::memberNotFound);
+
+        // 계약 ID가 있으면 계약 존재 확인
+        if (request.getContractId() != null) {
+            contractRepository.findById(request.getContractId())
+                    .orElseThrow(() -> AdminMemberException.invalidParameter(
+                            "contractId",
+                            "존재하지 않는 계약입니다."
+                    ));
+        }
+
+        // 현재 페널티 점수 조회
+        Integer currentScore = totalPenaltyRepository.findScoreByMemberId(memberId);
+
+        // 새로운 페널티 점수 계산
+        Integer newScore = currentScore + request.getPenaltyScore();
+
+        // 음수 방지
+        if (newScore < 0) {
+            newScore = 0;
+        }
+
+        // TotalPenalty 업데이트 또는 생성
+        updateOrCreateTotalPenalty(memberId, newScore);
+
+        // 페널티 이력 저장
+        createPenaltyRecord(memberId, request.getContractId(), request.getPenaltyScore());
+
+        return UpdatePenaltyDto.builder()
+                .memberId(memberId)
+                .previousPenaltyScore(currentScore)
+                .newPenaltyScore(newScore)
+                .changedScore(request.getPenaltyScore())
+                .reason(request.getReason())
+                .build();
+    }
+
+    /**
+     * TotalPenalty 업데이트 또는 생성
+     */
+    private void updateOrCreateTotalPenalty(Integer memberId, Integer newScore) {
+        TotalPenalty totalPenalty = totalPenaltyRepository.findById(memberId)
+                .orElse(null);
+
+        if (totalPenalty == null) {
+            // 새로 생성
+            totalPenalty = TotalPenalty.builder()
+                    .id(memberId)
+                    .score(newScore)
+                    .build();
+        } else {
+            // 기존 엔티티 업데이트
+            totalPenalty = TotalPenalty.builder()
+                    .id(memberId)
+                    .score(newScore)
+                    .build();
+        }
+
+        totalPenaltyRepository.save(totalPenalty);
+    }
+
+    /**
+     * 페널티 이력 생성
+     */
+    private void createPenaltyRecord(Integer memberId, Long contractId, Integer penaltyScore) {
+        Integer adminId = SecurityUtil.getCurrentAdminId();
+
+        PenaltyRecord record = PenaltyRecord.builder()
+                .memberId(memberId)
+                .contractId(contractId)
+                .changedBy(adminId)
+                .penaltyScore(penaltyScore)
+                .build();
+
+        penaltyRecordRepository.save(record);
     }
 }

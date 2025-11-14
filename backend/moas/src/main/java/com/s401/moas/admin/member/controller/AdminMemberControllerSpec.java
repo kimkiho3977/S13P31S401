@@ -1,7 +1,10 @@
 package com.s401.moas.admin.member.controller;
 
+import com.s401.moas.admin.member.controller.request.UpdatePenaltyRequest;
 import com.s401.moas.admin.member.controller.response.MemberDetailResponse;
 import com.s401.moas.admin.member.controller.response.MemberListResponse;
+import com.s401.moas.admin.member.controller.response.MemberPenaltyListResponse;
+import com.s401.moas.admin.member.controller.response.UpdatePenaltyResponse;
 import com.s401.moas.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,8 +15,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -229,5 +234,203 @@ public interface AdminMemberControllerSpec {
     ResponseEntity<MemberDetailResponse> getMemberDetail(
             @Parameter(description = "조회할 회원의 ID", example = "123", required = true)
             @PathVariable Integer memberId
+    );
+
+    @Operation(
+            operationId = "03-admin-get-member-penalties",
+            summary = "회원 페널티 이력 조회",
+            description = "관리자가 특정 회원의 페널티 이력을 조회합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "페널티 이력 조회 성공",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberPenaltyListResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "penalties": [
+                                    {
+                                      "id": 1,
+                                      "memberId": 123,
+                                      "contractId": 456,
+                                      "changedBy": 1,
+                                      "penaltyScore": 10,
+                                      "createdAt": "2024-10-01T10:00:00",
+                                      "changedAt": "2024-10-01T10:00:00"
+                                    },
+                                    {
+                                      "id": 2,
+                                      "memberId": 123,
+                                      "contractId": null,
+                                      "changedBy": 1,
+                                      "penaltyScore": -5,
+                                      "createdAt": "2024-10-15T14:30:00",
+                                      "changedAt": "2024-10-15T14:30:00"
+                                    }
+                                  ]
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "UNAUTHORIZED",
+                                  "message": "인증이 필요합니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "권한 없음 - errorCode: FORBIDDEN",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "FORBIDDEN",
+                                  "message": "접근 권한이 없습니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "회원을 찾을 수 없음 - errorCode: MEMBER_NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "MEMBER_NOT_FOUND",
+                                  "message": "존재하지 않는 회원입니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "INTERNAL_SERVER_ERROR",
+                                  "message": "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            )
+    })
+    ResponseEntity<MemberPenaltyListResponse> getMemberPenalties(
+            @Parameter(description = "페널티 이력을 조회할 회원의 ID", example = "123", required = true)
+            @PathVariable Integer memberId
+    );
+
+    @Operation(
+            operationId = "04-admin-update-member-penalty",
+            summary = "회원 페널티 수정",
+            description = "관리자가 특정 회원의 페널티를 수정합니다. 양수는 증가, 음수는 감소를 의미합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "페널티 수정 성공",
+                    content = @Content(
+                            schema = @Schema(implementation = UpdatePenaltyResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "memberId": 123,
+                                  "previousPenaltyScore": 0,
+                                  "newPenaltyScore": 5,
+                                  "changedScore": 5,
+                                  "reason": "계약 불이행으로 인한 페널티 부여"
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 - errorCode: BAD_REQUEST",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "BAD_REQUEST",
+                                  "message": "요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "UNAUTHORIZED",
+                                  "message": "인증이 필요합니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "권한 없음 - errorCode: FORBIDDEN",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "FORBIDDEN",
+                                  "message": "접근 권한이 없습니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "리소스를 찾을 수 없음 - errorCode: MEMBER_NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "MEMBER_NOT_FOUND",
+                                  "message": "존재하지 않는 회원입니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "INTERNAL_SERVER_ERROR",
+                                  "message": "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            )
+    })
+    ResponseEntity<UpdatePenaltyResponse> updateMemberPenalty(
+            @Parameter(description = "페널티를 수정할 회원의 ID", example = "123", required = true)
+            @PathVariable Integer memberId,
+            @Valid @RequestBody UpdatePenaltyRequest request
     );
 }
