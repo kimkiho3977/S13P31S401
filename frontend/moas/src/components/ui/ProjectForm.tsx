@@ -18,6 +18,7 @@ import { ImageCropModal } from '@/components/ui/ImageCropModal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
 import { AiLoadingModal } from '@/components/contract/AiLoadingModal';
+import { MarkdownEditor } from '@/components/ui/MarkdownEditor';
 
 import imageIcon from '@/assets/icons/image-icon.svg';
 
@@ -1303,36 +1304,47 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           </button>
         </div>
         <div className="relative">
-          <textarea
-            placeholder="프로젝트 내용 자세한 설명을 작성해주세요 (최대 10000자)"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className={`h-[500px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
-              getDescriptionError()
-                ? 'animate-shake border-moas-error'
-                : submitted && isDescriptionValid
-                  ? 'border-moas-state-1'
-                  : 'border-moas-gray-3'
-            }`}
-            maxLength={10000}
-          />
-          {submitted && isDescriptionValid && (
-            <CheckCircle className="absolute right-18 bottom-4 h-5 w-5 text-moas-state-1" />
-          )}
-          {getDescriptionError() && (
-            <XCircle className="absolute right-18 bottom-4 h-5 w-5 text-moas-error" />
-          )}
-          <span
-            className={`absolute bottom-4 right-4 text-[14px] ${
-              getDescriptionError()
-                ? 'text-moas-error'
-                : submitted && isDescriptionValid
-                  ? 'text-moas-state-1'
-                  : 'text-moas-gray-5'
-            }`}
-          >
-            {description.length}/10000
-          </span>
+          <div className={`${
+            getDescriptionError()
+              ? 'animate-shake ring-2 ring-moas-error rounded-xl'
+              : submitted && isDescriptionValid
+                ? 'ring-2 ring-moas-state-1 rounded-xl'
+                : ''
+          }`}>
+            <MarkdownEditor
+              value={description}
+              onChange={(value) => setDescription(value)}
+              placeholder="프로젝트 내용을 마크다운으로 작성해주세요 (최대 10000자)"
+              height="500px"
+            />
+          </div>
+          <div className="mt-2 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {submitted && isDescriptionValid && (
+                <div className="flex items-center gap-1 text-moas-state-1">
+                  <CheckCircle className="h-4 w-4" />
+                  <span className="text-[14px]">작성 완료</span>
+                </div>
+              )}
+              {getDescriptionError() && (
+                <div className="flex items-center gap-1 text-moas-error">
+                  <XCircle className="h-4 w-4" />
+                  <span className="text-[14px]">설명을 입력해주세요</span>
+                </div>
+              )}
+            </div>
+            <span
+              className={`text-[14px] ${
+                getDescriptionError()
+                  ? 'text-moas-error'
+                  : submitted && isDescriptionValid
+                    ? 'text-moas-state-1'
+                    : 'text-moas-gray-5'
+              }`}
+            >
+              {description.length}/10000
+            </span>
+          </div>
         </div>
       </section>
 

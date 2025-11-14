@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
+import { MarkdownEditor } from '@/components/ui/MarkdownEditor';
 import { offerContract, updateContract, describeContract } from '@/api/contract';
 import type { OfferContractRequest, Contract } from '@/types/contract';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -1009,28 +1010,36 @@ function ContractDraftPage() {
           </button>
         </div>
         <div className="relative">
-          <textarea
-            placeholder="계약의 주요 조건과 세부 내용을 구체적으로 작성해주세요. &#10;(예: 작업 범위, 일정, 지급 방식, 수정 조건 등)"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className={`h-[400px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
-              getDescriptionError()
-                ? 'animate-shake border-moas-error'
-                : submitted && isDescriptionValid
-                  ? 'border-moas-state-1'
-                  : 'border-moas-gray-3'
-            }`}
-          />
-          {submitted && isDescriptionValid && (
-            <CheckCircle className="absolute right-3 bottom-4 h-5 w-5 text-moas-state-1" />
-          )}
-        </div>
-        {/* 설명 에러 메시지 */}
-        {getDescriptionError() && (
-          <div className="mt-2 flex items-center justify-between">
-            <p className="text-[14px] text-moas-error">계약 상세 설명은 필수입니다</p>
+          <div className={`${
+            getDescriptionError()
+              ? 'animate-shake ring-2 ring-moas-error rounded-xl'
+              : submitted && isDescriptionValid
+                ? 'ring-2 ring-moas-state-1 rounded-xl'
+                : ''
+          }`}>
+            <MarkdownEditor
+              value={description}
+              onChange={(value) => setDescription(value)}
+              placeholder="계약의 주요 조건과 세부 내용을 마크다운으로 작성해주세요.&#10;(예: 작업 범위, 일정, 지급 방식, 수정 조건 등)"
+              height="400px"
+            />
           </div>
-        )}
+          <div className="mt-2 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {submitted && isDescriptionValid && (
+                <div className="flex items-center gap-1 text-moas-state-1">
+                  <CheckCircle className="h-4 w-4" />
+                  <span className="text-[14px]">작성 완료</span>
+                </div>
+              )}
+              {getDescriptionError() && (
+                <div className="flex items-center gap-1 text-moas-error">
+                  <span className="text-[14px]">계약 상세 설명은 필수입니다</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* 버튼 영역 */}
