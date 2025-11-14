@@ -5,7 +5,9 @@ import com.s401.moas.admin.inquiry.repository.InquiryRepository;
 import com.s401.moas.admin.inquiry.repository.projection.MemberInquiryCountProjection;
 import com.s401.moas.admin.member.exception.AdminMemberException;
 import com.s401.moas.admin.member.repository.projection.MemberWithStatsProjection;
+import com.s401.moas.admin.member.service.dto.MemberDetailDto;
 import com.s401.moas.admin.member.service.dto.MemberListDto;
+import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
@@ -142,6 +144,78 @@ public class AdminMemberService {
                         .reviewCount(projection.getReviewCount().intValue())
                         .pendingInquiries(pendingInquiries.intValue())
                         .build())
+                .build();
+    }
+
+    // 기존 getMembers() 메서드 아래에 추가
+
+    public MemberDetailDto getMemberDetail(Integer memberId) {
+        // 회원 조회 (탈퇴 회원 포함)
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(AdminMemberException::memberNotFound);
+
+        // 통계 정보 조회 (기존 메서드 재사용!)
+        MemberListDto.MemberStatsDto stats = getMemberStatsForDetail(memberId);
+
+        return MemberDetailDto.builder()
+                .id(member.getId())
+                .nickname(member.getNickname())
+                .biography(member.getBiography())
+                .email(member.getEmail())
+                .provider(member.getProvider().name())
+                .providerId(member.getProviderId())
+                .phoneNumber(member.getPhoneNumber())
+                .profileImageUrl(member.getProfileImageUrl())
+                .walletAddress(member.getWalletAddress())
+                .role(member.getRole().name())
+                .createdAt(member.getCreatedAt())
+                .updatedAt(member.getUpdatedAt())
+                .deletedAt(member.getDeletedAt())
+                .stats(MemberDetailDto.MemberStatsDto.builder()
+                        .penaltyScore(stats.getPenaltyScore())
+                        .averageRating(stats.getAverageRating())
+                        .reviewCount(stats.getReviewCount())
+                        .pendingInquiries(stats.getPendingInquiries())
+                        .build())
+                .build();
+    }
+
+    /**
+     * 단일 회원의 통계 정보 조회 (상세 조회용)
+     */
+    private MemberListDto.MemberStatsDto getMemberStatsForDetail(Integer memberId) {
+        // 페널티 점수
+        Integer penaltyScore = memberRepository.findMembersWithStats(null, null, Pageable.unpaged())
+                .stream()
+                .filter(p -> p.getId().equals(memberId))
+                .findFirst()
+                .map(MemberWithStatsProjection::getPenaltyScore)
+                .orElse(0);
+
+        // 평균 평점
+        Double averageRating = memberRepository.findMembersWithStats(null, null, Pageable.unpaged())
+                .stream()
+                .filter(p -> p.getId().equals(memberId))
+                .findFirst()
+                .map(MemberWithStatsProjection::getAverageRating)
+                .orElse(0.0);
+
+        // 리뷰 개수
+        Long reviewCount = memberRepository.findMembersWithStats(null, null, Pageable.unpaged())
+                .stream()
+                .filter(p -> p.getId().equals(memberId))
+                .findFirst()
+                .map(MemberWithStatsProjection::getReviewCount)
+                .orElse(0L);
+
+        // PENDING 문의 개수
+        Long pendingInquiries = inquiryRepository.countByMemberIdAndStatus(memberId, InquiryStatus.PENDING);
+
+        return MemberListDto.MemberStatsDto.builder()
+                .penaltyScore(penaltyScore)
+                .averageRating(averageRating)
+                .reviewCount(reviewCount.intValue())
+                .pendingInquiries(pendingInquiries.intValue())
                 .build();
     }
 }

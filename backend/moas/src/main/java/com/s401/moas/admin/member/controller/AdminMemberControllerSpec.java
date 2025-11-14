@@ -1,5 +1,6 @@
 package com.s401.moas.admin.member.controller;
 
+import com.s401.moas.admin.member.controller.response.MemberDetailResponse;
 import com.s401.moas.admin.member.controller.response.MemberListResponse;
 import com.s401.moas.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -127,5 +129,105 @@ public interface AdminMemberControllerSpec {
             @RequestParam(defaultValue = "1") Integer page,
             @Parameter(description = "페이지 크기", example = "20")
             @RequestParam(defaultValue = "20") Integer size
+    );
+
+    // 기존 getMembers() 메서드 아래에 추가
+
+    @Operation(
+            operationId = "02-admin-get-member-detail",
+            summary = "회원 상세 조회",
+            description = "관리자가 특정 회원의 상세 정보를 조회합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "회원 상세 조회 성공",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberDetailResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "id": 123,
+                                  "nickname": "기깔난개발자",
+                                  "biography": "백엔드 개발자입니다",
+                                  "email": "developer@example.com",
+                                  "provider": "GOOGLE",
+                                  "providerId": "google_12345",
+                                  "phoneNumber": "010-1234-5678",
+                                  "profileImageUrl": "https://example.com/profile.jpg",
+                                  "walletAddress": "0x1234567890abcdef",
+                                  "role": "LEADER",
+                                  "createdAt": "2024-01-01T00:00:00",
+                                  "updatedAt": "2024-11-13T10:00:00",
+                                  "deletedAt": null,
+                                  "stats": {
+                                    "penaltyScore": 0,
+                                    "averageRating": 4.5,
+                                    "reviewCount": 10,
+                                    "pendingInquiries": 1
+                                  }
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "UNAUTHORIZED",
+                                  "message": "인증이 필요합니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "권한 없음 - errorCode: FORBIDDEN",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "FORBIDDEN",
+                                  "message": "접근 권한이 없습니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "회원을 찾을 수 없음 - errorCode: MEMBER_NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "MEMBER_NOT_FOUND",
+                                  "message": "존재하지 않는 회원입니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "INTERNAL_SERVER_ERROR",
+                                  "message": "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            )
+    })
+    ResponseEntity<MemberDetailResponse> getMemberDetail(
+            @Parameter(description = "조회할 회원의 ID", example = "123", required = true)
+            @PathVariable Integer memberId
     );
 }

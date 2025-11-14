@@ -50,7 +50,7 @@ public interface InquiryRepository extends JpaRepository<Inquiry, Integer> {
     /**
      * 특정 회원의 PENDING 상태 문의 개수 조회
      */
-    //Long countByMemberIdAndStatus(Integer memberId, InquiryStatus status);
+    Long countByMemberIdAndStatus(Integer memberId, InquiryStatus status);
 
     /**
      * 여러 회원의 PENDING 상태 문의 개수를 배치로 조회 (Projection 사용)

@@ -1,7 +1,9 @@
 package com.s401.moas.admin.member.controller;
 
+import com.s401.moas.admin.member.controller.response.MemberDetailResponse;
 import com.s401.moas.admin.member.controller.response.MemberListResponse;
 import com.s401.moas.admin.member.service.AdminMemberService;
+import com.s401.moas.admin.member.service.dto.MemberDetailDto;
 import com.s401.moas.admin.member.service.dto.MemberListDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +27,16 @@ public class AdminMemberController implements AdminMemberControllerSpec {
     ) {
         MemberListDto dto = adminMemberService.getMembers(role, keyword, order, page, size);
         MemberListResponse response = MemberListResponse.from(dto);
+        return ResponseEntity.ok(response);
+    }
+
+    // 기존 getMembers() 메서드 아래에 추가
+
+    @GetMapping("/{memberId}")
+    @Override
+    public ResponseEntity<MemberDetailResponse> getMemberDetail(@PathVariable Integer memberId) {
+        MemberDetailDto dto = adminMemberService.getMemberDetail(memberId);
+        MemberDetailResponse response = MemberDetailResponse.from(dto);
         return ResponseEntity.ok(response);
     }
 }

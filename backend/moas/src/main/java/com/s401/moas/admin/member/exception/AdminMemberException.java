@@ -1,27 +1,26 @@
 package com.s401.moas.admin.member.exception;
 
-import lombok.Getter;
+import com.s401.moas.global.exception.base.BaseException;
 
-@Getter
-public class AdminMemberException extends RuntimeException {
-
-    private final AdminMemberErrorCode errorCode;
+public class AdminMemberException extends BaseException {
 
     public AdminMemberException(AdminMemberErrorCode errorCode) {
-        super(errorCode.getMessage());
-        this.errorCode = errorCode;
+        super(errorCode);
     }
 
-    public AdminMemberException(AdminMemberErrorCode errorCode, String message) {
-        super(message);
-        this.errorCode = errorCode;
+    public AdminMemberException(AdminMemberErrorCode errorCode, Object... args) {
+        super(errorCode, args);
+    }
+
+    public AdminMemberException(AdminMemberErrorCode errorCode, Throwable cause) {
+        super(errorCode, cause);
     }
 
     // Static factory methods
     public static AdminMemberException invalidParameter(String paramName, String detail) {
         return new AdminMemberException(
                 AdminMemberErrorCode.INVALID_PARAMETER,
-                String.format("%s: %s", paramName, detail)
+                paramName + ": " + detail
         );
     }
 
