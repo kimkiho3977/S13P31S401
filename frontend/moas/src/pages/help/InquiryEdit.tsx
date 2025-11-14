@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Upload, X, FileText } from 'lucide-react';
 import faviconImage from '@/assets/favicon.png';
+import { createInquiry, getInquiryList } from '@/api/inquiry';
 
 interface FileItem {
   id: string;
@@ -45,20 +46,38 @@ const InquiryEdit = () => {
       setIsSubmitting(true);
       setError(null);
 
-      const formData = new FormData();
+      // 1. 최근 3개만 조회
+      const inquiryList = await getInquiryList(0, 3);
 
-      // 포트폴리오 방식과 동일하게 개별 필드로 추가
+      // 2. 오늘 날짜 문의 개수 확인
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const todayInquiries = inquiryList.inquiries.filter((inquiry) => {
+        const inquiryDate = new Date(inquiry.createdAt);
+        inquiryDate.setHours(0, 0, 0, 0);
+        return inquiryDate.getTime() === today.getTime();
+      });
+
+      // 3. 오늘 문의가 3개 이상이면 등록 차단
+      if (todayInquiries.length >= 3) {
+        alert('하루 최대 3개의 문의만 등록 가능합니다.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 4. 문의 등록
+      const formData = new FormData();
       formData.append('title', title.trim());
       formData.append('content', content.trim());
 
-      // 파일 추가
       if (files.length > 0) {
         files.forEach((fileItem) => {
           formData.append('files', fileItem.file);
         });
       }
 
-      // const response = await createInquiry(formData);
+      await createInquiry(formData);
       navigate(`/help`);
     } catch (err) {
       console.error('문의 작성 실패:', err);
