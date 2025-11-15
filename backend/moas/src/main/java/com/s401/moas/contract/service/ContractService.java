@@ -292,9 +292,9 @@ public class ContractService {
         // 4. 계약 철회 시, 관련된 원본 지원서의 상태를 변경
         ProjectApplication application = applicationRepository.findByContractId(contractId)
                 .orElseThrow(() -> PaymentException.relatedApplicationNotFound(contractId));
-        application.complete(); // 지원서 상태를 COMPLETED로 변경
+        application.rejectFromOffered(); // '제안 철회로 인한 거절' 처리
 
-        log.info("계약(ID: {}) 철회에 따라 지원서(ID: {}) 상태를 COMPLETED로 변경했습니다.", contract.getId(), application.getId());
+        log.info("계약(ID: {}) 철회에 따라 지원서(ID: {}) 상태를 REJECTED로 변경했습니다.", contract.getId(), application.getId());
 
         // [알림] 아티스트에게 계약 제안 철회 알림
         try {
@@ -451,7 +451,7 @@ public class ContractService {
      * @return 상태 변경 및 결제 정보가 포함된 DTO
      */
     @Transactional
-    public ContractFinalizeResponseDto finalizeContract(Long contractId, Integer leaderMemberId, String leaderSignature) {
+    public ContractFinalizeResponseDto finalizeContract(Long contractId, Integer leaderMemberId, String leaderSignature, String nftImageUrl) {
         // 1. 계약서 조회 및 리더 권한 검증
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(ContractException::contractNotFound);
@@ -473,8 +473,12 @@ public class ContractService {
         // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
         contract.finalizeContract(leaderSignature);
 
-        // --- 4. 실제 PaymentService를 호출하여 결제 주문 생성 ---
-        // 4-1 (멱등성 추가) 해당 계약에 대해 이미 'PENDING' 상태 주문이 있는지 확인
+        // 4. 프론트엔드로부터 받은 NFT 이미지 URL을 엔티티에 저장합니다.
+        contract.setNftImageUrl(nftImageUrl);
+        log.info("계약 ID {}에 대한 NFT 이미지 URL 저장 완료: {}", contractId, nftImageUrl);
+
+        // --- 5. 실제 PaymentService를 호출하여 결제 주문 생성 ---
+        // 5-1 (멱등성 추가) 해당 계약에 대해 이미 'PENDING' 상태 주문이 있는지 확인
         Optional<Order> existingPendingOrder = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PENDING);
 
         Order orderToPay;
@@ -488,7 +492,7 @@ public class ContractService {
             orderToPay = paymentService.createPendingOrder(contract);
         }
 
-        // 5. 프론트엔드에 전달할 결제 정보 DTO 생성
+        // 6. 프론트엔드에 전달할 결제 정보 DTO 생성
         ContractFinalizeResponseDto.PaymentInfo paymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
                 .orderId(orderToPay.getId())
                 .amount(orderToPay.getAmount())
@@ -521,24 +525,37 @@ public class ContractService {
         if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
             throw ContractException.contractAccessDenied();
         }
-        // b. 계약이 '결제 완료' 상태인지 확인 (우리 시스템 내부 상태 기준)
+
+        processContractCompletion(contractId);
+
+        Contract updatedContract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
+        return ContractStatusUpdateDto.from(updatedContract);
+    }
+
+    @Transactional
+    public void processContractCompletion(Long contractId){
+        // 1. 계약이 '결제 완료' 상태인지 확인 (우리 시스템 내부 상태 기준)
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(ContractException::contractNotFound);
+
         if (contract.getStatus() != ContractStatus.PAYMENT_COMPLETED) {
             throw ContractException.cannotConfirmInvalidStatus();
         }
 
-        // --- 2. DB 작업 및 PG사 요청 ---
-        // a. 관련 주문(Order) 정보 조회
-        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PAID)
+        // 2. 관련 주문(Order) 정보 조회
+        Order order = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contract.getId(), OrderStatus.PAID)
                 .orElseThrow(PaymentException::orderNotFound);
 
-        // b. PaymentService를 통해 PG사 구매 확정 요청 및 내부 정산 처리
+        // 3. PaymentService를 통해 PG사 구매 확정 요청 및 내부 정산 처리
         //    (이 메서드 내부에서 실패 시 예외가 발생하여 롤백됨)
         paymentService.processPurchaseConfirmation(order.getId());
 
-        // c. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
-        contract.complete(); // Contract 엔티티의 상태 변경 메서드 호출
+        // 4. 모든 오프체인 작업 성공 후, 계약 상태를 'COMPLETED'로 변경
+        contract.complete();
 
-        applicationEventPublisher.publishEvent(new ContractCompletedEvent(contractId));
+        applicationEventPublisher.publishEvent(new ContractCompletedEvent(contract.getId()));
 
         // [알림] 아티스트에게 프로젝트 완료 및 정산 시작 알림
         try {
@@ -553,7 +570,6 @@ public class ContractService {
         }
 
         log.info("계약 구매 확정 프로세스 성공: contractId={}, newStatus={}", contract.getId(), contract.getStatus());
-        return ContractStatusUpdateDto.from(contract);
     }
 
     /**

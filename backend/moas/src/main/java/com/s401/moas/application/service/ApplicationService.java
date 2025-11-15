@@ -250,7 +250,6 @@ public class ApplicationService {
         ApplicantListResponse.PositionInfo positionInfo = ApplicantListResponse.PositionInfo.builder()
                 .projectPositionId(baseInfo.getProjectPositionId())
                 .positionName(baseInfo.getPositionName())
-                .positionStatus(baseInfo.getPositionStatus().name())
                 .build();
 
         // 3. PortfolioService를 호출하여 포트폴리오 상세 정보만 별도로 조회

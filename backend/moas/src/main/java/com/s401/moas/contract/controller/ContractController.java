@@ -5,6 +5,7 @@ import com.s401.moas.contract.controller.request.*;
 import com.s401.moas.contract.controller.response.*;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.exception.ContractException;
+import com.s401.moas.contract.service.ContractAssistantService;
 import com.s401.moas.contract.service.ContractService;
 import com.s401.moas.contract.service.dto.*;
 import com.s401.moas.global.security.SecurityUtil;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.*;
 public class ContractController {
 
     private final ContractService contractService;
+    private final ContractAssistantService contractAssistantService;
 
     @Operation(summary = "계약서 상세 조회", description = "특정 계약서의 상세 내용을 조회합니다. 계약 참여자(리더, 아티스트)만 조회 가능합니다.")
     @ApiResponses(value = {
@@ -214,7 +216,8 @@ public class ContractController {
         ContractFinalizeResponseDto responseDto = contractService.finalizeContract(
                 contractId,
                 leaderMemberId,
-                request.getLeaderSignature()
+                request.getLeaderSignature(),
+                request.getNftImageUrl()
         );
         ContractFinalizeResponse response = ContractFinalizeResponse.from(responseDto);
 
@@ -350,5 +353,29 @@ public class ContractController {
         } catch (IllegalArgumentException e) {
             throw ContractException.invalidStatusParameter();
         }
+    }
+
+    @Operation(
+            operationId = "generate-contract-draft",
+            summary = "계약서 초안 생성 (AI 어시스턴트)",
+            description = "AI 어시스턴트를 사용하여 프로젝트 용역 계약서의 초안을 자동으로 생성합니다.\n" +
+                    "입력된 계약 핵심 정보와 기존 프로젝트 공고 내용을 바탕으로, 법률적으로 명확한 표준 계약 문안을 JSON 형식으로 작성합니다.\n" +
+                    "응답 생성에는 시간이 다소 소요될 수 있습니다 (최대 60초)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "계약서 초안 생성 성공", content = @Content(schema = @Schema(implementation = GenerateContractResponse.class))),
+            @ApiResponse(responseCode = "400", description = "잘못된 요청: 요청 본문의 필수 필드가 누락되었거나 형식이 올바르지 않습니다.", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자: 로그인이 필요합니다.", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "권한 없음: 프로젝트 리더만 계약서를 생성할 수 있습니다.", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "리소스를 찾을 수 없음: 요청에 포함된 프로젝트 ID 또는 포지션 ID에 해당하는 정보가 존재하지 않습니다.", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "서버 내부 오류: LLM API 호출 실패 또는 응답 파싱 실패 등 예상치 못한 서버 오류가 발생했습니다.", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "504", description = "게이트웨이 시간 초과: LLM API의 응답이 지연되어 시간 초과가 발생했습니다.", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PostMapping("/assistant")
+    public ResponseEntity<GenerateContractResponse> generateContractDraft(
+            @RequestBody @Valid GenerateContractRequest request) {
+
+        GenerateContractResponse response = contractAssistantService.generateContract(request);
+        return ResponseEntity.ok(response);
     }
 }

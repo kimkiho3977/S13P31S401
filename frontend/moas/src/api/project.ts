@@ -92,6 +92,7 @@ export const getProjects = async (
     positionIds?: string;
     provinceCode?: string;
     districtCodes?: string;
+    bookmarked?: boolean; // 이것만 추가됨
     page?: number;
     size?: number;
     sort?: string;
@@ -104,6 +105,7 @@ export const getProjects = async (
       positionIds: params.positionIds || '',
       provinceCode: params.provinceCode || '',
       districtCodes: params.districtCodes || '',
+      bookmarked: params.bookmarked, // 이것만 추가됨
       page: params.page || 1,
       size: params.size || 20,
       sort: params.sort || 'created',
@@ -184,4 +186,23 @@ export const getProjectApplications = async (
     `/projects/${projectId}/applications`
   );
   return response.data;
+};
+
+/**
+ * 프로젝트 마감
+ * 기간 종료 전 마감 처리
+ */
+export const closeProject = async (projectId: number): Promise<void> => {
+  await apiClient.patch(`/projects/${projectId}/close`, {});
+};
+
+/**
+ * 프로젝트 포지션 마감
+ * 특정 포지션에 대한 모집 마감 처리
+ */
+export const closeProjectPosition = async (
+  projectId: number,
+  positionId: number
+): Promise<void> => {
+  await apiClient.patch(`/projects/${projectId}/positions/${positionId}/close`, {});
 };

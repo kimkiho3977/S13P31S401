@@ -36,6 +36,8 @@ interface ApplicantCardProps {
     category: string;
     position: string;
   };
+  projectId: number;
+  projectTitle: string;
 }
 
 const STATUS_STYLES = {
@@ -57,7 +59,7 @@ const STATUS_STYLES = {
   },
 };
 
-export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
+export function ApplicantCard({ applicant, position, projectId, projectTitle }: ApplicantCardProps) {
   const navigate = useNavigate();
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
@@ -119,6 +121,18 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
 
   const handleClosePortfolio = () => {
     setShowPortfolioModal(false);
+  };
+
+  const handleChatClick = () => {
+    navigate('/chat', {
+      state: {
+        projectId,
+        otherMemberId: applicant.userId,
+        projectTitle,
+        otherMemberName: applicant.name,
+        otherMemberProfileUrl: applicant.profileImage,
+      },
+    });
   };
 
   const renderStatusButtons = () => {
@@ -294,7 +308,10 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
       <div className="mb-4 border-t border-moas-gray-3"></div>
 
       <div className="flex items-center justify-end gap-3">
-        <button className="relative flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
+        <button
+          onClick={handleChatClick}
+          className="relative flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2"
+        >
           <img src={chatIcon} alt="채팅" className="h-4.5 w-4.5 object-contain" />
           {applicant.unreadMessageCount !== undefined && applicant.unreadMessageCount > 0 && (
             <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-moas-artist text-[11px] font-bold text-white">
