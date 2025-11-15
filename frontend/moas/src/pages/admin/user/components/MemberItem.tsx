@@ -3,10 +3,11 @@ import type { MemberListItem } from '@/api/admin/member';
 
 interface MemberItemProps {
   member: MemberListItem;
+  index: number;
   onClick: () => void;
 }
 
-export const MemberItem = ({ member, onClick }: MemberItemProps) => {
+export const MemberItem = ({ member, index, onClick }: MemberItemProps) => {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('ko-KR', {
@@ -32,6 +33,15 @@ export const MemberItem = ({ member, onClick }: MemberItemProps) => {
       onClick={onClick}
       className="border-b border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors"
     >
+      {/* 인덱스 컬럼 */}
+      <td className="px-6 py-4">
+        <div className="flex justify-center">
+          <span className="w-6 h-6 flex items-center justify-center text-xs font-bold text-white bg-gray-500 rounded-md">
+            {index}
+          </span>
+        </div>
+      </td>
+
       <td className="px-6 py-4 text-sm text-gray-700">{member.id}</td>
       <td className="px-6 py-4">
         <div className="flex items-center gap-3">

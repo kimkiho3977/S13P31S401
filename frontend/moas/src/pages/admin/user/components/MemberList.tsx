@@ -21,6 +21,8 @@ export const MemberList = ({ members, onMemberClick }: MemberListProps) => {
       <table className="w-full">
         <thead className="bg-gray-50 border-b-2 border-gray-200">
           <tr>
+            {/* 인덱스 컬럼 헤더 (공백) */}
+            <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800 w-16"></th>
             <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800 w-24">ID</th>
             <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800">회원 정보</th>
             <th className="px-6 py-4 text-center text-sm font-semibold text-gray-800 w-32">역할</th>
@@ -30,8 +32,13 @@ export const MemberList = ({ members, onMemberClick }: MemberListProps) => {
           </tr>
         </thead>
         <tbody>
-          {members.map((member) => (
-            <MemberItem key={member.id} member={member} onClick={() => onMemberClick(member.id)} />
+          {members.map((member, index) => (
+            <MemberItem
+              key={member.id}
+              member={member}
+              index={index + 1}
+              onClick={() => onMemberClick(member.id)}
+            />
           ))}
         </tbody>
       </table>

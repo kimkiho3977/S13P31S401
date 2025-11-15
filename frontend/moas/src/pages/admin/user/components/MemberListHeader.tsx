@@ -22,10 +22,11 @@ export const MemberListHeader = ({
   ];
 
   const sortOptions = [
-    { value: 'createdAt' as SortType, label: '가입순' },
-    { value: 'penalty' as SortType, label: '페널티순' },
-    { value: 'rating' as SortType, label: '평점순' },
-    { value: 'review' as SortType, label: '리뷰순' },
+    { value: 'createdAt' as SortType, label: '가입일자' },
+
+    { value: 'rating' as SortType, label: '평가' },
+    { value: 'review' as SortType, label: '리뷰' },
+    { value: 'penalty' as SortType, label: '페널티' },
   ];
 
   return (
