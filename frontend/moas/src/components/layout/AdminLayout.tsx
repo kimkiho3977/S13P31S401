@@ -109,7 +109,7 @@ const AdminLayout = () => {
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="w-full flex items-center gap-3 px-6 py-3 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full flex items-center gap-3 px-6 py-3 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed justify-end"
           >
             <LogOut className="w-5 h-5" />
             <span className="font-medium">{isLoggingOut ? '로그아웃 중...' : '로그아웃'}</span>

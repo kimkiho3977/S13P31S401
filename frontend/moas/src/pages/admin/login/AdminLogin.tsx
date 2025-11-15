@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Lock, Mail, AlertCircle } from 'lucide-react';
+import { Lock, User, AlertCircle } from 'lucide-react';
 import { adminApi } from '@/api/admin/auth';
 
 const AdminLogin = () => {
@@ -68,7 +68,7 @@ const AdminLogin = () => {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">아이디</label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <Input
                 type="text"
                 name="loginId"
@@ -100,7 +100,7 @@ const AdminLogin = () => {
 
           {/* 로그인 버튼 */}
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? '로그인 중...' : '로그인'}
+            {loading ? '로그인 중' : '로그인'}
           </Button>
 
           {/* 회원가입 링크 */}

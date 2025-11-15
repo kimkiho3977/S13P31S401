@@ -33,17 +33,17 @@ import InquiryDetail from '@/pages/help/InquiryDetail';
 
 // 관리자 페이지 임포트
 import AdminLayout from '@/components/layout/AdminLayout';
-import AdminLogin from '@/pages/admin/AdminLogin';
-import AdminSignup from '@/pages/admin/AdminSignup';
-import Dashboard from '@/pages/admin/Dashboard';
-import { Users } from '@/pages/admin/Users';
-import { ProjectPost } from '@/pages/admin/ProjectPost';
-import { Settlement } from '@/pages/admin/Settlement';
-import { Analytics } from '@/pages/admin/Analytics';
-import { Settings } from '@/pages/admin/Settings';
-import { Portfolio } from '@/pages/admin/Portfolio';
-import { Inquiry } from '@/pages/admin/Inquiry';
-import { Contract } from '@/pages/admin/Contract';
+import AdminLogin from '@/pages/admin/login/AdminLogin';
+import AdminSignup from '@/pages/admin/login/AdminSignup';
+import Dashboard from '@/pages/admin/dashboard/Dashboard';
+import { Users } from '@/pages/admin/user/Users';
+import { ProjectPost } from '@/pages/admin/projectPost/ProjectPost';
+import { Settlement } from '@/pages/admin/settlement/Settlement';
+import { Analytics } from '@/pages/admin/analytics/Analytics';
+import { Settings } from '@/pages/admin/settings/Settings';
+import { Portfolio } from '@/pages/admin/portfolio/Portfolio';
+import { Inquiry } from '@/pages/admin/inquiry/Inquiry';
+import { Contract } from '@/pages/admin/contract/Contract';
 import AdminProtectedRoute from '@/pages/admin/components/AdminProtectedRoute';
 
 export const router = createBrowserRouter([
