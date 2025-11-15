@@ -1,14 +1,14 @@
 // src/pages/admin/inquiry/components/InquiryList.tsx
 import { InquiryItem } from './InquiryItem';
-import { Pagination } from './Pagination';
+import { Pagination } from '../../components/Pagination';
 import type { AdminInquiryListItem } from '@/api/admin/inquiry';
 
 interface InquiryListProps {
-  inquiries: AdminInquiryListItem[];
+  inquiries: (AdminInquiryListItem & { memberNickname?: string; profileImageUrl?: string })[];
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  onInquiryClick: (inquiryId: number) => void;
+  onInquiryClick: (inquiryId: number, profileImageUrl?: string) => void;
 }
 
 export const InquiryList = ({
@@ -38,6 +38,9 @@ export const InquiryList = ({
               </th>
               <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800">제목</th>
               <th className="px-6 py-4 text-center text-sm font-semibold text-gray-800 w-32">
+                유형
+              </th>
+              <th className="px-6 py-4 text-center text-sm font-semibold text-gray-800 w-32">
                 상태
               </th>
             </tr>
@@ -48,7 +51,7 @@ export const InquiryList = ({
                 key={inquiry.inquiryId}
                 inquiry={inquiry}
                 index={(currentPage - 1) * 10 + index + 1}
-                onClick={() => onInquiryClick(inquiry.inquiryId)}
+                onClick={() => onInquiryClick(inquiry.inquiryId, inquiry.profileImageUrl)}
               />
             ))}
           </tbody>

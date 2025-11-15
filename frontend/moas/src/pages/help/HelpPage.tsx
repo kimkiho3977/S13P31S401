@@ -6,7 +6,7 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { getInquiryList } from '@/api/inquiry';
 import type { InquiryListItem } from '@/api/inquiry';
 
-const Help = () => {
+const HelpPage = () => {
   const navigate = useNavigate();
   const [inquiries, setInquiries] = useState<InquiryListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -21,7 +21,7 @@ const Help = () => {
       setIsLoading(true);
       setError(null);
       const data = await getInquiryList(0, 30);
-      setInquiries(data.inquiries);
+      setInquiries(data.content);
     } catch (err) {
       setError('문의 목록을 불러오는데 실패했습니다.');
       console.error('문의 목록 로드 실패:', err);
@@ -39,27 +39,33 @@ const Help = () => {
     });
   };
 
-  const getStatusText = (status: 'PENDING' | 'COMPLETED') => {
+  const getStatusText = (status: 'PENDING' | 'ANSWERED') => {
     return status === 'PENDING' ? '답변 대기 중' : '답변 완료';
   };
 
-  const getStatusColor = (status: 'PENDING' | 'COMPLETED') => {
-    if (status === 'PENDING') {
-      return 'bg-gray-400 text-white border-gray-400'; // 회색 배경, 흰 글씨
-    } else {
-      return 'bg-black text-white border-black'; // 검은 배경, 흰 글씨
-    }
+  const getStatusColor = (status: 'PENDING' | 'ANSWERED') => {
+    return status === 'PENDING'
+      ? 'bg-gray-400 text-white border-gray-400'
+      : 'bg-black text-white border-black';
+  };
+
+  const getCategoryText = (category: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS') => {
+    const categoryMap = {
+      MEMBER: '사용자관리',
+      CONTRACT: '계약관리',
+      PAYMENT: '정산관리',
+      OTHERS: '기타',
+    };
+    return categoryMap[category];
   };
 
   return (
     <div className="Home space-y-4 font-pretendard">
-      {/* 페이지 헤더 */}
       <PageHeader
         title="이용 문의"
         description="관리자와 1:1 문의를 통해 문제를 해결할 수 있습니다."
       />
 
-      {/* 문의 작성 버튼 */}
       <div className="flex justify-end pt-4">
         <button
           onClick={() => navigate('/inquiry-edit')}
@@ -70,7 +76,6 @@ const Help = () => {
         </button>
       </div>
 
-      {/* 문의 목록 테이블 */}
       <div className="bg-white rounded-xl border border-moas-gray-3 overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
@@ -99,6 +104,9 @@ const Help = () => {
                 </th>
                 <th className="px-6 py-2 text-left text-sm font-semibold text-moas-text">제목</th>
                 <th className="px-6 py-2 text-center text-sm font-semibold text-moas-text w-32">
+                  유형
+                </th>
+                <th className="px-6 py-2 text-center text-sm font-semibold text-moas-text w-32">
                   상태
                 </th>
               </tr>
@@ -126,6 +134,13 @@ const Help = () => {
                   </td>
                   <td className="px-6 py-2">
                     <div className="flex justify-center">
+                      <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-700 border border-gray-300 whitespace-nowrap">
+                        {getCategoryText(inquiry.category)}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-2">
+                    <div className="flex justify-center">
                       <span
                         className={`px-3 py-1 text-xs font-semibold rounded-full border ${getStatusColor(inquiry.status)} whitespace-nowrap`}
                       >
@@ -143,4 +158,4 @@ const Help = () => {
   );
 };
 
-export default Help;
+export default HelpPage;
