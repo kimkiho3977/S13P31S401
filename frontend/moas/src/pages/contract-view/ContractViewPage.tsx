@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Eip712Signer } from '@/components/contract/Eip712Signer';
 import { useAuth } from '@/hooks/useAuth';
 import { generateContractPDF } from '@/lib/contractPdfGenerator';
+import { MarkdownViewer } from '@/components/ui/MarkdownViewer';
 import artistSignAnimation from '@/assets/artist_sign.json';
 import leaderSignAnimation from '@/assets/leader_sign.json';
 
@@ -925,9 +926,7 @@ export default function ContractViewPage() {
         {/* 프로젝트 상세 설명 */}
         <div className="mt-8 rounded-2xl bg-moas-gray-1 p-8">
           <h3 className="mb-4 text-xl font-bold text-moas-text"> 계약 상세 설명</h3>
-          <p className="whitespace-pre-wrap text-base leading-relaxed text-moas-gray-8">
-            {contract.description}
-          </p>
+          <MarkdownViewer content={contract.description} />
         </div>
 
         {/* 블록체인 인증 정보 (NFT가 발행된 경우만) */}
@@ -1100,7 +1099,7 @@ export default function ContractViewPage() {
                   {contract.description && (
                     <div>
                       <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
-                      <p className="whitespace-pre-wrap text-sm text-moas-text">{contract.description}</p>
+                      <MarkdownViewer content={contract.description} />
                     </div>
                   )}
 
@@ -1259,7 +1258,7 @@ export default function ContractViewPage() {
                 {contract.description && (
                   <div>
                     <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
-                    <p className="whitespace-pre-wrap text-sm text-moas-text">{contract.description}</p>
+                    <MarkdownViewer content={contract.description} />
                   </div>
                 )}
 
