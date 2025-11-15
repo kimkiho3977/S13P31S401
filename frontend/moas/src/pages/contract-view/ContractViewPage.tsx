@@ -12,6 +12,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
+import Lottie from 'react-lottie-player';
 import type { Contract } from '@/types/contract';
 import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, cancelContract, createReview } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
@@ -22,6 +23,8 @@ import { Badge } from '@/components/ui/badge';
 import { Eip712Signer } from '@/components/contract/Eip712Signer';
 import { useAuth } from '@/hooks/useAuth';
 import { generateContractPDF } from '@/lib/contractPdfGenerator';
+import artistSignAnimation from '@/assets/artist_sign.json';
+import leaderSignAnimation from '@/assets/leader_sign.json';
 
 export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
@@ -987,16 +990,17 @@ export default function ContractViewPage() {
 
       {/* 계약 수락 및 최종 서명 모달 */}
       {showAcceptConfirm && contract && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h2 className="mb-4 text-xl font-bold text-moas-text">최종 서명 및 결제</h2>
-
-            {isCheckingSignature ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          {isCheckingSignature ? (
+            <div className="rounded-2xl bg-white p-8 shadow-xl">
               <div className="py-8 text-center">
                 <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-moas-main border-t-transparent" />
                 <p className="text-sm text-moas-gray-7">아티스트 서명 확인 중...</p>
               </div>
-            ) : !hasArtistSignature ? (
+            </div>
+          ) : !hasArtistSignature ? (
+            <div className="rounded-2xl bg-white p-8 shadow-xl">
+              <h2 className="mb-4 text-xl font-bold text-moas-text">최종 서명 및 결제</h2>
               <div className="space-y-4">
                 <p className="text-sm text-moas-artist">
                   ⚠️ 아티스트의 서명이 확인되지 않았습니다. 아티스트가 먼저 계약서에 서명해야 합니다.
@@ -1010,25 +1014,40 @@ export default function ContractViewPage() {
                   </button>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-sm text-moas-gray-7">
-                  계약이 체결되면 수정할 수 없습니다. 최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다.
-                </p>
-                <p className="text-sm font-semibold text-moas-text">
-                  ✓ 아티스트 서명 확인 완료
-                </p>
-                <div className="rounded-lg bg-moas-gray-1 p-4">
-                  <p className="mb-2 text-sm font-semibold text-moas-text">계약 정보</p>
-                  <p className="text-sm text-moas-gray-7">금액: {formatAmount(contract.totalAmount)}원</p>
-                  <p className="text-sm text-moas-gray-7">
-                    기간: {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+            </div>
+          ) : (
+            <div className="flex w-full max-w-5xl gap-6 rounded-2xl bg-white p-8 shadow-xl">
+              {/* 왼쪽: 로티 애니메이션 */}
+              <div className="flex w-2/5 flex-col items-center justify-between">
+              <div className="flex flex-col items-center">
+                <div className="overflow-hidden" style={{ width: 300, height: 300 }}>
+                  <div style={{ transform: "translateY(-40px) translateX(-100px)"}}>
+                    <Lottie
+                      loop
+                      animationData={artistSignAnimation}
+                      play
+                      style={{ width: 500, height: 500 }}
+                    />
+                  </div>
+                </div>
+                  <h2 className="mb-4 mt-4 text-2xl font-bold text-moas-text">최종 서명 및 결제</h2>
+
+                  <div className="mb-4 rounded-lg bg-green-50 p-3">
+                    <p className="text-center text-sm font-semibold text-green-700">
+                      ✓ 아티스트 서명 확인 완료
+                    </p>
+                  </div>
+
+                  <p className="mb-4 text-center text-sm text-moas-gray-7">
+                    계약이 체결되면 수정할 수 없습니다.<br />
+                    최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다.
+                  </p>
+                  <p className="text-center text-xs text-moas-gray-6">
+                    "최종 서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 자동으로 결제 페이지로 이동합니다.
                   </p>
                 </div>
-                <p className="text-xs text-moas-gray-6">
-                  "최종 서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 자동으로 결제 페이지로 이동합니다.
-                </p>
-                <div className="flex gap-3">
+
+                <div className="mt-6 flex w-full gap-3">
                   <button
                     onClick={handleAcceptCancel}
                     disabled={isSubmitting}
@@ -1046,8 +1065,59 @@ export default function ContractViewPage() {
                   />
                 </div>
               </div>
-            )}
-          </div>
+
+              {/* 오른쪽: 계약서 상세 내용 */}
+              <div className="w-3/5 max-h-[600px] overflow-y-auto rounded-lg border-2 border-moas-gray-2 p-6">
+                <h3 className="mb-4 text-xl font-bold text-moas-text">계약서 상세 내용</h3>
+
+                <div className="space-y-4">
+                  {/* 계약명 */}
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">계약명</p>
+                    <p className="text-base text-moas-text">{contract.title}</p>
+                  </div>
+
+                  {/* 프로젝트 정보 */}
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">프로젝트</p>
+                    <p className="text-base text-moas-text">{contract.project.title}</p>
+                    <p className="text-sm text-moas-gray-6">
+                      {contract.project.categoryName} · {contract.project.positionName}
+                    </p>
+                  </div>
+
+                  {/* 금액 */}
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
+                    <p className="text-lg font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                  </div>
+
+                  {/* 계약 기간 */}
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">계약 기간</p>
+                    <p className="text-base text-moas-text">
+                      {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                    </p>
+                  </div>
+
+                  {/* 상세 내용 */}
+                  {contract.description && (
+                    <div>
+                      <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
+                      <p className="whitespace-pre-wrap text-sm text-moas-text">{contract.description}</p>
+                    </div>
+                  )}
+
+                  {/* 당사자 정보 */}
+                  <div className="rounded-lg bg-moas-gray-1 p-4">
+                    <p className="mb-2 text-sm font-semibold text-moas-text">계약 당사자</p>
+                    <p className="text-sm text-moas-gray-7">리더: {contract.leader.nickname}</p>
+                    <p className="text-sm text-moas-gray-7">아티스트: {contract.artist.nickname}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1111,25 +1181,32 @@ export default function ContractViewPage() {
 
       {/* 아티스트: 계약 서명 모달 */}
       {showArtistAcceptModal && contract && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h2 className="mb-4 text-xl font-bold text-moas-text">계약서 서명</h2>
-
-            <div className="space-y-4">
-              <p className="text-sm text-moas-gray-7">
-                계약에 서명하면 수정할 수 없습니다. 계약 내용을 다시 한 번 확인해 주세요.
-              </p>
-              <div className="rounded-lg bg-moas-gray-1 p-4">
-                <p className="mb-2 text-sm font-semibold text-moas-text">계약 정보</p>
-                <p className="text-sm text-moas-gray-7">금액: {formatAmount(contract.totalAmount)}원</p>
-                <p className="text-sm text-moas-gray-7">
-                  기간: {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <div className="flex w-full max-w-5xl gap-6 rounded-2xl bg-white p-8 shadow-xl">
+            {/* 왼쪽: 로티 애니메이션 */}
+            <div className="flex w-2/5 flex-col items-center justify-between">
+              <div className="flex flex-col items-center">
+                <h2 className="mb-4 mt-4 text-4xl font-bold text-moas-text">계약서 서명</h2>
+                <div className="overflow-hidden" style={{ width: 400, height: 400 }}>
+                  <div style={{ transform: "translateY(-80px) translateX(-140px)"}}>
+                    <Lottie
+                      loop
+                      animationData={artistSignAnimation}
+                      play
+                      style={{ width: 700, height: 700 }}
+                    />
+                  </div>
+                </div>
+                <p className="mb-4 text-center text-sm text-moas-gray-7">
+                  계약에 서명하면 수정할 수 없습니다.<br />
+                  계약 내용을 다시 한 번 확인해 주세요.
+                </p>
+                <p className="text-center text-xs text-moas-gray-6">
+                  "서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 리더의 최종 수락을 기다려야 합니다.
                 </p>
               </div>
-              <p className="text-xs text-moas-gray-6">
-                "서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 리더의 최종 수락을 기다려야 합니다.
-              </p>
-              <div className="flex gap-3">
+
+              <div className="mt-6 flex w-full gap-3">
                 <button
                   onClick={handleArtistAcceptCancel}
                   disabled={isSubmitting}
@@ -1145,6 +1222,57 @@ export default function ContractViewPage() {
                   disabled={isSubmitting}
                   className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 />
+              </div>
+            </div>
+
+            {/* 오른쪽: 계약서 상세 내용 */}
+            <div className="w-3/5 max-h-[600px] overflow-y-auto rounded-lg border-2 border-moas-gray-2 p-6">
+              <h3 className="mb-4 text-xl font-bold text-moas-text">계약서 상세 내용</h3>
+
+              <div className="space-y-4">
+                {/* 계약명 */}
+                <div>
+                  <p className="text-sm font-semibold text-moas-gray-7">계약명</p>
+                  <p className="text-base text-moas-text">{contract.title}</p>
+                </div>
+
+                {/* 프로젝트 정보 */}
+                <div>
+                  <p className="text-sm font-semibold text-moas-gray-7">프로젝트</p>
+                  <p className="text-base text-moas-text">{contract.project.title}</p>
+                  <p className="text-sm text-moas-gray-6">
+                    {contract.project.categoryName} · {contract.project.positionName}
+                  </p>
+                </div>
+
+                {/* 금액 */}
+                <div>
+                  <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
+                  <p className="text-lg font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                </div>
+
+                {/* 계약 기간 */}
+                <div>
+                  <p className="text-sm font-semibold text-moas-gray-7">계약 기간</p>
+                  <p className="text-base text-moas-text">
+                    {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                  </p>
+                </div>
+
+                {/* 상세 내용 */}
+                {contract.description && (
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
+                    <p className="whitespace-pre-wrap text-sm text-moas-text">{contract.description}</p>
+                  </div>
+                )}
+
+                {/* 당사자 정보 */}
+                <div className="rounded-lg bg-moas-gray-1 p-4">
+                  <p className="mb-2 text-sm font-semibold text-moas-text">계약 당사자</p>
+                  <p className="text-sm text-moas-gray-7">리더: {contract.leader.nickname}</p>
+                  <p className="text-sm text-moas-gray-7">아티스트: {contract.artist.nickname}</p>
+                </div>
               </div>
             </div>
           </div>
