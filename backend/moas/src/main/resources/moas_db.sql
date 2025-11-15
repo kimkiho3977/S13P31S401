@@ -220,6 +220,7 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`contract` (
   `project_id` INT UNSIGNED NOT NULL COMMENT '프로젝트 ID',
   `leader_member_id` INT UNSIGNED NOT NULL COMMENT '리더 회원 ID',
   `artist_member_id` INT UNSIGNED NOT NULL COMMENT '아티스트(계약자) 회원 ID',
+  `nft_image_url` VARCHAR(255) NULL DEFAULT NULL COMMENT 'NFT 기본 이미지 원본 URL' ,
   `title` VARCHAR(100) NOT NULL COMMENT '계약명',
   `description` TEXT NULL DEFAULT NULL COMMENT '계약 설명',
   `start_at` DATETIME NOT NULL COMMENT '계약 시작일',
@@ -316,6 +317,7 @@ COMMENT = '수수료 정책';
 CREATE TABLE IF NOT EXISTS `moas_db`.`inquiry` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '문의 ID',
   `member_id` INT UNSIGNED NOT NULL COMMENT '회원 ID',
+  `category` ENUM('MEMBER', 'CONTRACT', 'PAYMENT', 'OTHERS') NOT NULL COMMENT '문의 유형',
   `title` VARCHAR(200) NOT NULL COMMENT '제목',
   `content` TEXT NOT NULL COMMENT '내용',
   `status` ENUM('PENDING', 'ANSWERED', 'CLOSED') NOT NULL DEFAULT 'PENDING' COMMENT '문의 상태',
@@ -324,6 +326,7 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`inquiry` (
   PRIMARY KEY (`id`),
   INDEX `idx_inquiry_member_id` (`member_id` ASC) VISIBLE,
   INDEX `idx_inquiry_status` (`status` ASC, `created_at` ASC) VISIBLE,
+  INDEX `idx_inquiry_category` (`category` ASC, `created_at` ASC) VISIBLE,
   FULLTEXT INDEX `ft_inquiry_title_content` (`title`, `content`) VISIBLE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4

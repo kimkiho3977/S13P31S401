@@ -10,4 +10,6 @@ public class ContractFinalizeRequest {
 
     @NotBlank(message = "리더 서명값은 필수입니다.")
     private String leaderSignature;
+
+    private String nftImageUrl;
 }

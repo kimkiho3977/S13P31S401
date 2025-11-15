@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 // 기존 페이지 임포트
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
+import { ChatLayout } from '@/components/layout';
 import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
 import ContractList from '@/pages/contract-list/ContractList';
@@ -27,30 +28,24 @@ import SelectRole from '@/pages/sign-up/SelectRole';
 import SetupMyProfile from '@/pages/sign-up/SetupMyProfile';
 import PaymentSuccessPage from '@/pages/payment/PaymentSuccessPage';
 import PaymentFailPage from '@/pages/payment/PaymentFailPage';
+import InquiryEdit from '@/pages/help/InquiryEdit';
+import InquiryDetail from '@/pages/help/InquiryDetail';
 
 // 관리자 페이지 임포트
 import AdminLayout from '@/components/layout/AdminLayout';
-import AdminLogin from '@/pages/admin/AdminLogin';
-import Dashboard from '@/pages/admin/Dashboard';
-import { Users } from '@/pages/admin/Users';
-import { ProjectPost } from '@/pages/admin/ProjectPost';
-import { Settlement } from '@/pages/admin/Settlement';
-import { Analytics } from '@/pages/admin/Analytics';
-import { Settings } from '@/pages/admin/Settings';
-import { Portfolio } from '@/pages/admin/Portfolio';
-import { Inquiry } from '@/pages/admin/Inquiry';
-import { Contract } from '@/pages/admin/Contract';
-
-// 관리자 인증 체크 컴포넌트
-const AdminProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const isAuthenticated = localStorage.getItem('adminToken');
-
-  if (!isAuthenticated) {
-    return <Navigate to="/admin/login" replace />;
-  }
-
-  return <>{children}</>;
-};
+import AdminLogin from '@/pages/admin/login/AdminLogin';
+import AdminSignup from '@/pages/admin/login/AdminSignup';
+import Dashboard from '@/pages/admin/dashboard/Dashboard';
+import { Users } from '@/pages/admin/user/Users';
+import { ProjectPost } from '@/pages/admin/projectPost/ProjectPost';
+import { Settlement } from '@/pages/admin/settlement/Settlement';
+import { Analytics } from '@/pages/admin/analytics/Analytics';
+import { Settings } from '@/pages/admin/settings/Settings';
+import { Portfolio } from '@/pages/admin/portfolio/Portfolio';
+import { Inquiry } from '@/pages/admin/inquiry/Inquiry';
+import { Contract } from '@/pages/admin/contract/Contract';
+import AdminProtectedRoute from '@/pages/admin/components/AdminProtectedRoute';
+import { InquiryDetailPage } from '@/pages/admin/inquiry/components/InquiryDetailPage';
 
 export const router = createBrowserRouter([
   // 기존 사용자 라우트
@@ -66,7 +61,6 @@ export const router = createBrowserRouter([
       { path: 'artist-project-list', element: <ArtistProjectList /> },
       { path: 'my-portfolio', element: <MyPortfolio /> },
       { path: 'write-portfolio', element: <PortfolioEditor /> },
-      { path: 'chat', element: <ChatPage /> },
       { path: 'my-bookmark', element: <MyBookmark /> },
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
@@ -90,6 +84,8 @@ export const router = createBrowserRouter([
       { path: 'payment-fail', element: <PaymentFailPage /> },
       { path: 'select-role', element: <SelectRole /> },
       { path: 'setup-profile', element: <SetupMyProfile /> },
+      { path: 'inquiry-edit', element: <InquiryEdit /> },
+      { path: 'inquiry/:inquiryId', element: <InquiryDetail /> },
       {
         path: '/write-portfolio/:portfolioId',
         element: <PortfolioEditor />,
@@ -97,10 +93,23 @@ export const router = createBrowserRouter([
     ],
   },
 
+  // 채팅
+  {
+    path: '/',
+    element: <ChatLayout />,
+    children: [{ path: 'chat', element: <ChatPage /> }],
+  },
+
   // 관리자 로그인 라우트
   {
     path: '/admin/login',
     element: <AdminLogin />,
+  },
+
+  // 관리자 회원가입 라우트
+  {
+    path: '/admin/signup',
+    element: <AdminSignup />,
   },
 
   // 관리자 대시보드 라우트
@@ -144,7 +153,6 @@ export const router = createBrowserRouter([
         path: 'inquiry',
         element: <Inquiry />,
       },
-
       {
         path: 'settings',
         element: <Settings />,
@@ -152,6 +160,10 @@ export const router = createBrowserRouter([
       {
         path: 'contract',
         element: <Contract />,
+      },
+      {
+        path: 'inquiry/:inquiryId',
+        element: <InquiryDetailPage />,
       },
     ],
   },

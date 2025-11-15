@@ -1,5 +1,6 @@
 package com.s401.moas.admin.contract.service.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -13,5 +14,6 @@ public class ContractLogDto {
     private Integer actorMemberId;
     private String actorNickname;
     private String details;
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 }

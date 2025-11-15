@@ -17,17 +17,22 @@ import { Input } from '@/components/ui/input';
 import { ImageCropModal } from '@/components/ui/ImageCropModal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
+import { AiLoadingModal } from '@/components/contract/AiLoadingModal';
+import { MarkdownEditor } from '@/components/ui/MarkdownEditor';
 
 import imageIcon from '@/assets/icons/image-icon.svg';
 
 import { CATEGORIES, POSITION_CATEGORIES } from '@/constants/categories';
 import { PROVINCES, DISTRICTS } from '@/constants/regions';
 import { SelectModal } from '@/pages/leader-project-post/components/SelectModal';
-import { describeProject, type DescribeProjectRequest } from '@/api/project';
+import { describeProject, checkPositionDeletable, type DescribeProjectRequest } from '@/api/project';
 import { getPositionId } from '@/constants/categories';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 interface Position {
   id: number;
+  positionId?: number; // API에서 받은 포지션 ID (edit 모드에서만 존재)
+  projectPositionId?: number; // 프로젝트-포지션 매핑 ID (삭제 API에 사용)
   category: string;
   position: string;
   budget: string;
@@ -42,6 +47,7 @@ type ModalType = 'category' | 'position' | 'province' | 'district' | null;
 
 interface ProjectFormProps {
   mode: 'create' | 'edit';
+  projectId?: number; // edit 모드에서 필요
   initialData?: {
     title?: string;
     summary?: string;
@@ -52,8 +58,11 @@ interface ProjectFormProps {
     locationType?: 'online' | 'offline';
     province?: string;
     district?: string;
+    districtCode?: string;
+    districtId?: number;
     positions?: Position[];
     thumbnail?: File | null;
+    thumbnailUrl?: string;
   };
   onSubmit: (data: {
     title: string;
@@ -65,13 +74,15 @@ interface ProjectFormProps {
     locationType: 'online' | 'offline';
     province: string;
     district: string;
+    districtCode?: string;
+    districtId?: number;
     positions: Position[];
     thumbnail: File | null;
   }) => void;
   onCancel?: () => void;
 }
 
-export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFormProps) {
+export function ProjectForm({ mode, projectId, initialData, onSubmit, onCancel }: ProjectFormProps) {
   const navigate = useNavigate();
 
   // 상태 관리
@@ -104,12 +115,21 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   );
   const [province, setProvince] = useState(initialData?.province || '');
   const [district, setDistrict] = useState(initialData?.district || '');
+  const [districtCode, setDistrictCode] = useState(initialData?.districtCode || '');
+  const [districtId] = useState(initialData?.districtId);
   const [thumbnail, setThumbnail] = useState<File | null>(initialData?.thumbnail || null);
-  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
+    initialData?.thumbnailUrl || null
+  );
   const [originalImageSrc, setOriginalImageSrc] = useState<string | null>(null);
+  const [originalFileName, setOriginalFileName] = useState<string>('');
   const [showCropModal, setShowCropModal] = useState(false);
   const [positions, setPositions] = useState<Position[]>(
     initialData?.positions || [{ id: 1, category: '', position: '', budget: '' }],
+  );
+  // 초기 데이터에서 받아온 원본 projectPositionId 목록 (edit 모드에서 새로 추가된 포지션 구분용)
+  const [originalProjectPositionIds] = useState<Set<number>>(
+    new Set(initialData?.positions?.map(p => p.projectPositionId).filter((id): id is number => id !== undefined) || [])
   );
   const [submitted, setSubmitted] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
@@ -129,8 +149,16 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const [openModal, setOpenModal] = useState<ModalType>(null);
   const [activePositionId, setActivePositionId] = useState<number | null>(null);
 
+  // 포지션 삭제 관련 상태
+  const [showDeleteErrorModal, setShowDeleteErrorModal] = useState(false);
+  const [deleteErrorMessage, setDeleteErrorMessage] = useState('');
+
   // AI assistant 상태
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
+  const [showAiLoadingModal, setShowAiLoadingModal] = useState(false);
+
+  // 드래그앤드롭 상태
+  const [isDragging, setIsDragging] = useState(false);
 
   // === 날짜/시간 유틸리티 함수 ===
 
@@ -157,6 +185,18 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
 
   // DatePicker에서 사용할 최소 날짜 (시간 제외, 자정으로 설정)
   const getMinDate = () => {
+    const now = new Date();
+    const currentHour = now.getHours();
+
+    // 현재 시간이 23시 이상이면 내일부터 선택 가능
+    if (currentHour >= 23) {
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      return tomorrow;
+    }
+
+    // 그 외의 경우 오늘부터 선택 가능
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return today;
@@ -192,6 +232,21 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   const isSameDate = (date1: Date | undefined, date2: Date | undefined): boolean => {
     if (!date1 || !date2) return false;
     return formatDateToString(date1) === formatDateToString(date2);
+  };
+
+  // 프로젝트 종료일의 최소 날짜 계산 (시작 시간이 23시면 다음날부터)
+  const getProjectEndMinDate = (): Date => {
+    if (!startDate) return getMinDate();
+
+    // 시작 시간이 23시인 경우, 종료일은 최소 다음날
+    if (startTime === '23') {
+      const nextDay = new Date(startDate);
+      nextDay.setDate(nextDay.getDate() + 1);
+      return nextDay;
+    }
+
+    // 그 외의 경우 시작일과 같은 날 가능
+    return startDate;
   };
 
   // 선택된 시/도에 따른 구/군 목록
@@ -249,12 +304,14 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     }
 
     // 오늘 날짜인 경우: 현재 시간 이전 비활성화
-    if (!isToday(startDate)) {
-      return Array.from({ length: 24 }, () => false);
+    if (isToday(startDate)) {
+      const now = new Date();
+      const minHour = now.getMinutes() > 0 ? now.getHours() + 1 : now.getHours();
+      return Array.from({ length: 24 }, (_, i) => i < minHour);
     }
-    const now = new Date();
-    const minHour = now.getMinutes() > 0 ? now.getHours() + 1 : now.getHours();
-    return Array.from({ length: 24 }, (_, i) => i < minHour);
+
+    // 오늘이 아닌 경우: 모든 시간 활성화
+    return Array.from({ length: 24 }, () => false);
   }, [startDate, deadline, deadlineTime]);
 
   const disabledEndHours = useMemo(() => {
@@ -352,10 +409,51 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   };
 
   // 포지션 삭제
-  const handleRemovePosition = (id: number) => {
-    if (positions.length > 1) {
-      setPositions(positions.filter((p) => p.id !== id));
+  const handleRemovePosition = async (id: number) => {
+    if (positions.length <= 1) return;
+
+    const position = positions.find(p => p.id === id);
+
+    // edit 모드이고, projectPositionId가 있으며, 원본 데이터에 있던 포지션인 경우에만 API로 삭제 가능 여부 확인
+    // 새로 추가된 포지션(originalProjectPositionIds에 없는)은 API 호출 없이 바로 삭제
+    if (mode === 'edit' && projectId && position?.projectPositionId && originalProjectPositionIds.has(position.projectPositionId)) {
+      try {
+        const result = await checkPositionDeletable(projectId, position.projectPositionId);
+
+        if (!result.deletable) {
+          // 삭제 불가능한 경우 에러 모달 표시
+          setDeleteErrorMessage(result.message);
+          setShowDeleteErrorModal(true);
+          return;
+        }
+      } catch (error: any) {
+        console.error('❌ 포지션 삭제 가능 여부 조회 실패:', error);
+
+        // 에러 처리
+        let errorMsg = '포지션 삭제 가능 여부를 확인할 수 없습니다.';
+
+        if (error.response) {
+          const { status, data } = error.response;
+
+          if (status === 400) {
+            errorMsg = data?.message || '해당 포지션에 지원자가 있어 삭제할 수 없습니다.';
+          } else if (status === 403) {
+            errorMsg = '프로젝트 소유자만 가능한 작업입니다.';
+          } else if (status === 404) {
+            errorMsg = '프로젝트 또는 포지션을 찾을 수 없습니다.';
+          } else {
+            errorMsg = data?.message || errorMsg;
+          }
+        }
+
+        setDeleteErrorMessage(errorMsg);
+        setShowDeleteErrorModal(true);
+        return;
+      }
     }
+
+    // 삭제 가능한 경우 포지션 제거
+    setPositions(positions.filter((p) => p.id !== id));
   };
 
   // 포지션 변경
@@ -448,27 +546,78 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
     }
   };
 
+  // 파일 처리 공통 함수
+  const processImageFile = (file: File) => {
+    // 파일 타입 검증
+    if (!file.type.match('image/jpeg') && !file.type.match('image/png')) {
+      alert('JPG 또는 PNG 파일만 업로드 가능합니다.');
+      return;
+    }
+
+    // 파일 크기 검증 (10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      alert('파일 크기는 최대 10MB까지 업로드 가능합니다.');
+      return;
+    }
+
+    // 원본 파일 이름 저장
+    setOriginalFileName(file.name);
+
+    // 원본 이미지를 읽어서 크롭 모달에 표시
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setOriginalImageSrc(reader.result as string);
+      setShowCropModal(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
   // 썸네일 파일 선택 (크롭 모달 열기)
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-
-      // 원본 이미지를 읽어서 크롭 모달에 표시
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setOriginalImageSrc(reader.result as string);
-        setShowCropModal(true);
-      };
-      reader.readAsDataURL(file);
+      processImageFile(e.target.files[0]);
     }
     // input 값 초기화 (같은 파일을 다시 선택할 수 있도록)
     e.target.value = '';
   };
 
+  // 드래그앤드롭 핸들러
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      processImageFile(files[0]);
+    }
+  };
+
   // 크롭 완료
   const handleCropComplete = (croppedImage: Blob) => {
-    // Blob을 File로 변환
-    const file = new File([croppedImage], 'thumbnail.jpg', { type: 'image/jpeg' });
+    // 원본 파일 이름에서 확장자 제거하고 _cropped 추가
+    const fileNameWithoutExt = originalFileName.replace(/\.[^/.]+$/, '');
+    const finalFileName = `${fileNameWithoutExt}_cropped.jpg`;
+
+    // Blob을 File로 변환 (원본 파일 이름 사용)
+    const file = new File([croppedImage], finalFileName, { type: 'image/jpeg' });
     setThumbnail(file);
 
     // 미리보기 생성
@@ -532,6 +681,16 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       handleProvinceChange(value);
     } else if (openModal === 'district') {
       setDistrict(value);
+      // districtCode 설정 (PROVINCES에서 현재 province의 code 찾기)
+      const provinceCode = PROVINCES.find(p => p.name === province)?.code;
+      if (provinceCode) {
+        const selectedDistrict = DISTRICTS[provinceCode]?.find(d => d.name === value);
+        if (selectedDistrict) {
+          setDistrictCode(selectedDistrict.code);
+          // districtId는 edit 모드에서 initialData로 전달된 값을 유지
+          // (새로 선택하면 districtId는 초기화되고 districtCode만 사용)
+        }
+      }
     }
   };
 
@@ -579,8 +738,8 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       if (!district) errors.district = true;
     }
 
-    // 대표 이미지 검사
-    if (!thumbnail) errors.thumbnail = true;
+    // 대표 이미지 검사 (edit 모드에서는 thumbnailPreview가 있으면 OK)
+    if (!thumbnail && !thumbnailPreview) errors.thumbnail = true;
 
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
@@ -610,6 +769,8 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       locationType,
       province,
       district,
+      districtCode,
+      districtId,
       positions,
       thumbnail,
     });
@@ -788,6 +949,22 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
   }, [deadline, deadlineTime, startDate, startTime]);
 
   /**
+   * 시작 시간이 23시로 변경될 때, 종료일이 시작일과 같으면 자동으로 다음날로 조정
+   */
+  useEffect(() => {
+    if (startDate && startTime === '23' && endDate) {
+      // 종료일이 시작일과 같은 날이면 다음날로 조정
+      if (isSameDate(startDate, endDate)) {
+        const nextDay = new Date(startDate);
+        nextDay.setDate(nextDay.getDate() + 1);
+        setEndDate(nextDay);
+        setEndTime('00'); // 다음날 00시로 설정
+        console.log('⏰ 프로젝트 시작 시간 23시 → 종료일 자동 조정:', formatDateToString(nextDay), '00:00');
+      }
+    }
+  }, [startTime, startDate, endDate]);
+
+  /**
    * AI assistant를 사용하여 프로젝트 설명 자동 생성
    */
   const handleGenerateDescription = async () => {
@@ -809,12 +986,14 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
       return;
     }
 
+    // 로딩 모달 표시
+    setShowAiLoadingModal(true);
     setIsGeneratingDescription(true);
 
     try {
       // 이미 ISO 8601 형식으로 변환
-      const startAt = combineDateAndTimeToISO(startDate, startTime);
-      const endAt = combineDateAndTimeToISO(endDate, endTime);
+      const startAt = combineDateAndTimeToISO(startDate!, startTime);
+      const endAt = combineDateAndTimeToISO(endDate!, endTime);
 
       // positions 변환
       const requestPositions = positions
@@ -866,12 +1045,19 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
         ...(applyDeadline && { applyDeadline }),
       };
 
+      console.log('📤 AI 프로젝트 설명 생성 요청:', requestData);
+
       const response = await describeProject(requestData);
       setDescription(response.description);
+
+      console.log('✅ AI 프로젝트 설명 생성 성공');
     } catch (error: any) {
-      console.error('AI 설명 생성 실패:', error);
+      console.error('❌ AI 설명 생성 실패:', error);
+      console.error('❌ 에러 응답:', error.response?.data);
+      console.error('❌ 에러 상태:', error.response?.status);
       alert(error.response?.data?.message || '설명 생성에 실패했습니다. 다시 시도해주세요.');
     } finally {
+      setShowAiLoadingModal(false);
       setIsGeneratingDescription(false);
     }
   };
@@ -966,7 +1152,7 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
               <DatePicker
                 date={endDate}
                 onSelect={(date) => setEndDate(date)}
-                minDate={startDate || getMinDate()}
+                minDate={getProjectEndMinDate()}
                 placeholder="종료 날짜"
                 error={getEndDateError()}
                 className="flex-1"
@@ -1206,36 +1392,47 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           </button>
         </div>
         <div className="relative">
-          <textarea
-            placeholder="프로젝트 내용 자세한 설명을 작성해주세요 (최대 10000자)"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className={`h-[500px] w-full resize-none rounded-xl border-2 px-4 py-3 text-[15px] outline-none transition-all focus:border-moas-main ${
-              getDescriptionError()
-                ? 'animate-shake border-moas-error'
-                : submitted && isDescriptionValid
-                  ? 'border-moas-state-1'
-                  : 'border-moas-gray-3'
-            }`}
-            maxLength={10000}
-          />
-          {submitted && isDescriptionValid && (
-            <CheckCircle className="absolute right-18 bottom-4 h-5 w-5 text-moas-state-1" />
-          )}
-          {getDescriptionError() && (
-            <XCircle className="absolute right-18 bottom-4 h-5 w-5 text-moas-error" />
-          )}
-          <span
-            className={`absolute bottom-4 right-4 text-[14px] ${
-              getDescriptionError()
-                ? 'text-moas-error'
-                : submitted && isDescriptionValid
-                  ? 'text-moas-state-1'
-                  : 'text-moas-gray-5'
-            }`}
-          >
-            {description.length}/10000
-          </span>
+          <div className={`${
+            getDescriptionError()
+              ? 'animate-shake ring-2 ring-moas-error rounded-xl'
+              : submitted && isDescriptionValid
+                ? 'ring-2 ring-moas-state-1 rounded-xl'
+                : ''
+          }`}>
+            <MarkdownEditor
+              value={description}
+              onChange={(value) => setDescription(value)}
+              placeholder="프로젝트 내용을 마크다운으로 작성해주세요 (최대 10000자)"
+              height="500px"
+            />
+          </div>
+          <div className="mt-2 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {submitted && isDescriptionValid && (
+                <div className="flex items-center gap-1 text-moas-state-1">
+                  <CheckCircle className="h-4 w-4" />
+                  <span className="text-[14px]">작성 완료</span>
+                </div>
+              )}
+              {getDescriptionError() && (
+                <div className="flex items-center gap-1 text-moas-error">
+                  <XCircle className="h-4 w-4" />
+                  <span className="text-[14px]">설명을 입력해주세요</span>
+                </div>
+              )}
+            </div>
+            <span
+              className={`text-[14px] ${
+                getDescriptionError()
+                  ? 'text-moas-error'
+                  : submitted && isDescriptionValid
+                    ? 'text-moas-state-1'
+                    : 'text-moas-gray-5'
+              }`}
+            >
+              {description.length}/10000
+            </span>
+          </div>
         </div>
       </section>
 
@@ -1325,7 +1522,15 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
               />
             </div>
             <div className="mx-auto flex max-w-[600px] items-center justify-between rounded-xl border border-moas-gray-3 bg-white px-4 py-3">
-              <p className="text-[14px] font-medium text-moas-text">{thumbnail?.name}</p>
+              <p className="text-[14px] font-medium text-moas-text">
+                {thumbnail?.name ||
+                  (initialData?.thumbnailUrl
+                    ? decodeURIComponent(initialData.thumbnailUrl)
+                        .split('/').pop()!
+                        .replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i, '')
+                        .replace(/_cropped\.(jpg|jpeg|png|gif|webp)$/i, '.$1')
+                    : '기존 이미지')}
+              </p>
               <Button
                 onClick={() => document.getElementById('thumbnail-upload')?.click()}
                 className="h-[36px] rounded-lg bg-moas-gray-3 px-4 text-[14px] font-medium text-moas-text hover:bg-moas-gray-4"
@@ -1336,20 +1541,32 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           </div>
         ) : (
           <div
-            className={`flex h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-colors hover:border-moas-gray-4 ${
-              submitted && !thumbnail
-                ? 'animate-shake border-moas-error'
-                : submitted && thumbnail
-                  ? 'border-moas-state-1'
-                  : 'border-moas-gray-3'
+            className={`flex h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
+              isDragging
+                ? 'border-moas-main bg-moas-main/5 scale-[1.02]'
+                : submitted && !thumbnail
+                  ? 'animate-shake border-moas-error'
+                  : submitted && thumbnail
+                    ? 'border-moas-state-1'
+                    : 'border-moas-gray-3 hover:border-moas-gray-4'
             }`}
             onClick={() => document.getElementById('thumbnail-upload')?.click()}
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
           >
-            <img src={imageIcon} alt="이미지 업로드" className="mb-4 h-16 w-16 opacity-40" />
-            <p className="mb-2 text-[16px] font-medium text-moas-gray-6">
-              클릭하거나 파일을 드래그해서 업로드하세요
+            <img
+              src={imageIcon}
+              alt="이미지 업로드"
+              className={`pointer-events-none mb-4 h-16 w-16 transition-opacity ${isDragging ? 'opacity-60' : 'opacity-40'}`}
+            />
+            <p className={`pointer-events-none mb-2 text-[16px] font-medium transition-colors ${
+              isDragging ? 'text-moas-main' : 'text-moas-gray-6'
+            }`}>
+              {isDragging ? '파일을 놓으세요' : '클릭하거나 파일을 드래그해서 업로드하세요'}
             </p>
-            <p className="text-[14px] text-moas-gray-5">JPG, PNG 파일만 업로드 가능 (최대 10MB)</p>
+            <p className="pointer-events-none text-[14px] text-moas-gray-5">JPG, PNG 파일만 업로드 가능 (최대 10MB)</p>
           </div>
         )}
         <input
@@ -1428,6 +1645,29 @@ export function ProjectForm({ mode, initialData, onSubmit, onCancel }: ProjectFo
           imageSrc={originalImageSrc}
           onComplete={handleCropComplete}
           onCancel={handleCropCancel}
+        />
+      )}
+
+      {/* AI 로딩 모달 */}
+      {showAiLoadingModal && (
+        <AiLoadingModal
+          message={
+            <>
+              AI가 고객님의 요구사항에 맞춰
+              <br />
+              최적의 프로젝트 설명을 구성 중입니다.
+            </>
+          }
+        />
+      )}
+
+      {/* 포지션 삭제 에러 모달 */}
+      {showDeleteErrorModal && (
+        <ConfirmModal
+          message={deleteErrorMessage}
+          confirmText="확인"
+          onConfirm={() => setShowDeleteErrorModal(false)}
+          type="danger"
         />
       )}
     </div>

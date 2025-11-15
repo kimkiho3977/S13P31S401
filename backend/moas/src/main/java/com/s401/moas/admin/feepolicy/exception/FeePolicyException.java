@@ -1,17 +1,22 @@
 package com.s401.moas.admin.feepolicy.exception;
 
-import lombok.Getter;
+import com.s401.moas.global.exception.base.BaseException;
 
-@Getter
-public class FeePolicyException extends RuntimeException {
-
-    private final FeePolicyErrorCode errorCode;
+public class FeePolicyException extends BaseException {
 
     public FeePolicyException(FeePolicyErrorCode errorCode) {
-        super(errorCode.getMessage());
-        this.errorCode = errorCode;
+        super(errorCode);
     }
 
+    public FeePolicyException(FeePolicyErrorCode errorCode, Object... args) {
+        super(errorCode, args);
+    }
+
+    public FeePolicyException(FeePolicyErrorCode errorCode, Throwable cause) {
+        super(errorCode, cause);
+    }
+
+    // Static factory methods
     public static FeePolicyException notFound() {
         return new FeePolicyException(FeePolicyErrorCode.FEE_POLICY_NOT_FOUND);
     }

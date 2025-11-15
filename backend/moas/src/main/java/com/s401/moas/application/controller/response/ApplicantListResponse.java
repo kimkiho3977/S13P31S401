@@ -32,6 +32,7 @@ public class ApplicantListResponse {
         private String positionName;
         private Long projectPositionId;
         private Long budget;
+        private String positionStatus;
     }
 
     @Getter
@@ -76,7 +77,6 @@ public class ApplicantListResponse {
             this.position = PositionInfo.builder()
                     .projectPositionId(projectPositionId)
                     .positionName(positionName)
-                    .positionStatus(positionStatus.name())
                     .build();
         }
     }
@@ -96,6 +96,5 @@ public class ApplicantListResponse {
     public static class PositionInfo {
         private Long projectPositionId;
         private String positionName;
-        private String positionStatus;
     }
 }

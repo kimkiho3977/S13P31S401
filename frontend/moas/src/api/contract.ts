@@ -18,6 +18,32 @@ import type {
   ContractListResponse,
 } from '@/types/contract';
 
+export interface DescribeContractRequest {
+  projectPositionId: number; // 필수
+  title: string;
+  startAt: string; // ISO 8601 형식
+  endAt: string; // ISO 8601 형식
+  totalAmount: number;
+  additionalDetails?: string; // 사용자 추가 요구사항 (AI 프롬프트)
+}
+
+export interface DescribeContractResponse {
+  description: string;
+}
+
+/**
+ * AI assistant를 사용하여 계약서 설명 자동 생성
+ */
+export const describeContract = async (
+  data: DescribeContractRequest
+): Promise<DescribeContractResponse> => {
+  const response = await apiClient.post<DescribeContractResponse>(
+    '/contracts/assistant',
+    data
+  );
+  return response.data;
+};
+
 /**
  * 계약 목록 조회 (상태별 필터링)
  * @param status - 계약 상태 ('BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED')
@@ -172,6 +198,23 @@ export const withdrawContract = async (
 ): Promise<{ contractId: number; status: string }> => {
   const response = await apiClient.post<{ contractId: number; status: string }>(
     `/contracts/${contractId}/withdraw`,
+  );
+  return response.data;
+};
+
+/**
+ * 계약 취소 요청 (리더 또는 아티스트)
+ * @param contractId - 계약 ID
+ * @param reason - 취소 사유
+ * @returns 취소 요청 처리 결과
+ */
+export const cancelContract = async (
+  contractId: number,
+  reason: string,
+): Promise<{ contractId: number; status: string }> => {
+  const response = await apiClient.post<{ contractId: number; status: string }>(
+    `/contracts/${contractId}/cancel`,
+    { reason },
   );
   return response.data;
 };

@@ -104,7 +104,12 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
   };
 
   const handleContractOffer = () => {
-    navigate(`/contract-draft?applicationId=${applicant.id}`);
+    navigate('/contract-draft', {
+      state: {
+        applicationId: applicant.id,
+        projectPositionId: position?.id,
+      },
+    });
   };
 
   const handleModifyContract = () => {
@@ -242,7 +247,7 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
           />
 
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-nowrap items-center gap-2">
               <h4 className="text-[18px] font-bold text-moas-text">{applicant.name}</h4>
 
               {applicant.status === 'waiting' && applicant.contractStatus && (
@@ -282,14 +287,14 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2 text-[14px] text-moas-gray-6">
+            <div className="flex flex-nowrap items-center gap-2 text-[14px] text-moas-gray-6">
               <span>⭐ {applicant.rating}</span>
               <span className="text-moas-gray-4">|</span>
               <span>리뷰 {applicant.reviewCount}개</span>
               <span className="text-moas-gray-4">|</span>
               <span>{applicant.appliedDate} 지원</span>
               <span className="text-moas-gray-4">|</span>
-              <Badge className={`${
+              <Badge className={`shrink-0 ${
                 applicant.contractStatus === 'WITHDRAWN'
                   ? 'bg-[#FF4D4F] text-white border-[#FF4D4F] font-semibold'
                   : statusStyle.badgeClass

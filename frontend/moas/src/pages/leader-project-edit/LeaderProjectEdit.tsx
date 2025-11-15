@@ -13,6 +13,7 @@ import { ProjectForm } from '@/components/ui/ProjectForm';
 import { getProjectById, updateProject } from '@/api/project';
 import type { UpdateProjectRequest } from '@/types/project';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { getPositionId } from '@/constants/categories';
 
 function LeaderProjectEdit() {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ function LeaderProjectEdit() {
   const [error, setError] = useState<string | null>(null);
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // 프로젝트 데이터 불러오기
   useEffect(() => {
@@ -49,9 +51,11 @@ function LeaderProjectEdit() {
           province: project.province?.nameKo || '',
           district: project.district?.nameKo || '',
           districtCode: project.district?.code || '',
+          districtId: project.district?.id, // districtId 추가
           positions: project.positions.map((pos, index) => ({
             id: index + 1,
             positionId: pos.positionId,
+            projectPositionId: pos.projectPositionId, // 삭제 API에 필요
             category: pos.categoryName,
             position: pos.positionName,
             budget: pos.budget.toLocaleString('ko-KR'),
@@ -112,9 +116,11 @@ function LeaderProjectEdit() {
     province: string;
     district: string;
     districtCode?: string;
+    districtId?: number;
     positions: Array<{
       id: number;
       positionId?: number;
+      projectPositionId?: number;
       category: string;
       position: string;
       budget: string;
@@ -130,7 +136,7 @@ function LeaderProjectEdit() {
 
     try {
       // ProjectForm 데이터를 UpdateProjectRequest 형식으로 변환
-      const updateData: UpdateProjectRequest = {
+      const updateData: UpdateProjectRequest & { thumbnail?: File } = {
         title: data.title,
         summary: data.summary,
         description: data.description,
@@ -138,25 +144,33 @@ function LeaderProjectEdit() {
         startAt: data.startDate,
         endAt: data.endDate,
         positions: data.positions.map(pos => ({
-          positionId: pos.positionId || 0, // positionId는 필수
+          positionId: pos.positionId || getPositionId(pos.position) || 0, // 기존 포지션 ID 또는 새로 선택한 포지션 이름으로 ID 조회
           budget: parseInt(pos.budget.replace(/,/g, ''), 10),
           headcount: parseInt(pos.headcount || '1', 10),
         })),
       };
 
-      // districtCode 처리 (온라인/오프라인)
-      if (data.locationType === 'offline' && data.districtCode) {
-        // districtCode를 districtId로 변환해야 하는데, 현재 API에서는 districtId를 요구
-        // 임시로 districtCode를 그대로 사용 (백엔드에서 처리 필요)
-        // updateData.districtId = Number(data.districtCode);
+      // 썸네일 파일이 있으면 추가
+      if (data.thumbnail) {
+        updateData.thumbnail = data.thumbnail;
+      }
+
+      // districtId 처리 (온라인/오프라인)
+      if (data.locationType === 'offline' && data.districtId) {
+        updateData.districtId = data.districtId;
+      } else if (data.locationType === 'online') {
+        // 온라인으로 변경하는 경우 districtId를 null로 설정
+        updateData.districtId = undefined;
       }
 
       console.log('📤 프로젝트 수정 요청:', updateData);
 
       await updateProject(Number(id), updateData);
 
-      // 수정 완료 후 목록 페이지로 이동
-      navigate('/leader-project-list');
+      console.log('✅ 프로젝트 수정 완료');
+
+      // 성공 모달 표시
+      setShowSuccessModal(true);
     } catch (error: any) {
       console.error('❌ 프로젝트 수정 실패:', error);
 
@@ -244,7 +258,20 @@ function LeaderProjectEdit() {
 
   return (
     <>
-      <ProjectForm mode="edit" initialData={initialData} onSubmit={handleSubmit} onCancel={handleCancel} />
+      <ProjectForm mode="edit" projectId={Number(id)} initialData={initialData} onSubmit={handleSubmit} onCancel={handleCancel} />
+
+      {/* 성공 모달 */}
+      {showSuccessModal && (
+        <ConfirmModal
+          message="프로젝트가 성공적으로 수정되었습니다."
+          confirmText="확인"
+          onConfirm={() => {
+            setShowSuccessModal(false);
+            navigate('/leader-project-list');
+          }}
+          type="info"
+        />
+      )}
 
       {/* 에러 모달 */}
       {showErrorModal && (

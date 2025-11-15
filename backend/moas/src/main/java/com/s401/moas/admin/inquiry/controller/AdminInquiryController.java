@@ -4,10 +4,13 @@ import com.s401.moas.admin.inquiry.controller.request.CreateInquiryCommentReques
 import com.s401.moas.admin.inquiry.controller.response.CreateInquiryCommentResponse;
 import com.s401.moas.admin.inquiry.controller.response.InquiryDetailResponse;
 import com.s401.moas.admin.inquiry.controller.response.InquiryListResponse;
+import com.s401.moas.admin.inquiry.controller.response.InquiryStatsResponse;
+import com.s401.moas.admin.inquiry.domain.InquiryCategory;  // ✅ import 추가
 import com.s401.moas.admin.inquiry.service.AdminInquiryService;
 import com.s401.moas.admin.inquiry.service.dto.InquiryCommentDto;
 import com.s401.moas.admin.inquiry.service.dto.InquiryDetailDto;
 import com.s401.moas.admin.inquiry.service.dto.InquiryDto;
+import com.s401.moas.admin.inquiry.service.dto.InquiryStatsDto;
 import com.s401.moas.global.security.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,31 +30,29 @@ public class AdminInquiryController implements AdminInquiryControllerSpec {
 
     private final AdminInquiryService adminInquiryService;
 
+    /**
+     * 통합된 문의 목록 조회/검색
+     */
     @Override
     @GetMapping
-    public ResponseEntity<InquiryListResponse> getAllInquiries(
+    public ResponseEntity<InquiryListResponse> getInquiries(
+            @RequestParam(required = false) Integer memberId,
+            @RequestParam(required = false) InquiryCategory category,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        log.info("전체 문의 목록 조회 요청 - page: {}, size: {}", page, size);
+
+        log.info("문의 목록 조회/검색 - memberId: {}, category: {}, keyword: {}, page: {}, size: {}",
+                memberId, category, keyword, page, size);
 
         Pageable pageable = PageRequest.of(page, size);
 
-        Page<InquiryDto> inquiries = adminInquiryService.getAllInquiries(pageable);
-
-        return ResponseEntity.ok(InquiryListResponse.from(inquiries));
-    }
-
-    @Override
-    @GetMapping("/search")
-    public ResponseEntity<InquiryListResponse> searchAllInquiries(
-            @RequestParam String keyword,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        log.info("전체 문의 검색 요청 - keyword: {}, page: {}, size: {}", keyword, page, size);
-
-        Pageable pageable = PageRequest.of(page, size);
-
-        Page<InquiryDto> inquiries = adminInquiryService.searchAllInquiries(keyword, pageable);
+        Page<InquiryDto> inquiries = adminInquiryService.getInquiries(
+                memberId,
+                category,
+                keyword,
+                pageable
+        );
 
         return ResponseEntity.ok(InquiryListResponse.from(inquiries));
     }
@@ -76,14 +77,19 @@ public class AdminInquiryController implements AdminInquiryControllerSpec {
 
         Integer adminId = SecurityUtil.getCurrentAdminId();
 
-        InquiryCommentDto dto = adminInquiryService.createComment(
-                inquiryId,
-                adminId,
-                request.getContent(),
-                request.getFiles()
-        );
+        InquiryCommentDto dto = adminInquiryService.createComment(inquiryId, adminId, request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(CreateInquiryCommentResponse.from(dto));
+    }
+
+    @Override
+    @GetMapping("/stats")
+    public ResponseEntity<InquiryStatsResponse> getInquiryStats() {
+        log.info("문의 통계 조회 요청 (관리자)");
+
+        InquiryStatsDto dto = adminInquiryService.getInquiryStats();
+
+        return ResponseEntity.ok(InquiryStatsResponse.from(dto));
     }
 }

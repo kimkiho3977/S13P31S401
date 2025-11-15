@@ -33,13 +33,13 @@ public class OnchainEventListener {
     @PostConstruct
     public void startListening() {
         log.info("===== 블록체인 이벤트 리스너를 시작합니다. (자동 재시도 로직 포함) =====");
-        final int RETRY_DELAY_SECONDS = 5; // 재시도 대기 시간 (초)
+        final int RETRY_DELAY_SECONDS = 10; // 재시도 대기 시간 (초)
 
         // --- 1. ContractCreated 구독 ---
         this.contractCreatedSubscription = moasContractListener.contractCreatedEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
                 .retryWhen(errors -> errors
-                        .doOnNext(error -> log.error(
+                        .doOnNext(error -> log.warn(
                                 "## ContractCreated 구독 오류. {}초 후 재시도합니다...", RETRY_DELAY_SECONDS, error))
                         .delay(RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
                 )
@@ -52,7 +52,7 @@ public class OnchainEventListener {
         this.statusUpdatedSubscription = moasContractListener.contractStatusUpdatedEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
                 .retryWhen(errors -> errors
-                        .doOnNext(error -> log.error(
+                        .doOnNext(error -> log.warn(
                                 "ContractStatusUpdated 구독 오류. {}초 후 재시도합니다...", RETRY_DELAY_SECONDS, error))
                         .delay(RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
                 )
@@ -65,7 +65,7 @@ public class OnchainEventListener {
         this.contractCanceledSubscription = moasContractListener.contractCanceledEventFlowable(
                         DefaultBlockParameterName.LATEST, DefaultBlockParameterName.LATEST)
                 .retryWhen(errors -> errors
-                        .doOnNext(error -> log.error(
+                        .doOnNext(error -> log.warn(
                                 "ContractCanceled 구독 오류. {}초 후 재시도합니다...", RETRY_DELAY_SECONDS, error))
                         .delay(RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
                 )
