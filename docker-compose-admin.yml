@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend/moas
+    container_name: moas-backend-admin
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      - SPRING_PROFILES_ACTIVE=admin
+    volumes:
+      - ./backend-logs:/logs
+    depends_on:
+      - redis
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend/moas
+      args:
+        - VITE_API_URL=http://54.180.99.55
+    container_name: moas-frontend-admin
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: moas-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: redis-server
+    volumes:
+      - redis-data:/data
+    networks:
+      - moas-network
+    restart: unless-stopped
+
+networks:
+  moas-network:
+
+volumes:
+  redis-data:
