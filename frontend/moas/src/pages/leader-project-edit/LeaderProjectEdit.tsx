@@ -269,7 +269,7 @@ function LeaderProjectEdit() {
             setShowSuccessModal(false);
             navigate('/leader-project-list');
           }}
-          type="success"
+          type="info"
         />
       )}
 

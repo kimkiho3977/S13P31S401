@@ -11,7 +11,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { StatCard } from './components/StatCard';
 import { SectionTabs, type Section } from './components/SectionTabs';
 import { FilterButton } from './components/FilterButton';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
@@ -64,7 +63,7 @@ function LeaderProjectList() {
   const [totalContractPages, setTotalContractPages] = useState(1);
 
   // 공통 상태
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
   const [skeletonShowTime, setSkeletonShowTime] = useState<number | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -75,7 +74,7 @@ function LeaderProjectList() {
   const [closeErrorMessage, setCloseErrorMessage] = useState('');
 
   // 통계 계산
-  const stats = useMemo(() => {
+  useMemo(() => {
     const recruitingProjects = allProjects.filter((p) => !p.isClosed).length;
     const completedContracts = allContracts.filter((c) => c.status === 'COMPLETED').length;
     const pendingPaymentContracts = allContracts.filter(

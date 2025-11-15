@@ -1020,17 +1020,13 @@ export default function ContractViewPage() {
               {/* 왼쪽: 로티 애니메이션 */}
               <div className="flex w-2/5 flex-col items-center justify-between">
               <div className="flex flex-col items-center">
-                <div className="overflow-hidden" style={{ width: 300, height: 300 }}>
-                  <div style={{ transform: "translateY(-40px) translateX(-100px)"}}>
-                    <Lottie
-                      loop
-                      animationData={artistSignAnimation}
-                      play
-                      style={{ width: 500, height: 500 }}
-                    />
-                  </div>
-                </div>
-                  <h2 className="mb-4 mt-4 text-2xl font-bold text-moas-text">최종 서명 및 결제</h2>
+                <Lottie
+                  loop
+                  animationData={leaderSignAnimation}
+                  play
+                  style={{ width: 300, height: 300 }}
+                />
+                <h2 className="mb-4 mt-4 text-2xl font-bold text-moas-text">최종 서명 및 결제</h2>
 
                   <div className="mb-4 rounded-lg bg-green-50 p-3">
                     <p className="text-center text-sm font-semibold text-green-700">

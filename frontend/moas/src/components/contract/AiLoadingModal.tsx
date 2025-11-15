@@ -5,7 +5,7 @@
  * AI 생성 중 로딩 상태를 표시하는 모달
  */
 
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Lottie from 'react-lottie-player';
 import aiBotAnimation from '@/assets/ai_bot.json';
 

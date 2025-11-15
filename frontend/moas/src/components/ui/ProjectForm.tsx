@@ -116,7 +116,7 @@ export function ProjectForm({ mode, projectId, initialData, onSubmit, onCancel }
   const [province, setProvince] = useState(initialData?.province || '');
   const [district, setDistrict] = useState(initialData?.district || '');
   const [districtCode, setDistrictCode] = useState(initialData?.districtCode || '');
-  const [districtId, setDistrictId] = useState(initialData?.districtId);
+  const [districtId] = useState(initialData?.districtId);
   const [thumbnail, setThumbnail] = useState<File | null>(initialData?.thumbnail || null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
     initialData?.thumbnailUrl || null
