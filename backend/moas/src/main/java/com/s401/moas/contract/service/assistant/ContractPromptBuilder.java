@@ -18,6 +18,8 @@ public class ContractPromptBuilder {
     // Position, Project Repository 등 의존성 주입
     private final PositionRepository positionRepository;
     private final ProjectRepository projectRepository;
+    private static final DateTimeFormatter JSON_DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
     public String buildSystemPrompt() {
         return """
@@ -46,6 +48,9 @@ public class ContractPromptBuilder {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy년 MM월 dd일");
         String startDate = request.getStartAt().format(formatter);
         String endDate = request.getEndAt().format(formatter);
+
+        String jsonStartAt = request.getStartAt().withNano(0).format(JSON_DATE_FORMATTER);
+        String jsonEndAt = request.getEndAt().withNano(0).format(JSON_DATE_FORMATTER);
 
         return String.format("""
         아래 정보를 바탕으로 표준 용역 계약서 초안을 지시한 2-Part 형식(JSON + Markdown)으로 작성해주세요.
@@ -105,8 +110,8 @@ public class ContractPromptBuilder {
 
                 request.getTitle(),
                 request.getTotalAmount(),
-                request.getStartAt().withNano(0).toString(),
-                request.getEndAt().withNano(0).toString()
+                jsonStartAt,
+                jsonEndAt
         );
     }
 }
