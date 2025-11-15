@@ -72,7 +72,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
     @Query(value = "SELECT NEW com.s401.moas.contract.service.dto.ContractDetailDto(" +
             "c.id, c.title, c.description, c.leaderSignature, c.artistSignature, " +
-            "c.startAt, c.endAt, c.totalAmount, c.status, c.createdAt, " +
+            "c.startAt, c.endAt, c.totalAmount, c.status, c.appliedFeeRate, c.createdAt, " +
             "p.id, p.title, " +
             "leader.id, leader.nickname, " +
             "artist.id, artist.nickname, " +
@@ -147,7 +147,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     @Query("""
     SELECT new com.s401.moas.contract.service.dto.ContractDetailDto(
         c.id, c.title, c.description, c.leaderSignature, c.artistSignature,
-        c.startAt, c.endAt, c.totalAmount, c.status, c.createdAt,
+        c.startAt, c.endAt, c.totalAmount, c.status, c.appliedFeeRate, c.createdAt,
         p.id, p.title,
         leader.id, leader.nickname,
         artist.id, artist.nickname,
