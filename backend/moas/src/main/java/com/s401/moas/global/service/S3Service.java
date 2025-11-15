@@ -38,6 +38,10 @@ public class S3Service {
     public String upload(MultipartFile file, String dirName) throws IOException {
         String originalFileName = file.getOriginalFilename();
 
+        if (originalFileName != null && originalFileName.contains("..")) {
+            throw new InvalidFileNameException(originalFileName, "원본 파일명에 유효하지 않은 경로 문자가 포함되어 있습니다.");
+        }
+
         // 파일명에서 공백 제거 또는 언더스코어로 변경s
         String sanitizedFileName = originalFileName.replaceAll("\\s+", "_");
 
@@ -90,7 +94,7 @@ public class S3Service {
      * @return 업로드된 파일의 URL
      */
     public String uploadWithCustomName(MultipartFile file, String fileName) throws IOException {
-        // [보안 강화] Path Traversal 공격 방지
+        // Path Traversal 공격 방지
         if (fileName.contains("..")) {
             throw new InvalidFileNameException(fileName, "파일명에 유효하지 않은 경로 문자가 포함되어 있습니다.");
         }
