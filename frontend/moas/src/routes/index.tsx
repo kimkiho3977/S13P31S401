@@ -33,27 +33,19 @@ import InquiryDetail from '@/pages/help/InquiryDetail';
 
 // 관리자 페이지 임포트
 import AdminLayout from '@/components/layout/AdminLayout';
-import AdminLogin from '@/pages/admin/AdminLogin';
-import Dashboard from '@/pages/admin/Dashboard';
-import { Users } from '@/pages/admin/Users';
-import { ProjectPost } from '@/pages/admin/ProjectPost';
-import { Settlement } from '@/pages/admin/Settlement';
-import { Analytics } from '@/pages/admin/Analytics';
-import { Settings } from '@/pages/admin/Settings';
-import { Portfolio } from '@/pages/admin/Portfolio';
-import { Inquiry } from '@/pages/admin/Inquiry';
-import { Contract } from '@/pages/admin/Contract';
-
-// 관리자 인증 체크 컴포넌트
-const AdminProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const isAuthenticated = localStorage.getItem('adminToken');
-
-  if (!isAuthenticated) {
-    return <Navigate to="/admin/login" replace />;
-  }
-
-  return <>{children}</>;
-};
+import AdminLogin from '@/pages/admin/login/AdminLogin';
+import AdminSignup from '@/pages/admin/login/AdminSignup';
+import Dashboard from '@/pages/admin/dashboard/Dashboard';
+import { Users } from '@/pages/admin/user/Users';
+import { ProjectPost } from '@/pages/admin/projectPost/ProjectPost';
+import { Settlement } from '@/pages/admin/settlement/Settlement';
+import { Analytics } from '@/pages/admin/analytics/Analytics';
+import { Settings } from '@/pages/admin/settings/Settings';
+import { Portfolio } from '@/pages/admin/portfolio/Portfolio';
+import { Inquiry } from '@/pages/admin/inquiry/Inquiry';
+import { Contract } from '@/pages/admin/contract/Contract';
+import AdminProtectedRoute from '@/pages/admin/components/AdminProtectedRoute';
+import { InquiryDetailPage } from '@/pages/admin/inquiry/components/InquiryDetailPage';
 
 export const router = createBrowserRouter([
   // 기존 사용자 라우트
@@ -114,6 +106,12 @@ export const router = createBrowserRouter([
     element: <AdminLogin />,
   },
 
+  // 관리자 회원가입 라우트
+  {
+    path: '/admin/signup',
+    element: <AdminSignup />,
+  },
+
   // 관리자 대시보드 라우트
   {
     path: '/admin',
@@ -155,7 +153,6 @@ export const router = createBrowserRouter([
         path: 'inquiry',
         element: <Inquiry />,
       },
-
       {
         path: 'settings',
         element: <Settings />,
@@ -163,6 +160,10 @@ export const router = createBrowserRouter([
       {
         path: 'contract',
         element: <Contract />,
+      },
+      {
+        path: 'inquiry/:inquiryId',
+        element: <InquiryDetailPage />,
       },
     ],
   },

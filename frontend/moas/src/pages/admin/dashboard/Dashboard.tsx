@@ -7,28 +7,28 @@ const Dashboard = () => {
       icon: Users,
       label: '총 사용자',
       value: '1,234',
-      change: '+12.5%',
+      change: '',
       changeType: 'increase',
     },
     {
       icon: Package,
-      label: '총 상품',
+      label: '모집 중 프로젝트',
       value: '567',
-      change: '+8.2%',
+      change: '',
       changeType: 'increase',
     },
     {
       icon: ShoppingCart,
-      label: '총 주문',
+      label: '진행 중 계약',
       value: '890',
-      change: '+23.1%',
+      change: '',
       changeType: 'increase',
     },
     {
       icon: DollarSign,
       label: '총 매출',
-      value: '₩45.2M',
-      change: '+15.3%',
+      value: '45.2',
+      change: '+12.5%',
       changeType: 'increase',
     },
   ];
@@ -62,7 +62,7 @@ const Dashboard = () => {
       {/* 최근 활동 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <h2 className="text-xl font-bold text-gray-800 mb-4">최근 주문</h2>
+          <h2 className="text-xl font-bold text-gray-800 mb-4">최근 계약</h2>
           <div className="space-y-4">
             {[1, 2, 3, 4, 5].map((i) => (
               <div
@@ -70,8 +70,8 @@ const Dashboard = () => {
                 className="flex items-center justify-between py-3 border-b last:border-b-0"
               >
                 <div>
-                  <p className="font-medium text-gray-800">주문 #{1000 + i}</p>
-                  <p className="text-sm text-gray-600">홍</p>
+                  <p className="font-medium text-gray-800">계약 #{1000 + i}</p>
+                  <p className="text-sm text-gray-600">사용자 {i}</p>
                 </div>
                 <span className="px-3 py-1 bg-green-100 text-green-700 text-sm font-medium rounded-full">
                   완료
