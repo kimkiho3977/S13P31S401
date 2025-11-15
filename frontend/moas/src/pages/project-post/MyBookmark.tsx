@@ -3,12 +3,8 @@ import { useState, useEffect } from 'react';
 
 import type { Project, ProjectItem } from '@/types/project';
 import { getProjects } from '@/api/project';
-import { addBookmark, removeBookmark } from '@/api/bookmark';
-import {
-  isProjectBookmarked,
-  addBookmarkToStorage,
-  removeBookmarkFromStorage,
-} from '@/pages/project-post/bookmarkUtils';
+import { removeBookmark } from '@/api/bookmark';
+import { removeBookmarkFromStorage } from '@/pages/project-post/bookmarkUtils';
 
 import BookmarkConfirmationModal from './components/BookmarkConfirmationModal';
 import { ProjectList } from './components';
