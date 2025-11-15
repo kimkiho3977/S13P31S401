@@ -25,9 +25,9 @@ export const ContractList = ({ contracts, onContractClick }: ContractListProps) 
       <table className="w-full">
         <thead className="bg-gray-50 border-b-2 border-gray-200">
           <tr>
+            <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800 w-16"></th>
             <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800 w-20">ID</th>
             <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800">계약 정보</th>
-            <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800">프로젝트</th>
             <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800">참여자</th>
             <th className="px-4 py-4 text-center text-sm font-semibold text-gray-800 w-32">금액</th>
             <th className="px-4 py-4 text-center text-sm font-semibold text-gray-800 w-32">상태</th>
@@ -35,10 +35,11 @@ export const ContractList = ({ contracts, onContractClick }: ContractListProps) 
           </tr>
         </thead>
         <tbody>
-          {contracts.map((contract) => (
+          {contracts.map((contract, index) => (
             <ContractItem
               key={contract.contractId}
               contract={contract}
+              index={index + 1}
               onClick={() =>
                 onContractClick(
                   contract.contractId,

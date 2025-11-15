@@ -64,19 +64,15 @@ export const ContractStatistics = () => {
   ];
 
   const chartStatuses = statusOrder
-    .map((status) => [status, statistics.statusCounts[status] || 0] as [ContractStatus, number])
+    .map((status) => {
+      const count = statistics.statusCounts[status] || 0;
+      return [status, count] as [ContractStatus, number];
+    })
     .filter(([status]) => statistics.statusCounts[status] !== undefined);
 
-  // 평균값 계산
+  // 최대값 계산
   const counts = chartStatuses.map(([, count]) => count);
-  const avgCount =
-    counts.length > 0 ? counts.reduce((sum, count) => sum + count, 0) / counts.length : 1;
-
-  // 평균값을 기준으로 위아래 범위 설정 (평균이 중간에 오도록)
-  const maxValue = Math.max(...counts, avgCount);
-  const range = Math.max(maxValue - avgCount, avgCount) * 1.2; // 여유 공간 20%
-  const chartMax = avgCount + range;
-  const chartMin = Math.max(0, avgCount - range);
+  const maxCount = Math.max(...counts, 1);
 
   const statusColors: Record<string, string> = {
     PENDING: '#3b82f6',
@@ -90,98 +86,75 @@ export const ContractStatistics = () => {
 
   return (
     <div className="space-y-8">
-      {/* 세로 막대 그래프 */}
+      {/* 수평 막대 그래프 + 완료/취소 통계 컨테이너 */}
       <div className="bg-white rounded-xl border border-gray-200 p-8">
         <h3 className="text-2xl font-bold text-gray-800 mb-8">상태별 계약 수</h3>
 
-        <div className="flex items-end justify-around gap-4 h-96 px-4">
-          {chartStatuses.map(([status, count], index) => {
-            // 평균 기준으로 높이 계산 (0%~100% 범위에서 평균이 50%에 위치)
-            const normalizedValue = ((count - chartMin) / (chartMax - chartMin)) * 100;
-            const heightPercent = Math.max(5, Math.min(100, normalizedValue)); // 최소 5%, 최대 100%
+        <div className="flex gap-8">
+          {/* 왼쪽: 막대 그래프 */}
+          <div className="flex-[3]">
+            <div className="space-y-6">
+              {chartStatuses.map(([status, count], index) => {
+                const widthPercent = maxCount > 0 ? (count / maxCount) * 100 : 0;
 
-            return (
-              <div key={status} className="flex flex-col items-center flex-1 max-w-[120px]">
-                {/* 개수 표시 */}
-                <div className="mb-2 text-sm font-semibold text-gray-800">{count}건</div>
+                return (
+                  <div key={status} className="flex items-center gap-4">
+                    {/* 상태 라벨 */}
+                    <div className="w-40 text-right">
+                      <p className="text-sm font-medium text-gray-700 whitespace-pre-line">
+                        {CONTRACT_STATUS_MAP[status]}
+                      </p>
+                    </div>
 
-                {/* 막대 */}
-                <div className="w-full bg-gray-100 rounded-t-lg overflow-hidden flex items-end relative h-80">
-                  <div
-                    className="w-full rounded-t-lg transition-all duration-1000 ease-out"
-                    style={{
-                      height: `${heightPercent}%`,
-                      backgroundColor: statusColors[status] || '#64748b',
-                      animation: `barGrowth 1s ease-out ${index * 0.1}s backwards`,
-                    }}
-                  />
-                </div>
-
-                {/* 상태 라벨 */}
-                <div className="mt-3 text-center">
-                  <p className="text-sm font-medium text-gray-700 whitespace-nowrap">
-                    {CONTRACT_STATUS_MAP[status]}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 완료/취소 계약 수 */}
-      <div className="bg-white rounded-xl border border-gray-200 p-8">
-        <div className="grid grid-cols-2 gap-8">
-          <div className="flex items-center justify-between p-6 bg-green-50 rounded-lg border border-green-200">
-            <div>
-              <p className="text-sm text-green-700 font-medium mb-1">완료된 계약수</p>
-              <p className="text-3xl font-bold text-green-800">{completedCount}건</p>
-            </div>
-            <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center">
-              <svg
-                className="w-8 h-8 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
+                    {/* 막대 */}
+                    <div className="flex-1 relative">
+                      <div className="w-full h-12 relative">
+                        <div
+                          className="h-full rounded-lg transition-all duration-1000 ease-out flex items-center justify-end pr-3"
+                          style={{
+                            width: `${widthPercent}%`,
+                            backgroundColor: statusColors[status] || '#64748b',
+                            animation: `barGrowthHorizontal 1s ease-out ${index * 0.1}s backwards`,
+                          }}
+                        >
+                          {widthPercent > 10 && (
+                            <span className="text-sm font-semibold text-white">{count}건</span>
+                          )}
+                        </div>
+                      </div>
+                      {widthPercent <= 10 && count > 0 && (
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-700">
+                          {count}건
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-6 bg-red-50 rounded-lg border border-red-200">
-            <div>
-              <p className="text-sm text-red-700 font-medium mb-1">취소된 계약수</p>
-              <p className="text-3xl font-bold text-red-800">{canceledCount}건</p>
+          {/* 오른쪽: 완료/취소 계약 수 */}
+          <div className="flex-[1] flex flex-col gap-6">
+            <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+              <p className="text-xs text-green-700 font-medium mb-1 whitespace-nowrap">
+                정산 완료된 계약
+              </p>
+              <p className="text-2xl font-bold text-green-800">{completedCount}건</p>
             </div>
-            <div className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center">
-              <svg
-                className="w-8 h-8 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
+
+            <div className="p-4 bg-red-50 rounded-lg border border-red-200">
+              <p className="text-xs text-red-700 font-medium mb-1 whitespace-nowrap">취소된 계약</p>
+              <p className="text-2xl font-bold text-red-800">{canceledCount}건</p>
             </div>
           </div>
         </div>
       </div>
 
       <style>{`
-        @keyframes barGrowth {
+        @keyframes barGrowthHorizontal {
           from {
-            height: 0%;
+            width: 0%;
           }
         }
       `}</style>
