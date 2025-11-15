@@ -9,7 +9,7 @@ app:
     allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
     allow-credentials: true
   metadata:
-    base-uri: https://k13s401.p.ssafy.io:8080/metadata
+    base-uri: https://k13s401.p.ssafy.io/api/metadata
 spring:
   # 데이터베이스 설정
   datasource:
