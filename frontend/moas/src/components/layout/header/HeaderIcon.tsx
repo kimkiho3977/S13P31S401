@@ -24,7 +24,7 @@ export function HeaderIcon() {
   const location = useLocation();
   const { getUserInfoFromStorage } = useAuth();
   const userInfo = getUserInfoFromStorage();
-  const role = userInfo?.role;
+  //const role = userInfo?.role; // 리더 조건은 이제 북마크에 사용되지 않음
 
   // 알림 모달 상태
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -237,16 +237,14 @@ export function HeaderIcon() {
           </button>
         </div>
 
-        {/* 북마크 아이콘 - 리더가 아닐 때만 표시 */}
-        {role !== 'LEADER' && (
-          <button onClick={handleBookmarkClick} className="flex items-center focus:outline-none">
-            <img
-              src={Bookmark}
-              alt="bookmark icon"
-              className="h-6 w-auto transition-opacity duration-200"
-            />
-          </button>
-        )}
+        {/* 북마크 아이콘 - 모든 사용자에게 표시되도록 조건 제거 */}
+        <button onClick={handleBookmarkClick} className="flex items-center focus:outline-none">
+          <img
+            src={Bookmark}
+            alt="bookmark icon"
+            className="h-6 w-auto transition-opacity duration-200"
+          />
+        </button>
       </nav>
 
       {/* 애니메이션 스타일 */}
