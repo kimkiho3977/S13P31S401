@@ -1,0 +1,86 @@
+spring:
+  config:
+    activate:
+      on-profile: admin
+
+  # 데이터베이스 설정 (사용자 서버 MySQL 공유)
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://K13S401.p.ssafy.io:3306/moas_db?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DEV_DB_USERNAME}
+    password: ${DEV_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  # JPA 설정
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+        show_sql: true
+    show-sql: true
+
+  # Redis 설정
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3000
+
+  jwt:
+    secret: ${JWT_SECRET}
+    access:
+      expires-ms: 2592000000 # 30일 (개발용)
+    refresh:
+      expires-ms: 2592000000 # 30일
+
+# CORS 설정 (관리자용 - 다름!)
+app:
+  cors:
+    allowed-origins:
+      - http://localhost:3000
+      - http://localhost:5173
+      - http://localhost:5174
+      - http://54.180.99.55
+    allowed-headers: Content-Type, Authorization, X-CSRF-Token
+    allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+    allow-credentials: true
+
+# Blockchain 설정
+blockchain:
+  network:
+    rpc-url: "${BLOCKCHAIN_RPC_URL}"
+  wallet:
+    private-key: "${SERVER_WALLET_PRIVATE_KEY}"
+  contract:
+    moas-address: "${MOAS_CONTRACT_ADDRESS}"
+    forwarder-address: "${FORWARDER_CONTRACT_ADDRESS}"
+
+eip712:
+  domain:
+    name: "MOASContract"
+    version: "1"
+  chain-id: "${BLOCKCHAIN_CHAIN_ID}"
+  verifying-contract: "${MOAS_CONTRACT_ADDRESS}"
+
+toss:
+  payments:
+    secret-key: ${TOSS_PAYMENTS_SECRET_KEY}
+    api-url: ${TOSS_PAYMENTS_API_URL}
+
+# 로깅
+logging:
+  level:
+    root: info
+    com.s401.moas: debug
+    org.hibernate.SQL: debug
+    org.hibernate.type.descriptor.sql.BasicBinder: trace
+
+server:
+  port: 8080
