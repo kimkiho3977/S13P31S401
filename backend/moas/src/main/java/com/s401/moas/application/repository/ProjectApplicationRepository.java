@@ -91,7 +91,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
             "JOIN Member m ON pa.memberId = m.id " +
             "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
             "JOIN Position p ON pp.positionId = p.id " +
-            "LEFT JOIN Contract c ON c.projectId = pp.projectId AND c.artistMemberId = pa.memberId " +
+            "LEFT JOIN Contract c ON c.id = pa.contractId " +
             "WHERE pp.projectId = :projectId AND pa.deletedAt IS NULL")
     List<ApplicantListResponse.ApplicationSummary> findApplicationSummariesByProjectId(@Param("projectId") Integer projectId);
 
