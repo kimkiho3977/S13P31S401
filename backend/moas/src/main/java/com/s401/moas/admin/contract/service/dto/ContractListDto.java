@@ -1,5 +1,6 @@
 package com.s401.moas.admin.contract.service.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.contract.domain.ContractStatus;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -22,8 +23,11 @@ public class ContractListDto {
 
     private Long totalAmount;
     private ContractStatus status;
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime startAt;
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime endAt;
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 
     // 생성자에서 null 처리 추가
