@@ -413,6 +413,12 @@ public class ProjectService {
         long total = projectRepository.countMyProjectsWithFilters(memberId, q, hasCategoryIds, categoryIds,
                 hasPositionIds, positionIds, provinceCode, hasDistrictCodes, districtCodes, normalizedStatus);
 
+        // 진행중인 공고 개수와 마감된 공고 개수 조회
+        long recruitingCount = projectRepository.countMyRecruitingProjects(memberId, q, hasCategoryIds, categoryIds,
+                hasPositionIds, positionIds, provinceCode, hasDistrictCodes, districtCodes);
+        long closedCount = projectRepository.countMyClosedProjects(memberId, q, hasCategoryIds, categoryIds,
+                hasPositionIds, positionIds, provinceCode, hasDistrictCodes, districtCodes);
+
         Pageable pageable = PageRequest.of(page - 1, size);
         List<ProjectRepository.ProjectRow> rows;
 
@@ -467,6 +473,8 @@ public class ProjectService {
                 .page(page)
                 .size(size)
                 .total(total)
+                .recruitingCount(recruitingCount)
+                .closedCount(closedCount)
                 .items(items)
                 .build();
     }
