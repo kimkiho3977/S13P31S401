@@ -3,7 +3,7 @@ spring:
     activate:
       on-profile: admin
 
-  # 데이터베이스 설정 (사용자 서버 MySQL 공유)
+  # 데이터베이스 설정
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://K13S401.p.ssafy.io:3306/moas_db?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
@@ -40,7 +40,7 @@ spring:
     refresh:
       expires-ms: 2592000000 # 30일
 
-# CORS 설정 (관리자용 - 다름!)
+# CORS 설정 (관리자용 - 오버라이드)
 app:
   cors:
     allowed-origins:
@@ -51,6 +51,8 @@ app:
     allowed-headers: Content-Type, Authorization, X-CSRF-Token
     allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
     allow-credentials: true
+  metadata:
+    base-uri: http://54.180.99.55/admin/api/metadata
 
 # Blockchain 설정
 blockchain:
