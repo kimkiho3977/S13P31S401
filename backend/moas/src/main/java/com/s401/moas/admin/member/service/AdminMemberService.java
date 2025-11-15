@@ -5,11 +5,9 @@ import com.s401.moas.admin.inquiry.repository.InquiryRepository;
 import com.s401.moas.admin.inquiry.repository.projection.MemberInquiryCountProjection;
 import com.s401.moas.admin.member.controller.request.UpdatePenaltyRequest;
 import com.s401.moas.admin.member.exception.AdminMemberException;
+import com.s401.moas.admin.member.repository.projection.MemberRoleCountProjection;
 import com.s401.moas.admin.member.repository.projection.MemberWithStatsProjection;
-import com.s401.moas.admin.member.service.dto.MemberDetailDto;
-import com.s401.moas.admin.member.service.dto.MemberListDto;
-import com.s401.moas.admin.member.service.dto.MemberPenaltyListDto;
-import com.s401.moas.admin.member.service.dto.UpdatePenaltyDto;
+import com.s401.moas.admin.member.service.dto.*;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.member.domain.Member;
@@ -341,5 +339,33 @@ public class AdminMemberService {
                 .build();
 
         penaltyRecordRepository.save(record);
+    }
+
+    /**
+     * 회원 통계 조회
+     */
+    public MemberStatisticsDto getMemberStatistics() {
+        // 전체 회원 수 조회
+        Long totalMembers = memberRepository.countActiveMembersTotal();
+
+        // 역할별 회원 수 조회
+        List<MemberRoleCountProjection> roleCounts = memberRepository.countMembersByRole();
+
+        // Map으로 변환
+        Map<String, Long> roleDistribution = roleCounts.stream()
+                .collect(Collectors.toMap(
+                        projection -> projection.getRole().name(),  // ✅ getRole() 사용
+                        MemberRoleCountProjection::getCount         // ✅ getCount() 사용
+                ));
+
+        // 각 역할이 없으면 0으로 초기화
+        roleDistribution.putIfAbsent("PENDING", 0L);
+        roleDistribution.putIfAbsent("LEADER", 0L);
+        roleDistribution.putIfAbsent("ARTIST", 0L);
+
+        return MemberStatisticsDto.builder()
+                .totalMembers(totalMembers)
+                .roleDistribution(roleDistribution)
+                .build();
     }
 }

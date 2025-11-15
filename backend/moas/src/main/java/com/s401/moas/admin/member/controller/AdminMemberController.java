@@ -1,15 +1,9 @@
 package com.s401.moas.admin.member.controller;
 
 import com.s401.moas.admin.member.controller.request.UpdatePenaltyRequest;
-import com.s401.moas.admin.member.controller.response.MemberDetailResponse;
-import com.s401.moas.admin.member.controller.response.MemberListResponse;
-import com.s401.moas.admin.member.controller.response.MemberPenaltyListResponse;
-import com.s401.moas.admin.member.controller.response.UpdatePenaltyResponse;
+import com.s401.moas.admin.member.controller.response.*;
 import com.s401.moas.admin.member.service.AdminMemberService;
-import com.s401.moas.admin.member.service.dto.MemberDetailDto;
-import com.s401.moas.admin.member.service.dto.MemberListDto;
-import com.s401.moas.admin.member.service.dto.MemberPenaltyListDto;
-import com.s401.moas.admin.member.service.dto.UpdatePenaltyDto;
+import com.s401.moas.admin.member.service.dto.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -62,6 +56,14 @@ public class AdminMemberController implements AdminMemberControllerSpec {
             @Valid @RequestBody UpdatePenaltyRequest request) {
         UpdatePenaltyDto dto = adminMemberService.updateMemberPenalty(memberId, request);
         UpdatePenaltyResponse response = UpdatePenaltyResponse.from(dto);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/statistics")
+    @Override
+    public ResponseEntity<MemberStatisticsResponse> getMemberStatistics() {
+        MemberStatisticsDto dto = adminMemberService.getMemberStatistics();
+        MemberStatisticsResponse response = MemberStatisticsResponse.from(dto);
         return ResponseEntity.ok(response);
     }
 }

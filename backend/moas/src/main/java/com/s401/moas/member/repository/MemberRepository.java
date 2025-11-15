@@ -1,5 +1,6 @@
 package com.s401.moas.member.repository;
 
+import com.s401.moas.admin.member.repository.projection.MemberRoleCountProjection;
 import com.s401.moas.admin.member.repository.projection.MemberWithStatsProjection;
 import com.s401.moas.member.domain.Member;
 import com.s401.moas.member.domain.MemberRole;
@@ -10,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface MemberRepository extends JpaRepository<Member, Integer> {
@@ -56,4 +58,20 @@ public interface MemberRepository extends JpaRepository<Member, Integer> {
             @Param("keyword") String keyword,
             Pageable pageable
     );
+
+    /**
+     * 역할별 회원 수 조회 (탈퇴하지 않은 회원만)
+     */
+    @Query("SELECT new com.s401.moas.admin.member.repository.projection.MemberRoleCountProjection(" +
+            "m.role, COUNT(m)) " +
+            "FROM Member m " +
+            "WHERE m.deletedAt IS NULL " +
+            "GROUP BY m.role")
+    List<MemberRoleCountProjection> countMembersByRole();
+
+    /**
+     * 전체 회원 수 조회 (탈퇴하지 않은 회원만)
+     */
+    @Query("SELECT COUNT(m) FROM Member m WHERE m.deletedAt IS NULL")
+    Long countActiveMembersTotal();
 }

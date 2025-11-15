@@ -1,10 +1,7 @@
 package com.s401.moas.admin.member.controller;
 
 import com.s401.moas.admin.member.controller.request.UpdatePenaltyRequest;
-import com.s401.moas.admin.member.controller.response.MemberDetailResponse;
-import com.s401.moas.admin.member.controller.response.MemberListResponse;
-import com.s401.moas.admin.member.controller.response.MemberPenaltyListResponse;
-import com.s401.moas.admin.member.controller.response.UpdatePenaltyResponse;
+import com.s401.moas.admin.member.controller.response.*;
 import com.s401.moas.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -433,4 +430,72 @@ public interface AdminMemberControllerSpec {
             @PathVariable Integer memberId,
             @Valid @RequestBody UpdatePenaltyRequest request
     );
+
+    @Operation(
+            operationId = "05-admin-get-member-statistics",
+            summary = "회원 통계 조회",
+            description = "관리자가 전체 회원 수와 역할별 회원 수 분포를 조회합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "회원 통계 조회 성공",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberStatisticsResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "totalMembers": 1500,
+                                  "roleDistribution": {
+                                    "pending": 50,
+                                    "leader": 600,
+                                    "artist": 850
+                                  }
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패 - errorCode: UNAUTHORIZED",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "UNAUTHORIZED",
+                                  "message": "인증이 필요합니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "권한 없음 - errorCode: FORBIDDEN",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "FORBIDDEN",
+                                  "message": "접근 권한이 없습니다.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "errorCode": "INTERNAL_SERVER_ERROR",
+                                  "message": "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+                                  "timestamp": 1762067112276
+                                }
+                                """)
+                    )
+            )
+    })
+    ResponseEntity<MemberStatisticsResponse> getMemberStatistics();
 }
