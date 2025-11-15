@@ -1,7 +1,10 @@
+// src/api/admin/inquiry.ts
 import api from './admin-axios';
 
 export interface AdminInquiryListItem {
   inquiryId: number;
+  memberId: number;
+  category: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS';
   title: string;
   status: 'PENDING' | 'ANSWERED';
   commentCount: number;
@@ -16,7 +19,7 @@ export interface AdminPageInfo {
 }
 
 export interface AdminInquiryListResponse {
-  inquiries: AdminInquiryListItem[];
+  content: AdminInquiryListItem[];
   pageInfo: AdminPageInfo;
 }
 
@@ -41,7 +44,9 @@ export interface AdminComment {
 
 export interface AdminInquiryDetail {
   inquiryId: number;
+  memberId: number;
   memberNickname: string;
+  category: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS';
   title: string;
   content: string;
   status: 'PENDING' | 'ANSWERED';
@@ -51,18 +56,49 @@ export interface AdminInquiryDetail {
   updatedAt: string;
 }
 
+export interface MemberDetail {
+  id: number;
+  nickname: string;
+  biography: string;
+  email: string;
+  provider: string;
+  providerId: string;
+  phoneNumber: string;
+  profileImageUrl: string;
+  walletAddress: string;
+  role: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  stats: {
+    penaltyScore: number;
+    averageRating: number;
+    reviewCount: number;
+    pendingInquiries: number;
+  };
+}
+
 // 관리자 - 문의 목록 조회
-export const getAdminInquiryList = async (page: number = 0, size: number = 100) => {
+export const getAdminInquiryList = async (
+  page: number = 0,
+  size: number = 100,
+  category?: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS'
+) => {
   const response = await api.get<AdminInquiryListResponse>('/inquiries', {
-    params: { page, size },
+    params: { page, size, ...(category && { category }) },
   });
   return response.data;
 };
 
 // 관리자 - 문의 검색
-export const searchAdminInquiries = async (keyword: string, page: number = 0, size: number = 100) => {
-  const response = await api.get<AdminInquiryListResponse>('/inquiries/search', {
-    params: { keyword, page, size },
+export const searchAdminInquiries = async (
+  keyword: string,
+  page: number = 0,
+  size: number = 100,
+  category?: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS'
+) => {
+  const response = await api.get<AdminInquiryListResponse>('/inquiries', {
+    params: { keyword, page, size, ...(category && { category }) },
   });
   return response.data;
 };
@@ -70,6 +106,12 @@ export const searchAdminInquiries = async (keyword: string, page: number = 0, si
 // 관리자 - 문의 상세 조회
 export const getAdminInquiryDetail = async (inquiryId: number) => {
   const response = await api.get<AdminInquiryDetail>(`/inquiries/${inquiryId}`);
+  return response.data;
+};
+
+// 관리자 - 회원 상세 조회
+export const getMemberDetail = async (memberId: number) => {
+  const response = await api.get<MemberDetail>(`/members/${memberId}`);
   return response.data;
 };
 

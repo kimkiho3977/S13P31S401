@@ -3,10 +3,13 @@ import api from './axios';
 
 export interface InquiryListItem {
   inquiryId: number;
+  memberId: number;
+  category: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS';
   title: string;
-  status: 'PENDING' | 'COMPLETED';
+  status: 'PENDING' | 'ANSWERED';
   commentCount: number;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface PageInfo {
@@ -17,7 +20,7 @@ export interface PageInfo {
 }
 
 export interface InquiryListResponse {
-  inquiries: InquiryListItem[];
+  content: InquiryListItem[];
   pageInfo: PageInfo;
 }
 
@@ -42,10 +45,12 @@ export interface Comment {
 
 export interface InquiryDetail {
   inquiryId: number;
+  memberId: number;
   memberNickname: string;
+  category: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS';
   title: string;
   content: string;
-  status: 'PENDING' | 'COMPLETED';
+  status: 'PENDING' | 'ANSWERED';
   files: FileInfo[];
   comments: Comment[];
   createdAt: string;
@@ -53,15 +58,17 @@ export interface InquiryDetail {
 }
 
 export interface CreateInquiryRequest {
+  category: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS';
   title: string;
   content: string;
-  files?: string[];
+  files?: File[];
 }
 
 export interface CreateInquiryResponse {
   inquiryId: number;
+  category: string;
   title: string;
-  status: 'PENDING' | 'COMPLETED';
+  status: 'PENDING' | 'ANSWERED';
   createdAt: string;
 }
 

@@ -8,7 +8,7 @@ import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
 import ContractList from '@/pages/contract-list/ContractList';
 import ContractViewPage from '@/pages/contract-view/ContractViewPage';
-import Help from '@/pages/help/HelpPage';
+import HelpPage from '@/pages/help/HelpPage';
 import Home from '@/pages/Home';
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
 import LeaderProjectList from '@/pages/leader-project-list/LeaderProjectList';
@@ -74,7 +74,7 @@ export const router = createBrowserRouter([
           { path: 'reviews', element: <MyReviewsSection /> },
         ],
       },
-      { path: 'help', element: <Help /> },
+      { path: 'help', element: <HelpPage /> },
       { path: 'applicant-list', element: <ApplicantListPage /> },
       { path: 'contract/:contractId', element: <ContractViewPage /> },
       { path: 'contract-draft', element: <ContractDraftPage /> },
