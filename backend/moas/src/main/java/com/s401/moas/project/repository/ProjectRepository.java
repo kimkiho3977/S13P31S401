@@ -360,8 +360,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             """, nativeQuery = true)
     long countMyProjectsWithFilters(
             @Param("memberId") Integer memberId,
@@ -404,8 +404,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             GROUP BY r.id
             ORDER BY r.created_at DESC
             """, nativeQuery = true)
@@ -451,8 +451,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             GROUP BY r.id
             ORDER BY r.view_count DESC, r.created_at DESC
             """, nativeQuery = true)
@@ -498,8 +498,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             GROUP BY r.id
             ORDER BY r.start_at ASC, r.created_at DESC
             """, nativeQuery = true)
@@ -545,8 +545,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             GROUP BY r.id
             ORDER BY total_budget DESC, r.created_at DESC
             """, nativeQuery = true)
