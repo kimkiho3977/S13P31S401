@@ -1,6 +1,6 @@
 // src/api/admin/contract.ts
 import api from './admin-axios';
-import type { ContractStatus } from '@/types/contract';
+import type { ContractStatus } from '../../pages/admin/contract/contract';
 
 export interface ContractProject {
   id: number;

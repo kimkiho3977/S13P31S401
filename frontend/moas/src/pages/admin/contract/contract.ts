@@ -1,4 +1,4 @@
-// src/types/contract.ts
+// src/pages/admin/contract/contract.ts
 export type ContractStatus =
   | 'PENDING'
   | 'DECLINED'
