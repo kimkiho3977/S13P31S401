@@ -149,46 +149,34 @@ pipeline {
         }
 
         stage('Deploy Admin Server') {
-            steps {
-                echo '🔨 관리자 서버 배포 시작'
+    steps {
+        echo '🔨 관리자 서버 배포 시작'
+        
+        sshagent(['admin-server-ssh']) {
+            sh '''
+                # 관리자 서버 디렉토리 생성
+                ssh -o StrictHostKeyChecking=no ${ADMIN_USER}@${ADMIN_SERVER} "mkdir -p ${ADMIN_DIR}"
                 
-                sshagent(['admin-server-ssh']) {
-                    sh '''
-                        # 관리자 서버 디렉토리 생성
-                        ssh -o StrictHostKeyChecking=no ${ADMIN_USER}@${ADMIN_SERVER} "mkdir -p ${ADMIN_DIR}"
-                        
-                        # .env 파일 전송
-                        scp .env ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/.env
-                        
-                        # docker-compose-admin.yml을 docker-compose.yml로 전송
-                        scp docker-compose-admin.yml ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/docker-compose.yml
-                        
-                        # backend 디렉토리 전송
-                        scp -r ./backend ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/
-                        
-                        # frontend 디렉토리 전송
-                        scp -r ./frontend ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/
-                        
-                        # 관리자 서버에서 배포 실행
-                        ssh ${ADMIN_USER}@${ADMIN_SERVER} << 'EOF'
-                            cd ${ADMIN_DIR}
-                            echo "🛑 기존 컨테이너 중지"
-                            docker-compose down
-                            
-                            echo "🚀 관리자 서버 빌드 & 시작"
-                            docker-compose up -d --build
-                            
-                            echo "🔍 컨테이너 상태 확인"
-                            docker ps
-                            
-                            echo "✅ 관리자 서버 배포 완료"
-EOF
-                    '''
-                }
+                # .env 파일 전송
+                scp .env ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/.env
                 
-                echo '✅ 관리자 서버 배포 완료'
-            }
+                # docker-compose-admin.yml을 docker-compose.yml로 전송
+                scp docker-compose-admin.yml ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/docker-compose.yml
+                
+                # backend 디렉토리 전송
+                scp -r ./backend ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/
+                
+                # frontend 디렉토리 전송
+                scp -r ./frontend ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/
+                
+                # 관리자 서버에서 배포 실행 (수정된 부분)
+                ssh ${ADMIN_USER}@${ADMIN_SERVER} "cd ${ADMIN_DIR} && echo '🛑 기존 컨테이너 중지' && docker-compose down && echo '🚀 관리자 서버 빌드 & 시작' && docker-compose up -d --build && echo '🔍 컨테이너 상태 확인' && docker ps && echo '✅ 관리자 서버 배포 완료'"
+            '''
         }
+        
+        echo '✅ 관리자 서버 배포 완료'
+    }
+}
         
         stage('Cleanup') {
             steps {
