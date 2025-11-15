@@ -4,33 +4,33 @@ import apiClient from './axios';
 
 // 알림타입 15가지 (CANCELLATION_REJECTED 추가)
 export type AlarmType =
-  | 'APPLICATION_REJECTED' // 1. 아티스트 - 지원 거절
-  | 'CONTRACT_OFFERED' // 2. 아티스트 - 계약서 제시
-  | 'CONTRACT_REOFFERED' // 3. 아티스트 - 계약서 재전송
-  | 'CONTRACT_WITHDRAWN' // 4. 아티스트 - 계약 제안 철회
-  | 'PROJECT_COMPLETED' // 5. 아티스트 - 프로젝트 완료
-  | 'CANCELLATION_REQUESTED_BY_LEADER' // 6. 아티스트 - 리더가 계약 취소 요청
-  | 'CANCELLATION_APPROVED' // 7. 아티스트/리더 - 계약 취소 승인
-  | 'NEW_APPLICATION_RECEIVED' // 8. 리더 - 새 지원
-  | 'CONTRACT_DECLINED' // 10. 리더 - 계약 거절
-  | 'CONTRACT_ACCEPTED_BY_ARTIST' // 11. 리더 - 계약 수락
-  | 'CANCELLATION_REQUESTED_BY_ARTIST' // 12. 리더 - 아티스트가 계약 취소 요청
-  | 'NFT_MINTED' // 14. 양측 - NFT 발행 완료
-  | 'INQUIRY_ANSWERED' // 15. 양측 - 문의 답변
-  | 'CANCELLATION_REJECTED'; // 16. 리더 - 계약 취소 반려
+  | 'APPLICATION_REJECTED'
+  | 'CONTRACT_OFFERED'
+  | 'CONTRACT_REOFFERED'
+  | 'CONTRACT_WITHDRAWN'
+  | 'PROJECT_COMPLETED'
+  | 'CANCELLATION_REQUESTED_BY_LEADER'
+  | 'CANCELLATION_APPROVED'
+  | 'NEW_APPLICATION_RECEIVED'
+  | 'CONTRACT_DECLINED'
+  | 'CONTRACT_ACCEPTED_BY_ARTIST'
+  | 'CANCELLATION_REQUESTED_BY_ARTIST'
+  | 'NFT_MINTED'
+  | 'INQUIRY_ANSWERED'
+  | 'CANCELLATION_REJECTED';
 
 // api 응답타입
 export interface NotificationResponse {
   notifications: RawNotification[];
-  timestamp: number[];
+  timestamp: string; // ISO string으로 변경
 }
 
 export interface RawNotification {
   notificationId: number;
-  alarmType: AlarmType | 'APPLICATION_CANCELED_BY_ARTIST'; // 기존 알림 처리를 위해 유지
+  alarmType: AlarmType | 'APPLICATION_CANCELED_BY_ARTIST';
   relatedId: number;
   isRead: boolean;
-  createdAt: number[]; // [year, month, day, hour, minute, second]
+  createdAt: string; // ISO string으로 변경
 }
 
 // ===== 가공된 알림 데이터 타입 =====
@@ -38,11 +38,10 @@ export interface ProcessedNotification {
   id: number;
   type: AlarmType;
   isRead: boolean;
-  createdAt: string; // ISO string
+  createdAt: string;
   relatedId: number;
   message: string;
   link: string;
-  // 추가 데이터
   projectName?: string;
   artistNickname?: string;
   positionName?: string;
@@ -51,7 +50,6 @@ export interface ProcessedNotification {
 
 // ===== 추가 API 응답 타입 =====
 
-// 1. 지원서 목록 (APPLICATION_REJECTED용)
 export interface MyApplicationsResponse {
   applications: ApplicationItem[];
   pageInfo: {
@@ -82,7 +80,6 @@ export interface ApplicationItem {
   } | null;
 }
 
-// 2. 계약서 상세
 export interface ContractDetailResponse {
   contractId: number;
   title: string;
@@ -109,7 +106,6 @@ export interface ContractDetailResponse {
   };
 }
 
-// 3. 지원서 상세
 export interface ApplicationDetailResponse {
   applicationId: number;
   applicationStatus: string;
@@ -130,7 +126,6 @@ export interface ApplicationDetailResponse {
   portfolio: any;
 }
 
-// 4. 문의 상세
 export interface InquiryDetailResponse {
   inquiryId: number;
   memberNickname: string;
@@ -143,7 +138,6 @@ export interface InquiryDetailResponse {
   updatedAt: string;
 }
 
-// 5. 프로젝트 상세 (NEW_APPLICATION_RECEIVED용)
 export interface ProjectDetailResponse {
   projectId: number;
   title: string;
@@ -179,9 +173,6 @@ export interface ProjectDetailResponse {
 
 // ===== API 함수들 =====
 
-/**
- * 알림 목록 조회
- */
 export const getNotifications = async (params: {
   page?: number;
   size?: number;
@@ -195,23 +186,14 @@ export const getNotifications = async (params: {
   return response.data;
 };
 
-/**
- * 알림 읽음 처리
- */
 export const markNotificationAsRead = async (notificationId: number): Promise<void> => {
   await apiClient.patch(`/notifications/${notificationId}/read`);
 };
 
-/**
- * 전체 알림 읽음 처리
- */
 export const markAllNotificationsAsRead = async (): Promise<void> => {
   await apiClient.patch('/notifications/read-all');
 };
 
-/**
- * 내 지원 현황 조회
- */
 export const getMyApplications = async (params: {
   page?: number;
   size?: number;
@@ -225,17 +207,11 @@ export const getMyApplications = async (params: {
   return response.data;
 };
 
-/**
- * 계약서 상세 조회
- */
 export const getContractDetail = async (contractId: number): Promise<ContractDetailResponse> => {
   const response = await apiClient.get<ContractDetailResponse>(`/contracts/${contractId}`);
   return response.data;
 };
 
-/**
- * 지원서 상세 조회
- */
 export const getApplicationDetail = async (
   applicationId: number,
 ): Promise<ApplicationDetailResponse> => {
@@ -245,37 +221,18 @@ export const getApplicationDetail = async (
   return response.data;
 };
 
-/**
- * 프로젝트 상세 조회
- */
 export const getProjectDetail = async (projectId: number): Promise<ProjectDetailResponse> => {
   const response = await apiClient.get<ProjectDetailResponse>(`/projects/${projectId}`);
   return response.data;
 };
 
-/**
- * 문의 상세 조회
- */
 export const getInquiryDetail = async (inquiryId: number): Promise<InquiryDetailResponse> => {
-  const response = await apiClient.get<InquiryDetailResponse>(
-    `/admin/inquiries/${inquiryId}`,
-  );
+  const response = await apiClient.get<InquiryDetailResponse>(`/member/inquiries/${inquiryId}`);
   return response.data;
 };
 
 // ===== 유틸리티 함수 =====
 
-/**
- * 배열 형태의 createdAt을 ISO string으로 변환
- */
-export const convertCreatedAtToISO = (createdAt: number[]): string => {
-  const [year, month, day, hour, minute, second] = createdAt;
-  return new Date(year, month - 1, day, hour, minute, second).toISOString();
-};
-
-/**
- * 프로젝트명 truncate (12자 초과 시 ...) - 대괄호 추가
- */
 export const truncateProjectName = (name: string): string => {
   if (name.length > 12) {
     return `[${name.substring(0, 12)}...]`;
@@ -283,21 +240,14 @@ export const truncateProjectName = (name: string): string => {
   return `[${name}]`;
 };
 
-/**
- * 알림 메시지 생성 및 추가 데이터 가져오기
- * @returns ProcessedNotification 또는 null (필터링된 알림)
- */
 export const processNotification = async (
   notification: RawNotification,
 ): Promise<ProcessedNotification | null> => {
   const { notificationId, alarmType, relatedId, isRead, createdAt } = notification;
-  
-  // 9번 알림(APPLICATION_CANCELED_BY_ARTIST) 필터링
+
   if (alarmType === 'APPLICATION_CANCELED_BY_ARTIST') {
     return null;
   }
-
-  const createdAtISO = convertCreatedAtToISO(createdAt);
 
   let message = '';
   let link = '';
@@ -316,7 +266,7 @@ export const processNotification = async (
           message = `${projectName} 지원이 거절되었습니다.`;
           link = '/artist-project-list';
         } else {
-          return null; // 데이터를 찾을 수 없으면 필터링
+          return null;
         }
         break;
       }
@@ -350,7 +300,6 @@ export const processNotification = async (
       }
 
       case 'NEW_APPLICATION_RECEIVED': {
-        // 프로젝트 상세 조회로 변경
         const project = await getProjectDetail(relatedId);
         projectName = truncateProjectName(project.title);
         message = `${projectName} 프로젝트에 새 지원자가 등록되었습니다.`;
@@ -388,23 +337,23 @@ export const processNotification = async (
         const inquiry = await getInquiryDetail(relatedId);
         inquiryTitle = `[${inquiry.title}]`;
         message = `${inquiryTitle}에 답변이 작성되었습니다.`;
-        link = `/inquiries/${relatedId}`;
+        link = `/inquiry/${relatedId}`;
         break;
       }
 
       default:
-        return null; // 알 수 없는 타입은 필터링
+        return null;
     }
   } catch (error) {
     console.error('알림 처리 중 오류:', error);
-    return null; // 오류 발생 시 리스트에서 제외
+    return null;
   }
 
   return {
     id: notificationId,
     type: alarmType as AlarmType,
     isRead,
-    createdAt: createdAtISO,
+    createdAt, // 이미 ISO string
     relatedId,
     message,
     link,
