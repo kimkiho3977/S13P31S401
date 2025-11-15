@@ -61,6 +61,8 @@ public class AdminContractService {
             String searchKeyword,
             String title,
             ContractStatus status,
+            Long memberId,      // 추가
+            Long projectId,     // 추가
             int page,
             int size
     ) {
@@ -71,6 +73,8 @@ public class AdminContractService {
                 title,
                 searchType,
                 searchKeyword,
+                memberId,      // 추가
+                projectId,     // 추가
                 pageable
         );
     }
@@ -109,7 +113,7 @@ public class AdminContractService {
                     contract.getProjectId(), contract.getLeaderMemberId(), contract.getArtistMemberId());
         }
 
-        return result.orElseThrow(() -> new IllegalArgumentException("계약을 찾을 수 없습니다."));
+        return result.orElseThrow(ContractException::contractNotFound);
     }
 
     /**

@@ -72,7 +72,7 @@ class ChatServiceTest {
 
     private Member member1;
     private Member member2;
-    private Long projectId = 1L; // 하드코딩
+    private Integer projectId = 1; // 하드코딩
 
     @BeforeEach
     void setUp() throws IOException {
