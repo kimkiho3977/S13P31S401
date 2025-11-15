@@ -27,10 +27,7 @@ export function MarkdownViewer({ content, className = '' }: MarkdownViewerProps)
 
   return (
     <div className={`markdown-viewer-wrapper ${className}`}>
-      <Viewer
-        ref={viewerRef}
-        initialValue={content}
-      />
+      <Viewer ref={viewerRef} initialValue={content} extendedAutolinks={true} />
 
       <style>{`
         .markdown-viewer-wrapper .toastui-editor-contents {
@@ -50,8 +47,9 @@ export function MarkdownViewer({ content, className = '' }: MarkdownViewerProps)
         .markdown-viewer-wrapper .toastui-editor-contents h2 {
           font-size: 1.3em;
           font-weight: bold;
-          margin-top: 1em;
-          margin-bottom: 0.5em;
+          margin-top: 1.2em;
+          margin-bottom: 0.6em;
+          color: #111827;
         }
 
         .markdown-viewer-wrapper .toastui-editor-contents h3 {
@@ -79,7 +77,21 @@ export function MarkdownViewer({ content, className = '' }: MarkdownViewerProps)
           margin-bottom: 0.5em;
         }
 
-        .markdown-viewer-wrapper .toastui-editor-contents li {
+        .markdown-viewer-wrapper .toastui-editor-contents ol {
+          list-style: none;
+          padding-left: 0;
+        }
+
+        .markdown-viewer-wrapper .toastui-editor-contents ol > li {
+          margin-bottom: 1em;
+          padding-left: 0.5em;
+        }
+
+        .markdown-viewer-wrapper .toastui-editor-contents ol > li > p:first-child {
+          display: inline;
+        }
+
+        .markdown-viewer-wrapper .toastui-editor-contents ul > li {
           margin-bottom: 0.25em;
         }
 
