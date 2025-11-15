@@ -296,7 +296,7 @@ export const ContractDetailModal = ({
 
             {/* 계약 이력 */}
             <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
-              <h4 className="text-lg font-semibold text-gray-800 mb-4">계약 이력</h4>
+              <h4 className="text-lg font-semibold text-gray-800 mb-4">계약 변경 이력</h4>
               <ContractLogList logs={logs} />
             </div>
           </div>

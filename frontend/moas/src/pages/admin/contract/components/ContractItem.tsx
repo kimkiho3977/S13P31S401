@@ -21,6 +21,11 @@ export const ContractItem = ({ contract, onClick }: ContractItemProps) => {
     return new Intl.NumberFormat('ko-KR').format(amount);
   };
 
+  // 상태에 따른 텍스트 크기 결정
+  const getTextSize = (status: string) => {
+    return status === 'ARTIST_SIGNED' || status === 'DECLINED' ? 'text-[0.6rem]' : 'text-xs';
+  };
+
   return (
     <tr
       onClick={onClick}
@@ -79,7 +84,7 @@ export const ContractItem = ({ contract, onClick }: ContractItemProps) => {
       <td className="px-4 py-4">
         <div className="flex justify-center">
           <span
-            className={`px-3 py-1 text-xs font-semibold rounded-full border ${CONTRACT_STATUS_COLORS[contract.status]}`}
+            className={`px-2 py-1 ${getTextSize(contract.status)} font-semibold rounded-full border ${CONTRACT_STATUS_COLORS[contract.status]} whitespace-pre-line leading-tight`}
           >
             {CONTRACT_STATUS_MAP[contract.status]}
           </span>

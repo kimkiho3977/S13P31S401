@@ -28,7 +28,7 @@ export const ContractLogList = ({ logs }: ContractLogListProps) => {
   if (logs.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-600">계약 이력이 없습니다.</p>
+        <p className="text-gray-600">계약 변경 이력이 없습니다.</p>
       </div>
     );
   }

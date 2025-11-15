@@ -11,15 +11,15 @@ export type ContractStatus =
   | 'CANCELED';
 
 export const CONTRACT_STATUS_MAP: Record<ContractStatus, string> = {
-  PENDING: 'PENDING',
-  DECLINED: 'DECLINED',
-  WITHDRAWN: 'WITHDRAWN',
-  ARTIST_SIGNED: 'ARTIST_SIGNED',
-  PAYMENT_PENDING: 'PAYMENT_PENDING',
-  PAYMENT_COMPLETED: 'PAYMENT_COMPLETED',
-  COMPLETED: 'COMPLETED',
-  CANCELLATION_REQUESTED: 'CANCELLATION_REQUESTED',
-  CANCELED: 'CANCELED',
+  PENDING: '계약서 제안',
+  DECLINED: '아티스트 계약 거절',
+  WITHDRAWN: '계약서 철회',
+  ARTIST_SIGNED: '아티스트 서명 완료',
+  PAYMENT_PENDING: '결제 대기',
+  PAYMENT_COMPLETED: '결제 완료',
+  COMPLETED: '정산 완료',
+  CANCELLATION_REQUESTED: '취소 요청',
+  CANCELED: '취소 완료',
 };
 
 export const CONTRACT_STATUS_COLORS: Record<ContractStatus, string> = {

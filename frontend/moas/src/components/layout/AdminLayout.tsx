@@ -64,7 +64,7 @@ const AdminLayout = () => {
   return (
     <div className="flex h-screen bg-gray-100 font-pretendard">
       {/* 사이드바 */}
-      <aside className="w-72 bg-white shadow-lg flex flex-col">
+      <aside className="w-64 bg-white shadow-lg flex flex-col">
         {/* 로고 */}
         <div className="h-16 flex items-center gap-4 px-6 border-b border-gray-200">
           <img src={favicon} alt="MOAS logo" className="w-8 h-8 object-contain" />
