@@ -2,7 +2,10 @@ package com.s401.moas.admin.inquiry.service;
 
 import com.s401.moas.admin.auth.domain.Admin;
 import com.s401.moas.admin.auth.repository.AdminRepository;
+import com.s401.moas.admin.inquiry.controller.request.CreateInquiryCommentRequest;
+import com.s401.moas.admin.inquiry.controller.request.CreateInquiryRequest;
 import com.s401.moas.admin.inquiry.domain.Inquiry;
+import com.s401.moas.admin.inquiry.domain.InquiryCategory;  // ✅ import 추가
 import com.s401.moas.admin.inquiry.domain.InquiryComment;
 import com.s401.moas.admin.inquiry.domain.InquiryCommentFile;
 import com.s401.moas.admin.inquiry.domain.InquiryFile;
@@ -61,18 +64,19 @@ public class MemberInquiryService {
      * 문의 작성
      */
     @Transactional
-    public InquiryDto createInquiry(Integer memberId, String title, String content, List<MultipartFile> files) {
+    public InquiryDto createInquiry(Integer memberId, CreateInquiryRequest request) {
         try {
             // 1. 파일 유효성 검증
-            if (files != null && !files.isEmpty()) {
-                FileValidator.validateFiles(files, maxFiles, maxFileSize, maxTotalSize);
+            if (request.getFiles() != null && !request.getFiles().isEmpty()) {
+                FileValidator.validateFiles(request.getFiles(), maxFiles, maxFileSize, maxTotalSize);
             }
 
             // 2. 문의 엔티티 생성
             Inquiry inquiry = Inquiry.builder()
                     .memberId(memberId)
-                    .title(title)
-                    .content(content)
+                    .category(request.getCategory())
+                    .title(request.getTitle())
+                    .content(request.getContent())
                     .status(InquiryStatus.PENDING)
                     .createdAt(LocalDateTime.now())
                     .build();
@@ -80,13 +84,14 @@ public class MemberInquiryService {
             Inquiry savedInquiry = inquiryRepository.save(inquiry);
 
             // 3. 첨부파일 업로드
-            if (files != null && !files.isEmpty()) {
-                uploadInquiryFiles(savedInquiry.getId(), files);
+            if (request.getFiles() != null && !request.getFiles().isEmpty()) {
+                uploadInquiryFiles(savedInquiry.getId(), request.getFiles());
             }
 
             return InquiryDto.builder()
                     .inquiryId(savedInquiry.getId())
                     .memberId(savedInquiry.getMemberId())
+                    .category(savedInquiry.getCategory())
                     .title(savedInquiry.getTitle())
                     .status(savedInquiry.getStatus())
                     .commentCount(0L)
@@ -100,10 +105,24 @@ public class MemberInquiryService {
     }
 
     /**
-     * 내 문의 목록 조회
+     * ✅ 통합된 내 문의 목록 조회/검색
      */
-    public Page<InquiryDto> getMyInquiries(Integer memberId, Pageable pageable) {
-        Page<Inquiry> inquiries = inquiryRepository.findByMemberIdOrderByCreatedAtDesc(memberId, pageable);
+    public Page<InquiryDto> getMyInquiries(
+            Integer memberId,
+            InquiryCategory category,
+            String keyword,
+            Pageable pageable) {
+
+        log.info("내 문의 목록 조회/검색 - memberId: {}, category: {}, keyword: {}",
+                memberId, category, keyword);
+
+        // ✅ 동적 쿼리 메서드 사용
+        Page<Inquiry> inquiries = inquiryRepository.searchMyInquiries(
+                memberId,
+                category,
+                keyword,
+                pageable
+        );
 
         return inquiries.map(inquiry -> {
             long commentCount = inquiryCommentRepository.countByInquiryIdAndDeletedAtIsNull(inquiry.getId());
@@ -111,27 +130,7 @@ public class MemberInquiryService {
             return InquiryDto.builder()
                     .inquiryId(inquiry.getId())
                     .memberId(inquiry.getMemberId())
-                    .title(inquiry.getTitle())
-                    .status(inquiry.getStatus())
-                    .commentCount(commentCount)
-                    .createdAt(inquiry.getCreatedAt())
-                    .updatedAt(inquiry.getUpdatedAt())
-                    .build();
-        });
-    }
-
-    /**
-     * 내 문의 검색
-     */
-    public Page<InquiryDto> searchMyInquiries(Integer memberId, String keyword, Pageable pageable) {
-        Page<Inquiry> inquiries = inquiryRepository.searchByMemberIdAndKeyword(memberId, keyword, pageable);
-
-        return inquiries.map(inquiry -> {
-            long commentCount = inquiryCommentRepository.countByInquiryIdAndDeletedAtIsNull(inquiry.getId());
-
-            return InquiryDto.builder()
-                    .inquiryId(inquiry.getId())
-                    .memberId(inquiry.getMemberId())
+                    .category(inquiry.getCategory())  // ✅ 추가
                     .title(inquiry.getTitle())
                     .status(inquiry.getStatus())
                     .commentCount(commentCount)
@@ -160,7 +159,7 @@ public class MemberInquiryService {
      * 댓글 작성 (회원)
      */
     @Transactional
-    public InquiryCommentDto createComment(Integer inquiryId, Integer memberId, String content, List<MultipartFile> files) {
+    public InquiryCommentDto createComment(Integer inquiryId, Integer memberId, CreateInquiryCommentRequest request) {
         try {
             // 1. 문의 조회 및 권한 확인
             Inquiry inquiry = inquiryRepository.findById(inquiryId)
@@ -171,15 +170,15 @@ public class MemberInquiryService {
             }
 
             // 2. 파일 유효성 검증
-            if (files != null && !files.isEmpty()) {
-                FileValidator.validateFiles(files, maxFiles, maxFileSize, maxTotalSize);
+            if (request.getFiles() != null && !request.getFiles().isEmpty()) {
+                FileValidator.validateFiles(request.getFiles(), maxFiles, maxFileSize, maxTotalSize);
             }
 
             // 3. 댓글 생성 (adminId는 NULL → 회원 댓글)
             InquiryComment comment = InquiryComment.builder()
                     .inquiryId(inquiryId)
                     .adminId(null)
-                    .content(content)
+                    .content(request.getContent())
                     .createdAt(LocalDateTime.now())
                     .build();
 
@@ -187,8 +186,8 @@ public class MemberInquiryService {
 
             // 4. 첨부파일 업로드
             List<InquiryCommentFile> savedFiles = null;
-            if (files != null && !files.isEmpty()) {
-                savedFiles = uploadCommentFiles(savedComment.getId(), files);
+            if (request.getFiles() != null && !request.getFiles().isEmpty()) {
+                savedFiles = uploadCommentFiles(savedComment.getId(), request.getFiles());
             }
 
             // 5. 회원 정보 조회 (문의 작성자)
@@ -244,6 +243,7 @@ public class MemberInquiryService {
         Inquiry updatedInquiry = Inquiry.builder()
                 .id(inquiry.getId())
                 .memberId(inquiry.getMemberId())
+                .category(inquiry.getCategory())  // ✅ 추가
                 .title(inquiry.getTitle())
                 .content(inquiry.getContent())
                 .status(InquiryStatus.CLOSED)
@@ -338,6 +338,7 @@ public class MemberInquiryService {
                 .inquiryId(inquiry.getId())
                 .memberId(inquiry.getMemberId())
                 .memberNickname(member.getNickname())
+                .category(inquiry.getCategory())  // ✅ 추가
                 .title(inquiry.getTitle())
                 .content(inquiry.getContent())
                 .status(inquiry.getStatus())
