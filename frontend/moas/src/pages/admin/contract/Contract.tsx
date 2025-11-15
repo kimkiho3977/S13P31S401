@@ -1,3 +1,4 @@
+// src/pages/admin/contract/Contract.tsx
 export const Contract = () => {
   return (
     <div className="p-8">
