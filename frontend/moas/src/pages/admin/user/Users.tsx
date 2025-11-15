@@ -19,7 +19,6 @@ export const Users = () => {
     <div className="p-8 font-pretendard">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800">사용자 관리</h1>
-        <p className="text-gray-600 mt-2">회원 정보를 조회하고 관리할 수 있습니다</p>
       </div>
 
       {/* 탭 메뉴 */}
