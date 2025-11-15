@@ -11,7 +11,7 @@ export default function ProjectList({ projects, onBookmark }: ProjectListProps) 
   if (projects.length === 0) {
     return (
       <div className="py-20 text-center font-pretendard">
-        <h3 className="text-xl font-semibold text-moas-gray-7 mb-2">검색 결과가 없습니다</h3>
+        <h3 className="text-xl font-medium text-moas-gray-7 mb-2">검색 결과가 없습니다.</h3>
       </div>
     );
   }

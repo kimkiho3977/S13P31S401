@@ -15,6 +15,8 @@ export interface ProjectItem {
   id: number;
   title: string;
   summary: string;
+  leaderNickname: string; // 
+  leaderProfileImageUrl: string | null; // 
   thumbnailUrl: string | null;
   isOnline: boolean;
   provinceCode: string;
@@ -32,7 +34,7 @@ export interface ProjectItem {
   isClosed: boolean; // 프로젝트 마감 여부
 }
 
-// ⭐ 프로젝트 상세 조회 API 응답 타입 (NEW)
+// 프로젝트 상세 조회 API 응답 타입 (NEW)
 export interface ProjectDetailResponse {
   projectId: number;
   title: string;
@@ -73,7 +75,7 @@ export interface ProjectListResponse {
 }
 
 // 프론트엔드에서 사용하는 Project 타입 (변환된 형태)
-export interface Project extends Omit<ProjectItem, 'startAt' | 'endAt'> {
+export interface Project extends Omit<ProjectItem, 'startAt' | 'endAt' | 'leaderNickname' | 'leaderProfileImageUrl'> {
   // 기존 필드
   mainCategoryId: number;
   subCategoryIds: number[];
@@ -91,6 +93,9 @@ export interface Project extends Omit<ProjectItem, 'startAt' | 'endAt'> {
   // ProjectItem의 날짜 필드도 유지 (호환성)
   startAt: string | number;
   endAt: string | number;
+  // 리더 정보 (API에서 받은 것) - optional로 재정의
+  leaderNickname?: string;
+  leaderProfileImageUrl?: string | null;
 }
 
 // 프로젝트 등록 요청 타입
