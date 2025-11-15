@@ -108,8 +108,7 @@ public class S3Service {
 
         s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
 
-        String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
-        String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, encodedFileName);
+        String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, fileName);
 
         log.info("S3 파일 업로드 완료 (커스텀 이름): {}", fileUrl);
         return fileUrl;
