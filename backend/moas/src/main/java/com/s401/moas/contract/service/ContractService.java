@@ -451,7 +451,7 @@ public class ContractService {
      * @return 상태 변경 및 결제 정보가 포함된 DTO
      */
     @Transactional
-    public ContractFinalizeResponseDto finalizeContract(Long contractId, Integer leaderMemberId, String leaderSignature) {
+    public ContractFinalizeResponseDto finalizeContract(Long contractId, Integer leaderMemberId, String leaderSignature, String nftImageUrl) {
         // 1. 계약서 조회 및 리더 권한 검증
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(ContractException::contractNotFound);
@@ -473,8 +473,12 @@ public class ContractService {
         // 3. 엔티티의 비즈니스 메서드 호출 (상태 변경 및 409 Conflict 검증)
         contract.finalizeContract(leaderSignature);
 
-        // --- 4. 실제 PaymentService를 호출하여 결제 주문 생성 ---
-        // 4-1 (멱등성 추가) 해당 계약에 대해 이미 'PENDING' 상태 주문이 있는지 확인
+        // 4. 프론트엔드로부터 받은 NFT 이미지 URL을 엔티티에 저장합니다.
+        contract.setNftImageUrl(nftImageUrl);
+        log.info("계약 ID {}에 대한 NFT 이미지 URL 저장 완료: {}", contractId, nftImageUrl);
+
+        // --- 5. 실제 PaymentService를 호출하여 결제 주문 생성 ---
+        // 5-1 (멱등성 추가) 해당 계약에 대해 이미 'PENDING' 상태 주문이 있는지 확인
         Optional<Order> existingPendingOrder = orderRepository.findFirstByContractIdAndStatusOrderByCreatedAtDesc(contractId, OrderStatus.PENDING);
 
         Order orderToPay;
@@ -488,7 +492,7 @@ public class ContractService {
             orderToPay = paymentService.createPendingOrder(contract);
         }
 
-        // 5. 프론트엔드에 전달할 결제 정보 DTO 생성
+        // 6. 프론트엔드에 전달할 결제 정보 DTO 생성
         ContractFinalizeResponseDto.PaymentInfo paymentInfo = ContractFinalizeResponseDto.PaymentInfo.builder()
                 .orderId(orderToPay.getId())
                 .amount(orderToPay.getAmount())
@@ -521,6 +525,8 @@ public class ContractService {
         if (!contract.getLeaderMemberId().equals(leaderMemberId)) {
             throw ContractException.contractAccessDenied();
         }
+
+        processContractCompletion(contractId);
 
         Contract updatedContract = contractRepository.findById(contractId)
                 .orElseThrow(ContractException::contractNotFound);
