@@ -3,10 +3,13 @@ import { useState } from 'react';
 import { Search } from 'lucide-react';
 
 type TabType = 'all' | 'pending' | 'answered';
+type CategoryType = 'all' | 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS';
 
 interface InquiryHeaderProps {
   activeTab: TabType;
+  activeCategory: CategoryType;
   onTabChange: (tab: TabType) => void;
+  onCategoryChange: (category: CategoryType) => void;
   onSearch: (keyword: string) => void;
   counts: {
     all: number;
@@ -15,7 +18,14 @@ interface InquiryHeaderProps {
   };
 }
 
-export const InquiryHeader = ({ activeTab, onTabChange, onSearch, counts }: InquiryHeaderProps) => {
+export const InquiryHeader = ({
+  activeTab,
+  activeCategory,
+  onTabChange,
+  onCategoryChange,
+  onSearch,
+  counts,
+}: InquiryHeaderProps) => {
   const [searchInput, setSearchInput] = useState('');
 
   const handleSearch = (e: React.FormEvent) => {
@@ -29,10 +39,18 @@ export const InquiryHeader = ({ activeTab, onTabChange, onSearch, counts }: Inqu
     { id: 'answered' as TabType, label: '답변 완료', count: counts.answered },
   ];
 
+  const categories = [
+    { id: 'all' as CategoryType, label: '전체 유형' },
+    { id: 'MEMBER' as CategoryType, label: '사용자관리' },
+    { id: 'CONTRACT' as CategoryType, label: '계약관리' },
+    { id: 'PAYMENT' as CategoryType, label: '정산관리' },
+    { id: 'OTHERS' as CategoryType, label: '기타' },
+  ];
+
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-      {/* 탭 */}
-      <div className="flex items-center gap-4 mb-6">
+      {/* 상태 탭 */}
+      <div className="flex items-center gap-4 mb-4">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -44,6 +62,23 @@ export const InquiryHeader = ({ activeTab, onTabChange, onSearch, counts }: Inqu
             }`}
           >
             {tab.label} ({tab.count})
+          </button>
+        ))}
+      </div>
+
+      {/* 카테고리 필터 */}
+      <div className="flex items-center gap-3 mb-6">
+        {categories.map((category) => (
+          <button
+            key={category.id}
+            onClick={() => onCategoryChange(category.id)}
+            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+              activeCategory === category.id
+                ? 'bg-gray-800 text-white'
+                : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+            }`}
+          >
+            {category.label}
           </button>
         ))}
       </div>

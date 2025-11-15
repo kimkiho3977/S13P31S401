@@ -1,20 +1,27 @@
 // src/pages/admin/inquiry/Inquiry.tsx
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAdminInquiryList, searchAdminInquiries } from '@/api/admin/inquiry';
+import { getAdminInquiryList, searchAdminInquiries, getMemberDetail } from '@/api/admin/inquiry';
 import type { AdminInquiryListItem } from '@/api/admin/inquiry';
 import { InquiryHeader } from './components/InquiryHeader';
 import { InquiryList } from './components/InquiryList';
 import { Loader2 } from 'lucide-react';
 
 type TabType = 'all' | 'pending' | 'answered';
+type CategoryType = 'all' | 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS';
+
+interface InquiryWithMember extends AdminInquiryListItem {
+  memberNickname?: string;
+  profileImageUrl?: string;
+}
 
 export const Inquiry = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('all');
+  const [activeCategory, setActiveCategory] = useState<CategoryType>('all');
   const [_, setSearchKeyword] = useState('');
-  const [allInquiries, setAllInquiries] = useState<AdminInquiryListItem[]>([]);
-  const [filteredInquiries, setFilteredInquiries] = useState<AdminInquiryListItem[]>([]);
+  const [allInquiries, setAllInquiries] = useState<InquiryWithMember[]>([]);
+  const [filteredInquiries, setFilteredInquiries] = useState<InquiryWithMember[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +30,7 @@ export const Inquiry = () => {
 
   useEffect(() => {
     loadInquiries();
-  }, []);
+  }, [activeCategory]);
 
   useEffect(() => {
     filterInquiries();
@@ -33,8 +40,30 @@ export const Inquiry = () => {
     try {
       setIsLoading(true);
       setError(null);
-      const data = await getAdminInquiryList(0, 100);
-      setAllInquiries(data.inquiries);
+      const category = activeCategory === 'all' ? undefined : activeCategory;
+      const data = await getAdminInquiryList(0, 100, category);
+
+      // 각 문의의 회원 정보 조회
+      const inquiriesWithMember = await Promise.all(
+        data.content.map(async (inquiry) => {
+          try {
+            const memberData = await getMemberDetail(inquiry.memberId);
+            return {
+              ...inquiry,
+              memberNickname: memberData.nickname,
+              profileImageUrl: memberData.profileImageUrl,
+            };
+          } catch {
+            return {
+              ...inquiry,
+              memberNickname: '알 수 없음',
+              profileImageUrl: undefined,
+            };
+          }
+        }),
+      );
+
+      setAllInquiries(inquiriesWithMember);
     } catch (err) {
       setError('문의 목록을 불러오는데 실패했습니다.');
       console.error('문의 목록 로드 실패:', err);
@@ -54,8 +83,29 @@ export const Inquiry = () => {
       setIsLoading(true);
       setError(null);
       setSearchKeyword(keyword);
-      const data = await searchAdminInquiries(keyword, 0, 100);
-      setAllInquiries(data.inquiries);
+      const category = activeCategory === 'all' ? undefined : activeCategory;
+      const data = await searchAdminInquiries(keyword, 0, 100, category);
+
+      const inquiriesWithMember = await Promise.all(
+        data.content.map(async (inquiry) => {
+          try {
+            const memberData = await getMemberDetail(inquiry.memberId);
+            return {
+              ...inquiry,
+              memberNickname: memberData.nickname,
+              profileImageUrl: memberData.profileImageUrl,
+            };
+          } catch {
+            return {
+              ...inquiry,
+              memberNickname: '알 수 없음',
+              profileImageUrl: undefined,
+            };
+          }
+        }),
+      );
+
+      setAllInquiries(inquiriesWithMember);
       setCurrentPage(1);
     } catch (err) {
       setError('검색에 실패했습니다.');
@@ -82,11 +132,15 @@ export const Inquiry = () => {
     setCurrentPage(1);
   };
 
-  const handleInquiryClick = (inquiryId: number) => {
-    navigate(`/admin/inquiry/${inquiryId}`);
+  const handleCategoryChange = (category: CategoryType) => {
+    setActiveCategory(category);
+    setCurrentPage(1);
   };
 
-  // 페이지네이션
+  const handleInquiryClick = (inquiryId: number, profileImageUrl?: string) => {
+    navigate(`/admin/inquiry/${inquiryId}`, { state: { profileImageUrl } });
+  };
+
   const totalPages = Math.ceil(filteredInquiries.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
@@ -109,7 +163,9 @@ export const Inquiry = () => {
 
       <InquiryHeader
         activeTab={activeTab}
+        activeCategory={activeCategory}
         onTabChange={handleTabChange}
+        onCategoryChange={handleCategoryChange}
         onSearch={handleSearch}
         counts={getCounts()}
       />

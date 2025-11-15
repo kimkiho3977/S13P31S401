@@ -44,14 +44,24 @@ const InquiryDetail = () => {
     });
   };
 
-  const getStatusText = (status: 'PENDING' | 'COMPLETED') => {
+  const getStatusText = (status: 'PENDING' | 'ANSWERED') => {
     return status === 'PENDING' ? '답변 대기 중' : '답변 완료';
   };
 
-  const getStatusColor = (status: 'PENDING' | 'COMPLETED') => {
+  const getStatusColor = (status: 'PENDING' | 'ANSWERED') => {
     return status === 'PENDING'
       ? 'bg-gray-400 text-white border-gray-400'
       : 'bg-black text-white border-black';
+  };
+
+  const getCategoryText = (category: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS') => {
+    const categoryMap = {
+      MEMBER: '사용자관리',
+      CONTRACT: '계약관리',
+      PAYMENT: '정산관리',
+      OTHERS: '기타',
+    };
+    return categoryMap[category];
   };
 
   if (isLoading) {
@@ -83,7 +93,6 @@ const InquiryDetail = () => {
 
   return (
     <div className="max-w-5xl mx-auto p-8 font-pretendard">
-      {/* 페이지 헤더 */}
       <div className="w-full flex justify-between items-start mb-8">
         <div className="flex-1">
           <button
@@ -100,16 +109,19 @@ const InquiryDetail = () => {
         </div>
       </div>
 
-      {/* 문의 내용 */}
       <div className="bg-white rounded-2xl border-2 border-moas-gray-3 p-8 mb-6">
-        {/* 헤더 */}
         <div className="flex items-start justify-between mb-6 pb-6 border-b border-moas-gray-3">
           <div className="flex-1">
             <h2 className="text-2xl font-semibold text-moas-text mb-2">{inquiry.title}</h2>
-            <div className="flex items-center gap-4 text-sm text-moas-gray-6">
+            <div className="flex items-center gap-4 text-sm text-moas-gray-6 mb-2">
               <span>{inquiry.memberNickname}</span>
               <span>•</span>
               <span>{formatDate(inquiry.createdAt)}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-700 border border-gray-300">
+                {getCategoryText(inquiry.category)}
+              </span>
             </div>
           </div>
           <span
@@ -119,12 +131,10 @@ const InquiryDetail = () => {
           </span>
         </div>
 
-        {/* 본문 */}
         <div className="mb-6">
           <p className="text-moas-text whitespace-pre-wrap leading-relaxed">{inquiry.content}</p>
         </div>
 
-        {/* 첨부 파일 */}
         {inquiry.files && inquiry.files.length > 0 && (
           <div className="mt-6 pt-6 border-t border-moas-gray-3">
             <h3 className="text-sm font-semibold text-moas-text mb-3">첨부 파일</h3>
@@ -148,7 +158,6 @@ const InquiryDetail = () => {
         )}
       </div>
 
-      {/* 댓글 섹션 (읽기 전용) */}
       {inquiry.comments && inquiry.comments.length > 0 && (
         <div className="bg-white rounded-2xl border-2 border-moas-gray-3 p-8">
           <h3 className="text-lg font-semibold text-moas-text mb-6 flex items-center gap-2">
@@ -156,7 +165,6 @@ const InquiryDetail = () => {
             답변 {inquiry.comments.length}
           </h3>
 
-          {/* 댓글 목록 */}
           <div className="space-y-4">
             {inquiry.comments.map((comment) => (
               <div

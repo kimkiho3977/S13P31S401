@@ -1,6 +1,6 @@
 // src/pages/admin/inquiry/components/InquiryDetailPage.tsx
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Loader2, FileText, Download, ArrowLeft, MessageSquare } from 'lucide-react';
 import { getAdminInquiryDetail } from '@/api/admin/inquiry';
 import type { AdminInquiryDetail } from '@/api/admin/inquiry';
@@ -9,6 +9,8 @@ import { CommentForm } from './CommentForm';
 export const InquiryDetailPage = () => {
   const { inquiryId } = useParams<{ inquiryId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const profileImageUrl = location.state?.profileImageUrl;
   const [inquiry, setInquiry] = useState<AdminInquiryDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,16 @@ export const InquiryDetailPage = () => {
       ? 'bg-gray-400 text-white border-gray-400'
       : 'bg-black text-white border-black';
 
+  const getCategoryText = (category: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS') => {
+    const categoryMap = {
+      MEMBER: '사용자관리',
+      CONTRACT: '계약관리',
+      PAYMENT: '정산관리',
+      OTHERS: '기타',
+    };
+    return categoryMap[category];
+  };
+
   const handleCommentSuccess = () => {
     loadInquiryDetail();
   };
@@ -86,7 +98,6 @@ export const InquiryDetailPage = () => {
   return (
     <div className="p-8 font-pretendard">
       <div className="max-w-5xl mx-auto">
-        {/* 헤더 */}
         <div className="mb-8">
           <button
             onClick={() => navigate('/admin/inquiry')}
@@ -98,15 +109,30 @@ export const InquiryDetailPage = () => {
           <h1 className="text-3xl font-bold text-gray-800">문의 상세</h1>
         </div>
 
-        {/* 문의 내용 */}
         <div className="bg-white rounded-xl border-2 border-gray-200 p-8 mb-6">
           <div className="flex items-start justify-between mb-6 pb-6 border-b border-gray-200">
             <div className="flex-1">
-              <h2 className="text-2xl font-semibold text-gray-800 mb-2">{inquiry.title}</h2>
-              <div className="flex items-center gap-4 text-sm text-gray-600">
-                <span>{inquiry.memberNickname}</span>
-                <span>•</span>
-                <span>{formatDate(inquiry.createdAt)}</span>
+              <div className="flex items-center gap-3 mb-3">
+                {profileImageUrl && (
+                  <img
+                    src={profileImageUrl}
+                    alt={inquiry.memberNickname}
+                    className="w-10 h-10 rounded-full object-cover"
+                  />
+                )}
+                <div>
+                  <h2 className="text-2xl font-semibold text-gray-800">{inquiry.title}</h2>
+                  <div className="flex items-center gap-4 text-sm text-gray-600 mt-1">
+                    <span>{inquiry.memberNickname}</span>
+                    <span>•</span>
+                    <span>{formatDate(inquiry.createdAt)}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 mt-2">
+                <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-700 border border-gray-300">
+                  {getCategoryText(inquiry.category)}
+                </span>
               </div>
             </div>
             <span
@@ -143,7 +169,6 @@ export const InquiryDetailPage = () => {
           )}
         </div>
 
-        {/* 댓글 목록 */}
         {inquiry.comments && inquiry.comments.length > 0 && (
           <div className="bg-white rounded-xl border-2 border-gray-200 p-8 mb-6">
             <h3 className="text-lg font-semibold text-gray-800 mb-6 flex items-center gap-2">
@@ -194,7 +219,6 @@ export const InquiryDetailPage = () => {
           </div>
         )}
 
-        {/* 답변 작성 폼 */}
         <CommentForm inquiryId={Number(inquiryId)} onSuccess={handleCommentSuccess} />
       </div>
     </div>
