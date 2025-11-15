@@ -12,6 +12,8 @@ public class ProjectListDto {
     int page;
     int size;
     long total;
+    Long recruitingCount;
+    Long closedCount;
     List<ProjectItemDto> items;
 
     @Value
