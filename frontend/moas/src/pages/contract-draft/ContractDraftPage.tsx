@@ -640,7 +640,33 @@ function ContractDraftPage() {
       console.log('📤 AI 계약서 생성 요청:', requestData);
 
       const response = await describeContract(requestData);
-      setDescription(response.description);
+
+      console.log('📥 AI 계약서 생성 응답 (전체):', response);
+      console.log('📥 description 필드만:', response.description);
+
+      // 백엔드가 description에 JSON 문자열을 감싸서 보내는 경우 처리
+      let actualDescription = response.description;
+
+      // "아래는 AI가 생성한..." 으로 시작하는 경우, JSON 파싱 시도
+      if (actualDescription.includes('{') && actualDescription.includes('"description"')) {
+        try {
+          // JSON 부분만 추출
+          const jsonStart = actualDescription.indexOf('{');
+          const jsonEnd = actualDescription.lastIndexOf('}') + 1;
+          const jsonString = actualDescription.substring(jsonStart, jsonEnd);
+
+          const parsed = JSON.parse(jsonString);
+          if (parsed.description) {
+            actualDescription = parsed.description;
+            console.log('✅ JSON 파싱 성공, description 추출:', actualDescription.substring(0, 100) + '...');
+          }
+        } catch (e) {
+          console.warn('⚠️ JSON 파싱 실패, 원본 그대로 사용:', e);
+        }
+      }
+
+      // 백엔드에서 받은 \n 문자를 실제 줄바꿈으로 변환
+      setDescription(actualDescription.replace(/\\n/g, '\n'));
 
       console.log('✅ AI 계약서 생성 성공');
     } catch (error: any) {

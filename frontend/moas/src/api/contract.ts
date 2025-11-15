@@ -28,7 +28,11 @@ export interface DescribeContractRequest {
 }
 
 export interface DescribeContractResponse {
+  title: string;
   description: string;
+  totalAmount: number;
+  startAt: string;
+  endAt: string;
 }
 
 /**
