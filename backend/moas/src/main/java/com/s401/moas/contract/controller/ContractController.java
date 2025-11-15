@@ -216,7 +216,8 @@ public class ContractController {
         ContractFinalizeResponseDto responseDto = contractService.finalizeContract(
                 contractId,
                 leaderMemberId,
-                request.getLeaderSignature()
+                request.getLeaderSignature(),
+                request.getNftImageUrl()
         );
         ContractFinalizeResponse response = ContractFinalizeResponse.from(responseDto);
 

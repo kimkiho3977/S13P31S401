@@ -220,6 +220,7 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`contract` (
   `project_id` INT UNSIGNED NOT NULL COMMENT '프로젝트 ID',
   `leader_member_id` INT UNSIGNED NOT NULL COMMENT '리더 회원 ID',
   `artist_member_id` INT UNSIGNED NOT NULL COMMENT '아티스트(계약자) 회원 ID',
+  `nft_image_url` VARCHAR(255) NULL DEFAULT NULL COMMENT 'NFT 기본 이미지 원본 URL' ,
   `title` VARCHAR(100) NOT NULL COMMENT '계약명',
   `description` TEXT NULL DEFAULT NULL COMMENT '계약 설명',
   `start_at` DATETIME NOT NULL COMMENT '계약 시작일',

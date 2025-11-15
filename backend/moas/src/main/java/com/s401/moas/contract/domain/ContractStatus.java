@@ -1,51 +1,24 @@
 package com.s401.moas.contract.domain;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /**
  * 계약의 생명주기를 나타내는 상태 Enum 입니다.
  */
+@Getter
+@RequiredArgsConstructor
 public enum ContractStatus {
-    /**
-     * 협상 단계: 리더가 제안하고 아티스트의 응답을 기다리는 초기 상태입니다.
-     */
-    PENDING,
+    PENDING("아티스트 응답 대기"),
+    DECLINED("거절됨"),
+    WITHDRAWN("철회됨"),
+    ARTIST_SIGNED("아티스트 서명 완료"),
+    PAYMENT_PENDING("결제 진행 중"),
+    PAYMENT_COMPLETED("결제 완료"),
+    COMPLETED("계약 이행 완료"),
+    CANCELLATION_REQUESTED("취소 요청 중"),
+    CANCELED("계약 파기됨");
 
-    /**
-     * 협상 단계: 아티스트가 제안을 거절한 상태입니다. 리더의 재제시 또는 철회를 기다립니다.
-     */
-    DECLINED,
-
-    /**
-     * 협상 종료: 리더가 제안을 철회하여 협상이 종료된 상태입니다.
-     */
-    WITHDRAWN,
-
-    /**
-     * 계약 체결 단계: 아티스트가 수락 및 서명을 완료한 상태입니다. 리더의 최종 서명 및 결제를 기다립니다.
-     */
-    ARTIST_SIGNED,
-
-    /**
-     * 결제 단계: 양측 서명이 완료되고, PG사를 통한 리더의 결제 완료를 기다리는 상태입니다.
-     */
-    PAYMENT_PENDING,
-
-    /**
-     * NFT 발행 단계: 결제가 성공적으로 완료되어 정식 계약이 성립된 상태입니다.
-     */
-    PAYMENT_COMPLETED,
-
-    /**
-     * 최종 성공 상태: 계약이 완전히 이행된 상태입니다.
-     */
-    COMPLETED,
-
-    /**
-     * 계약 파기 단계: 한쪽 당사자가 계약 파기를 요청한 상태입니다. 상대방의 응답을 기다립니다.
-     */
-    CANCELLATION_REQUESTED,
-
-    /**
-     * 최종 실패 상태: 계약이 파기되어 종료된 상태입니다.
-     */
-    CANCELED
+    // 각 Enum 상수에 대한 설명 필드
+    private final String description;
 }
