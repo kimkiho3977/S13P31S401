@@ -1,5 +1,6 @@
 // src/pages/project-post/ProjectPostMain.tsx
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { SearchSection } from './components/SearchSection';
 import { FilterButtons } from './components/FilterButtons';
@@ -47,6 +48,7 @@ function convertToProject(item: ProjectItem): Project {
 }
 
 function ProjectPostMain() {
+  const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPositions, setSelectedPositions] = useState<number[]>([]);
   const [selectedRegions, setSelectedRegions] = useState<
@@ -66,9 +68,22 @@ function ProjectPostMain() {
   const [bookmarkAction, setBookmarkAction] = useState<'add' | 'remove'>('add');
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
-  const handleSearch = async (page: number = 1) => {
+  // 헤더에서 전달된 검색어 처리
+  useEffect(() => {
+    if (location.state?.searchQuery) {
+      const query = location.state.searchQuery;
+      setSearchQuery(query);
+      handleSearch(1, query);
+      // state 초기화
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
+  const handleSearch = async (page: number = 1, query?: string) => {
+    const searchText = query !== undefined ? query : searchQuery;
+
     if (
-      !searchQuery.trim() &&
+      !searchText.trim() &&
       selectedPositions.length === 0 &&
       selectedRegions.length === 0 &&
       !isOnlineSelected
@@ -98,7 +113,7 @@ function ProjectPostMain() {
 
       const [response] = await Promise.all([
         getProjects({
-          q: searchQuery.trim() || undefined,
+          q: searchText.trim() || undefined,
           positionIds: selectedPositions.length > 0 ? selectedPositions.join(',') : undefined,
           provinceCode:
             !isOnlineSelected && selectedRegions.length > 0
