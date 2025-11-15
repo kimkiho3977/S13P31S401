@@ -12,7 +12,7 @@ type TabType = 'all' | 'pending' | 'answered';
 export const Inquiry = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('all');
-  const [searchKeyword, setSearchKeyword] = useState('');
+  const [_, setSearchKeyword] = useState('');
   const [allInquiries, setAllInquiries] = useState<AdminInquiryListItem[]>([]);
   const [filteredInquiries, setFilteredInquiries] = useState<AdminInquiryListItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);

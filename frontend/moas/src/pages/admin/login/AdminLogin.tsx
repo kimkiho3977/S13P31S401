@@ -45,6 +45,32 @@ const AdminLogin = () => {
     });
   };
 
+  // 🔥 SuperDevelopLogin 버튼 클릭 시 자동 로그인
+  const handleSuperLogin = async () => {
+    setError('');
+    setLoading(true);
+
+    try {
+      const response = await adminApi.login({
+        loginId: 'admin1234',
+        password: '12345678a!',
+      });
+
+      // 토큰 저장
+      localStorage.setItem('adminAccessToken', response.accessToken);
+      localStorage.setItem('adminRefreshToken', response.refreshToken);
+      localStorage.setItem('adminName', response.name);
+      localStorage.setItem('adminId', response.adminId.toString());
+
+      navigate('/admin/dashboard');
+    } catch (err) {
+      console.error(err);
+      setError('로그인에 실패했습니다. 아이디와 비밀번호를 확인해주세요.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 font-pretendard">
       <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-xl">
@@ -101,6 +127,15 @@ const AdminLogin = () => {
           {/* 로그인 버튼 */}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? '로그인 중' : '로그인'}
+          </Button>
+
+          {/* 🔥 SuperDevelopLogin 버튼 */}
+          <Button
+            type="button"
+            onClick={handleSuperLogin}
+            className="w-full bg-black text-white hover:bg-gray-900"
+          >
+            SuperDevelopLogin
           </Button>
 
           {/* 회원가입 링크 */}
