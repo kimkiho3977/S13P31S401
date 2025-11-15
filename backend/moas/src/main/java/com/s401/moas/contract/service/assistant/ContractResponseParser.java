@@ -1,8 +1,9 @@
 package com.s401.moas.contract.service.assistant;
 
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule; // LocalDateTime 파싱을 위해 필요
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.s401.moas.contract.controller.response.GenerateContractResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -12,34 +13,51 @@ import org.springframework.stereotype.Component;
 public class ContractResponseParser {
 
     private final ObjectMapper objectMapper;
+    private static final String SEPARATOR = "---CONTRACT_BODY---";
 
     public ContractResponseParser() {
         this.objectMapper = new ObjectMapper();
         // LocalDateTime 필드를 ISO-8601 형식 문자열에서 파싱할 수 있도록 모듈 등록
         this.objectMapper.registerModule(new JavaTimeModule());
+        this.objectMapper.configure(JsonParser.Feature.ALLOW_TRAILING_COMMA, true);
     }
 
-    public GenerateContractResponse parseResponse(String rawJsonResponse) {
-        if (rawJsonResponse == null || rawJsonResponse.trim().isEmpty()) {
+    public GenerateContractResponse parseResponse(String rawResponse) {
+        if (rawResponse == null || rawResponse.trim().isEmpty()) {
             log.warn("LLM 응답이 비어있습니다. 폴백 응답을 생성합니다.");
             return getFallbackResponse();
         }
 
         try {
             // 1. LLM이 JSON 코드 블록(```json ... ```)으로 감싸서 응답하는 경우를 대비해 순수 JSON만 추출
-            String pureJson = extractJson(rawJsonResponse);
+            String cleanedResponse = extractContent(rawResponse);
 
-            // 2. JSON 문자열을 DTO 객체로 변환
-            return objectMapper.readValue(pureJson, GenerateContractResponse.class);
+            // 2. 구분자(Separator)를 기준으로 JSON 부분과 Markdown 부분을 분리
+            int separatorIndex = cleanedResponse.indexOf(SEPARATOR);
 
+            if (separatorIndex == -1) {
+                log.error("LLM 응답에 구분자('{}')가 누락되었습니다. rawResponse: {}", SEPARATOR, rawResponse);
+                return getFallbackWithRawText("응답 형식 오류: 계약서 본문 구분자를 찾을 수 없습니다.\n\n" + rawResponse);
+            }
+
+            String jsonPart = cleanedResponse.substring(0, separatorIndex).trim();
+            String markdownPart = cleanedResponse.substring(separatorIndex + SEPARATOR.length()).trim();
+
+            // 3. JSON 부분만 파싱하여 메타데이터 DTO 생성
+            GenerateContractResponse metadataResponse = objectMapper.readValue(jsonPart, GenerateContractResponse.class);
+
+            // 4. 파싱된 DTO에 Markdown 본문(description)을 결합하여 최종 응답 반환
+            // (GenerateContractResponse에 @Builder(toBuilder = true)가 있어야 함)
+            return metadataResponse.toBuilder()
+                    .description(markdownPart)
+                    .build();
         } catch (JsonProcessingException e) {
-            log.error("LLM 응답 JSON 파싱에 실패했습니다. rawResponse: {}", rawJsonResponse, e);
-            // JSON 파싱 실패 시, 최소한 description이라도 보여주려는 시도
-            return getFallbackWithRawText(rawJsonResponse);
+            log.error("LLM 응답의 JSON 메타데이터 파싱에 실패했습니다. rawResponse: {}", rawResponse, e);
+            return getFallbackWithRawText(rawResponse);
         }
     }
 
-    private String extractJson(String text) {
+    private String extractContent(String text) {
         // ```json 이나 ```로 시작하고 끝나는 부분을 제거
         String cleaned = text.trim();
         if (cleaned.startsWith("```json")) {

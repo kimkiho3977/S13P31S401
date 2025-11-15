@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.s401.moas.contract.service.dto.ContractDetailDto;
 import lombok.Builder;
 import lombok.Getter;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Getter
@@ -24,6 +26,7 @@ public class ContractDetailResponse {
     private LocalDateTime endAt;
     private Long totalAmount;
     private String status;
+    private BigDecimal appliedFeeRate;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
@@ -100,6 +103,7 @@ public class ContractDetailResponse {
                 .endAt(dto.getEndAt())
                 .totalAmount(dto.getTotalAmount())
                 .status(dto.getStatus().name())
+                .appliedFeeRate(dto.getAppliedFeeRate())
                 .createdAt(dto.getCreatedAt())
                 .project(projectInfo)
                 .leader(leaderInfo)
