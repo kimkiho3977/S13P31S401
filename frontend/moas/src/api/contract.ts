@@ -203,6 +203,23 @@ export const withdrawContract = async (
 };
 
 /**
+ * 계약 취소 요청 (리더 또는 아티스트)
+ * @param contractId - 계약 ID
+ * @param reason - 취소 사유
+ * @returns 취소 요청 처리 결과
+ */
+export const cancelContract = async (
+  contractId: number,
+  reason: string,
+): Promise<{ contractId: number; status: string }> => {
+  const response = await apiClient.post<{ contractId: number; status: string }>(
+    `/contracts/${contractId}/cancel`,
+    { reason },
+  );
+  return response.data;
+};
+
+/**
  * 계약서 재작성 (리더)
  * @param contractId - 계약 ID
  * @param contractData - 수정할 계약 내용 (title 제외)

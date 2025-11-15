@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, createReview } from '@/api/contract';
+import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, cancelContract, createReview } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -57,8 +57,12 @@ export default function ContractViewPage() {
   const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
 
 
-  // 계약 파기 모달 (미구현 기능)
-  const [showCancelContractModal, setShowCancelContractModal] = useState(false);
+  // 계약 취소 요청 모달
+  const [showCancelReasonModal, setShowCancelReasonModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [showCancelSuccessModal, setShowCancelSuccessModal] = useState(false);
+  const [showCancelErrorModal, setShowCancelErrorModal] = useState(false);
+  const [cancelErrorMessage, setCancelErrorMessage] = useState('');
 
   // 정산 완료 모달
   const [showSettlementSuccessModal, setShowSettlementSuccessModal] = useState(false);
@@ -66,37 +70,37 @@ export default function ContractViewPage() {
   // 리뷰 작성 완료 모달
   const [showReviewSuccessModal, setShowReviewSuccessModal] = useState(false);
 
-  useEffect(() => {
-    const fetchContract = async () => {
-      if (!contractId) {
-        setError('계약서 ID가 필요합니다.');
-        setLoading(false);
-        return;
-      }
+  const fetchContract = useCallback(async () => {
+    if (!contractId) {
+      setError('계약서 ID가 필요합니다.');
+      setLoading(false);
+      return;
+    }
 
-      try {
-        setLoading(true);
-        setError(null);
+    try {
+      setLoading(true);
+      setError(null);
 
-        const data = await getContractById(Number(contractId));
+      const data = await getContractById(Number(contractId));
 
-        console.log('계약서 데이터:', data);
-        setContract(data);
-      } catch (err: any) {
-        console.error('계약서 조회 실패:', err);
+      console.log('계약서 데이터:', data);
+      setContract(data);
+    } catch (err: any) {
+      console.error('계약서 조회 실패:', err);
 
-        const errorMessage =
-          err.response?.data?.message ||
-          err.message ||
-          '계약서를 불러오는데 실패했습니다.';
-        setError(errorMessage);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchContract();
+      const errorMessage =
+        err.response?.data?.message ||
+        err.message ||
+        '계약서를 불러오는데 실패했습니다.';
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
   }, [contractId]);
+
+  useEffect(() => {
+    fetchContract();
+  }, [contractId, fetchContract]);
 
   const handleBack = () => {
     navigate(-1);
@@ -381,6 +385,68 @@ export default function ContractViewPage() {
   const handleWithdrawErrorConfirm = () => {
     setShowWithdrawErrorModal(false);
     setWithdrawErrorMessage('');
+  };
+
+  // 계약 취소 요청
+  const handleCancelClick = () => {
+    setCancelReason('');
+    setShowCancelReasonModal(true);
+  };
+
+  const handleCancelSubmit = async () => {
+    if (!contract) return;
+
+    if (!cancelReason.trim()) {
+      alert('취소 사유를 입력해주세요.');
+      return;
+    }
+
+    try {
+      console.log('[ContractView] Canceling contract...');
+      await cancelContract(contract.contractId, cancelReason);
+      setShowCancelReasonModal(false);
+      setShowCancelSuccessModal(true);
+    } catch (err: any) {
+      console.error('[ContractView] Cancel failed:', err);
+
+      let errorMsg = '계약 취소 요청에 실패했습니다.';
+
+      if (err.response) {
+        const { status, data } = err.response;
+
+        switch (status) {
+          case 400:
+            errorMsg = data?.message || '입력 값이 올바르지 않습니다. 다시 확인해주세요.';
+            break;
+          case 401:
+            errorMsg = '로그인이 만료되었습니다. 다시 로그인해주세요.';
+            break;
+          case 403:
+            errorMsg = '계약 당사자만 취소 요청을 할 수 있습니다.';
+            break;
+          case 404:
+            errorMsg = '계약을 찾을 수 없습니다.';
+            break;
+          case 409:
+            errorMsg = data?.message || '현재 상태에서는 취소 요청을 할 수 없습니다.';
+            break;
+          case 500:
+            errorMsg = '서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+            break;
+          default:
+            errorMsg = data?.message || errorMsg;
+        }
+      }
+
+      setCancelErrorMessage(errorMsg);
+      setShowCancelReasonModal(false);
+      setShowCancelErrorModal(true);
+    }
+  };
+
+  const handleCancelReasonCancel = () => {
+    setShowCancelReasonModal(false);
+    setCancelReason('');
   };
 
   // 리더: 계약서 재작성 (contract-draft 페이지로 이동)
@@ -740,10 +806,10 @@ export default function ContractViewPage() {
 
                     {contract.status === 'PAYMENT_COMPLETED' && (
                       <button
-                        onClick={() => setShowCancelContractModal(true)}
-                        className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                        onClick={handleCancelClick}
+                        className="flex-1 rounded-lg border-2 border-moas-error bg-white px-6 py-3 text-base font-bold text-moas-error transition-colors hover:bg-red-50"
                       >
-                        계약 파기
+                        계약 취소 요청
                       </button>
                     )}
                   </>
@@ -823,10 +889,10 @@ export default function ContractViewPage() {
                     {contract.status === 'PAYMENT_COMPLETED' && (
                       <>
                         <button
-                          onClick={() => setShowCancelContractModal(true)}
-                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                          onClick={handleCancelClick}
+                          className="flex-1 rounded-lg border-2 border-moas-error bg-white px-6 py-3 text-base font-bold text-moas-error transition-colors hover:bg-red-50"
                         >
-                          계약 파기
+                          계약 취소 요청
                         </button>
                         <button
                           onClick={handleSettlementClick}
@@ -1104,12 +1170,84 @@ export default function ContractViewPage() {
       )}
 
 
-      {/* 계약 파기 모달 (미구현 기능) */}
-      {showCancelContractModal && (
+      {/* 계약 취소 사유 입력 모달 */}
+      {showCancelReasonModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-xl">
+            <h2 className="mb-1 text-3xl font-bold text-moas-text">계약 취소 요청</h2>
+
+            <div className="space-y-4">
+              <p className="text-sm text-moas-gray-7">
+                계약 취소 요청 사유를 입력해주세요. 관리자의 검토 후 최종 취소 여부가 결정됩니다.
+              </p>
+
+              {/* 환불 및 플랫폼 수수료 안내 */}
+              <div className="rounded-lg bg-moas-gray-1 p-4">
+                <h3 className="mb-2 text-sm font-bold text-moas-text">환불 및 플랫폼 수수료 안내</h3>
+                <ul className="space-y-1 text-sm text-moas-gray-7">
+                  <li className="flex gap-2">
+                    <span className="font-semibold text-moas-text">•</span>
+                    <div>
+                      <span className="font-semibold text-moas-text">계약 진행 전:</span> 플랫폼 수수료 없이 전액 환불됩니다.
+                    </div>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="font-semibold text-moas-text">•</span>
+                    <div>
+                      <span className="font-semibold text-moas-text">계약 진행 중:</span> 플랫폼 수수료가 부과되며, 이를 제외한 잔여 금액이 환불됩니다.
+                      환불금 배분은 관리자가 별도 비율을 기입하지 않을 경우, 계약 기간을 기준으로 일할 계산되어 지급됩니다.
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="취소 사유를 입력하세요"
+                className="w-full rounded-lg border-2 border-moas-gray-3 p-3 text-sm focus:border-moas-main focus:outline-none"
+                rows={10}
+              />
+
+              <div className="flex gap-3">
+                <button
+                  onClick={handleCancelReasonCancel}
+                  className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                >
+                  닫기
+                </button>
+                <button
+                  onClick={handleCancelSubmit}
+                  className="flex-1 rounded-lg bg-moas-error px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  취소 요청
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 계약 취소 요청 성공 모달 */}
+      {showCancelSuccessModal && (
         <ConfirmModal
-          message="아직 구현중인 기능입니다"
+          message="계약 취소 요청이 접수되었습니다. "
           confirmText="확인"
-          onConfirm={() => setShowCancelContractModal(false)}
+          type="info"
+          onConfirm={() => {
+            setShowCancelSuccessModal(false);
+            fetchContract();
+          }}
+        />
+      )}
+
+      {/* 계약 취소 요청 실패 모달 */}
+      {showCancelErrorModal && (
+        <ConfirmModal
+          message={cancelErrorMessage}
+          confirmText="확인"
+          type="danger"
+          onConfirm={() => setShowCancelErrorModal(false)}
         />
       )}
 
