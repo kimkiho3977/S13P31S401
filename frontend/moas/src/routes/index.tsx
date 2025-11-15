@@ -43,7 +43,7 @@ import { Analytics } from '@/pages/admin/analytics/Analytics';
 import { Settings } from '@/pages/admin/settings/Settings';
 import { Portfolio } from '@/pages/admin/portfolio/Portfolio';
 import { Inquiry } from '@/pages/admin/inquiry/Inquiry';
-import { Contract } from '@/pages/admin/contract/Contract';
+import { Contract } from '@/pages/admin/contract/Contract.tsx';
 import AdminProtectedRoute from '@/pages/admin/components/AdminProtectedRoute';
 import { InquiryDetailPage } from '@/pages/admin/inquiry/components/InquiryDetailPage';
 
