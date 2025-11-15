@@ -4,11 +4,13 @@ import com.s401.moas.admin.inquiry.controller.request.CreateInquiryCommentReques
 import com.s401.moas.admin.inquiry.controller.response.CreateInquiryCommentResponse;
 import com.s401.moas.admin.inquiry.controller.response.InquiryDetailResponse;
 import com.s401.moas.admin.inquiry.controller.response.InquiryListResponse;
+import com.s401.moas.admin.inquiry.controller.response.InquiryStatsResponse;
 import com.s401.moas.admin.inquiry.domain.InquiryCategory;  // ✅ import 추가
 import com.s401.moas.admin.inquiry.service.AdminInquiryService;
 import com.s401.moas.admin.inquiry.service.dto.InquiryCommentDto;
 import com.s401.moas.admin.inquiry.service.dto.InquiryDetailDto;
 import com.s401.moas.admin.inquiry.service.dto.InquiryDto;
+import com.s401.moas.admin.inquiry.service.dto.InquiryStatsDto;
 import com.s401.moas.global.security.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -79,5 +81,15 @@ public class AdminInquiryController implements AdminInquiryControllerSpec {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(CreateInquiryCommentResponse.from(dto));
+    }
+
+    @Override
+    @GetMapping("/stats")
+    public ResponseEntity<InquiryStatsResponse> getInquiryStats() {
+        log.info("문의 통계 조회 요청 (관리자)");
+
+        InquiryStatsDto dto = adminInquiryService.getInquiryStats();
+
+        return ResponseEntity.ok(InquiryStatsResponse.from(dto));
     }
 }

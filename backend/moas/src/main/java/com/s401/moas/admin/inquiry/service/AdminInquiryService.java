@@ -14,10 +14,8 @@ import com.s401.moas.admin.inquiry.repository.InquiryCommentFileRepository;
 import com.s401.moas.admin.inquiry.repository.InquiryCommentRepository;
 import com.s401.moas.admin.inquiry.repository.InquiryFileRepository;
 import com.s401.moas.admin.inquiry.repository.InquiryRepository;
-import com.s401.moas.admin.inquiry.service.dto.FileDto;
-import com.s401.moas.admin.inquiry.service.dto.InquiryCommentDto;
-import com.s401.moas.admin.inquiry.service.dto.InquiryDetailDto;
-import com.s401.moas.admin.inquiry.service.dto.InquiryDto;
+import com.s401.moas.admin.inquiry.repository.projection.InquiryCategoryStatusCount;
+import com.s401.moas.admin.inquiry.service.dto.*;
 import com.s401.moas.global.service.S3Service;
 import com.s401.moas.global.util.FileValidator;
 import com.s401.moas.member.domain.Member;
@@ -36,7 +34,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -325,6 +326,61 @@ public class AdminInquiryService {
                 .file(fileDto)
                 .createdAt(comment.getCreatedAt())
                 .updatedAt(comment.getUpdatedAt())
+                .build();
+    }
+
+    /**
+     * 카테고리별 상태별 문의 통계 조회
+     */
+    public InquiryStatsDto getInquiryStats() {
+        log.info("문의 통계 조회 시작");
+
+        // 1. DB에서 카테고리별 상태별 개수 조회
+        List<InquiryCategoryStatusCount> rawStats = inquiryRepository.getInquiryStatsByCategory();
+
+        // 2. 카테고리별로 그룹핑
+        Map<InquiryCategory, Map<InquiryStatus, Long>> categoryStatusMap = rawStats.stream()
+                .collect(Collectors.groupingBy(
+                        InquiryCategoryStatusCount::getCategory,
+                        Collectors.toMap(
+                                InquiryCategoryStatusCount::getStatus,
+                                InquiryCategoryStatusCount::getCount
+                        )
+                ));
+
+        // 3. 각 카테고리별 통계 DTO 생성
+        List<InquiryStatsDto.CategoryStatDto> categoryStats = Arrays.stream(InquiryCategory.values())
+                .map(category -> {
+                    Map<InquiryStatus, Long> statusCountMap = categoryStatusMap.getOrDefault(
+                            category,
+                            new HashMap<>()
+                    );
+
+                    long pendingCount = statusCountMap.getOrDefault(InquiryStatus.PENDING, 0L);
+                    long answeredCount = statusCountMap.getOrDefault(InquiryStatus.ANSWERED, 0L);
+                    long closedCount = statusCountMap.getOrDefault(InquiryStatus.CLOSED, 0L);
+                    long totalCount = pendingCount + answeredCount + closedCount;
+
+                    return InquiryStatsDto.CategoryStatDto.builder()
+                            .category(category)
+                            .pendingCount(pendingCount)
+                            .answeredCount(answeredCount)
+                            .closedCount(closedCount)
+                            .totalCount(totalCount)
+                            .build();
+                })
+                .collect(Collectors.toList());
+
+        // 4. 전체 통계 계산
+        long totalCount = categoryStats.stream()
+                .mapToLong(InquiryStatsDto.CategoryStatDto::getTotalCount)
+                .sum();
+
+        log.info("문의 통계 조회 완료 - 전체: {}", totalCount);
+
+        return InquiryStatsDto.builder()
+                .totalCount(totalCount)
+                .categoryStats(categoryStats)
                 .build();
     }
 }

@@ -3,6 +3,7 @@ package com.s401.moas.admin.inquiry.repository;
 import com.s401.moas.admin.inquiry.domain.Inquiry;
 import com.s401.moas.admin.inquiry.domain.InquiryCategory;
 import com.s401.moas.admin.inquiry.domain.InquiryStatus;
+import com.s401.moas.admin.inquiry.repository.projection.InquiryCategoryStatusCount;
 import com.s401.moas.admin.inquiry.repository.projection.MemberInquiryCountProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -62,5 +63,12 @@ public interface InquiryRepository extends JpaRepository<Inquiry, Integer> {
             Pageable pageable
     );
 
-
+    /**
+     * 카테고리별 상태별 문의 개수 조회 (관리자용 통계)
+     */
+    @Query("SELECT new com.s401.moas.admin.inquiry.repository.projection.InquiryCategoryStatusCount(" +
+            "i.category, i.status, COUNT(i)) " +
+            "FROM Inquiry i " +
+            "GROUP BY i.category, i.status")
+    List<InquiryCategoryStatusCount> getInquiryStatsByCategory();
 }

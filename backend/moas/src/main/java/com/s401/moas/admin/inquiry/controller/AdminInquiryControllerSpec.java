@@ -4,6 +4,7 @@ import com.s401.moas.admin.inquiry.controller.request.CreateInquiryCommentReques
 import com.s401.moas.admin.inquiry.controller.response.CreateInquiryCommentResponse;
 import com.s401.moas.admin.inquiry.controller.response.InquiryDetailResponse;
 import com.s401.moas.admin.inquiry.controller.response.InquiryListResponse;
+import com.s401.moas.admin.inquiry.controller.response.InquiryStatsResponse;
 import com.s401.moas.admin.inquiry.domain.InquiryCategory;  // ✅ import 추가
 import com.s401.moas.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -172,4 +173,65 @@ public interface AdminInquiryControllerSpec {
             @PathVariable Integer inquiryId,
             @Valid @ModelAttribute CreateInquiryCommentRequest request
     );
+
+    @Operation(
+            operationId = "04-admin-get-inquiry-stats",
+            summary = "문의 통계 조회",
+            description = "카테고리별 상태별 문의 개수를 조회합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "통계 조회 성공",
+                    content = @Content(
+                            schema = @Schema(implementation = InquiryStatsResponse.class),
+                            examples = @ExampleObject(value = """
+                                {
+                                  "totalCount": 150,
+                                  "categoryStats": [
+                                    {
+                                      "category": "MEMBER",
+                                      "pendingCount": 10,
+                                      "answeredCount": 20,
+                                      "closedCount": 5,
+                                      "totalCount": 35
+                                    },
+                                    {
+                                      "category": "CONTRACT",
+                                      "pendingCount": 15,
+                                      "answeredCount": 30,
+                                      "closedCount": 10,
+                                      "totalCount": 55
+                                    },
+                                    {
+                                      "category": "PAYMENT",
+                                      "pendingCount": 8,
+                                      "answeredCount": 25,
+                                      "closedCount": 7,
+                                      "totalCount": 40
+                                    },
+                                    {
+                                      "category": "OTHERS",
+                                      "pendingCount": 5,
+                                      "answeredCount": 10,
+                                      "closedCount": 5,
+                                      "totalCount": 20
+                                    }
+                                  ]
+                                }
+                                """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "권한 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    ResponseEntity<InquiryStatsResponse> getInquiryStats();
 }
