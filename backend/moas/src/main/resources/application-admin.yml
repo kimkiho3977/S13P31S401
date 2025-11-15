@@ -56,6 +56,7 @@ app:
 blockchain:
   network:
     rpc-url: "${BLOCKCHAIN_RPC_URL}"
+    ws-url: "${BLOCKCHAIN_WS_URL}"
   wallet:
     private-key: "${SERVER_WALLET_PRIVATE_KEY}"
   contract:
