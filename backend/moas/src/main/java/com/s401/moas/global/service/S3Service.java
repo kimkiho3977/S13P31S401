@@ -2,6 +2,7 @@ package com.s401.moas.global.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tomcat.util.http.fileupload.InvalidFileNameException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -81,6 +82,35 @@ public class S3Service {
             log.error("S3 파일 삭제 실패: {}", fileUrl, e);
         }
     }
+
+    /**
+     * 지정된 파일명으로 파일을 업로드합니다. (덮어쓰기)
+     * @param file 업로드할 파일
+     * @param fileName S3에 저장될 전체 경로 포함 파일명 (예: "nft-images/123_active.png")
+     * @return 업로드된 파일의 URL
+     */
+    public String uploadWithCustomName(MultipartFile file, String fileName) throws IOException {
+        // [보안 강화] Path Traversal 공격 방지
+        if (fileName.contains("..")) {
+            throw new InvalidFileNameException(fileName, "파일명에 유효하지 않은 경로 문자가 포함되어 있습니다.");
+        }
+
+        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(fileName)
+                .contentType(file.getContentType())
+                .contentLength(file.getSize())
+                .build();
+
+        s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+
+        String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+        String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, encodedFileName);
+
+        log.info("S3 파일 업로드 완료 (커스텀 이름): {}", fileUrl);
+        return fileUrl;
+    }
+
 
     /**
      * URL에서 파일명 추출
