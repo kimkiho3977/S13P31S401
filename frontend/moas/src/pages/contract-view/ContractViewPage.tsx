@@ -12,8 +12,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
+import Lottie from 'react-lottie-player';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, createReview } from '@/api/contract';
+import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, cancelContract, createReview } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -22,6 +23,8 @@ import { Badge } from '@/components/ui/badge';
 import { Eip712Signer } from '@/components/contract/Eip712Signer';
 import { useAuth } from '@/hooks/useAuth';
 import { generateContractPDF } from '@/lib/contractPdfGenerator';
+import artistSignAnimation from '@/assets/artist_sign.json';
+import leaderSignAnimation from '@/assets/leader_sign.json';
 
 export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
@@ -57,8 +60,12 @@ export default function ContractViewPage() {
   const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
 
 
-  // 계약 파기 모달 (미구현 기능)
-  const [showCancelContractModal, setShowCancelContractModal] = useState(false);
+  // 계약 취소 요청 모달
+  const [showCancelReasonModal, setShowCancelReasonModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [showCancelSuccessModal, setShowCancelSuccessModal] = useState(false);
+  const [showCancelErrorModal, setShowCancelErrorModal] = useState(false);
+  const [cancelErrorMessage, setCancelErrorMessage] = useState('');
 
   // 정산 완료 모달
   const [showSettlementSuccessModal, setShowSettlementSuccessModal] = useState(false);
@@ -66,37 +73,37 @@ export default function ContractViewPage() {
   // 리뷰 작성 완료 모달
   const [showReviewSuccessModal, setShowReviewSuccessModal] = useState(false);
 
-  useEffect(() => {
-    const fetchContract = async () => {
-      if (!contractId) {
-        setError('계약서 ID가 필요합니다.');
-        setLoading(false);
-        return;
-      }
+  const fetchContract = useCallback(async () => {
+    if (!contractId) {
+      setError('계약서 ID가 필요합니다.');
+      setLoading(false);
+      return;
+    }
 
-      try {
-        setLoading(true);
-        setError(null);
+    try {
+      setLoading(true);
+      setError(null);
 
-        const data = await getContractById(Number(contractId));
+      const data = await getContractById(Number(contractId));
 
-        console.log('계약서 데이터:', data);
-        setContract(data);
-      } catch (err: any) {
-        console.error('계약서 조회 실패:', err);
+      console.log('계약서 데이터:', data);
+      setContract(data);
+    } catch (err: any) {
+      console.error('계약서 조회 실패:', err);
 
-        const errorMessage =
-          err.response?.data?.message ||
-          err.message ||
-          '계약서를 불러오는데 실패했습니다.';
-        setError(errorMessage);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchContract();
+      const errorMessage =
+        err.response?.data?.message ||
+        err.message ||
+        '계약서를 불러오는데 실패했습니다.';
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
   }, [contractId]);
+
+  useEffect(() => {
+    fetchContract();
+  }, [contractId, fetchContract]);
 
   const handleBack = () => {
     navigate(-1);
@@ -381,6 +388,68 @@ export default function ContractViewPage() {
   const handleWithdrawErrorConfirm = () => {
     setShowWithdrawErrorModal(false);
     setWithdrawErrorMessage('');
+  };
+
+  // 계약 취소 요청
+  const handleCancelClick = () => {
+    setCancelReason('');
+    setShowCancelReasonModal(true);
+  };
+
+  const handleCancelSubmit = async () => {
+    if (!contract) return;
+
+    if (!cancelReason.trim()) {
+      alert('취소 사유를 입력해주세요.');
+      return;
+    }
+
+    try {
+      console.log('[ContractView] Canceling contract...');
+      await cancelContract(contract.contractId, cancelReason);
+      setShowCancelReasonModal(false);
+      setShowCancelSuccessModal(true);
+    } catch (err: any) {
+      console.error('[ContractView] Cancel failed:', err);
+
+      let errorMsg = '계약 취소 요청에 실패했습니다.';
+
+      if (err.response) {
+        const { status, data } = err.response;
+
+        switch (status) {
+          case 400:
+            errorMsg = data?.message || '입력 값이 올바르지 않습니다. 다시 확인해주세요.';
+            break;
+          case 401:
+            errorMsg = '로그인이 만료되었습니다. 다시 로그인해주세요.';
+            break;
+          case 403:
+            errorMsg = '계약 당사자만 취소 요청을 할 수 있습니다.';
+            break;
+          case 404:
+            errorMsg = '계약을 찾을 수 없습니다.';
+            break;
+          case 409:
+            errorMsg = data?.message || '현재 상태에서는 취소 요청을 할 수 없습니다.';
+            break;
+          case 500:
+            errorMsg = '서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+            break;
+          default:
+            errorMsg = data?.message || errorMsg;
+        }
+      }
+
+      setCancelErrorMessage(errorMsg);
+      setShowCancelReasonModal(false);
+      setShowCancelErrorModal(true);
+    }
+  };
+
+  const handleCancelReasonCancel = () => {
+    setShowCancelReasonModal(false);
+    setCancelReason('');
   };
 
   // 리더: 계약서 재작성 (contract-draft 페이지로 이동)
@@ -740,10 +809,10 @@ export default function ContractViewPage() {
 
                     {contract.status === 'PAYMENT_COMPLETED' && (
                       <button
-                        onClick={() => setShowCancelContractModal(true)}
-                        className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                        onClick={handleCancelClick}
+                        className="flex-1 rounded-lg border-2 border-moas-error bg-white px-6 py-3 text-base font-bold text-moas-error transition-colors hover:bg-red-50"
                       >
-                        계약 파기
+                        계약 취소 요청
                       </button>
                     )}
                   </>
@@ -823,10 +892,10 @@ export default function ContractViewPage() {
                     {contract.status === 'PAYMENT_COMPLETED' && (
                       <>
                         <button
-                          onClick={() => setShowCancelContractModal(true)}
-                          className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                          onClick={handleCancelClick}
+                          className="flex-1 rounded-lg border-2 border-moas-error bg-white px-6 py-3 text-base font-bold text-moas-error transition-colors hover:bg-red-50"
                         >
-                          계약 파기
+                          계약 취소 요청
                         </button>
                         <button
                           onClick={handleSettlementClick}
@@ -921,16 +990,17 @@ export default function ContractViewPage() {
 
       {/* 계약 수락 및 최종 서명 모달 */}
       {showAcceptConfirm && contract && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h2 className="mb-4 text-xl font-bold text-moas-text">최종 서명 및 결제</h2>
-
-            {isCheckingSignature ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          {isCheckingSignature ? (
+            <div className="rounded-2xl bg-white p-8 shadow-xl">
               <div className="py-8 text-center">
                 <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-moas-main border-t-transparent" />
                 <p className="text-sm text-moas-gray-7">아티스트 서명 확인 중...</p>
               </div>
-            ) : !hasArtistSignature ? (
+            </div>
+          ) : !hasArtistSignature ? (
+            <div className="rounded-2xl bg-white p-8 shadow-xl">
+              <h2 className="mb-4 text-xl font-bold text-moas-text">최종 서명 및 결제</h2>
               <div className="space-y-4">
                 <p className="text-sm text-moas-artist">
                   ⚠️ 아티스트의 서명이 확인되지 않았습니다. 아티스트가 먼저 계약서에 서명해야 합니다.
@@ -944,25 +1014,36 @@ export default function ContractViewPage() {
                   </button>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-sm text-moas-gray-7">
-                  계약이 체결되면 수정할 수 없습니다. 최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다.
-                </p>
-                <p className="text-sm font-semibold text-moas-text">
-                  ✓ 아티스트 서명 확인 완료
-                </p>
-                <div className="rounded-lg bg-moas-gray-1 p-4">
-                  <p className="mb-2 text-sm font-semibold text-moas-text">계약 정보</p>
-                  <p className="text-sm text-moas-gray-7">금액: {formatAmount(contract.totalAmount)}원</p>
-                  <p className="text-sm text-moas-gray-7">
-                    기간: {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+            </div>
+          ) : (
+            <div className="flex w-full max-w-5xl gap-6 rounded-2xl bg-white p-8 shadow-xl">
+              {/* 왼쪽: 로티 애니메이션 */}
+              <div className="flex w-2/5 flex-col items-center justify-between">
+              <div className="flex flex-col items-center">
+                <Lottie
+                  loop
+                  animationData={leaderSignAnimation}
+                  play
+                  style={{ width: 300, height: 300 }}
+                />
+                <h2 className="mb-4 mt-4 text-2xl font-bold text-moas-text">최종 서명 및 결제</h2>
+
+                  <div className="mb-4 rounded-lg bg-green-50 p-3">
+                    <p className="text-center text-sm font-semibold text-green-700">
+                      ✓ 아티스트 서명 확인 완료
+                    </p>
+                  </div>
+
+                  <p className="mb-4 text-center text-sm text-moas-gray-7">
+                    계약이 체결되면 수정할 수 없습니다.<br />
+                    최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다.
+                  </p>
+                  <p className="text-center text-xs text-moas-gray-6">
+                    "최종 서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 자동으로 결제 페이지로 이동합니다.
                   </p>
                 </div>
-                <p className="text-xs text-moas-gray-6">
-                  "최종 서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 자동으로 결제 페이지로 이동합니다.
-                </p>
-                <div className="flex gap-3">
+
+                <div className="mt-6 flex w-full gap-3">
                   <button
                     onClick={handleAcceptCancel}
                     disabled={isSubmitting}
@@ -980,8 +1061,59 @@ export default function ContractViewPage() {
                   />
                 </div>
               </div>
-            )}
-          </div>
+
+              {/* 오른쪽: 계약서 상세 내용 */}
+              <div className="w-3/5 max-h-[600px] overflow-y-auto rounded-lg border-2 border-moas-gray-2 p-6">
+                <h3 className="mb-4 text-xl font-bold text-moas-text">계약서 상세 내용</h3>
+
+                <div className="space-y-4">
+                  {/* 계약명 */}
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">계약명</p>
+                    <p className="text-base text-moas-text">{contract.title}</p>
+                  </div>
+
+                  {/* 프로젝트 정보 */}
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">프로젝트</p>
+                    <p className="text-base text-moas-text">{contract.project.title}</p>
+                    <p className="text-sm text-moas-gray-6">
+                      {contract.project.categoryName} · {contract.project.positionName}
+                    </p>
+                  </div>
+
+                  {/* 금액 */}
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
+                    <p className="text-lg font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                  </div>
+
+                  {/* 계약 기간 */}
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">계약 기간</p>
+                    <p className="text-base text-moas-text">
+                      {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                    </p>
+                  </div>
+
+                  {/* 상세 내용 */}
+                  {contract.description && (
+                    <div>
+                      <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
+                      <p className="whitespace-pre-wrap text-sm text-moas-text">{contract.description}</p>
+                    </div>
+                  )}
+
+                  {/* 당사자 정보 */}
+                  <div className="rounded-lg bg-moas-gray-1 p-4">
+                    <p className="mb-2 text-sm font-semibold text-moas-text">계약 당사자</p>
+                    <p className="text-sm text-moas-gray-7">리더: {contract.leader.nickname}</p>
+                    <p className="text-sm text-moas-gray-7">아티스트: {contract.artist.nickname}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1045,25 +1177,32 @@ export default function ContractViewPage() {
 
       {/* 아티스트: 계약 서명 모달 */}
       {showArtistAcceptModal && contract && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h2 className="mb-4 text-xl font-bold text-moas-text">계약서 서명</h2>
-
-            <div className="space-y-4">
-              <p className="text-sm text-moas-gray-7">
-                계약에 서명하면 수정할 수 없습니다. 계약 내용을 다시 한 번 확인해 주세요.
-              </p>
-              <div className="rounded-lg bg-moas-gray-1 p-4">
-                <p className="mb-2 text-sm font-semibold text-moas-text">계약 정보</p>
-                <p className="text-sm text-moas-gray-7">금액: {formatAmount(contract.totalAmount)}원</p>
-                <p className="text-sm text-moas-gray-7">
-                  기간: {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <div className="flex w-full max-w-5xl gap-6 rounded-2xl bg-white p-8 shadow-xl">
+            {/* 왼쪽: 로티 애니메이션 */}
+            <div className="flex w-2/5 flex-col items-center justify-between">
+              <div className="flex flex-col items-center">
+                <h2 className="mb-4 mt-4 text-4xl font-bold text-moas-text">계약서 서명</h2>
+                <div className="overflow-hidden" style={{ width: 400, height: 400 }}>
+                  <div style={{ transform: "translateY(-80px) translateX(-140px)"}}>
+                    <Lottie
+                      loop
+                      animationData={artistSignAnimation}
+                      play
+                      style={{ width: 700, height: 700 }}
+                    />
+                  </div>
+                </div>
+                <p className="mb-4 text-center text-sm text-moas-gray-7">
+                  계약에 서명하면 수정할 수 없습니다.<br />
+                  계약 내용을 다시 한 번 확인해 주세요.
+                </p>
+                <p className="text-center text-xs text-moas-gray-6">
+                  "서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 리더의 최종 수락을 기다려야 합니다.
                 </p>
               </div>
-              <p className="text-xs text-moas-gray-6">
-                "서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 리더의 최종 수락을 기다려야 합니다.
-              </p>
-              <div className="flex gap-3">
+
+              <div className="mt-6 flex w-full gap-3">
                 <button
                   onClick={handleArtistAcceptCancel}
                   disabled={isSubmitting}
@@ -1079,6 +1218,57 @@ export default function ContractViewPage() {
                   disabled={isSubmitting}
                   className="flex-1 rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 />
+              </div>
+            </div>
+
+            {/* 오른쪽: 계약서 상세 내용 */}
+            <div className="w-3/5 max-h-[600px] overflow-y-auto rounded-lg border-2 border-moas-gray-2 p-6">
+              <h3 className="mb-4 text-xl font-bold text-moas-text">계약서 상세 내용</h3>
+
+              <div className="space-y-4">
+                {/* 계약명 */}
+                <div>
+                  <p className="text-sm font-semibold text-moas-gray-7">계약명</p>
+                  <p className="text-base text-moas-text">{contract.title}</p>
+                </div>
+
+                {/* 프로젝트 정보 */}
+                <div>
+                  <p className="text-sm font-semibold text-moas-gray-7">프로젝트</p>
+                  <p className="text-base text-moas-text">{contract.project.title}</p>
+                  <p className="text-sm text-moas-gray-6">
+                    {contract.project.categoryName} · {contract.project.positionName}
+                  </p>
+                </div>
+
+                {/* 금액 */}
+                <div>
+                  <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
+                  <p className="text-lg font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                </div>
+
+                {/* 계약 기간 */}
+                <div>
+                  <p className="text-sm font-semibold text-moas-gray-7">계약 기간</p>
+                  <p className="text-base text-moas-text">
+                    {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                  </p>
+                </div>
+
+                {/* 상세 내용 */}
+                {contract.description && (
+                  <div>
+                    <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
+                    <p className="whitespace-pre-wrap text-sm text-moas-text">{contract.description}</p>
+                  </div>
+                )}
+
+                {/* 당사자 정보 */}
+                <div className="rounded-lg bg-moas-gray-1 p-4">
+                  <p className="mb-2 text-sm font-semibold text-moas-text">계약 당사자</p>
+                  <p className="text-sm text-moas-gray-7">리더: {contract.leader.nickname}</p>
+                  <p className="text-sm text-moas-gray-7">아티스트: {contract.artist.nickname}</p>
+                </div>
               </div>
             </div>
           </div>
@@ -1104,12 +1294,84 @@ export default function ContractViewPage() {
       )}
 
 
-      {/* 계약 파기 모달 (미구현 기능) */}
-      {showCancelContractModal && (
+      {/* 계약 취소 사유 입력 모달 */}
+      {showCancelReasonModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-xl">
+            <h2 className="mb-1 text-3xl font-bold text-moas-text">계약 취소 요청</h2>
+
+            <div className="space-y-4">
+              <p className="text-sm text-moas-gray-7">
+                계약 취소 요청 사유를 입력해주세요. 관리자의 검토 후 최종 취소 여부가 결정됩니다.
+              </p>
+
+              {/* 환불 및 플랫폼 수수료 안내 */}
+              <div className="rounded-lg bg-moas-gray-1 p-4">
+                <h3 className="mb-2 text-sm font-bold text-moas-text">환불 및 플랫폼 수수료 안내</h3>
+                <ul className="space-y-1 text-sm text-moas-gray-7">
+                  <li className="flex gap-2">
+                    <span className="font-semibold text-moas-text">•</span>
+                    <div>
+                      <span className="font-semibold text-moas-text">계약 진행 전:</span> 플랫폼 수수료 없이 전액 환불됩니다.
+                    </div>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="font-semibold text-moas-text">•</span>
+                    <div>
+                      <span className="font-semibold text-moas-text">계약 진행 중:</span> 플랫폼 수수료가 부과되며, 이를 제외한 잔여 금액이 환불됩니다.
+                      환불금 배분은 관리자가 별도 비율을 기입하지 않을 경우, 계약 기간을 기준으로 일할 계산되어 지급됩니다.
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="취소 사유를 입력하세요"
+                className="w-full rounded-lg border-2 border-moas-gray-3 p-3 text-sm focus:border-moas-main focus:outline-none"
+                rows={10}
+              />
+
+              <div className="flex gap-3">
+                <button
+                  onClick={handleCancelReasonCancel}
+                  className="flex-1 rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                >
+                  닫기
+                </button>
+                <button
+                  onClick={handleCancelSubmit}
+                  className="flex-1 rounded-lg bg-moas-error px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  취소 요청
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 계약 취소 요청 성공 모달 */}
+      {showCancelSuccessModal && (
         <ConfirmModal
-          message="아직 구현중인 기능입니다"
+          message="계약 취소 요청이 접수되었습니다. "
           confirmText="확인"
-          onConfirm={() => setShowCancelContractModal(false)}
+          type="info"
+          onConfirm={() => {
+            setShowCancelSuccessModal(false);
+            fetchContract();
+          }}
+        />
+      )}
+
+      {/* 계약 취소 요청 실패 모달 */}
+      {showCancelErrorModal && (
+        <ConfirmModal
+          message={cancelErrorMessage}
+          confirmText="확인"
+          type="danger"
+          onConfirm={() => setShowCancelErrorModal(false)}
         />
       )}
 

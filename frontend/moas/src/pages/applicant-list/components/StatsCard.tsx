@@ -42,7 +42,7 @@ export function StatsCard({ label, count, iconSrc, iconType, bgColor, textColor 
         )}
       </div>
       <div className="flex flex-col items-start gap-1">
-        <p className={`text-[16px] font-semibold ${textColor}`}>{label}</p>
+        <p className={`text-[16px] font-semibold whitespace-nowrap ${textColor}`}>{label}</p>
         <p className={`font-pretendard text-[40px] font-bold leading-none ${textColor}`}>{count}</p>
       </div>
     </div>

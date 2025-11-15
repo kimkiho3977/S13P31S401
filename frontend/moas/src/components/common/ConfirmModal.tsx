@@ -53,7 +53,7 @@ export function ConfirmModal({
         {title && <h3 className={`text-xl font-bold mb-4 ${styles.title}`}>{title}</h3>}
 
         {/* 메시지 */}
-        <p className="text-moas-gray-8 mb-6 leading-relaxed whitespace-pre-line">{message}</p>
+        <p className="text-moas-gray-9 text-lg mb-6 leading-relaxed whitespace-pre-line">{message}</p>
 
         {/* 버튼 */}
         <div className="flex gap-3">

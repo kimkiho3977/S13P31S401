@@ -2,113 +2,314 @@
  * LeaderProjectList Page
  *
  * Description:
- * 리더가 자신의 프로젝트 공고를 관리하는 페이지
- * - 전체/모집 중/마감된 공고 필터링
- * - 프로젝트 삭제 기능
- * - 페이지네이션
+ * 리더의 프로젝트와 계약 현황을 통합 관리하는 페이지
+ * - 통계 카드: 모집중 프로젝트, 체결된 계약, 정산 대기 계약
+ * - 전체 공고 섹션: 전체/모집중/마감됨 필터링
+ * - 전체 계약 섹션: 전체/진행전/진행중/완료됨 필터링
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { SectionTabs, type Section } from './components/SectionTabs';
+import { FilterButton } from './components/FilterButton';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
-import { LeaderSidebar } from './components/LeaderSidebar';
 import { Pagination } from './components/Pagination';
 import { ProjectListCard } from './components/ProjectListCard';
+import { NFTCardSimple } from '../contract-list/components/NFTCardSimple';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { getMyProjects, deleteProject, closeProject } from '@/api/project';
+import { getContracts } from '@/api/contract';
 import type { ProjectItem } from '@/types/project';
+import type { Contract, ContractListStatus } from '@/types/contract';
 
-type FilterType = 'all' | 'recruiting' | 'closed';
+type ProjectFilterType = 'all' | 'recruiting' | 'closed';
+type ContractFilterType = 'all' | 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
 
 const ITEMS_PER_PAGE = 10;
+
+const PROJECT_FILTERS = [
+  { value: 'all' as ProjectFilterType, label: '전체' },
+  { value: 'recruiting' as ProjectFilterType, label: '모집 중' },
+  { value: 'closed' as ProjectFilterType, label: '마감됨' },
+];
+
+const CONTRACT_FILTERS = [
+  { value: 'all' as ContractFilterType, label: '전체 계약' },
+  { value: 'BEFORE_START' as ContractFilterType, label: '진행 전' },
+  { value: 'IN_PROGRESS' as ContractFilterType, label: '진행 중' },
+  { value: 'COMPLETED' as ContractFilterType, label: '완료됨' },
+];
 
 function LeaderProjectList() {
   const navigate = useNavigate();
 
-  // 상태 관리
-  const [activeFilter, setActiveFilter] = useState<FilterType>('all');
+  // 섹션 상태
+  const [activeSection, setActiveSection] = useState<Section>('projects');
+  const [projectFilter, setProjectFilter] = useState<ProjectFilterType>('all');
+  const [contractFilter, setContractFilter] = useState<ContractFilterType>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [shouldAnimate, setShouldAnimate] = useState(false);
+
+  // 프로젝트 상태
   const [projects, setProjects] = useState<ProjectItem[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [allProjects, setAllProjects] = useState<ProjectItem[]>([]);
+  const [totalProjectPages, setTotalProjectPages] = useState(1);
+
+  // 계약 상태
+  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [allContracts, setAllContracts] = useState<Contract[]>([]);
+  const [totalContractPages, setTotalContractPages] = useState(1);
+
+  // 공통 상태
+  const [, setLoading] = useState(false);
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  const [skeletonShowTime, setSkeletonShowTime] = useState<number | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<number | null>(null);
-  const [showNotImplementedModal, setShowNotImplementedModal] = useState(false);
   const [closeConfirmModalOpen, setCloseConfirmModalOpen] = useState(false);
   const [projectToClose, setProjectToClose] = useState<number | null>(null);
   const [closeSuccessModalOpen, setCloseSuccessModalOpen] = useState(false);
   const [closeErrorMessage, setCloseErrorMessage] = useState('');
 
-  // 내가 등록한 프로젝트 목록 불러오기
-  useEffect(() => {
-    const fetchProjects = async () => {
-      setLoading(true);
-      try {
-        // activeFilter에 따라 status 파라미터 설정
-        const status = activeFilter === 'all' ? undefined : activeFilter;
+  // 통계 계산
+  useMemo(() => {
+    const recruitingProjects = allProjects.filter((p) => !p.isClosed).length;
+    const completedContracts = allContracts.filter((c) => c.status === 'COMPLETED').length;
+    const pendingPaymentContracts = allContracts.filter(
+      (c) => c.status === 'PAYMENT_PENDING'
+    ).length;
 
-        const response = await getMyProjects({
-          page: currentPage, // 백엔드가 1-based 페이지네이션을 사용
-          size: ITEMS_PER_PAGE,
-          status, // recruiting, closed, 또는 undefined (전체)
-        });
-        console.log('✅ API 응답:', response);
-        setProjects(response.items || []);
-        setTotalCount(response.total || 0);
-      } catch (error: any) {
-        console.error('❌ 내 프로젝트 목록 조회 실패:', error);
-        console.error('❌ 에러 응답 데이터:', error.response?.data);
-        console.error('❌ 에러 상태 코드:', error.response?.status);
-        console.error('❌ 에러 메시지:', error.message);
-      } finally {
-        setLoading(false);
-      }
+    return {
+      recruitingProjects,
+      completedContracts,
+      pendingPaymentContracts,
+    };
+  }, [allProjects, allContracts]);
+
+  // 프로젝트 필터별 개수
+  const projectCounts = useMemo(() => {
+    return {
+      all: allProjects.length,
+      recruiting: allProjects.filter((p) => !p.isClosed).length,
+      closed: allProjects.filter((p) => p.isClosed).length,
+    };
+  }, [allProjects]);
+
+  // 계약 필터별 개수
+  const contractCounts = useMemo(() => {
+    const counts = {
+      all: allContracts.length,
+      BEFORE_START: 0,
+      IN_PROGRESS: 0,
+      COMPLETED: 0,
     };
 
-    fetchProjects();
-  }, [currentPage, activeFilter]);
+    allContracts.forEach((contract) => {
+      if (contract.status === 'COMPLETED') {
+        counts.COMPLETED++;
+      } else if (
+        contract.status === 'PAYMENT_COMPLETED' ||
+        contract.status === 'PAYMENT_PENDING' ||
+        contract.status === 'ARTIST_SIGNED' ||
+        contract.status === 'ACCEPTED'
+      ) {
+        counts.IN_PROGRESS++;
+      } else if (contract.status === 'PENDING') {
+        counts.BEFORE_START++;
+      }
+    });
 
-  // 서버에서 이미 필터링된 프로젝트 사용
-  const filteredProjects = projects;
+    return counts;
+  }, [allContracts]);
 
-  // 페이지네이션
-  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
+  // 초기 로드 - 전체 데이터 (통계용)
+  useEffect(() => {
+    fetchAllProjects();
+    fetchAllContracts();
+  }, []);
 
-  // 페이지 변경 핸들러
+  // 섹션 변경 시 페이지 리셋
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeSection, projectFilter, contractFilter]);
+
+  // 프로젝트 데이터 로드
+  useEffect(() => {
+    if (activeSection === 'projects') {
+      fetchProjects();
+    }
+  }, [activeSection, projectFilter, currentPage]);
+
+  // 계약 데이터 로드
+  useEffect(() => {
+    if (activeSection === 'contracts') {
+      fetchContracts();
+    }
+  }, [activeSection, contractFilter, currentPage]);
+
+  // 전체 프로젝트 조회 (통계용)
+  const fetchAllProjects = async () => {
+    try {
+      const response = await getMyProjects({
+        page: 1,
+        size: 1000,
+      });
+      setAllProjects(response.items || []);
+    } catch (error) {
+      console.error('전체 프로젝트 조회 실패:', error);
+    }
+  };
+
+  // 전체 계약 조회 (통계용)
+  const fetchAllContracts = async () => {
+    try {
+      const response = await getContracts();
+      setAllContracts(response.contracts || []);
+    } catch (error) {
+      console.error('전체 계약 조회 실패:', error);
+    }
+  };
+
+  // 프로젝트 목록 조회
+  const fetchProjects = async () => {
+    try {
+      setLoading(true);
+
+      // 200ms 후에 스켈레톤 표시
+      const skeletonTimer = setTimeout(() => {
+        setShowSkeleton(true);
+        setSkeletonShowTime(Date.now());
+      }, 200);
+
+      const status = projectFilter === 'all' ? undefined : projectFilter;
+
+      const response = await getMyProjects({
+        page: currentPage,
+        size: ITEMS_PER_PAGE,
+        status: status as 'recruiting' | 'closed' | undefined,
+      });
+
+      setProjects(response.items || []);
+      setTotalProjectPages(Math.ceil((response.total || 0) / ITEMS_PER_PAGE));
+
+      clearTimeout(skeletonTimer);
+
+      // 스켈레톤이 표시되었다면 최소 500ms 유지
+      if (showSkeleton && skeletonShowTime) {
+        const elapsed = Date.now() - skeletonShowTime;
+        const remaining = Math.max(0, 500 - elapsed);
+
+        setTimeout(() => {
+          setLoading(false);
+          setShowSkeleton(false);
+          setSkeletonShowTime(null);
+        }, remaining);
+      } else {
+        setLoading(false);
+        setShowSkeleton(false);
+        setSkeletonShowTime(null);
+      }
+    } catch (error: any) {
+      console.error('프로젝트 목록 조회 실패:', error);
+      setLoading(false);
+      setShowSkeleton(false);
+      setSkeletonShowTime(null);
+    }
+  };
+
+  // 계약 목록 조회
+  const fetchContracts = async () => {
+    try {
+      setLoading(true);
+
+      // 200ms 후에 스켈레톤 표시
+      const skeletonTimer = setTimeout(() => {
+        setShowSkeleton(true);
+        setSkeletonShowTime(Date.now());
+      }, 200);
+
+      const status: ContractListStatus | undefined =
+        contractFilter === 'BEFORE_START' ||
+        contractFilter === 'IN_PROGRESS' ||
+        contractFilter === 'COMPLETED'
+          ? contractFilter
+          : undefined;
+
+      const response = await getContracts(status);
+
+      const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+      const endIndex = startIndex + ITEMS_PER_PAGE;
+      const paginatedContracts = response.contracts.slice(startIndex, endIndex);
+
+      setContracts(paginatedContracts);
+      setTotalContractPages(Math.ceil(response.contracts.length / ITEMS_PER_PAGE));
+
+      clearTimeout(skeletonTimer);
+
+      // 스켈레톤이 표시되었다면 최소 500ms 유지
+      if (showSkeleton && skeletonShowTime) {
+        const elapsed = Date.now() - skeletonShowTime;
+        const remaining = Math.max(0, 500 - elapsed);
+
+        setTimeout(() => {
+          setLoading(false);
+          setShowSkeleton(false);
+          setSkeletonShowTime(null);
+        }, remaining);
+      } else {
+        setLoading(false);
+        setShowSkeleton(false);
+        setSkeletonShowTime(null);
+      }
+    } catch (error: any) {
+      console.error('계약 목록 조회 실패:', error);
+      setLoading(false);
+      setShowSkeleton(false);
+      setSkeletonShowTime(null);
+    }
+  };
+
+  // 페이지 변경
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // 필터 변경 핸들러
-  const handleFilterChange = (filter: FilterType) => {
-    setActiveFilter(filter);
+  // 섹션 변경
+  const handleSectionChange = (section: Section) => {
+    setActiveSection(section);
     setCurrentPage(1);
+    setShouldAnimate(true);
   };
 
-  // 프로젝트 삭제 확인 모달 열기
+  // 필터 변경
+  const handleFilterChange = (filter: ProjectFilterType | ContractFilterType) => {
+    if (activeSection === 'projects') {
+      setProjectFilter(filter as ProjectFilterType);
+    } else {
+      setContractFilter(filter as ContractFilterType);
+    }
+    setCurrentPage(1);
+    setShouldAnimate(false);
+  };
+
+  // 프로젝트 삭제
   const handleDeleteClick = (projectId: number) => {
     setProjectToDelete(projectId);
     setDeleteModalOpen(true);
   };
 
-  // 프로젝트 삭제 확인
   const handleDeleteConfirm = async () => {
     if (projectToDelete !== null) {
       try {
         await deleteProject(projectToDelete);
-        // 목록 새로고침
-        const response = await getMyProjects({
-          page: currentPage, // 백엔드가 1-based 페이지네이션을 사용
-          size: ITEMS_PER_PAGE,
-        });
-        setProjects(response.items || []);
-        setTotalCount(response.total || 0);
+        fetchAllProjects();
+        fetchProjects();
       } catch (error: any) {
         console.error('프로젝트 삭제 실패:', error);
 
-        // 에러 메시지 처리
         let errorMessage = '프로젝트 삭제에 실패했습니다.';
 
         if (error.response) {
@@ -122,10 +323,11 @@ function LeaderProjectList() {
               errorMessage = '프로젝트를 찾을 수 없습니다.';
               break;
             case 409:
-              errorMessage = '현재 상태에서는 삭제할 수 없습니다.\n(모집 중이거나 지원자가 있는 경우)';
+              errorMessage =
+                '현재 상태에서는 삭제할 수 없습니다.\\n(모집 중이거나 지원자가 있는 경우)';
               break;
             case 500:
-              errorMessage = '서버 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.';
+              errorMessage = '서버 오류가 발생했습니다.\\n잠시 후 다시 시도해주세요.';
               break;
             default:
               errorMessage = error.response.data?.message || errorMessage;
@@ -140,40 +342,27 @@ function LeaderProjectList() {
     }
   };
 
-  // 프로젝트 삭제 취소
   const handleDeleteCancel = () => {
     setDeleteModalOpen(false);
     setProjectToDelete(null);
   };
 
-  // 공고 마감하기 핸들러 - 확인 모달 열기
+  // 프로젝트 마감
   const handleCloseProject = (projectId: number) => {
     setProjectToClose(projectId);
     setCloseConfirmModalOpen(true);
   };
 
-  // 공고 마감 확인
   const handleCloseConfirm = async () => {
     if (projectToClose !== null) {
       try {
         await closeProject(projectToClose);
-
-        // 목록 새로고침
-        const status = activeFilter === 'all' ? undefined : activeFilter;
-        const response = await getMyProjects({
-          page: currentPage,
-          size: ITEMS_PER_PAGE,
-          status,
-        });
-        setProjects(response.items || []);
-        setTotalCount(response.total || 0);
-
-        // 성공 모달 표시
+        fetchAllProjects();
+        fetchProjects();
         setCloseSuccessModalOpen(true);
       } catch (error: any) {
         console.error('프로젝트 마감 실패:', error);
 
-        // 에러 메시지 처리
         let errorMessage = '프로젝트 마감에 실패했습니다.';
 
         if (error.response) {
@@ -208,56 +397,239 @@ function LeaderProjectList() {
     }
   };
 
-  // 공고 마감 취소
   const handleCloseCancel = () => {
     setCloseConfirmModalOpen(false);
     setProjectToClose(null);
   };
 
-  // 프로젝트 수정 핸들러
+  // 프로젝트 수정
   const handleEditClick = (projectId: number) => {
     navigate(`/leader-project-edit/${projectId}`);
   };
 
+  const currentFilters = activeSection === 'projects' ? PROJECT_FILTERS : CONTRACT_FILTERS;
+  const currentFilter = activeSection === 'projects' ? projectFilter : contractFilter;
+  const currentCounts =
+    activeSection === 'projects'
+      ? projectCounts
+      : contractCounts;
+  const totalPages = activeSection === 'projects' ? totalProjectPages : totalContractPages;
+
   return (
-    <div className="flex min-h-screen bg-white">
-      {/* 좌측 사이드바 */}
-      <LeaderSidebar activeFilter={activeFilter} onFilterChange={handleFilterChange} />
+    <div className="min-h-screen bg-white">
+      {/* 페이지 헤더 */}
+      <header className="mx-auto max-w-[1400px] px-8 py-0">
+        <PageHeader title="내 프로젝트" description="프로젝트 공고와 계약 현황을 관리해보세요." />
+      </header>
 
-      {/* 메인 콘텐츠 */}
-      <main className="flex-1 px-16 py-8">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <p className="text-lg text-moas-gray-6">프로젝트를 불러오는 중...</p>
-          </div>
-        ) : filteredProjects.length === 0 ? (
-          <div className="flex items-center justify-center py-20">
-            <p className="text-lg text-moas-gray-6">등록된 프로젝트가 없습니다.</p>
-          </div>
-        ) : (
-          <>
-            {/* 프로젝트 카드 리스트 */}
-            <div className="space-y-4">
-              {filteredProjects.map((project) => (
-                <ProjectListCard
-                  key={project.id}
-                  project={project}
-                  onDelete={handleDeleteClick}
-                  onCloseProject={() => handleCloseProject(project.id)}
-                  onEdit={() => handleEditClick(project.id)}
-                />
-              ))}
-            </div>
+      <div className="mx-auto max-w-[1400px] px-8 py-6">
 
-            {/* 페이지네이션 */}
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={handlePageChange}
-            />
-          </>
+        {/* 섹션 탭 */}
+        <SectionTabs activeSection={activeSection} onSectionChange={handleSectionChange} />
+
+        {/* 필터 버튼 + 프로젝트 등록 버튼 */}
+        <div className="mb-6 flex items-center justify-between animate-fadeIn">
+          <div className="flex gap-2">
+            {currentFilters.map((filter) => (
+              <FilterButton
+                key={filter.value}
+                label={filter.label}
+                count={currentCounts[filter.value as keyof typeof currentCounts]}
+                isActive={currentFilter === filter.value}
+                onClick={() => handleFilterChange(filter.value)}
+              />
+            ))}
+          </div>
+
+          {activeSection === 'projects' && (
+            <button
+              onClick={() => navigate('/leader-project-post')}
+              className="flex items-center gap-2 rounded-xl bg-moas-main px-6 py-3 text-[16px] font-bold text-moas-text transition-all hover:bg-moas-main/90 hover:scale-105"
+            >
+              <span>+</span>
+              <span>프로젝트 등록</span>
+            </button>
+          )}
+        </div>
+
+        {/* 로딩 스켈레톤 - 프로젝트 */}
+        {showSkeleton && activeSection === 'projects' && (
+          <div className="space-y-4">
+            {[...Array(3)].map((_, index) => (
+              <div key={index} className="overflow-hidden bg-moas-gray-1 p-4 rounded-xl animate-pulse">
+                <div className="flex gap-4">
+                  {/* 썸네일 */}
+                  <div className="relative shrink-0">
+                    <div className="h-52 w-[288px] rounded-2xl bg-gray-300" />
+                  </div>
+
+                  {/* 프로젝트 정보 */}
+                  <div className="flex flex-1 flex-col justify-between">
+                    <div className="flex flex-1 justify-between">
+                      {/* 좌측: 프로젝트 정보 */}
+                      <div className="flex flex-col justify-between">
+                        {/* 상단 정보 */}
+                        <div>
+                          {/* 카테고리 뱃지 */}
+                          <div className="mb-2 flex flex-wrap gap-1.5">
+                            <div className="h-[22px] w-[76px] rounded-[20px] bg-gray-300" />
+                            <div className="h-[22px] w-[58px] rounded-[20px] bg-gray-300" />
+                          </div>
+
+                          {/* 프로젝트명 */}
+                          <div className="mb-2 h-6 w-80 rounded bg-gray-300" />
+
+                          {/* 프로젝트 요약 */}
+                          <div className="mb-3 h-4 w-96 rounded bg-gray-300" />
+
+                          {/* 날짜/지역/예산 정보 */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <div className="size-4 rounded bg-gray-300" />
+                              <div className="h-3 w-40 rounded bg-gray-300" />
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <div className="size-4 rounded bg-gray-300" />
+                              <div className="h-3 w-24 rounded bg-gray-300" />
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <div className="size-4 rounded bg-gray-300" />
+                              <div className="h-3 w-32 rounded bg-gray-300" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 우측: 수정/삭제 아이콘 */}
+                      <div className="flex items-start gap-2">
+                        <div className="size-5 rounded bg-gray-300" />
+                        <div className="size-5 rounded bg-gray-300" />
+                      </div>
+                    </div>
+
+                    {/* 하단 버튼 */}
+                    <div className="mt-4 flex gap-2">
+                      <div className="h-9 flex-1 rounded-lg bg-gray-300" />
+                      <div className="h-9 flex-1 rounded-lg bg-gray-300" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
-      </main>
+
+        {/* 로딩 스켈레톤 - 계약 */}
+        {showSkeleton && activeSection === 'contracts' && (
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
+            {[...Array(6)].map((_, index) => (
+              <div key={index} className="animate-pulse">
+                <div className="relative h-[600px] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-gray-300 to-gray-400">
+                  {/* 카드 내용 */}
+                  <div className="relative z-10 flex h-full flex-col p-8">
+                    {/* 카테고리 배지 */}
+                    <div className="mb-2 h-9 w-24 rounded-full bg-gray-200" />
+
+                    {/* 프로젝트명 */}
+                    <div className="mb-4 h-6 w-3/4 rounded bg-gray-200" />
+
+                    {/* 프로젝트 이미지 */}
+                    <div className="mb-8">
+                      <div className="h-48 w-full rounded-xl bg-gray-200" />
+                    </div>
+
+                    {/* 참여자 정보 */}
+                    <div className="mb-8 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-24 rounded bg-gray-200" />
+                        <div className="h-4 w-20 rounded bg-gray-200" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-20 rounded bg-gray-200" />
+                        <div className="h-4 w-20 rounded bg-gray-200" />
+                      </div>
+                    </div>
+
+                    {/* 금액 및 기간 */}
+                    <div className="mb-8 space-y-4">
+                      <div>
+                        <div className="mb-1 h-3 w-10 rounded bg-gray-200" />
+                        <div className="mb-1 h-7 w-32 rounded bg-gray-200" />
+                        <div className="h-3 w-24 rounded bg-gray-200" />
+                      </div>
+
+                      <div>
+                        <div className="mb-1 h-3 w-10 rounded bg-gray-200" />
+                        <div className="h-4 w-48 rounded bg-gray-200" />
+                      </div>
+                    </div>
+
+                    {/* NFT 블록체인 정보 */}
+                    <div className="mt-auto rounded-2xl bg-white/10 p-5 backdrop-blur-sm">
+                      <div className="mb-3 flex items-center gap-2">
+                        <div className="h-4 w-4 rounded bg-gray-200" />
+                        <div className="h-4 w-24 rounded bg-gray-200" />
+                      </div>
+                      <div className="rounded-lg bg-white/10 px-3 py-2">
+                        <div className="h-4 w-full rounded bg-gray-200" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* 프로젝트 목록 */}
+        {!showSkeleton && activeSection === 'projects' && (
+          <div className={shouldAnimate ? 'animate-fadeIn' : ''}>
+            {projects.length === 0 ? (
+              <div className="flex items-center justify-center py-20">
+                <p className="text-lg text-moas-gray-6">등록된 프로젝트가 없습니다.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {projects.map((project) => (
+                  <ProjectListCard
+                    key={project.id}
+                    project={project}
+                    onDelete={handleDeleteClick}
+                    onCloseProject={() => handleCloseProject(project.id)}
+                    onEdit={() => handleEditClick(project.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 계약 목록 */}
+        {!showSkeleton && activeSection === 'contracts' && (
+          <div className={shouldAnimate ? 'animate-fadeIn' : ''}>
+            {contracts.length === 0 ? (
+              <div className="flex items-center justify-center py-20">
+                <p className="text-lg text-moas-gray-6">계약 내역이 없습니다.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
+                {contracts.map((contract) => (
+                  <NFTCardSimple key={contract.contractId} contract={contract} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 페이지네이션 */}
+        {!showSkeleton && totalPages > 1 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+        )}
+      </div>
 
       {/* 삭제 확인 모달 */}
       <DeleteConfirmModal
@@ -297,16 +669,6 @@ function LeaderProjectList() {
           confirmText="확인"
           onConfirm={() => setCloseErrorMessage('')}
           type="danger"
-        />
-      )}
-
-      {/* 미구현 기능 모달 */}
-      {showNotImplementedModal && (
-        <ConfirmModal
-          title="알림"
-          message="아직 구현중인 기능입니다."
-          confirmText="확인"
-          onConfirm={() => setShowNotImplementedModal(false)}
         />
       )}
     </div>

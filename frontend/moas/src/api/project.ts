@@ -156,14 +156,42 @@ export const getProjectById = async (
 /**
  * 프로젝트 수정
  * PATCH 요청으로 부분 업데이트
+ * multipart/form-data 형식으로 파일과 함께 전송
  */
 export const updateProject = async (
   projectId: number,
-  data: UpdateProjectRequest
+  data: UpdateProjectRequest & { thumbnail?: File }
 ): Promise<UpdateProjectResponse> => {
+  const formData = new FormData();
+
+  // JSON 데이터 준비
+  const projectData: Partial<UpdateProjectRequest> = {};
+
+  if (data.title !== undefined) projectData.title = data.title;
+  if (data.summary !== undefined) projectData.summary = data.summary;
+  if (data.description !== undefined) projectData.description = data.description;
+  if (data.districtId !== undefined) projectData.districtId = data.districtId;
+  if (data.thumbnailUrl !== undefined) projectData.thumbnailUrl = data.thumbnailUrl;
+  if (data.applyDeadline !== undefined) projectData.applyDeadline = data.applyDeadline;
+  if (data.startAt !== undefined) projectData.startAt = data.startAt;
+  if (data.endAt !== undefined) projectData.endAt = data.endAt;
+  if (data.positions !== undefined) projectData.positions = data.positions;
+
+  formData.append('data', JSON.stringify(projectData));
+
+  // 썸네일 파일이 있으면 추가
+  if (data.thumbnail) {
+    formData.append('thumbnail', data.thumbnail);
+  }
+
   const response = await apiClient.patch<UpdateProjectResponse>(
     `/projects/${projectId}`,
-    data
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
   );
 
   return response.data;
@@ -205,4 +233,22 @@ export const closeProjectPosition = async (
   positionId: number
 ): Promise<void> => {
   await apiClient.patch(`/projects/${projectId}/positions/${positionId}/close`, {});
+};
+
+/**
+ * 프로젝트 포지션 삭제 가능 여부 조회
+ */
+export interface CheckPositionDeletableResponse {
+  deletable: boolean;
+  message: string;
+}
+
+export const checkPositionDeletable = async (
+  projectId: number,
+  positionId: number
+): Promise<CheckPositionDeletableResponse> => {
+  const response = await apiClient.get<CheckPositionDeletableResponse>(
+    `/projects/${projectId}/positions/${positionId}/deletable`
+  );
+  return response.data;
 };
