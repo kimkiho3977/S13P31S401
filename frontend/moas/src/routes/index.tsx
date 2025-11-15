@@ -45,6 +45,7 @@ import { Portfolio } from '@/pages/admin/portfolio/Portfolio';
 import { Inquiry } from '@/pages/admin/inquiry/Inquiry';
 import { Contract } from '@/pages/admin/contract/Contract';
 import AdminProtectedRoute from '@/pages/admin/components/AdminProtectedRoute';
+import { InquiryDetailPage } from '@/pages/admin/inquiry/components/InquiryDetailPage';
 
 export const router = createBrowserRouter([
   // 기존 사용자 라우트
@@ -159,6 +160,10 @@ export const router = createBrowserRouter([
       {
         path: 'contract',
         element: <Contract />,
+      },
+      {
+        path: 'inquiry/:inquiryId',
+        element: <InquiryDetailPage />,
       },
     ],
   },
