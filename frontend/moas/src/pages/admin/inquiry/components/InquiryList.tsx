@@ -1,6 +1,6 @@
 // src/pages/admin/inquiry/components/InquiryList.tsx
 import { InquiryItem } from './InquiryItem';
-import { Pagination } from './Pagination';
+import { Pagination } from '../../components/Pagination';
 import type { AdminInquiryListItem } from '@/api/admin/inquiry';
 
 interface InquiryListProps {
