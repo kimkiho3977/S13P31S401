@@ -5,9 +5,6 @@ import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -32,6 +29,10 @@ public class Contract extends BaseTimeEntity {
 
     @Column(name = "artist_member_id", nullable = false)
     private Integer artistMemberId;
+
+    @Setter
+    @Column(length = 255)
+    private String nftImageUrl;
 
     @Column(length = 100, nullable = false)
     private String title;
