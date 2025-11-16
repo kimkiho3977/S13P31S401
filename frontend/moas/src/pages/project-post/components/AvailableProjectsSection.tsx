@@ -72,6 +72,7 @@ function convertToProject(item: ProjectItem): Project {
 interface AvailableProjectsSectionProps {
   onBookmark?: (id: number) => void;
   selectedTabIndex: number;
+  resetTrigger: number;
 }
 
 const ITEMS_PER_PAGE = 16;
@@ -79,6 +80,7 @@ const ITEMS_PER_PAGE = 16;
 export function AvailableProjectsSection({
   onBookmark,
   selectedTabIndex,
+  resetTrigger,
 }: AvailableProjectsSectionProps) {
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -120,6 +122,20 @@ export function AvailableProjectsSection({
 
     return () => clearTimeout(timer);
   }, [selectedTabIndex]);
+
+  // 초기화 버튼 클릭 시 스켈레톤 표시
+  useEffect(() => {
+    if (resetTrigger > 0) {
+      setIsTabChanging(true);
+
+      // 1초 후 스켈레톤 해제
+      const timer = setTimeout(() => {
+        setIsTabChanging(false);
+      }, 1000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [resetTrigger]);
 
   // 선택된 탭에 해당하는 positionIds
   const selectedPositionIds = CATEGORY_TABS[selectedTabIndex].positionIds;

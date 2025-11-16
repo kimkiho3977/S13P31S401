@@ -63,6 +63,7 @@ function ProjectPostMain() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
+  const [resetTrigger, setResetTrigger] = useState(0);
 
   // 북마크 모달 상태
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
@@ -165,6 +166,14 @@ function ProjectPostMain() {
     setSelectedPositions([]);
     setSelectedRegions([]);
     setIsOnlineSelected(false);
+    // 검색 결과 초기화
+    setHasSearched(false);
+    setProjects([]);
+    setTotalCount(0);
+    setCurrentPage(1);
+    setTotalPages(1);
+    // 리셋 트리거 업데이트 (스켈레톤 표시를 위해)
+    setResetTrigger((prev) => prev + 1);
   };
 
   const handleSortChange = (newSort: SortOption) => {
@@ -288,7 +297,11 @@ function ProjectPostMain() {
 
       {/* 지원 가능한 프로젝트 섹션 - 항상 표시 */}
       <div className={hasSearched ? 'mt-24' : 'mt-4'}>
-        <AvailableProjectsSection onBookmark={handleBookmark} selectedTabIndex={selectedTabIndex} />
+        <AvailableProjectsSection
+          onBookmark={handleBookmark}
+          selectedTabIndex={selectedTabIndex}
+          resetTrigger={resetTrigger}
+        />
       </div>
 
       {/* 북마크 확인 모달 */}
