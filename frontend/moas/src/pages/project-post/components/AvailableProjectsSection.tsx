@@ -6,6 +6,15 @@ import { ProjectListSkeleton } from './ProjectCardSkeleton';
 import { ProjectCard } from './ProjectCard';
 import type { Project } from '@/types/project';
 import { Pagination } from '@/pages/leader-project-list/components/Pagination';
+import { getPositionId } from '@/constants/categories';
+
+const CATEGORY_TABS = [
+  { name: '전체', positionIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+  { name: '음악 / 공연', positionIds: [1, 2, 3, 4] },
+  { name: '사진 / 영상 / 미디어', positionIds: [5, 6, 7, 8, 9] },
+  { name: '디자인', positionIds: [10, 11, 12, 13, 14] },
+  { name: '기타', positionIds: [15] },
+];
 
 // Unix timestamp를 날짜 문자열로 변환하는 함수
 function formatUnixTimestamp(timestamp: number): string {
@@ -62,14 +71,19 @@ function convertToProject(item: ProjectItem): Project {
 
 interface AvailableProjectsSectionProps {
   onBookmark?: (id: number) => void;
+  selectedTabIndex: number;
 }
 
 const ITEMS_PER_PAGE = 16;
 
-export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectionProps) {
+export function AvailableProjectsSection({
+  onBookmark,
+  selectedTabIndex,
+}: AvailableProjectsSectionProps) {
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [isTabChanging, setIsTabChanging] = useState(false);
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -81,6 +95,8 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
         ]);
 
         const convertedProjects = response.items.map((item) => convertToProject(item));
+        console.log('Fetched projects:', convertedProjects);
+        console.log('Sample project positions:', convertedProjects[0]?.positions);
         setAllProjects(convertedProjects);
       } catch (error) {
         console.error('프로젝트 목록 조회 실패:', error);
@@ -92,10 +108,51 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
     fetchProjects();
   }, []);
 
+  // 탭 변경 시 페이지 초기화 및 스켈레톤 표시
+  useEffect(() => {
+    setCurrentPage(1);
+    setIsTabChanging(true);
+
+    // 1초 후 스켈레톤 해제
+    const timer = setTimeout(() => {
+      setIsTabChanging(false);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [selectedTabIndex]);
+
+  // 선택된 탭에 해당하는 positionIds
+  const selectedPositionIds = CATEGORY_TABS[selectedTabIndex].positionIds;
+
+  // 탭에 따라 프로젝트 필터링
+  const filteredProjects = allProjects.filter((project) => {
+    // positions가 없거나 배열이 아닌 경우 안전하게 처리
+    if (!project.positions || !Array.isArray(project.positions) || project.positions.length === 0) {
+      return false;
+    }
+
+    // 프로젝트의 모든 포지션 중 하나라도 선택된 카테고리에 포함되면 표시
+    const hasMatchingPosition = project.positions.some((position) => {
+      if (!position || !position.positionName) {
+        return false;
+      }
+
+      // positionName을 positionId로 변환
+      const positionId = getPositionId(position.positionName);
+      if (positionId === undefined) {
+        return false;
+      }
+
+      return selectedPositionIds.includes(positionId);
+    });
+
+    return hasMatchingPosition;
+  });
+
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentProjects = allProjects.slice(startIndex, endIndex);
-  const totalPages = Math.ceil(allProjects.length / ITEMS_PER_PAGE);
+  const currentProjects = filteredProjects.slice(startIndex, endIndex);
+  const totalPages = Math.ceil(filteredProjects.length / ITEMS_PER_PAGE);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -107,21 +164,33 @@ export function AvailableProjectsSection({ onBookmark }: AvailableProjectsSectio
       <h2 className="text-2xl font-semibold text-moas-text mb-6 font-pretendard">
         모집 중인 프로젝트
       </h2>
-      {isLoading ? (
+      {isLoading || isTabChanging ? (
         <ProjectListSkeleton />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-0">
-            {currentProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} onBookmark={onBookmark} />
-            ))}
-          </div>
+          {filteredProjects.length === 0 ? (
+            <div className="py-20 text-center font-pretendard">
+              <h3 className="text-xl font-medium text-moas-gray-7 mb-2">
+                해당 카테고리의 프로젝트가 없습니다.
+              </h3>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-0">
+                {currentProjects.map((project) => (
+                  <ProjectCard key={project.id} project={project} onBookmark={onBookmark} />
+                ))}
+              </div>
 
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-          />
+              {totalPages > 1 && (
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
+              )}
+            </>
+          )}
         </>
       )}
     </div>
