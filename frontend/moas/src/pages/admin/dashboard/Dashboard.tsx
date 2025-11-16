@@ -1,14 +1,31 @@
 // src/pages/admin/dashboard/Dashboard.tsx
+import { useState, useEffect } from 'react';
 import { Users, Package, ShoppingCart, Wallet } from 'lucide-react';
 import { DashboardAlerts } from './components/DashboardAlerts';
 import { RecentUsers } from './components/RecentUsers';
+import { getMemberList } from '@/api/admin/member';
 
 const Dashboard = () => {
+  const [totalUsers, setTotalUsers] = useState<number>(0);
+
+  useEffect(() => {
+    loadTotalUsers();
+  }, []);
+
+  const loadTotalUsers = async () => {
+    try {
+      const data = await getMemberList(1, 1);
+      setTotalUsers(data.pageInfo.totalElements);
+    } catch (err) {
+      console.error('총 사용자 수 조회 실패:', err);
+    }
+  };
+
   const stats = [
     {
       icon: Users,
       label: '총 사용자',
-      value: '30',
+      value: totalUsers.toString(),
       change: '',
       changeType: 'increase',
     },
@@ -22,14 +39,14 @@ const Dashboard = () => {
     {
       icon: ShoppingCart,
       label: '진행 중 계약',
-      value: '3',
+      value: ' .',
       change: '',
       changeType: 'increase',
     },
     {
       icon: Wallet,
       label: '총 매출',
-      value: '36215',
+      value: '.',
       change: '+12.5%',
       changeType: 'increase',
     },
@@ -45,8 +62,7 @@ const Dashboard = () => {
         {stats.map((stat, index) => {
           const Icon = stat.icon;
           return (
-            // p-6 -> px-6 py-10
-            <div key={index} className="bg-white px-6 py-8 rounded-xl  ">
+            <div key={index} className="bg-white px-6 py-8 rounded-xl">
               <div className="flex items-center justify-between">
                 {/* 1. 아이콘 섹션 (왼쪽) */}
                 <div className="flex items-center gap-4">
@@ -71,7 +87,7 @@ const Dashboard = () => {
 
       {/* 최근 활동 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-xl ">
+        <div className="bg-white p-6 rounded-xl">
           <h2 className="text-xl font-bold text-gray-800 mb-4">최근 계약</h2>
           <div className="space-y-4">
             {[1, 2, 3, 4, 5].map((i) => (

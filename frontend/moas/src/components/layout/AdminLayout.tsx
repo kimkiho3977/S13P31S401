@@ -21,7 +21,7 @@ const AdminLayout = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const menuItems = [
-    { icon: LayoutGrid, label: '대시보드', path: '/admin/dashboard' },
+    { icon: LayoutGrid, label: '홈', path: '/admin/dashboard' },
     { icon: UserCog, label: '사용자 관리', path: '/admin/users' },
     { icon: FileSignature, label: '계약 관리', path: '/admin/contract' },
     { icon: Wallet, label: '정산 관리', path: '/admin/settlement' },
