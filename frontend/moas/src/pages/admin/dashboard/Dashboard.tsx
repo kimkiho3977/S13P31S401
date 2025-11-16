@@ -4,20 +4,27 @@ import { Users, Package, ShoppingCart, Wallet } from 'lucide-react';
 import { DashboardAlerts } from './components/DashboardAlerts';
 import { RecentUsers } from './components/RecentUsers';
 import { getMemberList } from '@/api/admin/member';
+import { getContractList } from '@/api/admin/contract';
 
 const Dashboard = () => {
   const [totalUsers, setTotalUsers] = useState<number>(0);
+  const [totalContracts, setTotalContracts] = useState<number>(0);
 
   useEffect(() => {
-    loadTotalUsers();
+    loadDashboardData();
   }, []);
 
-  const loadTotalUsers = async () => {
+  const loadDashboardData = async () => {
     try {
-      const data = await getMemberList(1, 1);
-      setTotalUsers(data.pageInfo.totalElements);
+      const [usersData, contractsData] = await Promise.all([
+        getMemberList(1, 1),
+        getContractList(1, 1),
+      ]);
+
+      setTotalUsers(usersData.pageInfo.totalElements);
+      setTotalContracts(contractsData.pageInfo.totalElements);
     } catch (err) {
-      console.error('총 사용자 수 조회 실패:', err);
+      console.error('대시보드 데이터 조회 실패:', err);
     }
   };
 
@@ -39,7 +46,7 @@ const Dashboard = () => {
     {
       icon: ShoppingCart,
       label: '진행 중 계약',
-      value: ' .',
+      value: totalContracts.toString(),
       change: '',
       changeType: 'increase',
     },

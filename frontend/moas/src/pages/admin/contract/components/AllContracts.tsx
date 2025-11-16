@@ -113,7 +113,7 @@ export const AllContracts = ({
     return (
       <div className="flex items-center justify-center py-20">
         <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-blue-600" />
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 bg-moas-navy2" />
           <p className="text-gray-600">계약 목록을 불러오는 중...</p>
         </div>
       </div>

@@ -1,10 +1,10 @@
-// src/pages/admin/AdminSignup.tsx
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Lock, Mail, User, AlertCircle, CheckCircle } from 'lucide-react';
 import { adminApi } from '@/api/admin/auth';
+import favicon from '@/assets/favicon.png';
 
 const AdminSignup = () => {
   const navigate = useNavigate();
@@ -107,26 +107,30 @@ const AdminSignup = () => {
       }, 2000);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || '회원가입에 실패했습니다. 다시 시도해주세요.');
+      setError(err.message || '등록에 실패했습니다. 다시 시도해주세요.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 font-pretendard py-12">
+    <div className="min-h-screen flex items-center justify-center bg-moas-navy2 font-pretendard py-12">
       <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-xl">
         {/* 로고 및 제목 */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">MOAS Admin</h1>
-          <p className="text-gray-600">관리자 회원가입</p>
+          {/* favicon 이미지 추가 */}
+          <div className="flex items-center justify-center gap-3 mb-2">
+            <img src={favicon} alt="MOAS logo" className="w-8 h-8 object-contain" />
+            <h1 className="text-3xl font-bold text-gray-800">MOAS Admin</h1>
+          </div>
+          <p className="text-gray-600">관리자 등록</p>
         </div>
 
         {/* 성공 메시지 */}
         {success && (
           <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2 text-green-700">
             <CheckCircle className="w-5 h-5 flex-shrink-0" />
-            <p className="text-sm">회원가입이 완료되었습니다. 로그인 페이지로 이동합니다...</p>
+            <p className="text-sm">등록이 완료되었습니다. 로그인 페이지로 이동합니다...</p>
           </div>
         )}
 
@@ -151,7 +155,9 @@ const AdminSignup = () => {
                 value={formData.loginId}
                 onChange={handleChange}
                 placeholder="4-20자, 영문/숫자/_/-"
-                className={`pl-10 ${validationErrors.loginId ? 'border-red-500' : ''}`}
+                className={`pl-10 focus:border-moas-navy2 focus:ring-2 focus:ring-moas-navy2 focus:ring-offset-2 ${
+                  validationErrors.loginId ? 'border-red-500' : ''
+                }`}
                 required
               />
             </div>
@@ -171,7 +177,9 @@ const AdminSignup = () => {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="이름을 입력하세요"
-                className={`pl-10 ${validationErrors.name ? 'border-red-500' : ''}`}
+                className={`pl-10 focus:border-moas-navy2 focus:ring-2 focus:ring-moas-navy2 focus:ring-offset-2 ${
+                  validationErrors.name ? 'border-red-500' : ''
+                }`}
                 required
               />
             </div>
@@ -191,7 +199,9 @@ const AdminSignup = () => {
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="8-20자, 영문/숫자/특수문자"
-                className={`pl-10 ${validationErrors.password ? 'border-red-500' : ''}`}
+                className={`pl-10 focus:border-moas-navy2 focus:ring-2 focus:ring-moas-navy2 focus:ring-offset-2 ${
+                  validationErrors.password ? 'border-red-500' : ''
+                }`}
                 required
               />
             </div>
@@ -211,7 +221,9 @@ const AdminSignup = () => {
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 placeholder="비밀번호를 다시 입력하세요"
-                className={`pl-10 ${validationErrors.confirmPassword ? 'border-red-500' : ''}`}
+                className={`pl-10 focus:border-moas-navy2 focus:ring-2 focus:ring-moas-navy2 focus:ring-offset-2 ${
+                  validationErrors.confirmPassword ? 'border-red-500' : ''
+                }`}
                 required
               />
             </div>
@@ -222,7 +234,7 @@ const AdminSignup = () => {
 
           {/* 회원가입 버튼 */}
           <Button type="submit" className="w-full" disabled={loading || success}>
-            {loading ? '가입 중...' : '회원가입'}
+            {loading ? '가입 중...' : '관리자 등록'}
           </Button>
 
           {/* 로그인 링크 */}
