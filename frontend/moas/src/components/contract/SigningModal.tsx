@@ -713,7 +713,7 @@ export function SigningModal({
               onClick={onClose}
               className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
             >
-              확인
+              {userRole === 'LEADER' ? '계약금 결제하기' : '확인'}
             </button>
           </div>
         )}
