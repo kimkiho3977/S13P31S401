@@ -42,6 +42,9 @@ public enum ApplicationErrorCode implements BaseErrorCode {
     ),
     INVALID_APPLICATION_STATUS(
             "APP_C011", "유효하지 않은 지원 상태 값입니다.", HttpStatus.BAD_REQUEST
+    ),
+    NOT_OWNER_APPLICATION(
+            "APP_C012", "본인의 지원서만 확인할 수 있습니다.", HttpStatus.UNAUTHORIZED
     );
 
     // 포트폴리오/프로젝트 Not Found는 각 도메인의 예외를 사용하는 것이 더 적합할 수 있습니다.
