@@ -205,7 +205,7 @@ public class ApplicationController {
     public ResponseEntity<ApplicantDetailResponse> getApplicantDetail(@PathVariable Long applicationId) {
         Integer memberId = SecurityUtil.getCurrentMemberId();
 
-        log.info("지원자 상세 조회 요청: applicationId={}, leaderId={}", applicationId, memberId);
+        log.info("지원자 상세 조회 요청: applicationId={}, memberId={}", applicationId, memberId);
 
         ApplicantDetailResponse response = applicationService.getApplicantDetail(applicationId, memberId);
 

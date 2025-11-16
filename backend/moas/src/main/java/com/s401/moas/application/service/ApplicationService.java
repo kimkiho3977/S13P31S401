@@ -230,7 +230,7 @@ public class ApplicationService {
                 .orElseThrow(ApplicationException::applicationNotFound);
 
         // 2. 본인 검증
-        if(!baseInfo.getApplicationId().equals(memberId)){
+        if(!baseInfo.getUserId().equals(memberId)){
             throw ApplicationException.notOwnerApplication();
         }
 
