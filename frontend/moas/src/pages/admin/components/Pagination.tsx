@@ -51,7 +51,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
             key={index}
             onClick={() => onPageChange(page)}
             className={`flex size-10 items-center justify-center rounded-full font-pretendard text-base font-medium transition-colors ${
-              currentPage === page ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
+              currentPage === page ? 'bg-moas-navy2 text-white' : 'text-gray-700 hover:bg-gray-100'
             }`}
           >
             {page}

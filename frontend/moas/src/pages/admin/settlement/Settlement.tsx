@@ -28,7 +28,7 @@ export const Settlement = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`px-6 py-2 rounded-lg font-semibold transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-moas-navy2 text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >

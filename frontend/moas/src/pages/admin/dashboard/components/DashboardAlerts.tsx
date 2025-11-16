@@ -53,7 +53,7 @@ export const DashboardAlerts = () => {
 
   return (
     // 전체 컨테이너는 유지 (오른쪽 정렬 유지)
-    <div className="flex justify-end gap-6 mb-8 bg-white rounded-xl  px-6 py-2">
+    <div className="flex justify-start gap-8 mb-8 bg-white rounded-xl  px-6 py-2">
       {/* 취소 요청 알림 */}
       {cancellationCount > 0 && (
         <button
