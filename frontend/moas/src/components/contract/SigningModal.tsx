@@ -169,8 +169,8 @@ export function SigningModal({
       setDataPreparationComplete(false);
       setAnimationStep3Complete(false);
     } else if (signingSubStep === 4) {
-      // Sub-step 4 진입 시 플래그 초기화
-      setSigningComplete(false);
+      // Sub-step 4 진입 시 애니메이션 플래그만 초기화
+      // signingComplete는 리셋하지 않음 (이미 서명이 완료되었을 수 있음)
       setAnimationStep4Complete(false);
     }
   }, [signingSubStep]);
@@ -510,27 +510,19 @@ export function SigningModal({
                       setSigningSubStep(3);
                     }}
                     onDataPrepared={() => {
-                      console.log('[SigningModal] Data prepared, checking if animation is complete');
+                      console.log('[SigningModal] Data prepared, waiting for animation to complete');
                       setDataPreparationComplete(true);
-                      // 애니메이션도 끝났으면 Sub-step 4로 전환
-                      if (animationStep3Complete) {
-                        console.log('[SigningModal] Animation already complete, moving to substep 4');
-                        setSigningSubStep(4);
-                      }
+                      // 애니메이션이 완료될 때까지 대기 (애니메이션 onComplete에서 전환)
                     }}
                     onSigningStarted={() => {
                       console.log('[SigningModal] Signing started');
                     }}
                     onSignSuccess={async (signature) => {
-                      console.log('[SigningModal] Signature received, checking if animation is complete');
+                      console.log('[SigningModal] Signature received, waiting for animation to complete');
                       setCurrentSignature(signature);
                       setSigningComplete(true);
-                      // 애니메이션도 끝났으면 Sub-step 5로 전환
+                      // 애니메이션이 완료될 때까지 대기 (애니메이션 onComplete에서 전환)
                       // onSignSuccess는 useEffect에서 호출됨
-                      if (animationStep4Complete) {
-                        console.log('[SigningModal] Animation already complete, moving to substep 5');
-                        setSigningSubStep(5);
-                      }
                     }}
                     onSignError={onSignError}
                     disabled={isSubmitting}
@@ -547,7 +539,7 @@ export function SigningModal({
                 <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
                   <h3 className="text-3xl font-bold text-moas-text mb-8">서명 데이터 준비 중</h3>
                   <Lottie
-                    loop={true}
+                    loop={false}
                     animationData={animations.security}
                     play
                     style={{ width: 250, height: 250 }}
@@ -582,7 +574,7 @@ export function SigningModal({
 
                     <div style={{ transform: "translateY(-40px) translateX(-25px)"}}>
                       <Lottie
-                        loop={true}
+                        loop={false}
                         animationData={animations.doc}
                         play
                         style={{ width: 300, height: 300 }}

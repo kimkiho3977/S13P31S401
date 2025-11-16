@@ -706,23 +706,6 @@ export default function ContractViewPage() {
       setTimeout(() => {
         setArtistSigningStage(4);
         setArtistSigningSubStep(0);
-
-        // 3초 후 모달 닫기
-        setTimeout(async () => {
-          setShowArtistAcceptModal(false);
-          // 상태 리셋
-          setArtistSigningStage(1);
-          setArtistSigningSubStep(0);
-          setArtistHasScrolledToBottom(false);
-          setArtistCheck1(false);
-          setArtistCheck2(false);
-          setArtistCheck3(false);
-          setArtistCheck4(false);
-
-          // 계약 정보 새로고침
-          const updatedContract = await getContractById(contract.contractId);
-          setContract(updatedContract);
-        }, 3000);
       }, 2000);
 
     } catch (err: any) {
@@ -745,16 +728,38 @@ export default function ContractViewPage() {
     setArtistSigningSubStep(0);
   }, []);
 
-  const handleArtistAcceptCancel = () => {
-    setShowArtistAcceptModal(false);
-    // 상태 리셋
-    setArtistSigningStage(1);
-    setArtistSigningSubStep(0);
-    setArtistHasScrolledToBottom(false);
-    setArtistCheck1(false);
-    setArtistCheck2(false);
-    setArtistCheck3(false);
-    setArtistCheck4(false);
+  const handleArtistAcceptCancel = async () => {
+    // Stage 4 (완료 단계)에서 확인 버튼을 누른 경우
+    if (artistSigningStage === 4 && contract) {
+      setShowArtistAcceptModal(false);
+      // 상태 리셋
+      setArtistSigningStage(1);
+      setArtistSigningSubStep(0);
+      setArtistHasScrolledToBottom(false);
+      setArtistCheck1(false);
+      setArtistCheck2(false);
+      setArtistCheck3(false);
+      setArtistCheck4(false);
+
+      // 계약 정보 새로고침
+      try {
+        const updatedContract = await getContractById(contract.contractId);
+        setContract(updatedContract);
+      } catch (err) {
+        console.error('[ContractView] Failed to refresh contract:', err);
+      }
+    } else {
+      // 일반적인 취소
+      setShowArtistAcceptModal(false);
+      // 상태 리셋
+      setArtistSigningStage(1);
+      setArtistSigningSubStep(0);
+      setArtistHasScrolledToBottom(false);
+      setArtistCheck1(false);
+      setArtistCheck2(false);
+      setArtistCheck3(false);
+      setArtistCheck4(false);
+    }
   };
 
   // 아티스트 모달: 스크롤 감지 핸들러
@@ -872,7 +877,7 @@ export default function ContractViewPage() {
 
   return (
     <div className="min-h-screen font-pretendard">
-      <div className="mx-auto max-w-[1200px] px-8 py-8">
+      <div className="mx-auto max-w-[1200px] px-8">
         {/* 헤더 */}
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
