@@ -274,7 +274,7 @@ function LeaderProjectList() {
   // 페이지 변경
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   // 섹션 변경
