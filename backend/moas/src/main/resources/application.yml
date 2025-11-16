@@ -89,3 +89,12 @@ llm:
   timeout:
     connect: 10000 # 10초
     read: 60000 # 60초 (LLM 응답 대기 시간)
+
+# Qdrant 설정
+qdrant:
+  host: k13s401.p.ssafy.io
+  port: 6334
+  api-key: ${QDRANT_API_KEY}
+
+embedding:
+  url: http://k13s401.p.ssafy.io:11434/api/embeddings
