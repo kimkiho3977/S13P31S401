@@ -33,7 +33,7 @@ export const ContractItem = ({ contract, index, onClick }: ContractItemProps) =>
       <tr onClick={onClick} className="hover:bg-gray-50 cursor-pointer transition-colors">
         {/* 인덱스 */}
         <td className="px-4 py-4 text-center">
-          <div className="inline-flex items-center justify-center w-8 h-8 bg-gray-500 text-white text-sm font-semibold rounded">
+          <div className="inline-flex items-center justify-center w-8 h-8  text-black text-lg font-semibold rounded">
             {index}
           </div>
         </td>
