@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import com.s401.moas.project.repository.projection.ProjectStatsProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -714,12 +715,12 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     /**
      * 관리자용: 프로젝트 상태별 통계 조회
      */
-    @Query("SELECT " +
-            "SUM(CASE WHEN p.deletedAt IS NULL AND p.closedAt IS NULL THEN 1 ELSE 0 END) as recruitingCount, " +
-            "SUM(CASE WHEN p.deletedAt IS NULL AND p.closedAt IS NOT NULL THEN 1 ELSE 0 END) as closedCount, " +
-            "SUM(CASE WHEN p.deletedAt IS NOT NULL THEN 1 ELSE 0 END) as deletedCount, " +
-            "COUNT(p) as totalCount " +
-            "FROM Project p")
-    Object[] getProjectStatsForAdmin();
+    @Query("SELECT new com.s401.moas.project.repository.projection.ProjectStatsProjection(" +
+            "SUM(CASE WHEN p.deletedAt IS NULL AND p.closedAt IS NULL THEN 1 ELSE 0 END), " +
+            "SUM(CASE WHEN p.deletedAt IS NULL AND p.closedAt IS NOT NULL THEN 1 ELSE 0 END), " +
+            "SUM(CASE WHEN p.deletedAt IS NOT NULL THEN 1 ELSE 0 END), " +
+            "COUNT(p)" +
+            ") FROM Project p")
+    ProjectStatsProjection getProjectStatsForAdmin();
 
 }

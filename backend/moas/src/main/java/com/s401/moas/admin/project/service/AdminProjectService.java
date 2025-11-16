@@ -20,6 +20,7 @@ import com.s401.moas.project.repository.CategoryRepository;
 import com.s401.moas.project.repository.PositionRepository;
 import com.s401.moas.project.repository.ProjectPositionRepository;
 import com.s401.moas.project.repository.ProjectRepository;
+import com.s401.moas.project.repository.projection.ProjectStatsProjection;
 import com.s401.moas.region.domain.District;
 import com.s401.moas.region.domain.Province;
 import com.s401.moas.region.repository.DistrictRepository;
@@ -191,18 +192,19 @@ public class AdminProjectService {
                 .build();
     }
 
+
     /**
      * 프로젝트 상태별 통계 조회
      */
     public AdminProjectStatsDto getProjectStats() {
         log.info("프로젝트 통계 조회 시작");
 
-        Object[] stats = projectRepository.getProjectStatsForAdmin();
+        ProjectStatsProjection stats = projectRepository.getProjectStatsForAdmin();
 
-        Long recruitingCount = ((Number) stats[0]).longValue();
-        Long closedCount = ((Number) stats[1]).longValue();
-        Long deletedCount = ((Number) stats[2]).longValue();
-        Long totalCount = ((Number) stats[3]).longValue();
+        Long recruitingCount = stats.getRecruitingCount() != null ? stats.getRecruitingCount() : 0L;
+        Long closedCount = stats.getClosedCount() != null ? stats.getClosedCount() : 0L;
+        Long deletedCount = stats.getDeletedCount() != null ? stats.getDeletedCount() : 0L;
+        Long totalCount = stats.getTotalCount() != null ? stats.getTotalCount() : 0L;
 
         log.info("프로젝트 통계 조회 완료 - 전체: {}", totalCount);
 
@@ -222,10 +224,15 @@ public class AdminProjectService {
         Member leader = memberRepository.findById(project.getMemberId())
                 .orElse(null);
 
-        // 리뷰 통계 조회
+        // 리뷰 통계 조회 (기존 Repository 쿼리 사용)
         Object[] reviewStats = projectRepository.findReviewStatsByMemberId(project.getMemberId());
-        Integer reviewCount = reviewStats != null ? ((Number) reviewStats[0]).intValue() : 0;
-        Double averageRating = reviewStats != null ? ((Number) reviewStats[1]).doubleValue() : 0.0;
+        Integer reviewCount = 0;
+        Double averageRating = 0.0;
+
+        if (reviewStats != null && reviewStats.length == 2) {
+            reviewCount = reviewStats[0] != null ? ((Number) reviewStats[0]).intValue() : 0;
+            averageRating = reviewStats[1] != null ? ((Number) reviewStats[1]).doubleValue() : 0.0;
+        }
 
         // 포지션 정보 조회
         List<ProjectPosition> projectPositions = projectPositionRepository.findByProjectIdAndDeletedAtIsNull(project.getId());
@@ -236,18 +243,26 @@ public class AdminProjectService {
                             .orElse(null);
 
                     // Category 조회
-                    Category category = null;
+                    Integer categoryId = null;
+                    String categoryName = null;
+
                     if (position != null) {
-                        category = categoryRepository.findById(position.getCategoryId())
-                                .orElse(null);
+                        categoryId = position.getCategoryId();
+                        if (categoryId != null) {
+                            Category category = categoryRepository.findById(categoryId)
+                                    .orElse(null);
+                            if (category != null) {
+                                categoryName = category.getCategoryName();
+                            }
+                        }
                     }
 
                     return ProjectDetailResponse.PositionInfo.builder()
                             .projectPositionId(pp.getId())
                             .positionId(pp.getPositionId())
                             .positionName(position != null ? position.getPositionName() : null)
-                            .categoryId(category != null ? category.getId().intValue() : null)
-                            .categoryName(category != null ? category.getCategoryName() : null)
+                            .categoryId(categoryId)
+                            .categoryName(categoryName)
                             .budget(pp.getBudget())
                             .build();
                 })
