@@ -2123,7 +2123,8 @@ export default function ContractViewPage() {
       {showWithdrawModal && (
         <ConfirmModal
           title="계약 철회"
-          message="계약 제안을 철회하시겠습니까? 철회된 계약은 복구할 수 없습니다."
+          message={`계약 제안을 철회하시겠습니까?
+철회된 계약은 복구할 수 없습니다.`}
           confirmText="철회"
           cancelText="취소"
           type="danger"
