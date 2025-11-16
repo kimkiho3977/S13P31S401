@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import { ArtistPortfolioModal } from './ArtistPortfolioModal';
+import { PortfolioDetailModal } from '@/pages/portfolio/portfolio-detail/PortfolioDetailModal';
 import { ReviewModal } from './ReviewModal';
-import { rejectApplication } from '@/api/apply';
+import { rejectApplication, getApplicationDetail } from '@/api/apply';
 
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
@@ -65,7 +65,7 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showRejectSuccessModal, setShowRejectSuccessModal] = useState(false);
-  const [showPortfolioModal, setShowPortfolioModal] = useState(false);
+  const [selectedPortfolioId, setSelectedPortfolioId] = useState<number | null>(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
 
   const handleRejectClick = () => {
@@ -122,12 +122,22 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
     }
   };
 
-  const handlePortfolioClick = () => {
-    setShowPortfolioModal(true);
+  const handlePortfolioClick = async () => {
+    try {
+      const data = await getApplicationDetail(applicant.id);
+      if (data.portfolio) {
+        setSelectedPortfolioId(data.portfolio.portfolioId);
+      } else {
+        alert('등록된 포트폴리오가 없습니다.');
+      }
+    } catch (error) {
+      console.error('포트폴리오 조회 실패:', error);
+      alert('포트폴리오를 불러오는데 실패했습니다.');
+    }
   };
 
   const handleClosePortfolio = () => {
-    setShowPortfolioModal(false);
+    setSelectedPortfolioId(null);
   };
 
   const handleChatClick = () => {
@@ -365,12 +375,13 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
         />
       )}
 
-      {/* 포트폴리오 모달 */}
-      {showPortfolioModal && (
-        <ArtistPortfolioModal
-          isOpen={showPortfolioModal}
+      {/* 포트폴리오 상세 모달 */}
+      {selectedPortfolioId && (
+        <PortfolioDetailModal
+          isOpen={true}
           onClose={handleClosePortfolio}
-          applicationId={applicant.id}
+          portfolioId={selectedPortfolioId}
+          isReadOnly={true}
           artistName={applicant.name}
         />
       )}
