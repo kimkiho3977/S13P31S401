@@ -51,6 +51,12 @@ export default function ContractViewPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasArtistSignature, setHasArtistSignature] = useState(false);
   const [isCheckingSignature, setIsCheckingSignature] = useState(false);
+  const [paymentInfo, setPaymentInfo] = useState<{
+    amount: number;
+    orderId: string;
+    productName: string;
+    customerName: string;
+  } | null>(null);
 
   // 아티스트용 state
   const [showArtistDeclineModal, setShowArtistDeclineModal] = useState(false);
@@ -533,42 +539,21 @@ export default function ContractViewPage() {
         throw new Error('백엔드로부터 올바른 결제 정보를 받지 못했습니다.');
       }
 
-      // 2초 후 4단계로 전환
+      // 결제 정보 저장 (버튼 클릭 시 사용)
+      setPaymentInfo({
+        amount: response.paymentInfo.amount,
+        orderId: response.paymentInfo.orderId,
+        productName: response.paymentInfo.productName,
+        customerName: response.paymentInfo.customerName,
+      });
+
+      // 2초 후 4단계(완료 화면)로 전환
       setTimeout(() => {
         setLeaderSigningStage(4);
-
-        // 2초 후 5단계로 전환
-        setTimeout(() => {
-          setLeaderSigningStage(5);
-
-          // 3초 후 결제 진행
-          setTimeout(() => {
-            console.log('[ContractView] Triggering payment...');
-            setShowAcceptConfirm(false);
-
-            // 토스페이먼츠 결제창 호출
-            const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
-            if (!window.TossPayments) {
-              throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
-            }
-            const tossPayments = window.TossPayments(tossClientKey);
-            if (!tossPayments || typeof tossPayments.requestPayment !== 'function') {
-              throw new Error('Toss Payments SDK가 제대로 로드되지 않았습니다.');
-            }
-            tossPayments.requestPayment('카드', {
-              amount: response.paymentInfo.amount,
-              orderId: response.paymentInfo.orderId,
-              orderName: response.paymentInfo.productName,
-              customerName: response.paymentInfo.customerName,
-              successUrl: `${window.location.origin}/payment-success`,
-              failUrl: `${window.location.origin}/payment-fail`,
-            });
-          }, 3000);
-        }, 2000);
       }, 2000);
 
     } catch (err: any) {
-      alert('계약 체결 또는 결제창 호출에 실패했습니다: ' + (err.message || ''));
+      alert('계약 체결에 실패했습니다: ' + (err.message || ''));
       setShowAcceptConfirm(false);
     } finally {
       setIsSubmitting(false);
@@ -579,6 +564,42 @@ export default function ContractViewPage() {
     alert(`서명 오류: ${err.message}`);
     setShowAcceptConfirm(false);
   }, []);
+
+  // "계약금 결제하기" 버튼 클릭 시 결제 진행
+  const handlePaymentProceed = useCallback(() => {
+    if (!paymentInfo) {
+      alert('결제 정보를 찾을 수 없습니다.');
+      return;
+    }
+
+    try {
+      console.log('[ContractView] Starting payment process...');
+
+      // 모달 닫기
+      setShowAcceptConfirm(false);
+
+      // 토스페이먼츠 결제창 호출
+      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+      if (!window.TossPayments) {
+        throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
+      }
+      const tossPayments = window.TossPayments(tossClientKey);
+      if (!tossPayments || typeof tossPayments.requestPayment !== 'function') {
+        throw new Error('Toss Payments SDK가 제대로 로드되지 않았습니다.');
+      }
+
+      tossPayments.requestPayment('카드', {
+        amount: paymentInfo.amount,
+        orderId: paymentInfo.orderId,
+        orderName: paymentInfo.productName,
+        customerName: paymentInfo.customerName,
+        successUrl: `${window.location.origin}/payment-success`,
+        failUrl: `${window.location.origin}/payment-fail`,
+      });
+    } catch (err: any) {
+      alert('결제창 호출에 실패했습니다: ' + (err.message || ''));
+    }
+  }, [paymentInfo]);
 
   // 리더: 계약 철회
   const handleWithdrawClick = () => {
@@ -1327,6 +1348,7 @@ export default function ContractViewPage() {
         userRole="LEADER"
         onSignSuccess={handleFinalizeSuccess}
         onSignError={handleSignError}
+        onPaymentProceed={handlePaymentProceed}
         state={{
           signingStage: leaderSigningStage,
           setSigningStage: setLeaderSigningStage,

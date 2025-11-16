@@ -73,6 +73,7 @@ interface SigningModalProps {
   isSubmitting?: boolean;
   completionMessage?: string;
   address?: string; // 지갑 주소
+  onPaymentProceed?: () => void; // 리더 전용: 결제 진행 버튼 클릭 시
 }
 
 export function SigningModal({
@@ -86,6 +87,7 @@ export function SigningModal({
   isSubmitting = false,
   completionMessage,
   address,
+  onPaymentProceed,
 }: SigningModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -702,7 +704,7 @@ export function SigningModal({
             </h2>
 
             <button
-              onClick={onClose}
+              onClick={userRole === 'LEADER' ? (onPaymentProceed || onClose) : onClose}
               className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
             >
               {userRole === 'LEADER' ? '계약금 결제하기' : '확인'}

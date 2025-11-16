@@ -103,12 +103,16 @@ export default function PaymentSuccessPage() {
         ) : paymentConfirmed ? (
           // 결제 성공 시 UI
           <div className="flex flex-col items-center space-y-6 rounded-3xl bg-white p-12 shadow-lg">
-            <Lottie
-              loop={false}
-              animationData={successAnimation}
-              play
-              style={{ width: 200, height: 200 }}
-            />
+            <div className="overflow-hidden mb-0" style={{ width: 200, height: 200 }}>
+              <div style={{ transform: "translateY(-34px) translateX(-30px)"}}>
+                <Lottie
+                  loop={false}
+                  animationData={successAnimation}
+                  play
+                  style={{ width: 250, height: 250 }}
+                />
+              </div>
+            </div>
             <h2 className="text-2xl font-bold text-moas-text">결제 완료!</h2>
             <p className="text-center text-moas-gray-7">{message}</p>
           </div>
