@@ -141,7 +141,7 @@ function ApplicantListPage() {
             id: projectPosition.projectPositionId,
             category: projectPosition.categoryName,
             position: projectPosition.positionName,
-            status: 'recruiting', // 기본값, applications에서 업데이트됨
+            status: projectPosition.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed',
             recruitCount: '0/0',
             applicants: [],
           });
@@ -535,7 +535,8 @@ function ApplicantListPage() {
                 position={{
                   id: position.id,
                   category: position.category,
-                  position: position.position
+                  position: position.position,
+                  status: position.status
                 }}
                 projectId={Number(projectId)}
                 projectTitle={projectData.name}

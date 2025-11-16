@@ -36,6 +36,7 @@ interface ApplicantCardProps {
     id: number;
     category: string;
     position: string;
+    status: 'recruiting' | 'closed';
   };
   projectId: number;
   projectTitle: string;
@@ -308,6 +309,18 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
               } text-[11px] px-2 py-0.5`}>
                 {applicant.contractStatus === 'WITHDRAWN' ? '거절됨' : applicant.statusLabel}
               </Badge>
+              {position && (
+                <>
+                  <span className="text-moas-gray-4">|</span>
+                  <Badge className={`shrink-0 text-[11px] px-2 py-0.5 ${
+                    position.status === 'recruiting'
+                      ? 'bg-moas-leader text-white border-moas-leader font-semibold'
+                      : 'bg-moas-gray-3 text-moas-gray-7 border-moas-gray-3 font-semibold'
+                  }`}>
+                    {position.status === 'recruiting' ? '모집중' : '마감됨'}
+                  </Badge>
+                </>
+              )}
             </div>
           </div>
         </div>
