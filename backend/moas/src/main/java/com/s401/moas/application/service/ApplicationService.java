@@ -221,22 +221,17 @@ public class ApplicationService {
     }
 
     /**
-     * 지원자 상세 조회 (다른 도메인 데이터는 더미로 제공)
+     * 지원서 상세 조회 (다른 도메인 데이터는 더미로 제공)
      */
     @Transactional(readOnly = true)
-    public ApplicantDetailResponse getApplicantDetail(Long applicationId, Integer leaderMemberId) {
+    public ApplicantDetailResponse getApplicantDetail(Long applicationId, Integer memberId) {
         // 1. JPQL을 사용하여 지원서의 기본 정보를 한 번에 조회
         ApplicantDetailBaseDto baseInfo = projectApplicationRepository.findApplicationDetailBaseById(applicationId)
                 .orElseThrow(ApplicationException::applicationNotFound);
 
-        // 2. 리더 권한 검증
-        ProjectPosition projectPosition = projectPositionRepository.findById(baseInfo.getProjectPositionId())
-                .orElseThrow(()-> ProjectException.projectPositionNotFound(baseInfo.getProjectPositionId()));
-        Project project = projectRepository.findById(projectPosition.getProjectId())
-                .orElseThrow(()-> ProjectException.projectNotFound(projectPosition.getProjectId()));
-
-        if (!project.getMemberId().equals(leaderMemberId)) {
-            throw ApplicationException.notProjectLeader();
+        // 2. 본인 검증
+        if(!baseInfo.getApplicationId().equals(memberId)){
+            throw ApplicationException.notOwnerApplication();
         }
 
         ApplicantListResponse.ApplicantInfo applicantInfo = ApplicantListResponse.ApplicantInfo.builder()

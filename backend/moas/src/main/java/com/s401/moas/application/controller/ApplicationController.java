@@ -203,11 +203,11 @@ public class ApplicationController {
     })
     @GetMapping("/applications/{applicationId}")
     public ResponseEntity<ApplicantDetailResponse> getApplicantDetail(@PathVariable Long applicationId) {
-        Integer leaderMemberId = SecurityUtil.getCurrentMemberId();
+        Integer memberId = SecurityUtil.getCurrentMemberId();
 
-        log.info("지원자 상세 조회 요청: applicationId={}, leaderId={}", applicationId, leaderMemberId);
+        log.info("지원자 상세 조회 요청: applicationId={}, leaderId={}", applicationId, memberId);
 
-        ApplicantDetailResponse response = applicationService.getApplicantDetail(applicationId, leaderMemberId);
+        ApplicantDetailResponse response = applicationService.getApplicantDetail(applicationId, memberId);
 
         log.info("지원자 상세 조회 성공: applicationId={}", applicationId);
 
