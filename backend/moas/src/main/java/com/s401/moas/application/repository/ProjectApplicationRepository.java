@@ -156,4 +156,19 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
                                                                                         @Param("status") ApplicationStatus status,
                                                                                         Pageable pageable);
 
+    /**
+     * 관리자용: 아티스트가 지원한 프로젝트 목록 조회 (취소된 지원 포함)
+     */
+    @Query("SELECT pa FROM ProjectApplication pa " +
+            "JOIN ProjectPosition pp ON pp.id = pa.projectPositionId " +
+            "JOIN Project p ON p.id = pp.projectId " +
+            "WHERE (:memberId IS NULL OR pa.memberId = :memberId) " +
+            "AND (:keyword IS NULL OR :keyword = '' OR p.title LIKE %:keyword%) " +
+            "ORDER BY pa.createdAt DESC")
+    Page<ProjectApplication> findAllApplicationsForAdmin(
+            @Param("memberId") Integer memberId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
 }
