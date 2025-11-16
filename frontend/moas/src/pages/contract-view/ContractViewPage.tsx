@@ -15,7 +15,7 @@ import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass, AlertTriang
 import Lottie from 'react-lottie-player';
 import { useAccount } from 'wagmi';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, cancelContract, createReview } from '@/api/contract';
+import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, cancelContract, createReview, uploadNFTImageBundle } from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -26,6 +26,7 @@ import { SigningModal } from '@/components/contract/SigningModal';
 import { useAuth } from '@/hooks/useAuth';
 import { generateContractPDF } from '@/lib/contractPdfGenerator';
 import { MarkdownViewer } from '@/components/ui/MarkdownViewer';
+import { generateNFTImageBundle } from '@/lib/nftImageGenerator';
 import blockchainAnimation from '@/assets/blockchain_contract.json';
 
 export default function ContractViewPage() {
@@ -115,6 +116,11 @@ export default function ContractViewPage() {
   // 리뷰 작성 완료 모달
   const [showReviewSuccessModal, setShowReviewSuccessModal] = useState(false);
 
+  // NFT 발행 관련 state
+  const [isNFTMinting, setIsNFTMinting] = useState(false);
+  const [isUploadingNFTImages, setIsUploadingNFTImages] = useState(false);
+  const nftCardRef = useRef<HTMLDivElement>(null);
+
   const fetchContract = useCallback(async () => {
     if (!contractId) {
       setError('계약서 ID가 필요합니다.');
@@ -146,6 +152,68 @@ export default function ContractViewPage() {
   useEffect(() => {
     fetchContract();
   }, [contractId, fetchContract]);
+
+  // NFT 발행 상태 폴링 (결제 완료 후 NFT가 아직 발행되지 않은 경우)
+  useEffect(() => {
+    if (
+      contract?.status === 'PAYMENT_COMPLETED' &&
+      contract?.nftInfo?.onchainStatus !== 'SUCCEEDED'
+    ) {
+      console.log('[NFT Minting] NFT 발행 중 - 폴링 시작');
+      setIsNFTMinting(true);
+
+      // 5초마다 계약서 조회
+      const interval = setInterval(() => {
+        console.log('[NFT Minting] 계약서 상태 확인 중...');
+        fetchContract();
+      }, 5000);
+
+      return () => {
+        console.log('[NFT Minting] 폴링 중단');
+        clearInterval(interval);
+      };
+    } else {
+      setIsNFTMinting(false);
+    }
+  }, [contract?.status, contract?.nftInfo?.onchainStatus, fetchContract]);
+
+  // NFT 발행 완료 감지 및 이미지 업로드
+  useEffect(() => {
+    const handleNFTMintingComplete = async () => {
+      if (
+        contract?.status === 'PAYMENT_COMPLETED' &&
+        contract?.nftInfo?.onchainStatus === 'SUCCEEDED' &&
+        !isUploadingNFTImages &&
+        nftCardRef.current
+      ) {
+        try {
+          console.log('[NFT Minting] NFT 발행 완료 감지 - 이미지 업로드 시작');
+          setIsUploadingNFTImages(true);
+
+          // NFT 카드를 이미지로 캡처
+          const { activeImage, completedImage, canceledImage } = await generateNFTImageBundle(
+            nftCardRef.current,
+          );
+
+          // 서버에 이미지 업로드
+          await uploadNFTImageBundle(
+            contract.contractId,
+            activeImage,
+            completedImage,
+            canceledImage,
+          );
+
+          console.log('[NFT Minting] NFT 이미지 업로드 완료');
+        } catch (error) {
+          console.error('[NFT Minting] NFT 이미지 업로드 실패:', error);
+        } finally {
+          setIsUploadingNFTImages(false);
+        }
+      }
+    };
+
+    handleNFTMintingComplete();
+  }, [contract?.status, contract?.nftInfo?.onchainStatus, contract?.contractId, isUploadingNFTImages]);
 
   // 3-1 자동 전환 (지갑 연결 중 → 지갑 연결 완료)
   useEffect(() => {
@@ -934,13 +1002,40 @@ export default function ContractViewPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[400px_1fr]">
           {/* 왼쪽: NFT 카드 */}
           <div className="flex justify-center lg:justify-start">
-            <div className="w-full max-w-[400px]">
+            <div ref={nftCardRef} className="w-full max-w-[400px]">
               <NFTCard contract={contract} />
             </div>
           </div>
 
           {/* 오른쪽: 계약 정보 */}
           <div className="space-y-6">
+            {/* NFT 발행중 상태 표시 */}
+            {isNFTMinting && (
+              <div className="rounded-2xl bg-gradient-to-r from-purple-50 to-blue-50 p-6 shadow-md border-2 border-purple-200">
+                <div className="flex items-center gap-4">
+                  <div className="flex-shrink-0">
+                    <div className="relative">
+                      <Gem className="h-10 w-10 text-purple-600 animate-pulse" />
+                      <div className="absolute inset-0 animate-ping">
+                        <Gem className="h-10 w-10 text-purple-400 opacity-75" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-purple-900 mb-1">NFT 발행 중</h3>
+                    <p className="text-sm text-purple-700">
+                      블록체인에 계약서 NFT를 발행하고 있습니다. 잠시만 기다려주세요...
+                    </p>
+                  </div>
+                  <div className="flex-shrink-0">
+                    <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-sm">
+                      <div className="h-2 w-2 rounded-full bg-purple-600 animate-pulse"></div>
+                      <span className="text-xs font-medium text-purple-900">처리 중</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
             {/* 정산 대기 섹션 */}
             <div className="rounded-2xl bg-white p-6 shadow-md">
               <div className="mb-4 flex items-center justify-between">

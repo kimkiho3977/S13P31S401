@@ -259,3 +259,43 @@ export const createReview = async (
   );
   return response.data;
 };
+
+/**
+ * NFT 이미지 번들 업로드
+ * @param contractId - 계약 ID
+ * @param activeImage - 활성 상태 NFT 이미지
+ * @param completedImage - 완료 상태 NFT 이미지
+ * @param canceledImage - 취소 상태 NFT 이미지
+ * @returns 업로드 성공 여부
+ */
+export const uploadNFTImageBundle = async (
+  contractId: number,
+  activeImage: Blob,
+  completedImage: Blob,
+  canceledImage: Blob,
+): Promise<void> => {
+  const formData = new FormData();
+
+  // Contract ID를 formData에 추가
+  formData.append('contractId', contractId.toString());
+
+  // 3개의 이미지 파일 추가
+  formData.append('activeImage', activeImage, 'active.png');
+  formData.append('completedImage', completedImage, 'completed.png');
+  formData.append('canceledImage', canceledImage, 'canceled.png');
+
+  console.log('[API] Uploading NFT image bundle:', {
+    contractId,
+    activeImageSize: (activeImage.size / 1024).toFixed(2) + ' KB',
+    completedImageSize: (completedImage.size / 1024).toFixed(2) + ' KB',
+    canceledImageSize: (canceledImage.size / 1024).toFixed(2) + ' KB',
+  });
+
+  await apiClient.post('/api/assets/nft/images/bundle', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+
+  console.log('[API] NFT image bundle uploaded successfully');
+};
