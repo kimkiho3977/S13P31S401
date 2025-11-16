@@ -3,7 +3,7 @@ import axios from 'axios';
 import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
 const adminApiClient: AxiosInstance = axios.create({
-  baseURL: 'https://k13s401.p.ssafy.io/admin/api',  // 전체 URL로 변경
+  baseURL: 'http://54.180.99.55/admin/api',  // HTTP + 새 IP로 변경
   timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
