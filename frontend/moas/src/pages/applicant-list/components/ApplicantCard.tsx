@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ArtistPortfolioModal } from './ArtistPortfolioModal';
+import { ReviewModal } from './ReviewModal';
 import { rejectApplication } from '@/api/apply';
 
 import chatIcon from '@/assets/icons/chat.svg';
@@ -65,6 +66,7 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showRejectSuccessModal, setShowRejectSuccessModal] = useState(false);
   const [showPortfolioModal, setShowPortfolioModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
 
   const handleRejectClick = () => {
     setShowRejectModal(true);
@@ -290,7 +292,12 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
             <div className="flex flex-nowrap items-center gap-2 text-[14px] text-moas-gray-6">
               <span>⭐ {applicant.rating}</span>
               <span className="text-moas-gray-4">|</span>
-              <span>리뷰 {applicant.reviewCount}개</span>
+              <button
+                onClick={() => setShowReviewModal(true)}
+                className="hover:underline hover:text-moas-main transition-colors cursor-pointer"
+              >
+                리뷰 {applicant.reviewCount}개
+              </button>
               <span className="text-moas-gray-4">|</span>
               <span>{applicant.appliedDate} 지원</span>
               <span className="text-moas-gray-4">|</span>
@@ -365,6 +372,16 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
           onClose={handleClosePortfolio}
           applicationId={applicant.id}
           artistName={applicant.name}
+        />
+      )}
+
+      {/* 리뷰 모달 */}
+      {showReviewModal && (
+        <ReviewModal
+          isOpen={showReviewModal}
+          onClose={() => setShowReviewModal(false)}
+          userId={applicant.userId}
+          userName={applicant.name}
         />
       )}
     </div>

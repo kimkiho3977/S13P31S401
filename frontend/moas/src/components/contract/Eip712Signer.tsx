@@ -14,6 +14,9 @@ import { getSignatureData } from '@/api/contract';
 interface Eip712SignerProps {
   contractId: number | undefined;
   buttonText: string;
+  onSignStart?: () => void;
+  onDataPrepared?: () => void;
+  onSigningStarted?: () => void;
   onSignSuccess: (signature: `0x${string}`) => void;
   onSignError: (error: Error) => void;
   disabled?: boolean;
@@ -23,6 +26,9 @@ interface Eip712SignerProps {
 export function Eip712Signer({
   contractId,
   buttonText,
+  onSignStart,
+  onDataPrepared,
+  onSigningStarted,
   onSignSuccess,
   onSignError,
   disabled = false,
@@ -39,6 +45,11 @@ export function Eip712Signer({
   const handleSignClick = async () => {
     setApiError(null);
     console.log('[Eip712Signer] Button clicked! contractId:', contractId);
+
+    // 서명 시작 콜백 호출
+    if (onSignStart) {
+      onSignStart();
+    }
 
     if (typeof contractId !== 'number' || contractId <= 0) {
       const err = new Error('Invalid or missing contractId');
@@ -78,8 +89,19 @@ export function Eip712Signer({
 
       console.log('[Eip712Signer] Converted message:', messageForSigner);
 
+      // 데이터 준비 완료 콜백 호출
+      if (onDataPrepared) {
+        onDataPrepared();
+      }
+
       // 3. 서명 요청
       console.log('[Eip712Signer] Calling signTypedDataAsync...');
+
+      // 서명 시작 콜백 호출
+      if (onSigningStarted) {
+        onSigningStarted();
+      }
+
       const signature = await signTypedDataAsync({
         domain: {
           ...typedData.domain,
@@ -111,7 +133,7 @@ export function Eip712Signer({
   const finalError = apiError || signErrorHook?.message;
 
   return (
-    <div>
+    <div className="w-full">
       <button
         onClick={handleSignClick}
         disabled={isLoading || disabled}
