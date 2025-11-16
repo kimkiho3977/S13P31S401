@@ -13,6 +13,7 @@ import {
 
 import { ProjectPostDetailTop } from './components/ProjectPostDetailTop';
 import { ProjectPostDetailBottom } from './components/ProjectPostDetailBottom';
+import { SimilarProjectList } from './components/SimilarProjectList';
 import { PageBanner } from '../../components/layout/PageBanner';
 import BookmarkConfirmationModal from '../project-post/components/BookmarkConfirmationModal';
 
@@ -227,6 +228,22 @@ function ProjectPostDetail() {
           description={projectData.description}
           recruitArtists={recruitArtists}
         />
+
+        {/* 유사 프로젝트 섹션 - 좌우 마진 없이 꽉 채움 */}
+        {projectData.similar && projectData.similar.length > 0 && (
+          <>
+            <div className="h-16" />
+            <div className="w-full">
+              <div className="max-w-7xl mx-auto px-4 mb-6">
+                <h2 className="text-2xl font-bold text-moas-text">유사한 프로젝트</h2>
+              </div>
+              <div className="w-full overflow-hidden">
+                <SimilarProjectList projects={projectData.similar} isLoading={false} />
+              </div>
+            </div>
+            <div className="h-16" />
+          </>
+        )}
       </div>
 
       {/* 북마크 확인 모달 */}
