@@ -233,8 +233,28 @@ export default function ContractViewPage() {
   };
 
   const handleChat = () => {
-    // TODO: 채팅 페이지로 이동
-    alert('채팅 페이지로 이동합니다.');
+    if (!contract) return;
+
+    // 현재 사용자와 상대방 결정
+    const otherMemberId =
+      currentUserId === contract.leader.userId
+        ? contract.artist.userId
+        : contract.leader.userId;
+
+    const otherMemberName =
+      currentUserId === contract.leader.userId
+        ? contract.artist.nickname
+        : contract.leader.nickname;
+
+    // 채팅 페이지로 이동
+    navigate('/chat', {
+      state: {
+        projectId: contract.project.projectId,
+        otherMemberId: otherMemberId,
+        projectTitle: contract.project.title,
+        otherMemberName: otherMemberName,
+      },
+    });
   };
 
   const handleSettlementClick = () => {
@@ -927,10 +947,12 @@ export default function ContractViewPage() {
                 <Badge className={statusStyle.className}>{statusStyle.label}</Badge>
               </div>
 
-              {/* 프로젝트명 */}
+              {/* 프로젝트명 / 계약 제목 */}
               <div className="mb-6">
                 <h3 className="mb-2 text-2xl font-bold text-moas-text">
-                  {contract.project.title}
+                  {contract.status === 'PAYMENT_COMPLETED' || contract.status === 'COMPLETED'
+                    ? contract.title
+                    : contract.project.title}
                 </h3>
                 <p className="text-base text-moas-gray-7">
                   프로젝트 리더: {contract.leader.nickname}
@@ -1134,15 +1156,6 @@ export default function ContractViewPage() {
               </div>
             </div>
 
-            {/* 채팅 아이콘 */}
-            <div className="flex justify-end">
-              <button
-                onClick={handleChat}
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-moas-text text-white shadow-lg transition-transform hover:scale-110"
-              >
-                <MessageCircle className="h-6 w-6" />
-              </button>
-            </div>
           </div>
         </div>
 
