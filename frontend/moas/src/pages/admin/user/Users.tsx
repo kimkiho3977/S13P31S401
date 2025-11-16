@@ -17,9 +17,9 @@ export const Users = () => {
 
   return (
     <div className="p-8 font-pretendard">
-      <div className="mb-8">
+      {/* <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800">사용자 관리</h1>
-      </div>
+      </div> */}
 
       {/* 탭 메뉴 */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
