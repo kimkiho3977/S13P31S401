@@ -15,8 +15,6 @@ interface SimilarProjectListProps {
 export function SimilarProjectList({
   projects,
   isLoading,
-  showViewAll = false,
-  onViewAllClick,
   isViewAllMode = false,
 }: SimilarProjectListProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
