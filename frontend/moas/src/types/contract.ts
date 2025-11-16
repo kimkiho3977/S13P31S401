@@ -88,6 +88,13 @@ export interface ProjectApplicationItem {
 }
 
 export interface ProjectApplicationsResponse {
+  positions: Array<{
+    projectPositionId: number;
+    categoryName: string;
+    positionName: string;
+    budget: number;
+    positionStatus: 'RECRUITING' | 'CLOSED' | 'COMPLETED';
+  }>;
   applications: ProjectApplicationItem[];
 }
 

@@ -135,13 +135,20 @@ function ApplicantListPage() {
         // 포지션별로 그룹핑
         const positionMap = new Map<number, Position>();
 
-        // 1. 먼저 프로젝트의 모든 포지션을 초기화
-        projectInfo.positions.forEach((projectPosition) => {
+        // 1. 먼저 지원 목록 API의 포지션 정보를 사용하여 초기화 (positionStatus 포함)
+        applicationsResponse.positions.forEach((projectPosition) => {
+          const mappedStatus = projectPosition.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed';
+          console.log('[ApplicantList] Position mapping:', {
+            positionId: projectPosition.projectPositionId,
+            positionName: projectPosition.positionName,
+            apiStatus: projectPosition.positionStatus,
+            mappedStatus,
+          });
           positionMap.set(projectPosition.projectPositionId, {
             id: projectPosition.projectPositionId,
             category: projectPosition.categoryName,
             position: projectPosition.positionName,
-            status: projectPosition.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed',
+            status: mappedStatus,
             recruitCount: '0/0',
             applicants: [],
           });
@@ -165,8 +172,8 @@ function ApplicantListPage() {
 
           const position = positionMap.get(positionId)!;
 
-          // 포지션 상태 업데이트
-          position.status = application.position.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed';
+          // 포지션 상태는 1단계에서 applicationsResponse.positions로 이미 설정됨
+          // applications[].position에는 positionStatus 필드가 없으므로 여기서 업데이트하지 않음
 
           // applicationStatus를 기반으로 UI 상태 결정 (통계 카드용)
           const uiStatus = mapApplicationStatusToUIStatus(application.applicationStatus);
