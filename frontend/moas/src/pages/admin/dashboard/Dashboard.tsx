@@ -45,11 +45,8 @@ const Dashboard = () => {
         {stats.map((stat, index) => {
           const Icon = stat.icon;
           return (
-            // ⭐ p-6 -> px-6 py-10으로 수정하여 수직 높이를 키웠습니다.
-            <div
-              key={index}
-              className="bg-white px-6 py-8 rounded-xl shadow-sm border border-gray-200"
-            >
+            // p-6 -> px-6 py-10
+            <div key={index} className="bg-white px-6 py-8 rounded-xl  ">
               <div className="flex items-center justify-between">
                 {/* 1. 아이콘 섹션 (왼쪽) */}
                 <div className="flex items-center gap-4">
@@ -74,7 +71,7 @@ const Dashboard = () => {
 
       {/* 최근 활동 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <div className="bg-white p-6 rounded-xl ">
           <h2 className="text-xl font-bold text-gray-800 mb-4">최근 계약</h2>
           <div className="space-y-4">
             {[1, 2, 3, 4, 5].map((i) => (

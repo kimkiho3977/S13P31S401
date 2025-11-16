@@ -53,7 +53,7 @@ export const DashboardAlerts = () => {
 
   return (
     // 전체 컨테이너는 유지 (오른쪽 정렬 유지)
-    <div className="flex justify-end gap-6 mb-8 bg-white rounded-xl border border-gray-200 px-6 py-2">
+    <div className="flex justify-end gap-6 mb-8 bg-white rounded-xl  px-6 py-2">
       {/* 취소 요청 알림 */}
       {cancellationCount > 0 && (
         <button
@@ -114,7 +114,7 @@ export const DashboardAlerts = () => {
             {/* 2. 텍스트/숫자 섹션 (오른쪽) */}
             <div className="flex items-center gap-4">
               <div>
-                <p className="text-sm text-blue-600 font-medium mb-1">답변 대기 문의</p>
+                <p className="text-sm text-blue-600 font-medium mb-1">대기중 문의</p>
                 <p className="text-3xl font-bold text-blue-700">{pendingInquiryCount}</p>
               </div>
             </div>

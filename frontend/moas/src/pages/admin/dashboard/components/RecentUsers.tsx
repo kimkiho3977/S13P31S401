@@ -100,10 +100,7 @@ export const RecentUsers = () => {
 
   return (
     <>
-      <div
-        onClick={handleSectionClick}
-        className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 cursor-pointer hover:shadow-md transition-shadow"
-      >
+      <div onClick={handleSectionClick} className="bg-white p-6 rounded-xl  cursor-pointer ">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-gray-800">신규 사용자</h2>
           <ArrowRight className="w-5 h-5 text-gray-400 hover:text-gray-600 transition-colors" />

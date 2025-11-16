@@ -25,8 +25,9 @@ const AdminLayout = () => {
     { icon: UserCog, label: '사용자 관리', path: '/admin/users' },
     { icon: FileSignature, label: '계약 관리', path: '/admin/contract' },
     { icon: Wallet, label: '정산 관리', path: '/admin/settlement' },
-    { icon: ChartAreaIcon, label: '분석', path: '/admin/analytics' },
     { icon: MessageCircle, label: '이용문의', path: '/admin/inquiry' },
+    { icon: ChartAreaIcon, label: '분석', path: '/admin/analytics' },
+
     { icon: Settings, label: '설정', path: '/admin/settings' },
   ];
 
@@ -64,15 +65,15 @@ const AdminLayout = () => {
   return (
     <div className="flex h-screen bg-gray-100 font-pretendard">
       {/* 사이드바 */}
-      <aside className="w-64 bg-white shadow-lg flex flex-col">
+      <aside className="w-64 bg-moas-navy2 flex flex-col">
         {/* 로고 */}
-        <div className="h-16 flex items-center gap-4 px-6 border-b border-gray-200">
+        <div className="h-16 flex items-center gap-4 px-6 border-b border-moas-gray-1/30">
           <img src={favicon} alt="MOAS logo" className="w-8 h-8 object-contain" />
-          <h1 className="text-xl font-bold text-gray-800 tracking-tight">관리자 시스템</h1>
+          <h1 className="text-xl font-bold text-moas-gray-1 tracking-tight">MOAS Admin</h1>
         </div>
 
         {/* 메뉴 */}
-        <nav className="flex-1 overflow-y-auto py-4">
+        <nav className="flex-1 overflow-y-auto py-4 px-0">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -82,10 +83,13 @@ const AdminLayout = () => {
                 key={item.path}
                 onClick={() => navigate(item.path)}
                 className={cn(
-                  'w-full flex items-center gap-3 px-6 py-3 text-left transition-colors',
+                  // cursor-pointer 추가
+                  'flex items-center gap-3 pr-0 py-3 text-left transition-colors cursor-pointer',
                   isActive
-                    ? 'bg-blue-50 text-blue-600 border-r-4 border-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50',
+                    ? // 활성화 스타일
+                      'w-full bg-moas-gray-1 text-moas-navy2 rounded-l-lg ml-0 pl-6'
+                    : // 비활성화 스타일 (호버 효과 제거: hover:bg-moas-gray-1/10 삭제됨)
+                      'w-[calc(100%-8px)] text-moas-gray-1 ml-2 pl-4',
                 )}
               >
                 <Icon className="w-5 h-5" />
@@ -96,11 +100,11 @@ const AdminLayout = () => {
         </nav>
 
         {/* 관리자 정보 & 로그아웃 */}
-        <div className="border-t border-gray-200">
+        <div className="border-t border-moas-gray-1/30">
           {/* 관리자 정보 */}
           <div className="px-6 py-4">
-            <p className="text-sm text-gray-600">관리자</p>
-            <p className="font-medium text-gray-800">
+            <p className="text-sm text-moas-gray-1/70">관리자 명</p>
+            <p className="font-medium text-moas-gray-1">
               {localStorage.getItem('adminName') || '관리자'}
             </p>
           </div>
@@ -109,7 +113,7 @@ const AdminLayout = () => {
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="w-full flex items-center gap-3 px-6 py-3 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed justify-end"
+            className="w-full flex items-center gap-3 px-6 py-3 text-red-400 hover:bg-moas-gray-1/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed justify-end cursor-pointer"
           >
             <LogOut className="w-5 h-5" />
             <span className="font-medium">{isLoggingOut ? '로그아웃 중...' : '로그아웃'}</span>
@@ -118,7 +122,7 @@ const AdminLayout = () => {
       </aside>
 
       {/* 메인 컨텐츠 */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto bg-moas-gray-1">
         <Outlet />
       </main>
     </div>
