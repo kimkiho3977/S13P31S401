@@ -168,11 +168,11 @@ export default function ContractViewPage() {
       console.log('[NFT Minting] NFT 발행 중 - 폴링 시작');
       setIsNFTMinting(true);
 
-      // 5초마다 계약서 조회
+      // 10초마다 계약서 조회 (API 호출 빈도 감소)
       const interval = setInterval(() => {
         console.log('[NFT Minting] 계약서 상태 확인 중...');
         fetchContract();
-      }, 5000);
+      }, 10000);
 
       return () => {
         console.log('[NFT Minting] 폴링 중단');
