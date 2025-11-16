@@ -8,7 +8,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.context.annotation.Profile;
 
+@Profile("admin")
 @RestController
 @RequestMapping("/admin/api/members")
 @RequiredArgsConstructor

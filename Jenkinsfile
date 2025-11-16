@@ -3,6 +3,9 @@ pipeline {
     
     environment {
         SPRING_PROFILES_ACTIVE = 'dev'
+        ADMIN_SERVER = '54.180.99.55'
+        ADMIN_USER = 'ubuntu'
+        ADMIN_DIR = '/home/ubuntu/moas-admin'
     }
     
     stages {
@@ -41,7 +44,8 @@ pipeline {
                     string(credentialsId: 'TOSS_PAYMENTS_API_URL', variable: 'TOSS_PAYMENTS_API_URL'),
                     string(credentialsId: 'REDIS_PASSWORD', variable: 'REDIS_PASSWORD'),
                     string(credentialsId: 'GMS_KEY', variable: 'GMS_KEY'),
-                    string(credentialsId: 'ACCOUNT_ENCRYPTION_KEY', variable: 'ACCOUNT_ENCRYPTION_KEY')
+                    string(credentialsId: 'ACCOUNT_ENCRYPTION_KEY', variable: 'ACCOUNT_ENCRYPTION_KEY'),
+                    string(credentialsId: 'QDRANT_API_KEY', variable: 'QDRANT_API_KEY')
                 ]) {
                     sh """
                         echo 'DEV_DB_USERNAME=${DEV_DB_USERNAME}' > .env
@@ -62,6 +66,7 @@ pipeline {
                         echo 'REDIS_PASSWORD=${REDIS_PASSWORD}' >> .env
                         echo 'GMS_KEY=${GMS_KEY}' >> .env
                         echo 'ACCOUNT_ENCRYPTION_KEY=${ACCOUNT_ENCRYPTION_KEY}' >> .env
+                        echo 'QDRANT_API_KEY=${QDRANT_API_KEY}' >> .env
                         
                         docker-compose down
                         docker-compose up -d --build backend redis
@@ -144,6 +149,36 @@ pipeline {
                 echo '✅ 모니터링 스택 배포 완료'
             }
         }
+
+        stage('Deploy Admin Server') {
+            steps {
+                echo '🔨 관리자 서버 배포 시작'
+                
+                sshagent(['admin-server-ssh']) {
+                    sh '''
+                        # 관리자 서버 디렉토리 생성
+                        ssh -o StrictHostKeyChecking=no ${ADMIN_USER}@${ADMIN_SERVER} "mkdir -p ${ADMIN_DIR}"
+                        
+                        # .env 파일 전송
+                        scp .env ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/.env
+                        
+                        # docker-compose-admin.yml을 docker-compose.yml로 전송
+                        scp docker-compose-admin.yml ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/docker-compose.yml
+                        
+                        # backend 디렉토리 전송
+                        scp -r ./backend ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/
+                        
+                        # frontend 디렉토리 전송
+                        scp -r ./frontend ${ADMIN_USER}@${ADMIN_SERVER}:${ADMIN_DIR}/
+                        
+                        # 관리자 서버에서 배포 실행 (docker compose로 변경!)
+                        ssh ${ADMIN_USER}@${ADMIN_SERVER} "cd ${ADMIN_DIR} && echo '🛑 기존 컨테이너 중지' && docker compose down && echo '🚀 관리자 서버 빌드 & 시작' && docker compose up -d --build && echo '🔍 컨테이너 상태 확인' && docker ps && echo '✅ 관리자 서버 배포 완료'"
+                    '''
+                }
+                
+                echo '✅ 관리자 서버 배포 완료'
+            }
+        }
         
         stage('Cleanup') {
             steps {
@@ -166,6 +201,10 @@ pipeline {
             🔗 백엔드:     http://K13S401.p.ssafy.io:8081
             🔗 프론트엔드: http://K13S401.p.ssafy.io:3000
             🔗 Grafana:    http://K13S401.p.ssafy.io:3001
+            
+            [관리자 서버]
+            🔗 백엔드:     http://54.180.99.55/admin/api
+            🔗 프론트엔드: http://54.180.99.55
             ========================================
             '''
         }
