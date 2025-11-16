@@ -13,6 +13,8 @@ import {
 
 import { ProjectPostDetailTop } from './components/ProjectPostDetailTop';
 import { ProjectPostDetailBottom } from './components/ProjectPostDetailBottom';
+import { ProjectPostDetailTopSkeleton } from './components/ProjectPostDetailTopSkeleton';
+import { ProjectPostDetailBottomSkeleton } from './components/ProjectPostDetailBottomSkeleton';
 import { SimilarProjectList } from './components/SimilarProjectList';
 import { PageBanner } from '../../components/layout/PageBanner';
 import BookmarkConfirmationModal from '../project-post/components/BookmarkConfirmationModal';
@@ -23,6 +25,7 @@ function ProjectPostDetail() {
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [projectData, setProjectData] = useState<ProjectDetailResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isViewAllMode, setIsViewAllMode] = useState(false);
 
   // 북마크 모달 상태
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
@@ -40,7 +43,12 @@ function ProjectPostDetail() {
         setIsLoading(true);
         console.log('Fetching project with id:', id);
 
-        const response = await getProjectById(Number(id));
+        // 최소 0.5초 로딩 보장
+        const [response] = await Promise.all([
+          getProjectById(Number(id)),
+          new Promise((resolve) => setTimeout(resolve, 500)),
+        ]);
+
         console.log('Project detail fetched:', response);
 
         setProjectData(response);
@@ -127,13 +135,31 @@ function ProjectPostDetail() {
     });
   };
 
-  // 로딩 중
+  const handleViewAllToggle = () => {
+    setIsViewAllMode(!isViewAllMode);
+    // 전체보기 클릭 시 해당 섹션으로 스크롤
+    if (!isViewAllMode) {
+      setTimeout(() => {
+        const similarSection = document.getElementById('similar-projects-section');
+        if (similarSection) {
+          similarSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    }
+  };
+
+  // 로딩 중 - 스켈레톤 표시
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-moas-main mx-auto mb-4"></div>
-          <p className="text-moas-gray-6">프로젝트 정보를 불러오는 중...</p>
+      <div className="min-h-screen font-pretendard">
+        <PageBanner />
+
+        <div className="mx-auto py-8">
+          <ProjectPostDetailTopSkeleton />
+
+          <div className="h-12" />
+
+          <ProjectPostDetailBottomSkeleton />
         </div>
       </div>
     );
@@ -229,16 +255,44 @@ function ProjectPostDetail() {
           recruitArtists={recruitArtists}
         />
 
-        {/* 유사 프로젝트 섹션 - 좌우 마진 없이 꽉 채움 */}
+        {/* 유사 프로젝트 섹션 */}
         {projectData.similar && projectData.similar.length > 0 && (
           <>
             <div className="h-16" />
-            <div className="w-full">
-              <div className="max-w-7xl mx-auto px-4 mb-6">
-                <h2 className="text-2xl font-bold text-moas-text">유사한 프로젝트</h2>
+            <div id="similar-projects-section" className="w-full">
+              {/* 헤더 섹션 */}
+              <div className="max-w-7xl mx-auto px-4 mb-6 flex items-center justify-between">
+                <h2 className="text-2xl font-semibold text-moas-text">유사한 프로젝트</h2>
+                {projectData.similar.length > 4 && (
+                  <button
+                    onClick={handleViewAllToggle}
+                    className="text-moas-main hover:text-moas-main/80 font-medium text-sm transition-colors flex items-center gap-1"
+                  >
+                    {isViewAllMode ? '접기' : '전체보기'}
+                    <svg
+                      className={`w-4 h-4 transition-transform ${isViewAllMode ? 'rotate-180' : ''}`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 5l7 7-7 7"
+                      />
+                    </svg>
+                  </button>
+                )}
               </div>
-              <div className="w-full overflow-hidden">
-                <SimilarProjectList projects={projectData.similar} isLoading={false} />
+
+              {/* 리스트 섹션 */}
+              <div className={isViewAllMode ? 'max-w-7xl mx-auto px-4' : 'w-full overflow-hidden'}>
+                <SimilarProjectList
+                  projects={projectData.similar}
+                  isLoading={false}
+                  isViewAllMode={isViewAllMode}
+                />
               </div>
             </div>
             <div className="h-16" />

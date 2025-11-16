@@ -7,26 +7,39 @@ import { ProjectCardSkeleton } from '../../project-post/components/ProjectCardSk
 interface SimilarProjectListProps {
   projects: SimilarProjectItem[];
   isLoading?: boolean;
+  showViewAll?: boolean;
+  onViewAllClick?: () => void;
+  isViewAllMode?: boolean;
 }
 
-export function SimilarProjectList({ projects, isLoading }: SimilarProjectListProps) {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+export function SimilarProjectList({
+  projects,
+  isLoading,
+  showViewAll = false,
+  onViewAllClick,
+  isViewAllMode = false,
+}: SimilarProjectListProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const [duplicatedProjects, setDuplicatedProjects] = useState<SimilarProjectItem[]>([]);
   const [isVisible, setIsVisible] = useState(false);
   const [startScroll, setStartScroll] = useState(false);
 
   useEffect(() => {
-    if (projects.length > 4) {
-      // 4개 초과 시 무한 스크롤을 위해 프로젝트 3배 복제
-      setDuplicatedProjects([...projects, ...projects, ...projects]);
+    if (projects.length > 4 && !isViewAllMode) {
+      // 4개 초과 시 무한 스크롤을 위해 프로젝트 2배 복제 (CSS animation 사용)
+      setDuplicatedProjects([...projects, ...projects]);
     } else {
       setDuplicatedProjects(projects);
     }
-  }, [projects]);
+  }, [projects, isViewAllMode]);
 
   // IntersectionObserver로 뷰포트 진입 감지
   useEffect(() => {
+    if (isViewAllMode) {
+      setIsVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -53,43 +66,12 @@ export function SimilarProjectList({ projects, isLoading }: SimilarProjectListPr
         observer.unobserve(sectionRef.current);
       }
     };
-  }, []);
-
-  // 무한 스크롤 애니메이션
-  useEffect(() => {
-    if (projects.length <= 4 || !scrollContainerRef.current || !startScroll) return;
-
-    const container = scrollContainerRef.current;
-    const cardWidth = 280; // 카드 너비
-    const gap = 24; // gap-6 = 24px
-    const totalWidth = (cardWidth + gap) * projects.length;
-
-    let scrollPosition = totalWidth; // 중간 세트에서 시작
-    container.scrollLeft = scrollPosition;
-
-    const scroll = () => {
-      scrollPosition += 0.5; // 스크롤 속도
-
-      if (scrollPosition <= 0) {
-        // 첫 번째 세트 시작에 도달하면 두 번째 세트 시작으로 점프
-        scrollPosition = totalWidth;
-      } else if (scrollPosition >= totalWidth * 2) {
-        // 세 번째 세트 끝에 도달하면 두 번째 세트 시작으로 점프
-        scrollPosition = totalWidth;
-      }
-
-      container.scrollLeft = scrollPosition;
-    };
-
-    const intervalId = setInterval(scroll, 20); // 약 50fps
-
-    return () => clearInterval(intervalId);
-  }, [projects.length, startScroll]);
+  }, [isViewAllMode]);
 
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {[...Array(4)].map((_, idx) => (
+        {[...Array(8)].map((_, idx) => (
           <ProjectCardSkeleton key={idx} />
         ))}
       </div>
@@ -100,6 +82,17 @@ export function SimilarProjectList({ projects, isLoading }: SimilarProjectListPr
     return (
       <div className="py-20 text-center font-pretendard">
         <p className="text-moas-gray-6">유사한 프로젝트가 없습니다.</p>
+      </div>
+    );
+  }
+
+  // 전체보기 모드일 때는 그리드로 표시
+  if (isViewAllMode) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {projects.map((project) => (
+          <SimilarProjectCard key={project.projectId} project={project} />
+        ))}
       </div>
     );
   }
@@ -120,6 +113,12 @@ export function SimilarProjectList({ projects, isLoading }: SimilarProjectListPr
     );
   }
 
+  // 애니메이션 지속 시간 계산 (카드 개수에 따라 동적으로)
+  const cardWidth = 280;
+  const gap = 24;
+  const totalWidth = (cardWidth + gap) * projects.length;
+  const animationDuration = totalWidth / 25; // 속도 조절 (낮을수록 빠름)
+
   // 4개 초과일 때는 무한 슬라이드
   return (
     <div
@@ -128,12 +127,30 @@ export function SimilarProjectList({ projects, isLoading }: SimilarProjectListPr
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-20'
       }`}
     >
+      <style>
+        {`
+          @keyframes scroll-left {
+            0% {
+              transform: translateX(0);
+            }
+            100% {
+              transform: translateX(-${totalWidth}px);
+            }
+          }
+          
+          .animate-scroll {
+            animation: scroll-left ${animationDuration}s linear infinite;
+          }
+          
+          .animate-scroll:hover {
+            animation-play-state: paused;
+          }
+        `}
+      </style>
       <div
-        ref={scrollContainerRef}
-        className="flex gap-6 overflow-x-hidden"
+        className={`flex gap-6 ${startScroll ? 'animate-scroll' : ''}`}
         style={{
-          scrollBehavior: 'auto',
-          WebkitOverflowScrolling: 'touch',
+          width: 'fit-content',
         }}
       >
         {duplicatedProjects.map((project, index) => (

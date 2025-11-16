@@ -81,20 +81,23 @@ const Home = () => {
                 }}
               >
                 {i === 0 ? (
-                  <div className="relative w-full h-full flex items-center justify-center text-left text-white">
-                    <Lottie
-                      loop
-                      animationData={blockchainAnimation}
-                      play
-                      style={{
-                        position: 'absolute',
-                        left: '22%',
-                        width: 280,
-                        height: 280,
-                        opacity: 0.7,
-                      }}
-                    />
-                    <div className="ml-80 space-y-10">
+                  <div className="w-full h-full flex items-center justify-center gap-12 text-white max-w-7xl mx-auto">
+                    {/* Lottie 애니메이션 - 왼쪽 절반 */}
+                    <div className="flex-1 flex items-center justify-center">
+                      <Lottie
+                        loop
+                        animationData={blockchainAnimation}
+                        play
+                        style={{
+                          width: 280,
+                          height: 280,
+                          opacity: 0.7,
+                        }}
+                      />
+                    </div>
+
+                    {/* 텍스트 - 오른쪽 절반 */}
+                    <div className="flex-1 space-y-10">
                       <motion.h1
                         initial={{ scale: 0 }}
                         animate={{ scale: [0, 1.2, 1] }}
