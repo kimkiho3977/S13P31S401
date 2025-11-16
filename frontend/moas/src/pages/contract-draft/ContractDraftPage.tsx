@@ -1058,8 +1058,8 @@ function ContractDraftPage() {
             <MarkdownEditor
               value={description}
               onChange={(value) => setDescription(value)}
-              placeholder="계약의 주요 조건과 세부 내용을 마크다운으로 작성해주세요.&#10;(예: 작업 범위, 일정, 지급 방식, 수정 조건 등)"
-              height="400px"
+              placeholder="계약의 주요 조건과 세부 내용을 작성해주세요.&#10;(예: 작업 범위, 일정, 지급 방식, 수정 조건 등)"
+              height="500px"
             />
           </div>
           <div className="mt-2 flex items-center justify-between">

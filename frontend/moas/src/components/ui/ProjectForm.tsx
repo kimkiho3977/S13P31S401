@@ -1405,7 +1405,7 @@ export function ProjectForm({ mode, projectId, initialData, onSubmit, onCancel }
             <MarkdownEditor
               value={description}
               onChange={(value) => setDescription(value)}
-              placeholder="프로젝트 내용을 마크다운으로 작성해주세요 (최대 10000자)"
+              placeholder="프로젝트 내용을 작성해주세요 (최대 10000자)"
               height="500px"
             />
           </div>
