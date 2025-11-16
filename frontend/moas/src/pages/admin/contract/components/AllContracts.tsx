@@ -20,15 +20,20 @@ interface ContractWithProfiles extends ContractListItem {
 
 interface AllContractsProps {
   hasCancellationRequests: boolean;
+  initialStatusFilter?: StatusFilter;
 }
 
-export const AllContracts = ({ hasCancellationRequests }: AllContractsProps) => {
+export const AllContracts = ({
+  hasCancellationRequests,
+  initialStatusFilter,
+}: AllContractsProps) => {
   const [contracts, setContracts] = useState<ContractWithProfiles[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  // initialStatusFilter가 있으면 그것을 초기값으로, 없으면 'all'
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatusFilter || 'all');
   const [selectedContractId, setSelectedContractId] = useState<number | null>(null);
   const [selectedLeaderProfile, setSelectedLeaderProfile] = useState<string | undefined>();
   const [selectedArtistProfile, setSelectedArtistProfile] = useState<string | undefined>();
@@ -75,7 +80,11 @@ export const AllContracts = ({ hasCancellationRequests }: AllContractsProps) => 
               artistProfileUrl: artistProfile.profileImageUrl || undefined,
             };
           } catch {
-            return contract;
+            return {
+              ...contract,
+              leaderProfileUrl: undefined,
+              artistProfileUrl: undefined,
+            };
           }
         }),
       );

@@ -141,9 +141,8 @@ const AdminLogin = () => {
           {/* 회원가입 링크 */}
           <div className="text-center">
             <p className="text-sm text-gray-600">
-              계정이 없으신가요?{' '}
               <Link to="/admin/signup" className="text-blue-600 hover:text-blue-700 font-medium">
-                회원가입
+                관리자 등록
               </Link>
             </p>
           </div>

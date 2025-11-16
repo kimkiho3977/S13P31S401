@@ -1,5 +1,6 @@
 // src/pages/admin/contract/Contract.tsx
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AllContracts } from './components/AllContracts';
 import { SearchContracts } from './components/SearchContracts';
 import { ContractStatistics } from './components/ContractStatistics';
@@ -7,13 +8,29 @@ import { getContractList } from '@/api/admin/contract';
 
 type TabType = 'all' | 'search' | 'statistics';
 
+// 계약 상태 필터 타입 정의
+type StatusFilterType = 'all' | 'in_progress' | 'completed' | 'cancellation' | undefined;
+
 export const Contract = () => {
+  const location = useLocation();
   const [activeTab, setActiveTab] = useState<TabType>('all');
   const [hasCancellationRequests, setHasCancellationRequests] = useState(false);
 
+  // ⭐ 오류 수정 부분:
+  // 1. 타입을 useState<StatusFilterType>처럼 꺾쇠 안에 명확하게 지정합니다.
+  // 2. 초기값 (undefined)는 useState() 괄호 안에 넣습니다.
+  const [initialStatusFilter, setInitialStatusFilter] = useState<StatusFilterType>(undefined);
+
   useEffect(() => {
     checkCancellationRequests();
-  }, []);
+
+    // 대시보드에서 전달된 상태 확인
+    if (location.state?.statusFilter) {
+      setInitialStatusFilter(location.state.statusFilter);
+      // state 초기화
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   const checkCancellationRequests = async () => {
     try {
@@ -32,11 +49,6 @@ export const Contract = () => {
 
   return (
     <div className="p-8 font-pretendard">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">계약 관리</h1>
-        <p className="text-gray-600 mt-2">계약 정보를 조회하고 관리할 수 있습니다</p>
-      </div>
-
       <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
         <div className="flex items-center gap-4">
           {tabs.map((tab) => (
@@ -55,7 +67,12 @@ export const Contract = () => {
         </div>
       </div>
 
-      {activeTab === 'all' && <AllContracts hasCancellationRequests={hasCancellationRequests} />}
+      {activeTab === 'all' && (
+        <AllContracts
+          hasCancellationRequests={hasCancellationRequests}
+          initialStatusFilter={initialStatusFilter}
+        />
+      )}
       {activeTab === 'search' && <SearchContracts />}
       {activeTab === 'statistics' && <ContractStatistics />}
     </div>
