@@ -55,34 +55,50 @@ export const FeeChangeForm = ({ onSubmit }: FeeChangeFormProps) => {
     <div className="bg-white rounded-xl border border-gray-200 p-6">
       <h2 className="text-xl font-bold text-gray-800 mb-4">수수료 변경</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">새 수수료율 (%)</label>
-          <input
-            type="number"
-            step="0.1"
-            min="0"
-            max="100"
-            value={feeRate}
-            onChange={handleFeeRateChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="예: 5.5 (0~100 사이 입력)"
-          />
+        <div className="flex gap-4">
+          {/* 새 수수료율 필드 */}
+          <div className="flex-1">
+            {' '}
+            {/* flex-1로 공간을 균등하게 배분 */}
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              변경 수수료율 (%)
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              value={feeRate}
+              onChange={handleFeeRateChange}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="예: 5.5 "
+            />
+          </div>
+
+          {/* 적용 시작일 필드 */}
+          <div className="flex-1">
+            {' '}
+            {/* flex-1로 공간을 균등하게 배분 */}
+            <label className="block text-sm font-semibold text-gray-700 mb-2">적용 시작일</label>
+            <input
+              type="date"
+              value={startAt}
+              onChange={(e) => setStartAt(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
         </div>
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">적용 시작일</label>
-          <input
-            type="date"
-            value={startAt}
-            onChange={(e) => setStartAt(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+
+        {/* 버튼 */}
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            // w-auto는 필요하다면 유지하거나, 삭제해도 내용물 크기에 맞춰집니다.
+            className="w-auto px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold"
+          >
+            수수료 변경
+          </button>
         </div>
-        <button
-          type="submit"
-          className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold"
-        >
-          수수료 변경
-        </button>
       </form>
     </div>
   );
