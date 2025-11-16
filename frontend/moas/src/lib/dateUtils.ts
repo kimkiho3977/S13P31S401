@@ -7,6 +7,18 @@ export function formatKoreanDate(dateString: string): string {
   return `${year}.${month}.${day}`;
 }
 
+// 날짜 + 시간 포맷팅
+export const formatFullDateAndTime = (dateString: string): string => {
+  const date = new Date(dateString);
+  return date.toLocaleDateString('ko-KR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 export const formatDate = (dateString: string): string => {
   const date = new Date(dateString);
   const today = new Date();
