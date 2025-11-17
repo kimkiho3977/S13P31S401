@@ -1,5 +1,6 @@
 package com.s401.moas.review.repository;
 
+import com.s401.moas.member.service.dto.MemberProfileDto;
 import com.s401.moas.review.domain.Review;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -7,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
 
 @Repository
 public interface ReviewRepository extends JpaRepository<Review, Long> {
@@ -37,5 +40,11 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
      */
     @Query("SELECT COALESCE(AVG(r.rating), 0.0) FROM Review r WHERE r.reviewerMemberId = :memberId")
     Double calculateAverageRatingByReviewerMemberId(@Param("memberId") Integer memberId);
+
+    @Query("SELECT new com.s401.moas.member.service.dto.MemberProfileDto$ReviewStatsDto(" +
+            "   ROUND(AVG(r.rating), 2), " +
+            "   CAST(COUNT(r.id) AS int)) " +
+            "FROM Review r WHERE r.revieweeMemberId = :memberId")
+    Optional<MemberProfileDto.ReviewStatsDto> findReviewStatsByMemberId(@Param("memberId") Integer memberId);
 }
 
