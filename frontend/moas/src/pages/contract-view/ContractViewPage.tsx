@@ -10,7 +10,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import Lottie from 'react-lottie-player';
 import { useAccount } from 'wagmi';
