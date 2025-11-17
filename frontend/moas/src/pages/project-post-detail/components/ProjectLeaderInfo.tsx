@@ -19,7 +19,7 @@ export function ProjectLeaderInfo({ leader, onChat }: ProjectLeaderInfoProps) {
   const profileImgSrc = leader.profileImg || defaultProfile;
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6">
+    <div className="bg-white rounded-lg border-1 border-moas-gray-2 p-6">
       <h2 className="text-xl font-bold text-moas-text mb-4">프로젝트 리더</h2>
 
       <div className="flex items-center gap-4 mb-4">

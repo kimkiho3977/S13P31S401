@@ -9,7 +9,7 @@ import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
 import ContractList from '@/pages/contract-list/ContractList';
 import ContractViewPage from '@/pages/contract-view/ContractViewPage';
 import HelpPage from '@/pages/help/HelpPage';
-import Home from '@/pages/Home';
+import Home from '@/pages/home/Home';
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
 import LeaderProjectList from '@/pages/leader-project-list/LeaderProjectList';
 import LeaderProjectPost from '@/pages/leader-project-post/LeaderProjectPost';

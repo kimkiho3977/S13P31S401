@@ -1,6 +1,6 @@
 // src/pages/project-post-detail/components/ProjectPostApply.tsx
 import { useState, useEffect } from 'react';
-import { Calendar, DollarSign, MapPin, Wifi, Building, Clock } from 'lucide-react';
+import { Calendar, Wallet, MapPin, Wifi, Building, Clock } from 'lucide-react';
 import { ApplyCheckModal } from './ApplyCheckModal';
 
 interface ProjectPosition {
@@ -128,7 +128,7 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
         {/* 금액 */}
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-moas-gray-6">
-            <DollarSign className="h-5 w-5" />
+            <Wallet className="h-5 w-5" />
             <span className="font-semibold">총 예산</span>
           </div>
           <div className="pl-7 text-xl font-bold text-moas-text">
