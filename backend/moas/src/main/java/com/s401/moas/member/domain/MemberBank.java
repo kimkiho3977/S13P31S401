@@ -30,7 +30,7 @@ public class MemberBank {
     @Column(name = "member_id", nullable = false)
     private Integer memberId;
 
-    @Column(name = "bank_code", nullable = false, length = 3)
+    @Column(name = "bank_code", nullable = false, length = 3, columnDefinition = "CHAR(3)")
     private String bankCode;
 
     @Column(name = "account_holder_name", nullable = false, length = 50)

@@ -38,6 +38,7 @@ public class Contract extends BaseTimeEntity {
     private String title;
 
     @Lob // TEXT 타입 매핑
+    @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
     @Column(name = "start_at", nullable = false)

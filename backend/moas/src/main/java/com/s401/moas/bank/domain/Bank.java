@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 public class Bank {
 
     @Id
-    @Column(name = "code", nullable = false, length = 3)
+    @Column(name = "code", nullable = false, length = 3, columnDefinition = "CHAR(3)")
     private String code;
 
     @Column(name = "name", nullable = false, length = 20)

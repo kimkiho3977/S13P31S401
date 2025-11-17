@@ -9,13 +9,25 @@ interface ContractItemProps {
 }
 
 export const ContractItem = ({ contract, index, onClick }: ContractItemProps) => {
-  const formatDate = (dateString: string) => {
+  const formatDateTime = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('ko-KR', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+
+    return `${year}.${month}.${day} ${hours}:${minutes}:${seconds}`;
+  };
+
+  const formatDateOnly = (dateString: string) => {
+    const date = new Date(dateString);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}.${month}.${day}`;
   };
 
   const formatAmount = (amount: number) => {
@@ -40,7 +52,9 @@ export const ContractItem = ({ contract, index, onClick }: ContractItemProps) =>
         <td className="px-4 py-4 text-sm text-gray-700">{contract.contractId}</td>
         <td className="px-4 py-4">
           <p className="text-sm font-semibold text-gray-800">{contract.title}</p>
-          <p className="text-xs text-gray-500 mt-1">생성일: {formatDate(contract.createdAt)}</p>
+          <p className="text-xs text-gray-500 mt-1 whitespace-nowrap">
+            생성일: {formatDateTime(contract.createdAt)}
+          </p>
         </td>
         <td className="px-4 py-4">
           <div className="space-y-2">
@@ -93,9 +107,13 @@ export const ContractItem = ({ contract, index, onClick }: ContractItemProps) =>
           </div>
         </td>
         <td className="px-4 py-4 text-center">
-          <p className="text-xs text-gray-600">{formatDate(contract.startAt)}</p>
+          <p className="text-xs text-gray-600 whitespace-nowrap">
+            {formatDateOnly(contract.startAt)}
+          </p>
           <p className="text-xs text-gray-400">~</p>
-          <p className="text-xs text-gray-600">{formatDate(contract.endAt)}</p>
+          <p className="text-xs text-gray-600 whitespace-nowrap">
+            {formatDateOnly(contract.endAt)}
+          </p>
         </td>
       </tr>
 

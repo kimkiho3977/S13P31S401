@@ -197,7 +197,7 @@ public class ApplicationService {
     }
 
     /**
-     * 지원자 목록 조회 (다른 도메인 데이터는 더미로 제공)
+     * 지원자 목록 조회
      */
     @Transactional(readOnly = true)
     public ApplicantListResponse getApplicantList(Integer projectId, Integer leaderMemberId) {
@@ -221,7 +221,7 @@ public class ApplicationService {
     }
 
     /**
-     * 지원서 상세 조회 (다른 도메인 데이터는 더미로 제공)
+     * 지원서 상세 조회
      */
     @Transactional(readOnly = true)
     public ApplicantDetailResponse getApplicantDetail(Long applicationId, Integer memberId) {
@@ -229,8 +229,13 @@ public class ApplicationService {
         ApplicantDetailBaseDto baseInfo = projectApplicationRepository.findApplicationDetailBaseById(applicationId)
                 .orElseThrow(ApplicationException::applicationNotFound);
 
-        // 2. 본인 검증
-        if(!baseInfo.getUserId().equals(memberId)){
+        // 2. 본인 or 리더 검증
+        ProjectPosition projectPosition = projectPositionRepository.findById(baseInfo.getProjectPositionId())
+                .orElseThrow(()-> ProjectException.projectPositionNotFound(baseInfo.getProjectPositionId()));
+        Project project = projectRepository.findById(projectPosition.getProjectId())
+                .orElseThrow(()-> ProjectException.projectNotFound(projectPosition.getProjectId()));
+
+        if(!baseInfo.getUserId().equals(memberId) && !project.getMemberId().equals(memberId) ){
             throw ApplicationException.notOwnerApplication();
         }
 
