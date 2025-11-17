@@ -86,7 +86,15 @@ export function ProjectListCard({
 
   const handleChat = (e: React.MouseEvent) => {
     e.stopPropagation();
-    alert('채팅 문의하기 기능');
+    navigate('/chat', {
+      state: {
+        projectId: application.project.projectId,
+        otherMemberId: application.project.leaderId,
+        projectTitle: application.project.title,
+        otherMemberName: application.project.leaderNickname,
+        otherMemberProfileUrl: application.project.leaderProfileUrl,
+      },
+    });
   };
 
   // 계약서 확인 및 서명 핸들러 추가

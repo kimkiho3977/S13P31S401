@@ -198,25 +198,52 @@ const ChatPage: React.FC = () => {
   // 초기 데이터 로드
   useEffect(() => {
     const initializeChat = async () => {
-      if (projectId && otherMemberId) {
-        setPendingChat({
-          projectId: parseInt(projectId),
-          otherMemberId: parseInt(otherMemberId),
-          projectTitle: projectTitle || '프로젝트',
-          otherMemberName: otherMemberName || '사용자',
-          otherMemberProfileUrl: otherMemberProfileUrl,
-        });
+      setLoading(true);
+      try {
+        const response = await apiClient.get<ChatRoomResponse>('/chat/rooms');
+        const roomsWithDates = response.data.data.map((room) => ({
+          ...room,
+          lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
+        }));
+        setChatRooms(roomsWithDates);
 
-        if (window.innerWidth < 768) {
-          setShowRoomList(false);
+        // If navigating with state to start a new chat
+        if (projectId && otherMemberId) {
+          const pId = parseInt(projectId, 10);
+          const oId = parseInt(otherMemberId, 10);
+
+          const existingRoom = roomsWithDates.find(
+            (room) => room.projectId === pId && room.otherMemberId === oId,
+          );
+
+          if (existingRoom) {
+            // If chat room already exists, select it
+            setSelectedRoom(existingRoom);
+          } else {
+            // If not, set as pending chat
+            setPendingChat({
+              projectId: pId,
+              otherMemberId: oId,
+              projectTitle: projectTitle || '프로젝트',
+              otherMemberName: otherMemberName || '사용자',
+              otherMemberProfileUrl: otherMemberProfileUrl,
+            });
+          }
+
+          if (window.innerWidth < 768) {
+            setShowRoomList(false);
+          }
         }
+      } catch (err: any) {
+        console.error('Failed to initialize chat:', err);
+        setError(err.response?.data?.message || '채팅을 불러올 수 없습니다.');
+      } finally {
+        setLoading(false);
       }
-
-      await loadChatRooms();
     };
 
     initializeChat();
-  }, []);
+  }, [projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl]);
 
   // 채팅 방 선택 시 메시지 불러오기
   useEffect(() => {
@@ -513,10 +540,17 @@ const ChatPage: React.FC = () => {
   const displayInfo = pendingChat || selectedRoom;
 
   const displayedChatRooms = [...chatRooms];
-  if (pendingChat && !chatRooms.some((room) => room.otherMemberId === pendingChat.otherMemberId)) {
+  if (
+    pendingChat &&
+    !chatRooms.some(
+      (room) =>
+        room.otherMemberId === pendingChat.otherMemberId &&
+        room.projectId === pendingChat.projectId,
+    )
+  ) {
     const pendingRoom: ChatRoom = {
       chatroomId: -1, // 임시 ID
-      otherMemberId: pendingChat.otherMemberId,
+      projectId: pendingChat.projectId,
       otherMemberName: pendingChat.otherMemberName || '새 대화',
       otherMemberProfileUrl: pendingChat.otherMemberProfileUrl || null,
       projectTitle: pendingChat.projectTitle || '프로젝트',
