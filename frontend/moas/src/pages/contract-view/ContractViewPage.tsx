@@ -2865,15 +2865,23 @@ export default function ContractViewPage() {
       {/* 리뷰 작성 모달 */}
       {showReviewModal && contract && (
         <ReviewModal
+          revieweeId={
+            currentUserId === contract.leader.userId
+              ? contract.artist.userId
+              : contract.leader.userId
+          }
           revieweeName={
             currentUserId === contract.leader.userId
               ? contract.artist.nickname
               : contract.leader.nickname
           }
-          revieweeRole={
+          revieweeProfileImage={
             currentUserId === contract.leader.userId
-              ? '아티스트'
-              : '리더'
+              ? contract.artist.profileImageUrl
+              : contract.leader.profileImageUrl
+          }
+          revieweeRole={
+            currentUserId === contract.leader.userId ? '아티스트' : '리더'
           }
           onSubmit={handleReviewSubmit}
           onCancel={handleReviewCancel}
