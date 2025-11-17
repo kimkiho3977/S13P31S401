@@ -47,6 +47,15 @@ app:
   metadata:
     base-uri: http://54.180.99.55/admin/api/metadata
 
+# Swagger 설정 추가!
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    operations-sorter: alpha
+    tags-sorter: alpha
+    try-it-out-enabled: true
+
 # 로깅
 logging:
   level:
