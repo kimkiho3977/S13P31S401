@@ -20,6 +20,8 @@ export const SearchMembers = () => {
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
 
+  const pageSize = 20;
+
   const handleSearch = async () => {
     if (!keyword.trim()) {
       setError('검색어를 입력해주세요.');
@@ -30,9 +32,10 @@ export const SearchMembers = () => {
       setIsLoading(true);
       setError(null);
       setHasSearched(true);
+      setCurrentPage(1);
 
       const role = roleFilter === 'all' ? undefined : roleFilter;
-      const data = await getMemberList(currentPage, 20, role, keyword.trim());
+      const data = await getMemberList(1, pageSize, role, keyword.trim());
 
       setMembers(data.content);
       setTotalPages(data.pageInfo.totalPages);
@@ -55,7 +58,7 @@ export const SearchMembers = () => {
       setError(null);
 
       const role = roleFilter === 'all' ? undefined : roleFilter;
-      const data = await getMemberList(page, 20, role, keyword.trim());
+      const data = await getMemberList(page, pageSize, role, keyword.trim());
 
       setMembers(data.content);
     } catch (err) {
@@ -137,7 +140,12 @@ export const SearchMembers = () => {
               </div>
             ) : (
               <>
-                <MemberList members={members} onMemberClick={handleMemberClick} />
+                <MemberList
+                  members={members}
+                  currentPage={currentPage}
+                  pageSize={pageSize}
+                  onMemberClick={handleMemberClick}
+                />
                 {totalPages > 1 && (
                   <Pagination
                     currentPage={currentPage}

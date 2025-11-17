@@ -15,7 +15,18 @@ import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'luci
 import Lottie from 'react-lottie-player';
 import { useAccount } from 'wagmi';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, cancelContract, createReview, uploadNFTImageBundle } from '@/api/contract';
+import {
+  getContractById,
+  getSignatureData,
+  finalizeContract,
+  confirmPayment,
+  declineContract,
+  acceptContract,
+  withdrawContract,
+  cancelContract,
+  createReview,
+  uploadNFTImageBundle,
+} from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -43,6 +54,9 @@ export default function ContractViewPage() {
   const navigate = useNavigate();
   const { getUserInfoFromStorage } = useAuth();
   const { address } = useAccount();
+
+  // const { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl } =
+  //   useLocation().state || {};
 
   // 현재 로그인한 사용자 정보
   const userInfo = getUserInfoFromStorage();
@@ -116,7 +130,6 @@ export default function ContractViewPage() {
   const [showWithdrawErrorModal, setShowWithdrawErrorModal] = useState(false);
   const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
 
-
   // 계약 취소 요청 모달
   const [showCancelReasonModal, setShowCancelReasonModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -151,9 +164,7 @@ export default function ContractViewPage() {
       console.error('계약서 조회 실패:', err);
 
       const errorMessage =
-        err.response?.data?.message ||
-        err.message ||
-        '계약서를 불러오는데 실패했습니다.';
+        err.response?.data?.message || err.message || '계약서를 불러오는데 실패했습니다.';
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -250,13 +261,13 @@ export default function ContractViewPage() {
   };
 
   const handleChat = () => {
+    // navigate('/chat', {
+    //   state: { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl },
     if (!contract) return;
 
     // 현재 사용자와 상대방 결정
     const otherMemberId =
-      currentUserId === contract.leader.userId
-        ? contract.artist.userId
-        : contract.leader.userId;
+      currentUserId === contract.leader.userId ? contract.artist.userId : contract.leader.userId;
 
     const otherMemberName =
       currentUserId === contract.leader.userId
@@ -292,7 +303,6 @@ export default function ContractViewPage() {
 
       // 정산 완료 모달 표시
       setShowSettlementSuccessModal(true);
-
     } catch (err: any) {
       console.error('[ContractView] Payment confirmation failed:', err);
       alert(err.response?.data?.message || '정산 요청에 실패했습니다.');
@@ -320,9 +330,8 @@ export default function ContractViewPage() {
 
     try {
       // 리더가 리뷰를 작성하는 경우 아티스트에게, 아티스트가 작성하는 경우 리더에게
-      const revieweeMemberId = currentUserId === contract.leader.userId
-        ? contract.artist.userId
-        : contract.leader.userId;
+      const revieweeMemberId =
+        currentUserId === contract.leader.userId ? contract.artist.userId : contract.leader.userId;
 
       console.log('[ContractView] Submitting review...', {
         contractId: contract.contractId,
@@ -400,7 +409,7 @@ export default function ContractViewPage() {
 
     // UI 테스트를 위해 자동으로 서명 성공 처리 (Mock)
     setTimeout(() => {
-      handleFinalizeSuccess('0x' + '1234567890abcdef'.repeat(8) as `0x${string}`);
+      handleFinalizeSuccess(('0x' + '1234567890abcdef'.repeat(8)) as `0x${string}`);
     }, 1500);
   };
 
@@ -431,7 +440,8 @@ export default function ContractViewPage() {
       }
 
       // 2. 토스페이먼츠 결제창 호출
-      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+      const tossClientKey =
+        import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
 
       // TossPayments 스크립트 로드 확인
       if (!window.TossPayments) {
@@ -455,7 +465,6 @@ export default function ContractViewPage() {
         successUrl: `${window.location.origin}/payment-success`,
         failUrl: `${window.location.origin}/payment-fail`,
       });
-
     } catch (err: any) {
       console.error('[ContractView] Payment retry failed:', err);
       console.error('[ContractView] Error response data:', err.response?.data);
@@ -465,70 +474,75 @@ export default function ContractViewPage() {
   };
 
   // 최종 서명 성공 시 처리
-  const handleFinalizeSuccess = useCallback(async (signature: `0x${string}`) => {
-    if (!contract) return;
+  const handleFinalizeSuccess = useCallback(
+    async (signature: `0x${string}`) => {
+      if (!contract) return;
 
-    setCurrentSignature(signature);
-    setIsSubmitting(true);
+      setCurrentSignature(signature);
+      setIsSubmitting(true);
 
-    try {
-      console.log('[ContractView] Finalizing contract...');
+      try {
+        console.log('[ContractView] Finalizing contract...');
 
-      // 1. NFT 카드 확인
-      if (!nftCardRef.current) {
-        throw new Error('NFT 카드를 찾을 수 없습니다. 페이지를 새로고침해주세요.');
+        // 1. NFT 카드 확인
+        if (!nftCardRef.current) {
+          throw new Error('NFT 카드를 찾을 수 없습니다. 페이지를 새로고침해주세요.');
+        }
+
+        console.log('[ContractView] NFT 이미지 생성 시작...');
+
+        // 2. NFT 이미지 생성
+        const { activeImage, completedImage, canceledImage } = await generateNFTImageBundle(
+          nftCardRef.current,
+        );
+
+        console.log('[ContractView] NFT 이미지 업로드 중...');
+
+        // 3. 이미지 업로드 및 URL 받기
+        const nftImageUrl = await uploadNFTImageBundle(
+          contract.contractId,
+          activeImage,
+          completedImage,
+          canceledImage,
+        );
+
+        console.log('[ContractView] NFT 이미지 URL:', nftImageUrl);
+
+        // 4. 백엔드에 최종 승인 요청 (서명 + NFT 이미지 URL)
+        const response = await finalizeContract(contract.contractId, {
+          leaderSignature: signature,
+          nftImageUrl: nftImageUrl,
+        });
+        console.log('[ContractView] Finalize response:', response);
+        if (!response || !response.paymentInfo) {
+          throw new Error('백엔드로부터 올바른 결제 정보를 받지 못했습니다.');
+        }
+
+        // 결제 정보 저장 (버튼 클릭 시 사용)
+        setPaymentInfo({
+          amount: response.paymentInfo.amount,
+          orderId: response.paymentInfo.orderId,
+          productName: response.paymentInfo.productName,
+          customerName: response.paymentInfo.customerName,
+        });
+
+        // 2초 후 4단계(완료 화면)로 전환
+        setTimeout(() => {
+          setLeaderSigningStage(4);
+        }, 2000);
+      } catch (err: any) {
+        console.error('[ContractView] Finalize failed:', err);
+        alert(
+          '계약 체결에 실패했습니다: ' +
+            (err.response?.data?.message || err.message || '알 수 없는 오류'),
+        );
+        setShowAcceptConfirm(false);
+      } finally {
+        setIsSubmitting(false);
       }
-
-      console.log('[ContractView] NFT 이미지 생성 시작...');
-
-      // 2. NFT 이미지 생성
-      const { activeImage, completedImage, canceledImage } = await generateNFTImageBundle(
-        nftCardRef.current,
-      );
-
-      console.log('[ContractView] NFT 이미지 업로드 중...');
-
-      // 3. 이미지 업로드 및 URL 받기
-      const nftImageUrl = await uploadNFTImageBundle(
-        contract.contractId,
-        activeImage,
-        completedImage,
-        canceledImage,
-      );
-
-      console.log('[ContractView] NFT 이미지 URL:', nftImageUrl);
-
-      // 4. 백엔드에 최종 승인 요청 (서명 + NFT 이미지 URL)
-      const response = await finalizeContract(contract.contractId, {
-        leaderSignature: signature,
-        nftImageUrl: nftImageUrl,
-      });
-      console.log('[ContractView] Finalize response:', response);
-      if (!response || !response.paymentInfo) {
-        throw new Error('백엔드로부터 올바른 결제 정보를 받지 못했습니다.');
-      }
-
-      // 결제 정보 저장 (버튼 클릭 시 사용)
-      setPaymentInfo({
-        amount: response.paymentInfo.amount,
-        orderId: response.paymentInfo.orderId,
-        productName: response.paymentInfo.productName,
-        customerName: response.paymentInfo.customerName,
-      });
-
-      // 2초 후 4단계(완료 화면)로 전환
-      setTimeout(() => {
-        setLeaderSigningStage(4);
-      }, 2000);
-
-    } catch (err: any) {
-      console.error('[ContractView] Finalize failed:', err);
-      alert('계약 체결에 실패했습니다: ' + (err.response?.data?.message || err.message || '알 수 없는 오류'));
-      setShowAcceptConfirm(false);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [contract]);
+    },
+    [contract],
+  );
 
   const handleSignError = useCallback((err: Error) => {
     alert(`서명 오류: ${err.message}`);
@@ -549,7 +563,8 @@ export default function ContractViewPage() {
       setShowAcceptConfirm(false);
 
       // 토스페이먼츠 결제창 호출
-      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+      const tossClientKey =
+        import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
       if (!window.TossPayments) {
         throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
       }
@@ -747,38 +762,39 @@ export default function ContractViewPage() {
     setShowArtistAcceptModal(true);
   };
 
+  const handleArtistSignSuccess = useCallback(
+    async (signature: `0x${string}`) => {
+      if (!contract) return;
 
-  const handleArtistSignSuccess = useCallback(async (signature: `0x${string}`) => {
-    if (!contract) return;
+      setCurrentSignature(signature);
+      setIsSubmitting(true);
 
-    setCurrentSignature(signature);
-    setIsSubmitting(true);
+      try {
+        console.log('[ContractView] Artist signing contract...');
+        console.log('[ContractView] Signature received, submitting to backend');
 
-    try {
-      console.log('[ContractView] Artist signing contract...');
-      console.log('[ContractView] Signature received, submitting to backend');
+        // 백엔드에 서명 제출
+        const response = await acceptContract(contract.contractId, signature);
+        console.log('[ContractView] Sign response:', response);
 
-      // 백엔드에 서명 제출
-      const response = await acceptContract(contract.contractId, signature);
-      console.log('[ContractView] Sign response:', response);
-
-      // 2초 후 Stage 4 (완료)로 전환
-      setTimeout(() => {
-        setArtistSigningStage(4);
+        // 2초 후 Stage 4 (완료)로 전환
+        setTimeout(() => {
+          setArtistSigningStage(4);
+          setArtistSigningSubStep(0);
+        }, 2000);
+      } catch (err: any) {
+        console.error('[ContractView] Artist sign failed:', err);
+        alert(err.response?.data?.message || '서명에 실패했습니다.');
+        setShowArtistAcceptModal(false);
+        // 상태 리셋
+        setArtistSigningStage(1);
         setArtistSigningSubStep(0);
-      }, 2000);
-
-    } catch (err: any) {
-      console.error('[ContractView] Artist sign failed:', err);
-      alert(err.response?.data?.message || '서명에 실패했습니다.');
-      setShowArtistAcceptModal(false);
-      // 상태 리셋
-      setArtistSigningStage(1);
-      setArtistSigningSubStep(0);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [contract]);
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [contract],
+  );
 
   const handleArtistSignError = useCallback((err: Error) => {
     alert(`서명 오류: ${err.message}`);
@@ -839,11 +855,14 @@ export default function ContractViewPage() {
   // 날짜 포맷팅
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('ko-KR', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).replace(/\. /g, '.').replace(/\.$/, '');
+    return date
+      .toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+      .replace(/\. /g, '.')
+      .replace(/\.$/, '');
   };
 
   // 금액 포맷팅
@@ -898,7 +917,10 @@ export default function ContractViewPage() {
         if (currentUserId === contract.leader.userId) {
           return { label: '수락됨', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
         } else {
-          return { label: '계약서 제안중', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+          return {
+            label: '계약서 제안중',
+            className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]',
+          };
         }
       case 'PAYMENT_PENDING':
         // 리더 입장: "결제 대기", 아티스트 입장: "서명"
@@ -912,7 +934,10 @@ export default function ContractViewPage() {
       case 'COMPLETED':
         return { label: '정산 완료', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
       case 'CANCELLATION_REQUESTED':
-        return { label: '계약 파기 대기 중', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+        return {
+          label: '계약 파기 대기 중',
+          className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]',
+        };
       case 'CANCELED':
         return { label: '파기된 계약', className: 'bg-[#F5F5F5] text-[#666666] border-[#F5F5F5]' };
       case 'REJECTED':
@@ -943,11 +968,7 @@ export default function ContractViewPage() {
 
           {/* 액션 버튼들 */}
           <div className="flex items-center gap-3">
-            <Button
-              onClick={handleChat}
-              variant="outline"
-              className="flex items-center gap-2"
-            >
+            <Button onClick={handleChat} variant="outline" className="flex items-center gap-2">
               <MessageCircle className="h-4 w-4" />
               채팅하기
             </Button>
@@ -988,9 +1009,7 @@ export default function ContractViewPage() {
                 <p className="text-base text-moas-gray-7">
                   프로젝트 리더: {contract.leader.nickname}
                 </p>
-                <p className="text-base text-moas-gray-7">
-                  아티스트: {contract.artist.nickname}
-                </p>
+                <p className="text-base text-moas-gray-7">아티스트: {contract.artist.nickname}</p>
               </div>
 
               {/* 금액 및 기간 정보 */}
@@ -1021,7 +1040,7 @@ export default function ContractViewPage() {
                     <div className="mb-1 text-sm text-moas-gray-6">
                       Transaction Hash: {contract.nftInfo.mintTxHash}
                     </div>
-                    
+
                     <button
                       onClick={handleViewNFTExplorer}
                       className="text-sm text-moas-leader hover:underline"
@@ -1186,7 +1205,6 @@ export default function ContractViewPage() {
                 )}
               </div>
             </div>
-
           </div>
         </div>
 
@@ -1325,842 +1343,915 @@ export default function ContractViewPage() {
       {/* 기존 리더 모달 (숨김 처리) */}
       {showAcceptConfirm && false && contract && !isCheckingSignature && hasArtistSignature && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div ref={leaderModalRef} className="relative flex w-full max-w-5xl h-[95vh] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto">
-              {/* 닫기 버튼 (X) */}
-              <button
-                onClick={handleAcceptCancel}
-                className="absolute right-4 top-4 text-moas-gray-6 hover:text-moas-text transition-colors"
-              >
-                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+          <div
+            ref={leaderModalRef}
+            className="relative flex w-full max-w-5xl h-[95vh] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto"
+          >
+            {/* 닫기 버튼 (X) */}
+            <button
+              onClick={handleAcceptCancel}
+              className="absolute right-4 top-4 text-moas-gray-6 hover:text-moas-text transition-colors"
+            >
+              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
 
-              {/* 진행 단계 표시 - 원형 스텝퍼 */}
-              <div className="w-full pt-4 pb-3">
-                <div className="flex items-center justify-center gap-0">
-                  {[
-                    { num: 1, label: '서명 안내' },
-                    { num: 2, label: '계약 내용 확인' },
-                    { num: 3, label: '지갑 서명' },
-                    { num: 4, label: '서명 완료' }
-                  ].map((stage, index) => (
-                    <div key={stage.num} className="flex items-center">
-                      <div className="flex flex-col items-center">
-                        <div className={`w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold transition-all ${
+            {/* 진행 단계 표시 - 원형 스텝퍼 */}
+            <div className="w-full pt-4 pb-3">
+              <div className="flex items-center justify-center gap-0">
+                {[
+                  { num: 1, label: '서명 안내' },
+                  { num: 2, label: '계약 내용 확인' },
+                  { num: 3, label: '지갑 서명' },
+                  { num: 4, label: '서명 완료' },
+                ].map((stage, index) => (
+                  <div key={stage.num} className="flex items-center">
+                    <div className="flex flex-col items-center">
+                      <div
+                        className={`w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold transition-all ${
                           stage.num < leaderSigningStage
                             ? 'bg-moas-main text-white'
                             : stage.num === leaderSigningStage
-                            ? 'bg-moas-main text-white'
-                            : 'bg-moas-gray-3 text-moas-gray-6'
-                        }`}>
-                          {stage.num < leaderSigningStage ? '✓' : stage.num}
-                        </div>
-                        <p className={`mt-2 text-xs font-medium transition-all ${
+                              ? 'bg-moas-main text-white'
+                              : 'bg-moas-gray-3 text-moas-gray-6'
+                        }`}
+                      >
+                        {stage.num < leaderSigningStage ? '✓' : stage.num}
+                      </div>
+                      <p
+                        className={`mt-2 text-xs font-medium transition-all ${
                           stage.num <= leaderSigningStage ? 'text-moas-text' : 'text-moas-gray-6'
-                        }`}>
-                          {stage.label}
-                        </p>
-                      </div>
-                      {index < 3 && (
-                        <div className={`h-0.5 w-16 mx-1 transition-all ${
+                        }`}
+                      >
+                        {stage.label}
+                      </p>
+                    </div>
+                    {index < 3 && (
+                      <div
+                        className={`h-0.5 w-16 mx-1 transition-all ${
                           stage.num < leaderSigningStage ? 'bg-moas-main' : 'bg-moas-gray-3'
-                        }`} />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* 기존 진행 바 제거를 위한 임시 div */}
-              <div className="hidden">
-                <div className="flex gap-2">
-                  {[1, 2, 3, 4, 5].map((step) => (
-                    <div
-                      key={step}
-                      className={`h-2 flex-1 rounded-full transition-all ${
-                        step <= leaderSigningStage
-                          ? 'bg-moas-main'
-                          : 'bg-moas-gray-3'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Stage 1: 서명 안내 */}
-              {leaderSigningStage === 1 && (
-                <div className="flex flex-col items-center justify-center py-4">
-                  {/* 타이틀 + 애니메이션 */}
-                  <h2 className="text-3xl font-bold text-moas-text mb-2">계약서 서명 안내</h2>
-                  {/* Lottie 애니메이션 */}
-                  <div className="mb-6">
-                    <div className="overflow-hidden" style={{ width: 400, height: 280 }}>
-                      <div style={{ transform: "translateY(-80px) translateX(-150px)"}}>
-                        <Lottie
-                          loop
-                          animationData={leaderSignAnimation}
-                          play
-                          style={{ width: 700, height: 700 }}
-                        />
-                      </div>
-                    </div>
+                        }`}
+                      />
+                    )}
                   </div>
+                ))}
+              </div>
+            </div>
 
-                  {/* 경고 문구 */}
-                  <p className="text-lg font-semibold text-moas-error text-center mb-8">
-                    본 서명은  블록체인에 EIP-712 표준으로 영구 기록되며, <br />
-                    서명 후에는 수정이나 철회가 절대 불가능합니다.
-                  </p>
+            {/* 기존 진행 바 제거를 위한 임시 div */}
+            <div className="hidden">
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((step) => (
+                  <div
+                    key={step}
+                    className={`h-2 flex-1 rounded-full transition-all ${
+                      step <= leaderSigningStage ? 'bg-moas-main' : 'bg-moas-gray-3'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
 
-                  {/* 다음 버튼 */}
-                  <button
-                    onClick={() => {
-                      setLeaderSigningStage(2);
-                      leaderModalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
-                  >
-                    계약 내용 확인하기
-                  </button>
-                </div>
-              )}
-
-              {/* Stage 2: 계약 내용 확인 - 임시로 기존 Stage 1 유지 */}
-              {leaderSigningStage === 2 && false && (
-                <div className="flex w-full gap-6">
-                  {/* 왼쪽: 로티 애니메이션 */}
-                  <div className="flex w-2/5 flex-col items-center justify-between">
-                    <div className="flex flex-col items-center">
-                      <h2 className="mb-4 mt-4 text-4xl font-bold text-moas-text">최종 서명</h2>
-
-                      {/* 아티스트 서명 확인 배지 */}
-                      <div className="mb-4 w-full rounded-lg bg-green-50 border-2 border-green-200 p-4">
-                        <p className="text-center text-sm font-semibold text-green-700">
-                          ✓ 아티스트 서명 확인 완료
-                        </p>
-                      </div>
-
-                      {/* 블록체인 경고 배너 */}
-                      <div className="mb-4 w-full rounded-lg bg-amber-50 border-2 border-amber-200 p-4">
-                        <div className="flex items-start gap-2">
-                          <span className="text-2xl">⚠️</span>
-                          <div>
-                            <p className="text-sm font-bold text-amber-900">블록체인에 영구 기록됩니다</p>
-                            <p className="text-xs text-amber-800 mt-1">
-                              서명 후 자동으로 결제 페이지로 이동합니다
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
+            {/* Stage 1: 서명 안내 */}
+            {leaderSigningStage === 1 && (
+              <div className="flex flex-col items-center justify-center py-4">
+                {/* 타이틀 + 애니메이션 */}
+                <h2 className="text-3xl font-bold text-moas-text mb-2">계약서 서명 안내</h2>
+                {/* Lottie 애니메이션 */}
+                <div className="mb-6">
+                  <div className="overflow-hidden" style={{ width: 400, height: 280 }}>
+                    <div style={{ transform: 'translateY(-80px) translateX(-150px)' }}>
                       <Lottie
                         loop
                         animationData={leaderSignAnimation}
                         play
-                        style={{ width: 300, height: 300 }}
+                        style={{ width: 700, height: 700 }}
                       />
+                    </div>
+                  </div>
+                </div>
 
-                      <p className="mb-4 text-center text-sm text-moas-gray-7">
-                        계약이 체결되면 수정할 수 없습니다.<br />
-                        최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다.
+                {/* 경고 문구 */}
+                <p className="text-lg font-semibold text-moas-error text-center mb-8">
+                  본 서명은 블록체인에 EIP-712 표준으로 영구 기록되며, <br />
+                  서명 후에는 수정이나 철회가 절대 불가능합니다.
+                </p>
+
+                {/* 다음 버튼 */}
+                <button
+                  onClick={() => {
+                    setLeaderSigningStage(2);
+                    leaderModalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  계약 내용 확인하기
+                </button>
+              </div>
+            )}
+
+            {/* Stage 2: 계약 내용 확인 - 임시로 기존 Stage 1 유지 */}
+            {leaderSigningStage === 2 && false && (
+              <div className="flex w-full gap-6">
+                {/* 왼쪽: 로티 애니메이션 */}
+                <div className="flex w-2/5 flex-col items-center justify-between">
+                  <div className="flex flex-col items-center">
+                    <h2 className="mb-4 mt-4 text-4xl font-bold text-moas-text">최종 서명</h2>
+
+                    {/* 아티스트 서명 확인 배지 */}
+                    <div className="mb-4 w-full rounded-lg bg-green-50 border-2 border-green-200 p-4">
+                      <p className="text-center text-sm font-semibold text-green-700">
+                        ✓ 아티스트 서명 확인 완료
                       </p>
                     </div>
 
-                    <div className="mt-6 flex w-full gap-3">
-                      <div className="flex-1">
-                        <button
-                          onClick={handleAcceptCancel}
-                          disabled={isSubmitting}
-                          className="w-full rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1 disabled:opacity-60"
-                        >
-                          취소
-                        </button>
+                    {/* 블록체인 경고 배너 */}
+                    <div className="mb-4 w-full rounded-lg bg-amber-50 border-2 border-amber-200 p-4">
+                      <div className="flex items-start gap-2">
+                        <span className="text-2xl">⚠️</span>
+                        <div>
+                          <p className="text-sm font-bold text-amber-900">
+                            블록체인에 영구 기록됩니다
+                          </p>
+                          <p className="text-xs text-amber-800 mt-1">
+                            서명 후 자동으로 결제 페이지로 이동합니다
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex-1">
-                        <Eip712Signer
-                          contractId={contract!.contractId}
-                          buttonText="🔐 최종 서명하기"
-                          onSignStart={handleLeaderSignStart}
-                          onSignSuccess={handleFinalizeSuccess}
-                          onSignError={handleSignError}
-                          disabled={isSubmitting || !leaderHasAgreed}
-                          className="w-full rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                        />
+                    </div>
+
+                    <Lottie
+                      loop
+                      animationData={leaderSignAnimation}
+                      play
+                      style={{ width: 300, height: 300 }}
+                    />
+
+                    <p className="mb-4 text-center text-sm text-moas-gray-7">
+                      계약이 체결되면 수정할 수 없습니다.
+                      <br />
+                      최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다.
+                    </p>
+                  </div>
+
+                  <div className="mt-6 flex w-full gap-3">
+                    <div className="flex-1">
+                      <button
+                        onClick={handleAcceptCancel}
+                        disabled={isSubmitting}
+                        className="w-full rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1 disabled:opacity-60"
+                      >
+                        취소
+                      </button>
+                    </div>
+                    <div className="flex-1">
+                      <Eip712Signer
+                        contractId={contract!.contractId}
+                        buttonText="🔐 최종 서명하기"
+                        onSignStart={handleLeaderSignStart}
+                        onSignSuccess={handleFinalizeSuccess}
+                        onSignError={handleSignError}
+                        disabled={isSubmitting || !leaderHasAgreed}
+                        className="w-full rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 오른쪽: 계약서 상세 내용 */}
+                <div className="w-3/5 flex flex-col">
+                  <div
+                    className="max-h-[500px] overflow-y-auto rounded-lg border-2 border-moas-gray-2 p-6"
+                    onScroll={handleLeaderContractScroll}
+                  >
+                    <h3 className="mb-4 text-xl font-bold text-moas-text">계약서 상세 내용</h3>
+
+                    <div className="space-y-4">
+                      {/* 계약명 */}
+                      <div>
+                        <p className="text-sm font-semibold text-moas-gray-7">계약명</p>
+                        <p className="text-base text-moas-text">{contract!.title}</p>
+                      </div>
+
+                      {/* 프로젝트 정보 */}
+                      <div>
+                        <p className="text-sm font-semibold text-moas-gray-7">프로젝트</p>
+                        <p className="text-base text-moas-text">{contract!.project.title}</p>
+                        <p className="text-sm text-moas-gray-6">
+                          {contract!.project.categoryName} · {contract!.project.positionName}
+                        </p>
+                      </div>
+
+                      {/* 금액 */}
+                      <div>
+                        <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
+                        <p className="text-lg font-bold text-moas-main">
+                          {formatAmount(contract!.totalAmount)}원
+                        </p>
+                      </div>
+
+                      {/* 계약 기간 */}
+                      <div>
+                        <p className="text-sm font-semibold text-moas-gray-7">계약 기간</p>
+                        <p className="text-base text-moas-text">
+                          {formatDate(contract!.startAt)} ~ {formatDate(contract!.endAt)}
+                        </p>
+                      </div>
+
+                      {/* 상세 내용 */}
+                      {contract!.description && (
+                        <div>
+                          <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
+                          <MarkdownViewer content={contract!.description} />
+                        </div>
+                      )}
+
+                      {/* 당사자 정보 */}
+                      <div className="rounded-lg bg-moas-gray-1 p-4">
+                        <p className="mb-2 text-sm font-semibold text-moas-text">계약 당사자</p>
+                        <p className="text-sm text-moas-gray-7">
+                          리더: {contract!.leader.nickname}
+                        </p>
+                        <p className="text-sm text-moas-gray-7">
+                          아티스트: {contract!.artist.nickname}
+                        </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* 오른쪽: 계약서 상세 내용 */}
-                  <div className="w-3/5 flex flex-col">
-                    <div
-                      className="max-h-[500px] overflow-y-auto rounded-lg border-2 border-moas-gray-2 p-6"
-                      onScroll={handleLeaderContractScroll}
-                    >
-                      <h3 className="mb-4 text-xl font-bold text-moas-text">계약서 상세 내용</h3>
+                  {/* 동의 체크박스 */}
+                  <div className="mt-4 rounded-lg bg-moas-gray-1 p-4">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={leaderHasAgreed}
+                        onChange={(e) => setLeaderHasAgreed(e.target.checked)}
+                        disabled={!leaderHasScrolledToBottom}
+                        className="mt-1 h-5 w-5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                      />
+                      <span
+                        className={`text-sm leading-relaxed ${!leaderHasScrolledToBottom ? 'text-moas-gray-5' : 'text-moas-text font-medium'}`}
+                      >
+                        {leaderHasScrolledToBottom
+                          ? '해당 내용을 모두 읽어봤으며 계약 조건에 동의합니다.'
+                          : '계약서를 끝까지 스크롤하면 동의할 수 있습니다.'}
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            )}
 
-                      <div className="space-y-4">
-                        {/* 계약명 */}
-                        <div>
-                          <p className="text-sm font-semibold text-moas-gray-7">계약명</p>
-                          <p className="text-base text-moas-text">{contract!.title}</p>
-                        </div>
+            {/* 기존 2단계: 서명 요청 중 - 숨김 */}
+            {leaderSigningStage === 99 && (
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="mb-8 text-center">
+                  <div className="mb-6 inline-block h-20 w-20 animate-bounce">
+                    <span className="text-7xl">🦊</span>
+                  </div>
+                  <h3 className="text-2xl font-bold text-moas-text mb-2">MetaMask 서명 요청</h3>
+                  <p className="text-sm text-moas-gray-6">MetaMask에서 서명을 확인해주세요</p>
+                </div>
 
+                <div className="w-full max-w-2xl rounded-lg bg-amber-50 border-2 border-amber-200 p-6">
+                  <div className="flex items-start gap-3">
+                    <span className="text-2xl">⚠️</span>
+                    <div>
+                      <p className="font-semibold text-amber-900 mb-2">서명 진행 안내</p>
+                      <ul className="text-sm text-amber-800 space-y-1">
+                        <li>• MetaMask 팝업이 자동으로 열립니다</li>
+                        <li>• 계약 내용을 확인하고 서명해주세요</li>
+                        <li>• 서명을 거부하면 계약이 취소됩니다</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 기존 3단계: 서명 실행 중 (MetaMask) - 숨김 */}
+            {leaderSigningStage === 99 && (
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="mb-8 text-center">
+                  <div className="mb-6 inline-block h-20 w-20">
+                    <div className="animate-bounce">
+                      <span className="text-7xl">🦊</span>
+                    </div>
+                  </div>
+                  <h3 className="text-2xl font-bold text-moas-text mb-2">MetaMask 서명 실행 중</h3>
+                  <p className="text-sm text-moas-gray-6">지갑에서 서명을 진행하고 있습니다...</p>
+                </div>
+
+                <div className="w-full max-w-2xl rounded-lg bg-blue-50 border-2 border-blue-200 p-6">
+                  <div className="flex items-start gap-3">
+                    <span className="text-2xl">💡</span>
+                    <div>
+                      <p className="font-semibold text-blue-900 mb-2">서명 실행 중</p>
+                      <ul className="text-sm text-blue-800 space-y-1">
+                        <li>• 지갑에서 트랜잭션 서명이 진행되고 있습니다</li>
+                        <li>• 잠시만 기다려주세요</li>
+                        <li>• 창을 닫지 마세요</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 기존 4단계: ECDSA 서명 검증 중 - 숨김 */}
+            {leaderSigningStage === 99 && (
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="mb-8 text-center">
+                  <div className="mb-6 flex justify-center">
+                    <Lottie
+                      loop
+                      animationData={verifyLoaderAnimation}
+                      play
+                      style={{ width: 200, height: 200 }}
+                    />
+                  </div>
+                  <h3 className="text-2xl font-bold text-moas-text mb-2">서명 검증 중</h3>
+                  <p className="text-sm text-moas-gray-6">블록체인 전자서명을 검증하고 있습니다</p>
+                </div>
+
+                {/* 검증 단계 시각화 */}
+                <div className="w-full max-w-2xl space-y-4">
+                  <div className="flex items-start gap-4 rounded-lg bg-green-50 border-2 border-green-200 p-4">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white font-bold shrink-0">
+                      ✓
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-green-900">서명 데이터 수신 완료</p>
+                      <p className="text-xs text-green-700 mt-1 font-mono break-all">
+                        {currentSignature.slice(0, 20)}...{currentSignature.slice(-20)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4 rounded-lg bg-blue-50 border-2 border-blue-200 p-4">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-500">
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-blue-900">ECDSA 공개키 복구 중...</p>
+                      <p className="text-xs text-blue-700 mt-1">
+                        EIP-712 구조화된 데이터로부터 서명자 검증
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4 rounded-lg bg-moas-gray-1 border-2 border-moas-gray-3 p-4">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-moas-gray-4 text-white font-bold shrink-0">
+                      3
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-moas-gray-7">
+                        결제 및 블록체인 기록 대기 중
+                      </p>
+                      <p className="text-xs text-moas-gray-6 mt-1">
+                        검증 완료 후 자동으로 결제 페이지로 이동합니다
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-8 flex items-center gap-2 rounded-lg bg-purple-50 border border-purple-200 px-4 py-2">
+                  <span className="text-2xl">🔒</span>
+                  <span className="text-sm text-purple-900 font-medium">
+                    타원곡선 암호화 (ECDSA)로 위조 불가능한 서명 검증 중
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* 기존 5단계: 서명 완료 - 결제 진행 - 숨김 */}
+            {leaderSigningStage === 99 && (
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="mb-6">
+                  <div className="relative">
+                    <div className="h-24 w-24 rounded-full bg-green-100 flex items-center justify-center">
+                      <span className="text-6xl">✅</span>
+                    </div>
+                    <div className="absolute inset-0 animate-ping opacity-75">
+                      <div className="h-24 w-24 rounded-full bg-green-200"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <h3 className="text-3xl font-bold text-moas-text mb-2">
+                  전자서명이 완료되었습니다!
+                </h3>
+                <p className="text-sm text-moas-gray-6 mb-8">
+                  블록체인 기반 EIP-712 서명이 성공적으로 기록되었습니다
+                </p>
+
+                {/* 서명 증명서 카드 */}
+                <div className="w-full max-w-2xl rounded-xl border-2 border-moas-main bg-linear-to-br from-blue-50 to-purple-50 p-6 shadow-lg">
+                  <div className="mb-4 flex items-center gap-2 text-lg font-bold text-moas-text">
+                    <span className="text-2xl">🔐</span>
+                    <span>블록체인 서명 증명서</span>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
+                      <span className="text-sm text-moas-gray-7">서명자</span>
+                      <span className="text-sm font-semibold text-moas-text">
+                        {contract!.leader.nickname} (리더)
+                      </span>
+                    </div>
+
+                    <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
+                      <span className="text-sm text-moas-gray-7">서명 시각</span>
+                      <span className="text-sm font-semibold text-moas-text">
+                        {new Date().toLocaleString('ko-KR')}
+                      </span>
+                    </div>
+
+                    <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
+                      <span className="text-sm text-moas-gray-7">서명 해시</span>
+                      <span className="text-xs font-mono text-moas-gray-7 break-all max-w-md">
+                        {currentSignature.slice(0, 10)}...{currentSignature.slice(-10)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
+                      <span className="text-sm text-moas-gray-7">검증 상태</span>
+                      <span className="rounded-full bg-green-500 px-3 py-1 text-xs font-bold text-white">
+                        ECDSA 검증 완료
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 결제 진행 안내 */}
+                  <div className="mt-4 rounded-lg bg-blue-100 border border-blue-200 p-4">
+                    <div className="flex items-start gap-2">
+                      <span className="text-xl">💳</span>
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-blue-900">
+                          결제 페이지로 이동합니다
+                        </p>
+                        <p className="text-xs text-blue-800 mt-1">
+                          결제 완료 후 Polygon 네트워크에 NFT로 발행됩니다
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Stage 2: 계약 내용 확인 */}
+            {leaderSigningStage === 2 && (
+              <div className="flex w-full flex-col gap-4 py-2">
+                {/* 계약서 내용 + 동의 사항 */}
+                <div className="rounded-lg border-2 border-moas-gray-1 p-6">
+                  <div className="space-y-8">
+                    {/* 계약 내용 섹션 */}
+                    <div>
+                      <h2 className="text-xl font-bold text-moas-text mb-4 pb-2 border-b-2 border-moas-main">
+                        계약 내용
+                      </h2>
+
+                      <div className="space-y-5 mt-4">
                         {/* 프로젝트 정보 */}
-                        <div>
-                          <p className="text-sm font-semibold text-moas-gray-7">프로젝트</p>
-                          <p className="text-base text-moas-text">{contract!.project.title}</p>
-                          <p className="text-sm text-moas-gray-6">
+                        <div className="pb-4 border-b border-moas-gray-3">
+                          <p className="text-base font-medium text-moas-gray-9 mb-1">프로젝트명</p>
+                          <p className="text-base font-semibold text-moas-text mb-1">
+                            {contract!.project.title}
+                          </p>
+                          <p className="text-sm text-moas-gray-7">
                             {contract!.project.categoryName} · {contract!.project.positionName}
                           </p>
                         </div>
 
                         {/* 금액 */}
-                        <div>
-                          <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
-                          <p className="text-lg font-bold text-moas-main">{formatAmount(contract!.totalAmount)}원</p>
+                        <div className="pb-4 border-b border-moas-gray-3">
+                          <p className="text-s font-medium text-moas-gray-9 mb-1">계약 금액</p>
+                          <p className="text-xl font-bold text-moas-main">
+                            {formatAmount(contract!.totalAmount)}원
+                          </p>
                         </div>
 
                         {/* 계약 기간 */}
-                        <div>
-                          <p className="text-sm font-semibold text-moas-gray-7">계약 기간</p>
-                          <p className="text-base text-moas-text">
+                        <div className="pb-4 border-b border-moas-gray-3">
+                          <p className="text-s font-medium text-moas-gray-9 mb-1">계약 기간</p>
+                          <p className="text-base font-medium text-moas-text">
                             {formatDate(contract!.startAt)} ~ {formatDate(contract!.endAt)}
                           </p>
                         </div>
 
+                        {/* 당사자 정보 */}
+                        <div className="pb-4 border-b border-moas-gray-3">
+                          <p className="text-s font-medium text-moas-gray-9 mb-1">계약당사자</p>
+                          <div className="space-y-1">
+                            <p className="text-sm text-moas-text">
+                              <span className="font-medium text-moas-gray-7">리더:</span>{' '}
+                              {contract!.leader.nickname}
+                            </p>
+                            <p className="text-sm text-moas-text">
+                              <span className="font-medium text-moas-gray-7">아티스트:</span>{' '}
+                              {contract!.artist.nickname}
+                            </p>
+                          </div>
+                        </div>
+
                         {/* 상세 내용 */}
                         {contract!.description && (
-                          <div>
-                            <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
+                          <div className="pt-2 pb-4">
+                            <p className="text-xs font-medium text-moas-gray-6 mb-3">
+                              상세 계약 내용
+                            </p>
                             <MarkdownViewer content={contract!.description} />
                           </div>
                         )}
+                      </div>
+                    </div>
 
-                        {/* 당사자 정보 */}
+                    {/* 동의 사항 섹션 */}
+                    <div className="border-t-2 border-moas-gray-3 pt-6">
+                      <h2 className="text-xl font-bold text-moas-text mb-4">동의 사항</h2>
+
+                      {/* 4개 필수 체크박스 */}
+                      <div className="space-y-3">
                         <div className="rounded-lg bg-moas-gray-1 p-4">
-                          <p className="mb-2 text-sm font-semibold text-moas-text">계약 당사자</p>
-                          <p className="text-sm text-moas-gray-7">리더: {contract!.leader.nickname}</p>
-                          <p className="text-sm text-moas-gray-7">아티스트: {contract!.artist.nickname}</p>
+                          <label className="flex items-start gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={leaderCheck1}
+                              onChange={(e) => setLeaderCheck1(e.target.checked)}
+                              className="mt-1 h-5 w-5 cursor-pointer"
+                            />
+                            <span className="flex-1 text-sm text-moas-text">
+                              [필수] 위 계약 내용을 모두 읽었으며, 계약 조건을 이해했습니다.
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="rounded-lg bg-moas-gray-1 p-4">
+                          <label className="flex items-start gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={leaderCheck2}
+                              onChange={(e) => setLeaderCheck2(e.target.checked)}
+                              className="mt-1 h-5 w-5 cursor-pointer"
+                            />
+                            <span className="flex-1 text-sm text-moas-text">
+                              [필수] EIP-712 전자서명이 법적 효력을 가지는 전자서명임을
+                              이해했습니다.
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="rounded-lg bg-moas-gray-1 p-4">
+                          <label className="flex items-start gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={leaderCheck3}
+                              onChange={(e) => setLeaderCheck3(e.target.checked)}
+                              className="mt-1 h-5 w-5 cursor-pointer"
+                            />
+                            <span className="flex-1 text-sm text-moas-text">
+                              [필수] 본 계약의 법적 구속력을 인정하며, 계약 이행 의무를 수락합니다.
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="rounded-lg bg-moas-gray-1 p-4">
+                          <label className="flex items-start gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={leaderCheck4}
+                              onChange={(e) => setLeaderCheck4(e.target.checked)}
+                              className="mt-1 h-5 w-5 cursor-pointer"
+                            />
+                            <span className="flex-1 text-sm text-moas-text">
+                              [필수] 개인정보 수집 및 이용(계약 이행 목적)에 동의합니다.
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 이전/다음 버튼 */}
+                <div className="flex gap-3 px-2">
+                  <div className="flex-1">
+                    <button
+                      onClick={() => setLeaderSigningStage(1)}
+                      className="w-full rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                    >
+                      이전
+                    </button>
+                  </div>
+                  <div className="flex-1">
+                    <button
+                      onClick={() => {
+                        setLeaderSigningStage(3);
+                        setLeaderSigningSubStep(1);
+                        leaderModalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      disabled={!leaderCheck1 || !leaderCheck2 || !leaderCheck3 || !leaderCheck4}
+                      className="w-full rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      다음 단계로
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Stage 3: 지갑 서명 - 5개 하위 단계 */}
+            {leaderSigningStage === 3 && (
+              <div className="flex w-full flex-col md:flex-row gap-8 py-4">
+                {/* Sub-step 1: 지갑 주소 확인 중 (로딩) */}
+                {leaderSigningSubStep === 1 && (
+                  <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
+                    <h3 className="text-3xl font-bold text-moas-text mb-6">지갑 연결 중</h3>
+                    <div className="overflow-hidden mb-0" style={{ width: 250, height: 250 }}>
+                      <div style={{ transform: 'translateY(-45px) translateX(-30px)' }}>
+                        <Lottie
+                          loop
+                          animationData={leaderWalletAnimation}
+                          play
+                          style={{ width: 300, height: 300 }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-blue-50 border-2 border-blue-200 p-6 w-full max-w-md">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-8 w-8 items-center justify-center">
+                          <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
+                        </div>
+                        <div>
+                          <p className="font-semibold text-blue-900 mb-1">지갑 주소 확인 중...</p>
+                          <p className="text-sm text-blue-800">지갑 정보를 불러오고 있습니다...</p>
                         </div>
                       </div>
                     </div>
 
-                    {/* 동의 체크박스 */}
-                    <div className="mt-4 rounded-lg bg-moas-gray-1 p-4">
-                      <label className="flex items-start gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={leaderHasAgreed}
-                          onChange={(e) => setLeaderHasAgreed(e.target.checked)}
-                          disabled={!leaderHasScrolledToBottom}
-                          className="mt-1 h-5 w-5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                    {/* 비활성화된 서명 버튼 */}
+                    <div className="mt-4 w-full max-w-md">
+                      <button
+                        disabled
+                        className="w-full rounded-lg bg-moas-gray-4 px-8 py-4 text-lg font-bold text-white cursor-not-allowed opacity-60"
+                      >
+                        이 지갑 주소로 서명하기
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Sub-step 2: 지갑 주소 확인 완료 */}
+                {leaderSigningSubStep === 2 && (
+                  <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
+                    <h3 className="text-3xl font-bold text-moas-text mb-6">지갑 연결 완료</h3>
+                    <div className="overflow-hidden" style={{ width: 250, height: 250 }}>
+                      <div style={{ transform: 'translateY(-45px) translateX(-30px)' }}>
+                        <Lottie
+                          loop
+                          animationData={leaderWalletAnimation}
+                          play
+                          style={{ width: 300, height: 300 }}
                         />
-                        <span className={`text-sm leading-relaxed ${!leaderHasScrolledToBottom ? 'text-moas-gray-5' : 'text-moas-text font-medium'}`}>
-                          {leaderHasScrolledToBottom
-                            ? '해당 내용을 모두 읽어봤으며 계약 조건에 동의합니다.'
-                            : '계약서를 끝까지 스크롤하면 동의할 수 있습니다.'}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 기존 2단계: 서명 요청 중 - 숨김 */}
-              {leaderSigningStage === 99 && (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <div className="mb-8 text-center">
-                    <div className="mb-6 inline-block h-20 w-20 animate-bounce">
-                      <span className="text-7xl">🦊</span>
-                    </div>
-                    <h3 className="text-2xl font-bold text-moas-text mb-2">MetaMask 서명 요청</h3>
-                    <p className="text-sm text-moas-gray-6">MetaMask에서 서명을 확인해주세요</p>
-                  </div>
-
-                  <div className="w-full max-w-2xl rounded-lg bg-amber-50 border-2 border-amber-200 p-6">
-                    <div className="flex items-start gap-3">
-                      <span className="text-2xl">⚠️</span>
-                      <div>
-                        <p className="font-semibold text-amber-900 mb-2">서명 진행 안내</p>
-                        <ul className="text-sm text-amber-800 space-y-1">
-                          <li>• MetaMask 팝업이 자동으로 열립니다</li>
-                          <li>• 계약 내용을 확인하고 서명해주세요</li>
-                          <li>• 서명을 거부하면 계약이 취소됩니다</li>
-                        </ul>
                       </div>
                     </div>
-                  </div>
-                </div>
-              )}
 
-              {/* 기존 3단계: 서명 실행 중 (MetaMask) - 숨김 */}
-              {leaderSigningStage === 99 && (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <div className="mb-8 text-center">
-                    <div className="mb-6 inline-block h-20 w-20">
-                      <div className="animate-bounce">
-                        <span className="text-7xl">🦊</span>
+                    <div className="rounded-lg bg-green-50 border-2 border-green-200 p-6 w-full max-w-md">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white font-bold shrink-0">
+                          ✓
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-semibold text-green-900 mb-2">
+                            지갑 정보 불러오기 완료
+                          </p>
+                          <p className="text-xs text-green-700 font-mono break-all mb-1">
+                            주소: {address || '연결된 지갑 없음'}
+                          </p>
+                          <p className="text-xs text-green-700">네트워크: Ethereum Sepolia</p>
+                        </div>
                       </div>
                     </div>
-                    <h3 className="text-2xl font-bold text-moas-text mb-2">MetaMask 서명 실행 중</h3>
-                    <p className="text-sm text-moas-gray-6">지갑에서 서명을 진행하고 있습니다...</p>
-                  </div>
 
-                  <div className="w-full max-w-2xl rounded-lg bg-blue-50 border-2 border-blue-200 p-6">
-                    <div className="flex items-start gap-3">
-                      <span className="text-2xl">💡</span>
-                      <div>
-                        <p className="font-semibold text-blue-900 mb-2">서명 실행 중</p>
-                        <ul className="text-sm text-blue-800 space-y-1">
-                          <li>• 지갑에서 트랜잭션 서명이 진행되고 있습니다</li>
-                          <li>• 잠시만 기다려주세요</li>
-                          <li>• 창을 닫지 마세요</li>
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 기존 4단계: ECDSA 서명 검증 중 - 숨김 */}
-              {leaderSigningStage === 99 && (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <div className="mb-8 text-center">
-                    <div className="mb-6 flex justify-center">
-                      <Lottie
-                        loop
-                        animationData={verifyLoaderAnimation}
-                        play
-                        style={{ width: 200, height: 200 }}
+                    {/* 서명하기 버튼 */}
+                    <div className="mt-4 w-full max-w-md">
+                      <Eip712Signer
+                        contractId={contract!.contractId}
+                        buttonText="이 지갑 주소로 서명하기"
+                        onSignStart={() => {
+                          console.log('[ContractView] Moving to substep 3 (EIP-712 data prep)');
+                          setLeaderSigningSubStep(3);
+                        }}
+                        onDataPrepared={() => {
+                          console.log(
+                            '[ContractView] Data prepared, waiting for animation to complete',
+                          );
+                        }}
+                        onSigningStarted={() => {
+                          console.log('[ContractView] Signing started');
+                        }}
+                        onSignSuccess={handleFinalizeSuccess}
+                        onSignError={handleSignError}
+                        disabled={isSubmitting}
+                        className="w-full rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                       />
                     </div>
-                    <h3 className="text-2xl font-bold text-moas-text mb-2">서명 검증 중</h3>
-                    <p className="text-sm text-moas-gray-6">블록체인 전자서명을 검증하고 있습니다</p>
                   </div>
+                )}
 
-                  {/* 검증 단계 시각화 */}
-                  <div className="w-full max-w-2xl space-y-4">
-                    <div className="flex items-start gap-4 rounded-lg bg-green-50 border-2 border-green-200 p-4">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white font-bold shrink-0">
-                        ✓
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-green-900">서명 데이터 수신 완료</p>
-                        <p className="text-xs text-green-700 mt-1 font-mono break-all">
-                          {currentSignature.slice(0, 20)}...{currentSignature.slice(-20)}
-                        </p>
-                      </div>
-                    </div>
+                {/* Sub-step 3: EIP-712 데이터 준비 */}
+                {leaderSigningSubStep === 3 && (
+                  <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
+                    <h3 className="text-3xl font-bold text-moas-text mb-6">서명 데이터 준비 중</h3>
+                    <Lottie
+                      loop={false}
+                      animationData={leaderSecurityAnimation}
+                      play
+                      style={{ width: 250, height: 250 }}
+                      onComplete={() => {
+                        console.log(
+                          '[ContractView] Security animation complete, moving to substep 4',
+                        );
+                        setLeaderSigningSubStep(4);
+                      }}
+                    />
 
-                    <div className="flex items-start gap-4 rounded-lg bg-blue-50 border-2 border-blue-200 p-4">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-500">
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-blue-900">ECDSA 공개키 복구 중...</p>
-                        <p className="text-xs text-blue-700 mt-1">
-                          EIP-712 구조화된 데이터로부터 서명자 검증
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-4 rounded-lg bg-moas-gray-1 border-2 border-moas-gray-3 p-4">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-moas-gray-4 text-white font-bold shrink-0">
-                        3
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-moas-gray-7">결제 및 블록체인 기록 대기 중</p>
-                        <p className="text-xs text-moas-gray-6 mt-1">
-                          검증 완료 후 자동으로 결제 페이지로 이동합니다
-                        </p>
-                      </div>
-                    </div>
+                    <h2 className="text-base text-moas-gray-8 text-center">
+                      EIP-712 표준에 따라 계약 내용을 <br /> 암호화된 서명 데이터로 변환 중입니다...
+                    </h2>
                   </div>
+                )}
 
-                  <div className="mt-8 flex items-center gap-2 rounded-lg bg-purple-50 border border-purple-200 px-4 py-2">
-                    <span className="text-2xl">🔒</span>
-                    <span className="text-sm text-purple-900 font-medium">
-                      타원곡선 암호화 (ECDSA)로 위조 불가능한 서명 검증 중
-                    </span>
+                {/* Sub-step 4: 서명 진행 */}
+                {leaderSigningSubStep === 4 && (
+                  <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
+                    <h3 className="text-3xl font-bold text-moas-text mb-6">서명 진행 중</h3>
+                    <div className="overflow-hidden" style={{ width: 250, height: 250 }}>
+                      <div style={{ transform: 'translateY(-30px) translateX(0px)' }}>
+                        <Lottie
+                          loop={false}
+                          animationData={docLeaderAnimation}
+                          play
+                          style={{ width: 300, height: 300 }}
+                          onComplete={() => {
+                            console.log(
+                              '[ContractView] Doc animation complete, moving to substep 5',
+                            );
+                            setLeaderSigningSubStep(5);
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <h2 className="text-base text-moas-gray-8 text-center">
+                      전자서명 요청을 처리하고 있습니다... <br /> 처리가 완료되면 다음 단계로
+                      자동으로 이동합니다.
+                    </h2>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* 기존 5단계: 서명 완료 - 결제 진행 - 숨김 */}
-              {leaderSigningStage === 99 && (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <div className="mb-6">
-                    <div className="relative">
-                      <div className="h-24 w-24 rounded-full bg-green-100 flex items-center justify-center">
-                        <span className="text-6xl">✅</span>
-                      </div>
-                      <div className="absolute inset-0 animate-ping opacity-75">
-                        <div className="h-24 w-24 rounded-full bg-green-200"></div>
-                      </div>
-                    </div>
-                  </div>
+                {/* Sub-step 5: 서명 검증 */}
+                {leaderSigningSubStep === 5 && (
+                  <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
+                    <h3 className="text-3xl font-bold text-moas-text mb-6">서명 검증 중</h3>
 
-                  <h3 className="text-3xl font-bold text-moas-text mb-2">전자서명이 완료되었습니다!</h3>
-                  <p className="text-sm text-moas-gray-6 mb-8">블록체인 기반 EIP-712 서명이 성공적으로 기록되었습니다</p>
-
-                  {/* 서명 증명서 카드 */}
-                  <div className="w-full max-w-2xl rounded-xl border-2 border-moas-main bg-linear-to-br from-blue-50 to-purple-50 p-6 shadow-lg">
-                    <div className="mb-4 flex items-center gap-2 text-lg font-bold text-moas-text">
-                      <span className="text-2xl">🔐</span>
-                      <span>블록체인 서명 증명서</span>
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
-                        <span className="text-sm text-moas-gray-7">서명자</span>
-                        <span className="text-sm font-semibold text-moas-text">{contract!.leader.nickname} (리더)</span>
-                      </div>
-
-                      <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
-                        <span className="text-sm text-moas-gray-7">서명 시각</span>
-                        <span className="text-sm font-semibold text-moas-text">
-                          {new Date().toLocaleString('ko-KR')}
-                        </span>
-                      </div>
-
-                      <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
-                        <span className="text-sm text-moas-gray-7">서명 해시</span>
-                        <span className="text-xs font-mono text-moas-gray-7 break-all max-w-md">
-                          {currentSignature.slice(0, 10)}...{currentSignature.slice(-10)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
-                        <span className="text-sm text-moas-gray-7">검증 상태</span>
-                        <span className="rounded-full bg-green-500 px-3 py-1 text-xs font-bold text-white">
-                          ECDSA 검증 완료
-                        </span>
+                    <div className="overflow-hidden mb-0" style={{ width: 200, height: 200 }}>
+                      <div style={{ transform: 'translateY(-40px) translateX(-30px)' }}>
+                        <Lottie
+                          loop={false}
+                          animationData={verifyLoaderAnimation}
+                          play
+                          style={{ width: 250, height: 250 }}
+                          onComplete={() => {
+                            console.log(
+                              '[ContractView] Verification animation complete, moving to stage 4',
+                            );
+                            setLeaderSigningStage(4);
+                            setLeaderSigningSubStep(0);
+                            // 검증 상태 초기화
+                            setLeaderVerificationStep1(false);
+                            setLeaderVerificationStep2(false);
+                          }}
+                        />
                       </div>
                     </div>
 
-                    {/* 결제 진행 안내 */}
-                    <div className="mt-4 rounded-lg bg-blue-100 border border-blue-200 p-4">
-                      <div className="flex items-start gap-2">
-                        <span className="text-xl">💳</span>
-                        <div className="flex-1">
-                          <p className="text-sm font-semibold text-blue-900">결제 페이지로 이동합니다</p>
-                          <p className="text-xs text-blue-800 mt-1">
-                            결제 완료 후 Polygon 네트워크에 NFT로 발행됩니다
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Stage 2: 계약 내용 확인 */}
-              {leaderSigningStage === 2 && (
-                <div className="flex w-full flex-col gap-4 py-2">
-                  {/* 계약서 내용 + 동의 사항 */}
-                  <div className="rounded-lg border-2 border-moas-gray-1 p-6">
-                    <div className="space-y-8">
-                      {/* 계약 내용 섹션 */}
-                      <div>
-                        <h2 className="text-xl font-bold text-moas-text mb-4 pb-2 border-b-2 border-moas-main">계약 내용</h2>
-
-                        <div className="space-y-5 mt-4">
-                          {/* 프로젝트 정보 */}
-                          <div className="pb-4 border-b border-moas-gray-3">
-                            <p className="text-base font-medium text-moas-gray-9 mb-1">프로젝트명</p>
-                            <p className="text-base font-semibold text-moas-text mb-1">{contract!.project.title}</p>
-                            <p className="text-sm text-moas-gray-7">
-                              {contract!.project.categoryName} · {contract!.project.positionName}
-                            </p>
-                          </div>
-
-                          {/* 금액 */}
-                          <div className="pb-4 border-b border-moas-gray-3">
-                            <p className="text-s font-medium text-moas-gray-9 mb-1">계약 금액</p>
-                            <p className="text-xl font-bold text-moas-main">{formatAmount(contract!.totalAmount)}원</p>
-                          </div>
-
-                          {/* 계약 기간 */}
-                          <div className="pb-4 border-b border-moas-gray-3">
-                            <p className="text-s font-medium text-moas-gray-9 mb-1">계약 기간</p>
-                            <p className="text-base font-medium text-moas-text">
-                              {formatDate(contract!.startAt)} ~ {formatDate(contract!.endAt)}
-                            </p>
-                          </div>
-
-                          {/* 당사자 정보 */}
-                          <div className="pb-4 border-b border-moas-gray-3">
-                            <p className="text-s font-medium text-moas-gray-9 mb-1">계약당사자</p>
-                            <div className="space-y-1">
-                              <p className="text-sm text-moas-text">
-                                <span className="font-medium text-moas-gray-7">리더:</span> {contract!.leader.nickname}
-                              </p>
-                              <p className="text-sm text-moas-text">
-                                <span className="font-medium text-moas-gray-7">아티스트:</span> {contract!.artist.nickname}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* 상세 내용 */}
-                          {contract!.description && (
-                            <div className="pt-2 pb-4">
-                              <p className="text-xs font-medium text-moas-gray-6 mb-3">상세 계약 내용</p>
-                              <MarkdownViewer content={contract!.description} />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* 동의 사항 섹션 */}
-                      <div className="border-t-2 border-moas-gray-3 pt-6">
-                        <h2 className="text-xl font-bold text-moas-text mb-4">동의 사항</h2>
-
-                        {/* 4개 필수 체크박스 */}
-                        <div className="space-y-3">
-                          <div className="rounded-lg bg-moas-gray-1 p-4">
-                            <label className="flex items-start gap-3 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={leaderCheck1}
-                                onChange={(e) => setLeaderCheck1(e.target.checked)}
-                                className="mt-1 h-5 w-5 cursor-pointer"
-                              />
-                              <span className="flex-1 text-sm text-moas-text">
-                                [필수] 위 계약 내용을 모두 읽었으며, 계약 조건을 이해했습니다.
-                              </span>
-                            </label>
-                          </div>
-
-                          <div className="rounded-lg bg-moas-gray-1 p-4">
-                            <label className="flex items-start gap-3 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={leaderCheck2}
-                                onChange={(e) => setLeaderCheck2(e.target.checked)}
-                                className="mt-1 h-5 w-5 cursor-pointer"
-                              />
-                              <span className="flex-1 text-sm text-moas-text">
-                                [필수] EIP-712 전자서명이 법적 효력을 가지는 전자서명임을 이해했습니다.
-                              </span>
-                            </label>
-                          </div>
-
-                          <div className="rounded-lg bg-moas-gray-1 p-4">
-                            <label className="flex items-start gap-3 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={leaderCheck3}
-                                onChange={(e) => setLeaderCheck3(e.target.checked)}
-                                className="mt-1 h-5 w-5 cursor-pointer"
-                              />
-                              <span className="flex-1 text-sm text-moas-text">
-                                [필수] 본 계약의 법적 구속력을 인정하며, 계약 이행 의무를 수락합니다.
-                              </span>
-                            </label>
-                          </div>
-
-                          <div className="rounded-lg bg-moas-gray-1 p-4">
-                            <label className="flex items-start gap-3 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={leaderCheck4}
-                                onChange={(e) => setLeaderCheck4(e.target.checked)}
-                                className="mt-1 h-5 w-5 cursor-pointer"
-                              />
-                              <span className="flex-1 text-sm text-moas-text">
-                                [필수] 개인정보 수집 및 이용(계약 이행 목적)에 동의합니다.
-                              </span>
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 이전/다음 버튼 */}
-                  <div className="flex gap-3 px-2">
-                    <div className="flex-1">
-                      <button
-                        onClick={() => setLeaderSigningStage(1)}
-                        className="w-full rounded-lg border-2 border-moas-gray-2 bg-white px-6 py-3 text-base font-bold text-moas-text transition-colors hover:bg-moas-gray-1"
+                    {/* 검증 상태 표시 */}
+                    <div className="w-full max-w-md space-y-3 mt-4">
+                      {/* 서명 데이터 확인 */}
+                      <div
+                        className={`rounded-lg border-2 p-4 transition-colors ${
+                          leaderVerificationStep1
+                            ? 'bg-green-50 border-green-200'
+                            : 'bg-blue-50 border-blue-200'
+                        }`}
                       >
-                        이전
-                      </button>
-                    </div>
-                    <div className="flex-1">
-                      <button
-                        onClick={() => {
-                          setLeaderSigningStage(3);
-                          setLeaderSigningSubStep(1);
-                          leaderModalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        disabled={!leaderCheck1 || !leaderCheck2 || !leaderCheck3 || !leaderCheck4}
-                        className="w-full rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        다음 단계로
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Stage 3: 지갑 서명 - 5개 하위 단계 */}
-              {leaderSigningStage === 3 && (
-                <div className="flex w-full flex-col md:flex-row gap-8 py-4">
-                  {/* Sub-step 1: 지갑 주소 확인 중 (로딩) */}
-                  {leaderSigningSubStep === 1 && (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
-                      <h3 className="text-3xl font-bold text-moas-text mb-6">지갑 연결 중</h3>
-                      <div className="overflow-hidden mb-0" style={{ width: 250, height: 250 }}>
-                        <div style={{ transform: "translateY(-45px) translateX(-30px)"}}>
-                          <Lottie
-                            loop
-                            animationData={leaderWalletAnimation}
-                            play
-                            style={{ width: 300, height: 300 }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="rounded-lg bg-blue-50 border-2 border-blue-200 p-6 w-full max-w-md">
                         <div className="flex items-start gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center">
-                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
+                          <div className="flex h-8 w-8 items-center justify-center shrink-0">
+                            {leaderVerificationStep1 ? (
+                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white font-bold">
+                                ✓
+                              </div>
+                            ) : (
+                              <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
+                            )}
                           </div>
                           <div>
-                            <p className="font-semibold text-blue-900 mb-1">지갑 주소 확인 중...</p>
-                            <p className="text-sm text-blue-800">
-                              지갑 정보를 불러오고 있습니다...
+                            <p
+                              className={`font-semibold mb-1 ${leaderVerificationStep1 ? 'text-green-900' : 'text-blue-900'}`}
+                            >
+                              {leaderVerificationStep1
+                                ? '서명 데이터 확인 완료'
+                                : '서명 데이터 확인 중...'}
+                            </p>
+                            <p
+                              className={`text-sm ${leaderVerificationStep1 ? 'text-green-800' : 'text-blue-800'}`}
+                            >
+                              제출된 서명 데이터를 검증하고 있습니다.
                             </p>
                           </div>
                         </div>
                       </div>
 
-                      {/* 비활성화된 서명 버튼 */}
-                      <div className="mt-4 w-full max-w-md">
-                        <button
-                          disabled
-                          className="w-full rounded-lg bg-moas-gray-4 px-8 py-4 text-lg font-bold text-white cursor-not-allowed opacity-60"
-                        >
-                          이 지갑 주소로 서명하기
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Sub-step 2: 지갑 주소 확인 완료 */}
-                  {leaderSigningSubStep === 2 && (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
-                      <h3 className="text-3xl font-bold text-moas-text mb-6">지갑 연결 완료</h3>
-                      <div className="overflow-hidden" style={{ width: 250, height: 250 }}>
-                        <div style={{ transform: "translateY(-45px) translateX(-30px)"}}>
-                          <Lottie
-                            loop
-                            animationData={leaderWalletAnimation}
-                            play
-                            style={{ width: 300, height: 300 }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="rounded-lg bg-green-50 border-2 border-green-200 p-6 w-full max-w-md">
+                      {/* 서명자 주소 검증 */}
+                      <div
+                        className={`rounded-lg border-2 p-4 transition-colors ${
+                          leaderVerificationStep2
+                            ? 'bg-green-50 border-green-200'
+                            : 'bg-blue-50 border-blue-200'
+                        }`}
+                      >
                         <div className="flex items-start gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white font-bold shrink-0">
-                            ✓
+                          <div className="flex h-8 w-8 items-center justify-center shrink-0">
+                            {leaderVerificationStep2 ? (
+                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white font-bold">
+                                ✓
+                              </div>
+                            ) : (
+                              <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
+                            )}
                           </div>
-                          <div className="flex-1">
-                            <p className="font-semibold text-green-900 mb-2">지갑 정보 불러오기 완료</p>
-                            <p className="text-xs text-green-700 font-mono break-all mb-1">
-                              주소: {address || '연결된 지갑 없음'}
+                          <div>
+                            <p
+                              className={`font-semibold mb-1 ${leaderVerificationStep2 ? 'text-green-900' : 'text-blue-900'}`}
+                            >
+                              {leaderVerificationStep2
+                                ? '서명자 주소 검증 완료'
+                                : '서명자 주소 검증 중...'}
                             </p>
-                            <p className="text-xs text-green-700">
-                              네트워크: Ethereum Sepolia
+                            <p
+                              className={`text-sm ${leaderVerificationStep2 ? 'text-green-800' : 'text-blue-800'}`}
+                            >
+                              서명자의 지갑 주소를 확인하고 있습니다.
                             </p>
                           </div>
                         </div>
                       </div>
-
-                      {/* 서명하기 버튼 */}
-                      <div className="mt-4 w-full max-w-md">
-                        <Eip712Signer
-                          contractId={contract!.contractId}
-                          buttonText="이 지갑 주소로 서명하기"
-                          onSignStart={() => {
-                            console.log('[ContractView] Moving to substep 3 (EIP-712 data prep)');
-                            setLeaderSigningSubStep(3);
-                          }}
-                          onDataPrepared={() => {
-                            console.log('[ContractView] Data prepared, waiting for animation to complete');
-                          }}
-                          onSigningStarted={() => {
-                            console.log('[ContractView] Signing started');
-                          }}
-                          onSignSuccess={handleFinalizeSuccess}
-                          onSignError={handleSignError}
-                          disabled={isSubmitting}
-                          className="w-full rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Sub-step 3: EIP-712 데이터 준비 */}
-                  {leaderSigningSubStep === 3 && (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
-                      <h3 className="text-3xl font-bold text-moas-text mb-6">서명 데이터 준비 중</h3>
-                      <Lottie
-                        loop={false}
-                        animationData={leaderSecurityAnimation}
-                        play
-                        style={{ width: 250, height: 250 }}
-                        onComplete={() => {
-                          console.log('[ContractView] Security animation complete, moving to substep 4');
-                          setLeaderSigningSubStep(4);
-                        }}
-                      />
-
-                      <h2 className="text-base text-moas-gray-8 text-center">
-                        EIP-712 표준에 따라 계약 내용을 <br /> 암호화된 서명 데이터로 변환 중입니다...
-                      </h2>
-                    </div>
-                  )}
-
-                  {/* Sub-step 4: 서명 진행 */}
-                  {leaderSigningSubStep === 4 && (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
-                      <h3 className="text-3xl font-bold text-moas-text mb-6">서명 진행 중</h3>
-                      <div className="overflow-hidden" style={{ width: 250, height: 250 }}>
-                        <div style={{ transform: "translateY(-30px) translateX(0px)"}}>
-                          <Lottie
-                            loop={false}
-                            animationData={docLeaderAnimation}
-                            play
-                            style={{ width: 300, height: 300 }}
-                            onComplete={() => {
-                              console.log('[ContractView] Doc animation complete, moving to substep 5');
-                              setLeaderSigningSubStep(5);
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      <h2 className="text-base text-moas-gray-8 text-center">
-                        전자서명 요청을 처리하고 있습니다... <br /> 처리가 완료되면 다음 단계로 자동으로 이동합니다.
-                      </h2>
-                    </div>
-                  )}
-
-                  {/* Sub-step 5: 서명 검증 */}
-                  {leaderSigningSubStep === 5 && (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
-                      <h3 className="text-3xl font-bold text-moas-text mb-6">서명 검증 중</h3>
-
-                      <div className="overflow-hidden mb-0" style={{ width: 200, height: 200 }}>
-                        <div style={{ transform: "translateY(-40px) translateX(-30px)"}}>
-                          <Lottie
-                            loop={false}
-                            animationData={verifyLoaderAnimation}
-                            play
-                            style={{ width: 250, height: 250 }}
-                            onComplete={() => {
-                              console.log('[ContractView] Verification animation complete, moving to stage 4');
-                              setLeaderSigningStage(4);
-                              setLeaderSigningSubStep(0);
-                              // 검증 상태 초기화
-                              setLeaderVerificationStep1(false);
-                              setLeaderVerificationStep2(false);
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* 검증 상태 표시 */}
-                      <div className="w-full max-w-md space-y-3 mt-4">
-                        {/* 서명 데이터 확인 */}
-                        <div className={`rounded-lg border-2 p-4 transition-colors ${
-                          leaderVerificationStep1 ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'
-                        }`}>
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-8 w-8 items-center justify-center shrink-0">
-                              {leaderVerificationStep1 ? (
-                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white font-bold">
-                                  ✓
-                                </div>
-                              ) : (
-                                <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
-                              )}
-                            </div>
-                            <div>
-                              <p className={`font-semibold mb-1 ${leaderVerificationStep1 ? 'text-green-900' : 'text-blue-900'}`}>
-                                {leaderVerificationStep1 ? '서명 데이터 확인 완료' : '서명 데이터 확인 중...'}
-                              </p>
-                              <p className={`text-sm ${leaderVerificationStep1 ? 'text-green-800' : 'text-blue-800'}`}>
-                                제출된 서명 데이터를 검증하고 있습니다.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* 서명자 주소 검증 */}
-                        <div className={`rounded-lg border-2 p-4 transition-colors ${
-                          leaderVerificationStep2 ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'
-                        }`}>
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-8 w-8 items-center justify-center shrink-0">
-                              {leaderVerificationStep2 ? (
-                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white font-bold">
-                                  ✓
-                                </div>
-                              ) : (
-                                <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
-                              )}
-                            </div>
-                            <div>
-                              <p className={`font-semibold mb-1 ${leaderVerificationStep2 ? 'text-green-900' : 'text-blue-900'}`}>
-                                {leaderVerificationStep2 ? '서명자 주소 검증 완료' : '서명자 주소 검증 중...'}
-                              </p>
-                              <p className={`text-sm ${leaderVerificationStep2 ? 'text-green-800' : 'text-blue-800'}`}>
-                                서명자의 지갑 주소를 확인하고 있습니다.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Stage 4: 서명 완료 */}
-              {leaderSigningStage === 4 && (
-                <div className="flex flex-col items-center justify-center py-12 gap-8">
-                  {/* 타이틀 + 애니메이션 */}
-                  <h3 className="text-3xl font-bold text-moas-text mb-2">전자서명이 완료되었습니다!</h3>
-                  <div className="overflow-hidden mb-2" style={{ width: 200, height: 200 }}>
-                    <div style={{ transform: "translateY(-34px) translateX(-30px)"}}>
-                      <Lottie
-                        loop={false}
-                        animationData={successAnimation}
-                        play
-                        style={{ width: 250, height: 250 }}
-                      />
                     </div>
                   </div>
-                  <h2 className="text-base text-moas-gray-8 text-center -mt-4">
-                    결제 페이지로 이동하여 계약을 체결하세요.
-                  </h2>
+                )}
+              </div>
+            )}
 
-                  {/* 확인 버튼 */}
-                  <button
-                    onClick={() => setShowAcceptConfirm(false)}
-                    className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
-                  >
-                    확인
-                  </button>
+            {/* Stage 4: 서명 완료 */}
+            {leaderSigningStage === 4 && (
+              <div className="flex flex-col items-center justify-center py-12 gap-8">
+                {/* 타이틀 + 애니메이션 */}
+                <h3 className="text-3xl font-bold text-moas-text mb-2">
+                  전자서명이 완료되었습니다!
+                </h3>
+                <div className="overflow-hidden mb-2" style={{ width: 200, height: 200 }}>
+                  <div style={{ transform: 'translateY(-34px) translateX(-30px)' }}>
+                    <Lottie
+                      loop={false}
+                      animationData={successAnimation}
+                      play
+                      style={{ width: 250, height: 250 }}
+                    />
+                  </div>
                 </div>
-              )}
-            </div>
+                <h2 className="text-base text-moas-gray-8 text-center -mt-4">
+                  결제 페이지로 이동하여 계약을 체결하세요.
+                </h2>
+
+                {/* 확인 버튼 */}
+                <button
+                  onClick={() => setShowAcceptConfirm(false)}
+                  className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  확인
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -2258,14 +2349,22 @@ export default function ContractViewPage() {
 
       {showArtistAcceptModal && false && contract && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div ref={artistModalRef} className="relative flex w-full max-w-5xl h-[95vh] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto">
+          <div
+            ref={artistModalRef}
+            className="relative flex w-full max-w-5xl h-[95vh] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto"
+          >
             {/* 닫기 버튼 (X) */}
             <button
               onClick={handleArtistAcceptCancel}
               className="absolute right-4 top-4 text-moas-gray-6 hover:text-moas-text transition-colors"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
               </svg>
             </button>
 
@@ -2276,32 +2375,38 @@ export default function ContractViewPage() {
                   { num: 1, label: '서명 안내' },
                   { num: 2, label: '계약 내용 확인' },
                   { num: 3, label: '지갑 서명' },
-                  { num: 4, label: '서명 완료' }
+                  { num: 4, label: '서명 완료' },
                 ].map((stage, index) => (
                   <div key={stage.num} className="flex items-center">
                     {/* 원형 아이콘 + 라벨 */}
                     <div className="flex flex-col items-center">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold transition-all ${
-                        stage.num < artistSigningStage
-                          ? 'bg-moas-main text-white'
-                          : stage.num === artistSigningStage
-                          ? 'bg-moas-main text-white'
-                          : 'bg-moas-gray-3 text-moas-gray-6'
-                      }`}>
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold transition-all ${
+                          stage.num < artistSigningStage
+                            ? 'bg-moas-main text-white'
+                            : stage.num === artistSigningStage
+                              ? 'bg-moas-main text-white'
+                              : 'bg-moas-gray-3 text-moas-gray-6'
+                        }`}
+                      >
                         {stage.num < artistSigningStage ? '✓' : stage.num}
                       </div>
-                      <p className={`mt-2 text-xs font-medium transition-all ${
-                        stage.num <= artistSigningStage ? 'text-moas-text' : 'text-moas-gray-6'
-                      }`}>
+                      <p
+                        className={`mt-2 text-xs font-medium transition-all ${
+                          stage.num <= artistSigningStage ? 'text-moas-text' : 'text-moas-gray-6'
+                        }`}
+                      >
                         {stage.label}
                       </p>
                     </div>
 
                     {/* 연결선 */}
                     {index < 3 && (
-                      <div className={`h-0.5 w-16 mx-1 transition-all ${
-                        stage.num < artistSigningStage ? 'bg-moas-main' : 'bg-moas-gray-3'
-                      }`} />
+                      <div
+                        className={`h-0.5 w-16 mx-1 transition-all ${
+                          stage.num < artistSigningStage ? 'bg-moas-main' : 'bg-moas-gray-3'
+                        }`}
+                      />
                     )}
                   </div>
                 ))}
@@ -2316,7 +2421,7 @@ export default function ContractViewPage() {
                 {/* Lottie 애니메이션 */}
                 <div className="mb-6">
                   <div className="overflow-hidden" style={{ width: 400, height: 280 }}>
-                    <div style={{ transform: "translateY(-80px) translateX(-150px)"}}>
+                    <div style={{ transform: 'translateY(-80px) translateX(-150px)' }}>
                       <Lottie
                         loop
                         animationData={artistSignAnimation}
@@ -2329,7 +2434,7 @@ export default function ContractViewPage() {
 
                 {/* 경고 문구 */}
                 <p className="text-lg font-semibold text-moas-error text-center mb-8">
-                  본 서명은 블록체인에 EIP-712 표준으로 영구 기록되며, <br />   
+                  본 서명은 블록체인에 EIP-712 표준으로 영구 기록되며, <br />
                   서명 후에는 수정이나 철회가 절대 불가능합니다.
                 </p>
 
@@ -2354,13 +2459,17 @@ export default function ContractViewPage() {
                   <div className="space-y-8">
                     {/* 계약 내용 섹션 */}
                     <div>
-                      <h2 className="text-xl font-bold text-moas-text mb-4 pb-2 border-b-2 border-moas-main">계약 내용</h2>
+                      <h2 className="text-xl font-bold text-moas-text mb-4 pb-2 border-b-2 border-moas-main">
+                        계약 내용
+                      </h2>
 
                       <div className="space-y-5 mt-4">
                         {/* 프로젝트 정보 */}
                         <div className="pb-4 border-b border-moas-gray-3">
                           <p className="text-base font-medium text-moas-gray-9 mb-1">프로젝트명</p>
-                          <p className="text-base font-semibold text-moas-text mb-1">{contract!.project.title}</p>
+                          <p className="text-base font-semibold text-moas-text mb-1">
+                            {contract!.project.title}
+                          </p>
                           <p className="text-sm text-moas-gray-7">
                             {contract!.project.categoryName} · {contract!.project.positionName}
                           </p>
@@ -2369,7 +2478,9 @@ export default function ContractViewPage() {
                         {/* 금액 */}
                         <div className="pb-4 border-b border-moas-gray-3">
                           <p className="text-s font-medium text-moas-gray-9 mb-1">계약 금액</p>
-                          <p className="text-xl font-bold text-moas-main">{formatAmount(contract!.totalAmount)}원</p>
+                          <p className="text-xl font-bold text-moas-main">
+                            {formatAmount(contract!.totalAmount)}원
+                          </p>
                         </div>
 
                         {/* 계약 기간 */}
@@ -2385,10 +2496,12 @@ export default function ContractViewPage() {
                           <p className="text-s font-medium text-moas-gray-9 mb-1">계약당사자</p>
                           <div className="space-y-1">
                             <p className="text-sm text-moas-text">
-                              <span className="font-medium text-moas-gray-7">리더:</span> {contract!.leader.nickname}
+                              <span className="font-medium text-moas-gray-7">리더:</span>{' '}
+                              {contract!.leader.nickname}
                             </p>
                             <p className="text-sm text-moas-text">
-                              <span className="font-medium text-moas-gray-7">아티스트:</span> {contract!.artist.nickname}
+                              <span className="font-medium text-moas-gray-7">아티스트:</span>{' '}
+                              {contract!.artist.nickname}
                             </p>
                           </div>
                         </div>
@@ -2396,7 +2509,9 @@ export default function ContractViewPage() {
                         {/* 상세 내용 */}
                         {contract!.description && (
                           <div className="pt-2 pb-4">
-                            <p className="text-xs font-medium text-moas-gray-6 mb-3">상세 계약 내용</p>
+                            <p className="text-xs font-medium text-moas-gray-6 mb-3">
+                              상세 계약 내용
+                            </p>
                             <MarkdownViewer content={contract!.description} />
                           </div>
                         )}
@@ -2432,7 +2547,8 @@ export default function ContractViewPage() {
                               className="mt-1 h-5 w-5 cursor-pointer"
                             />
                             <span className="text-sm leading-relaxed text-moas-text">
-                              [필수] EIP-712 전자서명이 법적 효력을 가지는 전자서명임을 이해했습니다.
+                              [필수] EIP-712 전자서명이 법적 효력을 가지는 전자서명임을
+                              이해했습니다.
                             </span>
                           </label>
                         </div>
@@ -2489,7 +2605,13 @@ export default function ContractViewPage() {
                         // 모달 맨 위로 스크롤
                         artistModalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      disabled={isSubmitting || !artistCheck1 || !artistCheck2 || !artistCheck3 || !artistCheck4}
+                      disabled={
+                        isSubmitting ||
+                        !artistCheck1 ||
+                        !artistCheck2 ||
+                        !artistCheck3 ||
+                        !artistCheck4
+                      }
                       className="w-full rounded-lg bg-moas-text px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       다음 단계로
@@ -2507,10 +2629,14 @@ export default function ContractViewPage() {
                   <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
                     <h3 className="text-3xl font-bold text-moas-text mb-6">지갑 연결 중</h3>
                     <div className="overflow-hidden mb-0" style={{ width: 250, height: 250 }}>
-                      <div style={{ transform: "translateY(-45px) translateX(-30px)"}}>
+                      <div style={{ transform: 'translateY(-45px) translateX(-30px)' }}>
                         <Lottie
                           loop
-                          animationData={currentUserRole === 'ARTIST' ? artistWalletAnimation : leaderWalletAnimation}
+                          animationData={
+                            currentUserRole === 'ARTIST'
+                              ? artistWalletAnimation
+                              : leaderWalletAnimation
+                          }
                           play
                           style={{ width: 300, height: 300 }}
                         />
@@ -2524,9 +2650,7 @@ export default function ContractViewPage() {
                         </div>
                         <div>
                           <p className="font-semibold text-blue-900 mb-1">지갑 주소 확인 중...</p>
-                          <p className="text-sm text-blue-800">
-                            지갑 정보를 불러오고 있습니다...
-                          </p>
+                          <p className="text-sm text-blue-800">지갑 정보를 불러오고 있습니다...</p>
                         </div>
                       </div>
                     </div>
@@ -2548,10 +2672,14 @@ export default function ContractViewPage() {
                   <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
                     <h3 className="text-3xl font-bold text-moas-text mb-8">지갑 연결 완료</h3>
                     <div className="overflow-hidden" style={{ width: 250, height: 250 }}>
-                      <div style={{ transform: "translateY(-45px) translateX(-30px)"}}>
+                      <div style={{ transform: 'translateY(-45px) translateX(-30px)' }}>
                         <Lottie
                           loop
-                          animationData={currentUserRole === 'ARTIST' ? artistWalletAnimation : leaderWalletAnimation}
+                          animationData={
+                            currentUserRole === 'ARTIST'
+                              ? artistWalletAnimation
+                              : leaderWalletAnimation
+                          }
                           play
                           style={{ width: 300, height: 300 }}
                         />
@@ -2564,13 +2692,13 @@ export default function ContractViewPage() {
                           ✓
                         </div>
                         <div className="flex-1">
-                          <p className="font-semibold text-green-900 mb-2">지갑 정보 불러오기 완료</p>
+                          <p className="font-semibold text-green-900 mb-2">
+                            지갑 정보 불러오기 완료
+                          </p>
                           <p className="text-xs text-green-700 font-mono break-all mb-1">
                             주소: {address || '연결된 지갑 없음'}
                           </p>
-                          <p className="text-xs text-green-700">
-                            네트워크: Ethereum Sepolia
-                          </p>
+                          <p className="text-xs text-green-700">네트워크: Ethereum Sepolia</p>
                         </div>
                       </div>
                     </div>
@@ -2585,7 +2713,9 @@ export default function ContractViewPage() {
                           setArtistSigningSubStep(3);
                         }}
                         onDataPrepared={() => {
-                          console.log('[ContractView] Data prepared, waiting for animation to complete');
+                          console.log(
+                            '[ContractView] Data prepared, waiting for animation to complete',
+                          );
                           // 애니메이션 완료 시 자동으로 3-4로 이동됨
                         }}
                         onSigningStarted={() => {
@@ -2605,22 +2735,30 @@ export default function ContractViewPage() {
                   <>
                     {/* 왼쪽: 타이틀 + 애니메이션 */}
                     <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
-                      <h3 className="text-3xl font-bold text-moas-text mb-8">서명 데이터 준비 중</h3>
+                      <h3 className="text-3xl font-bold text-moas-text mb-8">
+                        서명 데이터 준비 중
+                      </h3>
                       <Lottie
                         loop={false}
-                        animationData={currentUserRole === 'ARTIST' ? artistSecurityAnimation : leaderSecurityAnimation}
+                        animationData={
+                          currentUserRole === 'ARTIST'
+                            ? artistSecurityAnimation
+                            : leaderSecurityAnimation
+                        }
                         play
                         style={{ width: 250, height: 250 }}
                         onComplete={() => {
-                          console.log('[ContractView] Security animation complete, moving to substep 4');
+                          console.log(
+                            '[ContractView] Security animation complete, moving to substep 4',
+                          );
                           setArtistSigningSubStep(4);
                         }}
                       />
                       <h2 className="text-base text-moas-gray-8 text-center mt-6">
-                      EIP-712 표준에 따라 계약 내용을 <br />  암호화된 서명 데이터로 변환 중입니다...
+                        EIP-712 표준에 따라 계약 내용을 <br /> 암호화된 서명 데이터로 변환
+                        중입니다...
                       </h2>
                     </div>
-
                   </>
                 )}
 
@@ -2630,27 +2768,28 @@ export default function ContractViewPage() {
                     <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
                       <h3 className="text-3xl font-bold text-moas-text mb-8">서명 진행 중</h3>
                       <div className="overflow-hidden" style={{ width: 250, height: 250 }}>
-
-                        <div style={{ transform: "translateY(-40px) translateX(-25px)"}}>
+                        <div style={{ transform: 'translateY(-40px) translateX(-25px)' }}>
                           <Lottie
                             loop={false}
-                            animationData={currentUserRole === 'ARTIST' ? docArtistAnimation : docLeaderAnimation}
+                            animationData={
+                              currentUserRole === 'ARTIST' ? docArtistAnimation : docLeaderAnimation
+                            }
                             play
                             style={{ width: 300, height: 300 }}
                             onComplete={() => {
-                              console.log('[ContractView] Doc animation complete, moving to substep 5');
+                              console.log(
+                                '[ContractView] Doc animation complete, moving to substep 5',
+                              );
                               setArtistSigningSubStep(5);
                             }}
                           />
                         </div>
                       </div>
 
-
                       <h2 className="text-base text-moas-gray-8 text-center mt-6">
-                      전자서명 요청을 처리하고 있습니다... 
+                        전자서명 요청을 처리하고 있습니다...
                       </h2>
                     </div>
-
                   </>
                 )}
 
@@ -2659,32 +2798,37 @@ export default function ContractViewPage() {
                   <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
                     <h3 className="text-3xl font-bold text-moas-text mb-6">서명 검증 중</h3>
 
-
                     <div className="overflow-hidden mb-0" style={{ width: 200, height: 200 }}>
-                        <div style={{ transform: "translateY(-40px) translateX(-30px)"}}>
-                          <Lottie
-                            loop={false}
-                            animationData={verifyLoaderAnimation}
-                            play
-                            style={{ width: 250, height: 250 }}
-                            onComplete={() => {
-                              console.log('[ContractView] Verification animation complete, moving to stage 4');
-                              setArtistSigningStage(4);
-                              setArtistSigningSubStep(0);
-                              // 검증 상태 초기화
-                              setVerificationStep1(false);
-                              setVerificationStep2(false);
-                            }}
-                          />
-                        </div>
+                      <div style={{ transform: 'translateY(-40px) translateX(-30px)' }}>
+                        <Lottie
+                          loop={false}
+                          animationData={verifyLoaderAnimation}
+                          play
+                          style={{ width: 250, height: 250 }}
+                          onComplete={() => {
+                            console.log(
+                              '[ContractView] Verification animation complete, moving to stage 4',
+                            );
+                            setArtistSigningStage(4);
+                            setArtistSigningSubStep(0);
+                            // 검증 상태 초기화
+                            setVerificationStep1(false);
+                            setVerificationStep2(false);
+                          }}
+                        />
                       </div>
+                    </div>
 
                     {/* 검증 상태 표시 */}
                     <div className="w-full max-w-md space-y-3 mt-4">
                       {/* 서명 데이터 확인 */}
-                      <div className={`rounded-lg border-2 p-4 transition-colors ${
-                        verificationStep1 ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'
-                      }`}>
+                      <div
+                        className={`rounded-lg border-2 p-4 transition-colors ${
+                          verificationStep1
+                            ? 'bg-green-50 border-green-200'
+                            : 'bg-blue-50 border-blue-200'
+                        }`}
+                      >
                         <div className="flex items-start gap-3">
                           <div className="flex h-8 w-8 items-center justify-center shrink-0">
                             {verificationStep1 ? (
@@ -2696,10 +2840,16 @@ export default function ContractViewPage() {
                             )}
                           </div>
                           <div>
-                            <p className={`font-semibold mb-1 ${verificationStep1 ? 'text-green-900' : 'text-blue-900'}`}>
-                              {verificationStep1 ? '서명 데이터 확인 완료' : '서명 데이터 확인 중...'}
+                            <p
+                              className={`font-semibold mb-1 ${verificationStep1 ? 'text-green-900' : 'text-blue-900'}`}
+                            >
+                              {verificationStep1
+                                ? '서명 데이터 확인 완료'
+                                : '서명 데이터 확인 중...'}
                             </p>
-                            <p className={`text-sm ${verificationStep1 ? 'text-green-800' : 'text-blue-800'}`}>
+                            <p
+                              className={`text-sm ${verificationStep1 ? 'text-green-800' : 'text-blue-800'}`}
+                            >
                               제출된 서명 데이터를 검증하고 있습니다.
                             </p>
                           </div>
@@ -2707,9 +2857,13 @@ export default function ContractViewPage() {
                       </div>
 
                       {/* 서명자 주소 검증 */}
-                      <div className={`rounded-lg border-2 p-4 transition-colors ${
-                        verificationStep2 ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'
-                      }`}>
+                      <div
+                        className={`rounded-lg border-2 p-4 transition-colors ${
+                          verificationStep2
+                            ? 'bg-green-50 border-green-200'
+                            : 'bg-blue-50 border-blue-200'
+                        }`}
+                      >
                         <div className="flex items-start gap-3">
                           <div className="flex h-8 w-8 items-center justify-center shrink-0">
                             {verificationStep2 ? (
@@ -2721,18 +2875,22 @@ export default function ContractViewPage() {
                             )}
                           </div>
                           <div>
-                            <p className={`font-semibold mb-1 ${verificationStep2 ? 'text-green-900' : 'text-blue-900'}`}>
-                              {verificationStep2 ? '서명자 주소 검증 완료' : '서명자 주소 검증 중...'}
+                            <p
+                              className={`font-semibold mb-1 ${verificationStep2 ? 'text-green-900' : 'text-blue-900'}`}
+                            >
+                              {verificationStep2
+                                ? '서명자 주소 검증 완료'
+                                : '서명자 주소 검증 중...'}
                             </p>
-                            <p className={`text-sm ${verificationStep2 ? 'text-green-800' : 'text-blue-800'}`}>
+                            <p
+                              className={`text-sm ${verificationStep2 ? 'text-green-800' : 'text-blue-800'}`}
+                            >
                               서명자의 지갑 주소를 확인하고 있습니다.
                             </p>
                           </div>
                         </div>
                       </div>
                     </div>
-
-
                   </div>
                 )}
 
@@ -2741,9 +2899,11 @@ export default function ContractViewPage() {
                   <>
                     {/* 왼쪽: 타이틀 + 애니메이션 */}
                     <div className="flex-1 flex flex-col items-center justify-center">
-                      <h3 className="text-3xl font-bold text-moas-text mb-6">전 자서명이 완료되었습니다!</h3>
+                      <h3 className="text-3xl font-bold text-moas-text mb-6">
+                        전 자서명이 완료되었습니다!
+                      </h3>
                       <div className="overflow-hidden" style={{ width: 200, height: 200 }}>
-                        <div style={{ transform: "translateY(-30px) translateX(-0px)"}}>
+                        <div style={{ transform: 'translateY(-30px) translateX(-0px)' }}>
                           <Lottie
                             loop
                             animationData={artistSignAnimation}
@@ -2752,10 +2912,11 @@ export default function ContractViewPage() {
                           />
                         </div>
                       </div>
-                      
-                      
+
                       <h2 className="text-base text-moas-gray-8 text-center mt-6">
-                        리더의 최종 승인 후 계약이 체결되며,<br />NFT 인증서 발행이 진행됩니다.
+                        리더의 최종 승인 후 계약이 체결되며,
+                        <br />
+                        NFT 인증서 발행이 진행됩니다.
                       </h2>
                     </div>
 
@@ -2766,12 +2927,19 @@ export default function ContractViewPage() {
 
                         {/* 서명자 */}
                         <div className="flex items-start gap-3">
-                          <span className="text-sm font-semibold text-moas-gray-7 min-w-[80px]">서명자:</span>
+                          <span className="text-sm font-semibold text-moas-gray-7 min-w-[80px]">
+                            서명자:
+                          </span>
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-moas-text font-medium">
-                              {currentUserRole === 'ARTIST' ? contract?.artist.nickname : contract?.leader.nickname}
+                              {currentUserRole === 'ARTIST'
+                                ? contract?.artist.nickname
+                                : contract?.leader.nickname}
                             </span>
-                            <Badge variant={currentUserRole === 'ARTIST' ? 'default' : 'secondary'} className="text-xs">
+                            <Badge
+                              variant={currentUserRole === 'ARTIST' ? 'default' : 'secondary'}
+                              className="text-xs"
+                            >
                               {currentUserRole === 'ARTIST' ? '아티스트' : '리더'}
                             </Badge>
                           </div>
@@ -2779,37 +2947,51 @@ export default function ContractViewPage() {
 
                         {/* 서명 시각 */}
                         <div className="flex items-start gap-3">
-                          <span className="text-sm font-semibold text-moas-gray-7 min-w-[80px]">서명 시각:</span>
+                          <span className="text-sm font-semibold text-moas-gray-7 min-w-[80px]">
+                            서명 시각:
+                          </span>
                           <span className="text-sm text-moas-text">
-                            {new Date().toLocaleString('ko-KR', {
-                              year: 'numeric',
-                              month: '2-digit',
-                              day: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              second: '2-digit',
-                              hour12: false,
-                              timeZone: 'Asia/Seoul'
-                            }).replace(/\. /g, '-').replace(/\.$/, '')} (KST)
+                            {new Date()
+                              .toLocaleString('ko-KR', {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false,
+                                timeZone: 'Asia/Seoul',
+                              })
+                              .replace(/\. /g, '-')
+                              .replace(/\.$/, '')}{' '}
+                            (KST)
                           </span>
                         </div>
 
                         {/* 서명 해시 */}
                         <div className="flex items-start gap-3">
-                          <span className="text-sm font-semibold text-moas-gray-7 min-w-[80px]">서명 해시:</span>
+                          <span className="text-sm font-semibold text-moas-gray-7 min-w-[80px]">
+                            서명 해시:
+                          </span>
                           <span className="text-sm text-moas-text font-mono break-all">
-                            {currentSignature ? `${currentSignature.slice(0, 10)}...${currentSignature.slice(-8)}` : '0x...'}
+                            {currentSignature
+                              ? `${currentSignature.slice(0, 10)}...${currentSignature.slice(-8)}`
+                              : '0x...'}
                           </span>
                         </div>
 
                         {/* 검증 상태 */}
                         <div className="flex items-start gap-3">
-                          <span className="text-sm font-semibold text-moas-gray-7 min-w-[80px]">검증 상태:</span>
+                          <span className="text-sm font-semibold text-moas-gray-7 min-w-[80px]">
+                            검증 상태:
+                          </span>
                           <div className="flex items-center gap-2">
                             <Badge variant="default" className="bg-green-500 text-white text-xs">
                               ✓ 서명 검증 완료
                             </Badge>
-                            <span className="text-xs text-moas-gray-6">(서명자 지갑 주소와 일치)</span>
+                            <span className="text-xs text-moas-gray-6">
+                              (서명자 지갑 주소와 일치)
+                            </span>
                           </div>
                         </div>
 
@@ -2826,7 +3008,6 @@ export default function ContractViewPage() {
                     </div>
                   </>
                 )}
-
               </div>
             )}
 
@@ -2834,19 +3015,23 @@ export default function ContractViewPage() {
             {artistSigningStage === 4 && (
               <div className="flex flex-col items-center justify-center py-12 gap-8">
                 {/* 타이틀 + 애니메이션 */}
-                <h3 className="text-3xl font-bold text-moas-text mb-2">전자서명이 완료되었습니다!</h3>
-                  <div className="overflow-hidden mb-2" style={{ width: 200, height: 200 }}>
-                    <div style={{ transform: "translateY(-34px) translateX(-30px)"}}>
-                      <Lottie
-                        loop={false}
-                        animationData={successAnimation}
-                        play
-                        style={{ width: 250, height: 250 }}
-                      />
-                    </div>
+                <h3 className="text-3xl font-bold text-moas-text mb-2">
+                  전자서명이 완료되었습니다!
+                </h3>
+                <div className="overflow-hidden mb-2" style={{ width: 200, height: 200 }}>
+                  <div style={{ transform: 'translateY(-34px) translateX(-30px)' }}>
+                    <Lottie
+                      loop={false}
+                      animationData={successAnimation}
+                      play
+                      style={{ width: 250, height: 250 }}
+                    />
                   </div>
+                </div>
                 <h2 className="text-base text-moas-gray-8 text-center -mt-4">
-                  리더의 최종 승인 후 계약이 체결되며,<br />NFT 인증서 발행이 진행됩니다.
+                  리더의 최종 승인 후 계약이 체결되며,
+                  <br />
+                  NFT 인증서 발행이 진행됩니다.
                 </h2>
 
                 {/* 확인 버튼 */}
@@ -2865,21 +3050,28 @@ export default function ContractViewPage() {
       {/* 리뷰 작성 모달 */}
       {showReviewModal && contract && (
         <ReviewModal
+          revieweeId={
+            currentUserId === contract.leader.userId
+              ? contract.artist.userId
+              : contract.leader.userId
+          }
           revieweeName={
             currentUserId === contract.leader.userId
               ? contract.artist.nickname
               : contract.leader.nickname
           }
-          revieweeRole={
+          revieweeProfileImage={
             currentUserId === contract.leader.userId
-              ? '아티스트'
-              : '리더'
+              ? contract.artist.profileImageUrl
+              : contract.leader.profileImageUrl
+          }
+          revieweeRole={
+            currentUserId === contract.leader.userId ? '아티스트' : '리더'
           }
           onSubmit={handleReviewSubmit}
           onCancel={handleReviewCancel}
         />
       )}
-
 
       {/* 계약 취소 사유 입력 모달 */}
       {showCancelReasonModal && (
@@ -2894,19 +3086,23 @@ export default function ContractViewPage() {
 
               {/* 환불 및 플랫폼 수수료 안내 */}
               <div className="rounded-lg bg-moas-gray-1 p-4">
-                <h3 className="mb-2 text-sm font-bold text-moas-text">환불 및 플랫폼 수수료 안내</h3>
+                <h3 className="mb-2 text-sm font-bold text-moas-text">
+                  환불 및 플랫폼 수수료 안내
+                </h3>
                 <ul className="space-y-1 text-sm text-moas-gray-7">
                   <li className="flex gap-2">
                     <span className="font-semibold text-moas-text">•</span>
                     <div>
-                      <span className="font-semibold text-moas-text">계약 진행 전:</span> 플랫폼 수수료 없이 전액 환불됩니다.
+                      <span className="font-semibold text-moas-text">계약 진행 전:</span> 플랫폼
+                      수수료 없이 전액 환불됩니다.
                     </div>
                   </li>
                   <li className="flex gap-2">
                     <span className="font-semibold text-moas-text">•</span>
                     <div>
-                      <span className="font-semibold text-moas-text">계약 진행 중:</span> 플랫폼 수수료가 부과되며, 이를 제외한 잔여 금액이 환불됩니다.
-                      환불금 배분은 관리자가 별도 비율을 기입하지 않을 경우, 계약 기간을 기준으로 일할 계산되어 지급됩니다.
+                      <span className="font-semibold text-moas-text">계약 진행 중:</span> 플랫폼
+                      수수료가 부과되며, 이를 제외한 잔여 금액이 환불됩니다. 환불금 배분은 관리자가
+                      별도 비율을 기입하지 않을 경우, 계약 기간을 기준으로 일할 계산되어 지급됩니다.
                     </div>
                   </li>
                 </ul>

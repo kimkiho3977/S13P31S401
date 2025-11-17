@@ -58,8 +58,15 @@ export function PortfolioDetailModal({
       };
     }
 
-    const storedNickname = localStorage.getItem('nickname') || '사용자';
-    const storedProfileImage = localStorage.getItem('profileImageUrl') || DefaultProfileImage1;
+    // 1. localStorage에서 문자열을 가져옵니다.
+    const userInfoString = localStorage.getItem('userInfo');
+
+    // 2. 문자열을 JSON 객체로 파싱(변환)합니다.
+    const userInfo = userInfoString ? JSON.parse(userInfoString) : {};
+
+    // 3. 이제 객체의 속성(property)에 접근할 수 있습니다.
+    const storedNickname = userInfo.nickname || '사용자';
+    const storedProfileImage = userInfo.profileImageUrl || DefaultProfileImage1;
 
     return {
       profileImage: storedProfileImage,
@@ -125,7 +132,9 @@ export function PortfolioDetailModal({
                 alt={displayName}
                 className="w-10 h-10 rounded-full object-cover"
               />
-              <span className="text-lg font-semibold text-moas-text">{displayName}님의 포트폴리오</span>
+              <span className="text-lg font-semibold text-moas-text">
+                {displayName}님의 포트폴리오
+              </span>
             </div>
           )}
           <button
