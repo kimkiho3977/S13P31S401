@@ -17,6 +17,7 @@ interface ProjectListCardProps {
   application: ApplicationProject;
   section: Section;
   onCancelApplication: (applicationId: number) => void;
+  onViewApplication: (applicationId: number) => void;
 }
 
 const getCategoryByPosition = (positionName: string): string => {
@@ -51,6 +52,7 @@ export function ProjectListCard({
   application,
   section,
   onCancelApplication,
+  onViewApplication,
 }: ProjectListCardProps) {
   const navigate = useNavigate();
 
@@ -85,7 +87,7 @@ export function ProjectListCard({
 
   const handleViewApplication = (e: React.MouseEvent) => {
     e.stopPropagation();
-    alert('지원서 확인 기능');
+    onViewApplication(application.applicationId);
   };
 
   const handleChat = (e: React.MouseEvent) => {

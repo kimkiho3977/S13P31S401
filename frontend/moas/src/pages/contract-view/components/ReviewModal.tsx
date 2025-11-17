@@ -8,10 +8,14 @@
  * - 작성 완료 버튼
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
+import apiClient from '@/api/axios';
+import type { MemberProfileDetails } from '@/types/member';
+import DefaultProfileImage1 from '@/assets/header/default_profile/default_profile_1.png';
 
 interface ReviewModalProps {
+  revieweeId: number; // 리뷰 대상자 ID
   revieweeName: string; // 리뷰 대상자 이름
   revieweeProfileImage?: string; // 리뷰 대상자 프로필 이미지
   revieweeRole: string; // 리뷰 대상자 역할 (아티스트/리더)
@@ -20,6 +24,7 @@ interface ReviewModalProps {
 }
 
 export function ReviewModal({
+  revieweeId,
   revieweeName,
   revieweeProfileImage,
   revieweeRole,
@@ -29,6 +34,22 @@ export function ReviewModal({
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [content, setContent] = useState('');
+  const [memberDetails, setMemberDetails] = useState<MemberProfileDetails | null>(null);
+
+  useEffect(() => {
+    if (revieweeId) {
+      fetchMemberDetails();
+    }
+  }, [revieweeId]);
+
+  const fetchMemberDetails = async () => {
+    try {
+      const response = await apiClient.get<MemberProfileDetails>(`/members/${revieweeId}`);
+      setMemberDetails(response.data);
+    } catch (error) {
+      console.error('Failed to fetch member details:', error);
+    }
+  };
 
   const handleSubmit = () => {
     if (rating === 0) {
@@ -37,6 +58,10 @@ export function ReviewModal({
     }
     onSubmit(rating, content);
   };
+
+  const profileImage = memberDetails?.profileImageUrl || revieweeProfileImage || DefaultProfileImage1;
+  const averageRating = memberDetails?.averageRating || 0;
+  const reviewCount = memberDetails?.reviewCount || 0;
 
   return (
     <div
@@ -53,19 +78,11 @@ export function ReviewModal({
         {/* 리뷰 대상자 정보 */}
         <div className="mb-6 flex items-start gap-3">
           {/* 프로필 이미지 */}
-          {revieweeProfileImage ? (
-            <img
-              src={revieweeProfileImage}
-              alt={revieweeName}
-              className="h-[52px] w-[52px] rounded-full object-cover"
-            />
-          ) : (
-            <div className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-moas-main">
-              <span className="text-2xl font-bold text-white">
-                {revieweeName.charAt(0)}
-              </span>
-            </div>
-          )}
+          <img
+            src={profileImage}
+            alt={revieweeName}
+            className="h-[52px] w-[52px] rounded-full object-cover"
+          />
 
           {/* 이름 & 정보 */}
           <div className="flex-1">
@@ -76,11 +93,9 @@ export function ReviewModal({
               </span>
             </div>
             <div className="flex items-center gap-2 text-[14px] text-moas-gray-6">
-              <span>⭐ 4.8</span>
+              <span>⭐ {averageRating.toFixed(1)}</span>
               <span className="text-moas-gray-4">|</span>
-              <span>리뷰 12개</span>
-              <span className="text-moas-gray-4">|</span>
-              <span>2025.10.27 지원</span>
+              <span>리뷰 {reviewCount}개</span>
             </div>
           </div>
         </div>
