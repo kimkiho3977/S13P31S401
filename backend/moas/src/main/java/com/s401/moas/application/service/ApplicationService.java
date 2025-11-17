@@ -229,8 +229,13 @@ public class ApplicationService {
         ApplicantDetailBaseDto baseInfo = projectApplicationRepository.findApplicationDetailBaseById(applicationId)
                 .orElseThrow(ApplicationException::applicationNotFound);
 
-        // 2. 본인 검증
-        if(!baseInfo.getUserId().equals(memberId)){
+        // 2. 본인 or 리더 검증
+        ProjectPosition projectPosition = projectPositionRepository.findById(baseInfo.getProjectPositionId())
+                .orElseThrow(()-> ProjectException.projectPositionNotFound(baseInfo.getProjectPositionId()));
+        Project project = projectRepository.findById(projectPosition.getProjectId())
+                .orElseThrow(()-> ProjectException.projectNotFound(projectPosition.getProjectId()));
+
+        if(!baseInfo.getUserId().equals(memberId) || !project.getMemberId().equals(memberId) ){
             throw ApplicationException.notOwnerApplication();
         }
 
