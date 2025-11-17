@@ -186,6 +186,7 @@ export interface TypedDataResponse {
 // 계약 체결 및 결제 요청 (리더)
 export interface FinalizeContractRequest {
   leaderSignature: string;
+  nftImageUrl: string;
 }
 
 export interface FinalizeContractResponse {

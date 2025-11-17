@@ -189,8 +189,6 @@ export function SigningModal({
 
   if (!isOpen) return null;
 
-  const allChecked = check1 && check2 && check3 && check4;
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div ref={modalRef} className="relative flex w-full max-w-5xl h-[95vh] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto">
@@ -258,7 +256,7 @@ export function SigningModal({
             </div>
 
             <p className="text-lg font-semibold text-moas-error text-center mb-8">
-              본 서명은 블록체인(EIP-712)에 영구 기록되며, <br />
+              본 서명은 블록체인에 EIP-712 표준으로 서명으로 영구 기록되며, <br />
               서명 후에는 수정이나 철회가 절대 불가능합니다.
             </p>
 
@@ -346,7 +344,7 @@ export function SigningModal({
                           className="mt-1 h-5 w-5 cursor-pointer"
                         />
                         <span className="text-sm leading-relaxed text-moas-text">
-                          위 계약 내용을 모두 읽었으며, 계약 조건을 이해했습니다.
+                          [필수] 위 계약 내용을 모두 읽었으며, 계약 조건을 이해했습니다.
                         </span>
                       </label>
                     </div>
@@ -360,7 +358,7 @@ export function SigningModal({
                           className="mt-1 h-5 w-5 cursor-pointer"
                         />
                         <span className="text-sm leading-relaxed text-moas-text">
-                          EIP-712 전자서명이 법적 효력을 가지는 전자서명임을 이해했습니다.
+                          [필수] EIP-712 전자서명이 법적 효력을 가지는 전자서명임을 이해했습니다.
                         </span>
                       </label>
                     </div>
@@ -374,7 +372,7 @@ export function SigningModal({
                           className="mt-1 h-5 w-5 cursor-pointer"
                         />
                         <span className="text-sm leading-relaxed text-moas-text">
-                          본 계약의 법적 구속력을 인정하며, 계약 이행 의무를 수락합니다.
+                          [필수] 본 계약의 법적 구속력을 인정하며, 계약 이행 의무를 수락합니다.
                         </span>
                       </label>
                     </div>
@@ -388,7 +386,7 @@ export function SigningModal({
                           className="mt-1 h-5 w-5 cursor-pointer"
                         />
                         <span className="text-sm leading-relaxed text-moas-text">
-                          개인정보 수집 및 이용(계약 이행 목적)에 동의합니다.
+                          [필수] 개인정보 수집 및 이용(계약 이행 목적)에 동의합니다.
                         </span>
                       </label>
                     </div>

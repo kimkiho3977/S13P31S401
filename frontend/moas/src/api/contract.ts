@@ -273,7 +273,7 @@ export const uploadNFTImageBundle = async (
   activeImage: Blob,
   completedImage: Blob,
   canceledImage: Blob,
-): Promise<void> => {
+): Promise<string> => {
   const formData = new FormData();
 
   // Contract ID를 formData에 추가
@@ -291,11 +291,14 @@ export const uploadNFTImageBundle = async (
     canceledImageSize: (canceledImage.size / 1024).toFixed(2) + ' KB',
   });
 
-  await apiClient.post('/api/assets/nft/images/bundle', formData, {
+  const response = await apiClient.post('/assets/nft/images/bundle', formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     },
   });
 
   console.log('[API] NFT image bundle uploaded successfully');
+  console.log('[API] NFT image URL:', response.data.nftImageUrl);
+
+  return response.data.nftImageUrl;
 };

@@ -542,8 +542,7 @@ function ApplicantListPage() {
                 position={{
                   id: position.id,
                   category: position.category,
-                  position: position.position,
-                  status: position.status
+                  position: position.position
                 }}
                 projectId={Number(projectId)}
                 projectTitle={projectData.name}

@@ -7,29 +7,6 @@
 
 import html2canvas from 'html2canvas';
 
-/**
- * oklab 색상을 RGB로 변환하는 헬퍼 함수
- */
-const convertColorToRGB = (color: string): string => {
-  // 이미 RGB 형식이면 그대로 반환
-  if (color.startsWith('rgb')) return color;
-
-  // oklab, oklch 등을 감지하면 임시 요소를 만들어 브라우저가 RGB로 변환하게 함
-  if (color.includes('oklab') || color.includes('oklch') || color.includes('color(')) {
-    try {
-      const tempEl = document.createElement('div');
-      tempEl.style.color = color;
-      document.body.appendChild(tempEl);
-      const computed = window.getComputedStyle(tempEl).color;
-      document.body.removeChild(tempEl);
-      return computed;
-    } catch {
-      return 'rgb(0, 0, 0)'; // 폴백
-    }
-  }
-
-  return color;
-};
 
 /**
  * DOM 요소를 이미지 Blob으로 변환
@@ -39,7 +16,7 @@ const convertColorToRGB = (color: string): string => {
  */
 export const captureElementAsImage = async (
   element: HTMLElement,
-  fileName: string = 'nft-image.png',
+  _fileName: string = 'nft-image.png',
 ): Promise<Blob> => {
   let clonedElement: HTMLElement | null = null;
 

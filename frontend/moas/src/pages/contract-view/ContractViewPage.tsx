@@ -11,7 +11,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass, AlertTriangle, Scale, Gem } from 'lucide-react';
+import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import Lottie from 'react-lottie-player';
 import { useAccount } from 'wagmi';
 import type { Contract } from '@/types/contract';
@@ -27,13 +27,22 @@ import { useAuth } from '@/hooks/useAuth';
 import { generateContractPDF } from '@/lib/contractPdfGenerator';
 import { MarkdownViewer } from '@/components/ui/MarkdownViewer';
 import { generateNFTImageBundle } from '@/lib/nftImageGenerator';
-import blockchainAnimation from '@/assets/blockchain_contract.json';
+import leaderSignAnimation from '@/assets/leader_sign.json';
+import verifyLoaderAnimation from '@/assets/verify_loader.json';
+import leaderWalletAnimation from '@/assets/leader_wallet.json';
+import leaderSecurityAnimation from '@/assets/leader_security.json';
+import docLeaderAnimation from '@/assets/doc_leader.json';
+import successAnimation from '@/assets/Success_Animation.json';
+import artistSignAnimation from '@/assets/artist_sign.json';
+import artistWalletAnimation from '@/assets/artist_wallet.json';
+import artistSecurityAnimation from '@/assets/artist_security.json';
+import docArtistAnimation from '@/assets/doc_artist.json';
 
 export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
   const navigate = useNavigate();
   const { getUserInfoFromStorage } = useAuth();
-  const { address, chain } = useAccount();
+  const { address } = useAccount();
 
   // 현재 로그인한 사용자 정보
   const userInfo = getUserInfoFromStorage();
@@ -68,7 +77,7 @@ export default function ContractViewPage() {
   const leaderModalRef = useRef<HTMLDivElement>(null);
 
   // 스크롤 및 동의 체크박스 state (아티스트)
-  const [artistHasScrolledToBottom, setArtistHasScrolledToBottom] = useState(false);
+  const [_artistHasScrolledToBottom, setArtistHasScrolledToBottom] = useState(false);
   const [artistCheck1, setArtistCheck1] = useState(false);
   const [artistCheck2, setArtistCheck2] = useState(false);
   const [artistCheck3, setArtistCheck3] = useState(false);
@@ -89,7 +98,6 @@ export default function ContractViewPage() {
   // Stage 4: 서명 완료
   const [artistSigningStage, setArtistSigningStage] = useState(1);
   const [artistSigningSubStep, setArtistSigningSubStep] = useState(0); // 0: no substep, 1-5: substeps for stage 3
-  const [walletConnected, setWalletConnected] = useState(false); // 지갑 연결 완료 여부
   const [leaderSigningStage, setLeaderSigningStage] = useState(1);
   const [leaderSigningSubStep, setLeaderSigningSubStep] = useState(0); // 0: no substep, 1-5: substeps for stage 3
   const [currentSignature, setCurrentSignature] = useState<string>('');
@@ -122,9 +130,6 @@ export default function ContractViewPage() {
   // 리뷰 작성 완료 모달
   const [showReviewSuccessModal, setShowReviewSuccessModal] = useState(false);
 
-  // NFT 발행 관련 state
-  const [isNFTMinting, setIsNFTMinting] = useState(false);
-  const [isUploadingNFTImages, setIsUploadingNFTImages] = useState(false);
   const nftCardRef = useRef<HTMLDivElement>(null);
 
   const fetchContract = useCallback(async () => {
@@ -158,68 +163,6 @@ export default function ContractViewPage() {
   useEffect(() => {
     fetchContract();
   }, [contractId, fetchContract]);
-
-  // NFT 발행 상태 폴링 (결제 완료 후 NFT가 아직 발행되지 않은 경우)
-  useEffect(() => {
-    if (
-      contract?.status === 'PAYMENT_COMPLETED' &&
-      contract?.nftInfo?.onchainStatus !== 'SUCCEEDED'
-    ) {
-      console.log('[NFT Minting] NFT 발행 중 - 폴링 시작');
-      setIsNFTMinting(true);
-
-      // 10초마다 계약서 조회 (API 호출 빈도 감소)
-      const interval = setInterval(() => {
-        console.log('[NFT Minting] 계약서 상태 확인 중...');
-        fetchContract();
-      }, 10000);
-
-      return () => {
-        console.log('[NFT Minting] 폴링 중단');
-        clearInterval(interval);
-      };
-    } else {
-      setIsNFTMinting(false);
-    }
-  }, [contract?.status, contract?.nftInfo?.onchainStatus, fetchContract]);
-
-  // NFT 발행 완료 감지 및 이미지 업로드
-  useEffect(() => {
-    const handleNFTMintingComplete = async () => {
-      if (
-        contract?.status === 'PAYMENT_COMPLETED' &&
-        contract?.nftInfo?.onchainStatus === 'SUCCEEDED' &&
-        !isUploadingNFTImages &&
-        nftCardRef.current
-      ) {
-        try {
-          console.log('[NFT Minting] NFT 발행 완료 감지 - 이미지 업로드 시작');
-          setIsUploadingNFTImages(true);
-
-          // NFT 카드를 이미지로 캡처
-          const { activeImage, completedImage, canceledImage } = await generateNFTImageBundle(
-            nftCardRef.current,
-          );
-
-          // 서버에 이미지 업로드
-          await uploadNFTImageBundle(
-            contract.contractId,
-            activeImage,
-            completedImage,
-            canceledImage,
-          );
-
-          console.log('[NFT Minting] NFT 이미지 업로드 완료');
-        } catch (error) {
-          console.error('[NFT Minting] NFT 이미지 업로드 실패:', error);
-        } finally {
-          setIsUploadingNFTImages(false);
-        }
-      }
-    };
-
-    handleNFTMintingComplete();
-  }, [contract?.status, contract?.nftInfo?.onchainStatus, contract?.contractId, isUploadingNFTImages]);
 
   // 3-1 자동 전환 (지갑 연결 중 → 지갑 연결 완료)
   useEffect(() => {
@@ -478,6 +421,7 @@ export default function ContractViewPage() {
 
       const response = await finalizeContract(contract.contractId, {
         leaderSignature: contract.leaderSignature,
+        nftImageUrl: '', // 재시도 시에는 빈 문자열 (백엔드에서 기존 URL 사용)
       });
 
       console.log('[ContractView] Payment info received:', response);
@@ -530,9 +474,34 @@ export default function ContractViewPage() {
     try {
       console.log('[ContractView] Finalizing contract...');
 
-      // 백엔드에 최종 승인 요청
+      // 1. NFT 카드 확인
+      if (!nftCardRef.current) {
+        throw new Error('NFT 카드를 찾을 수 없습니다. 페이지를 새로고침해주세요.');
+      }
+
+      console.log('[ContractView] NFT 이미지 생성 시작...');
+
+      // 2. NFT 이미지 생성
+      const { activeImage, completedImage, canceledImage } = await generateNFTImageBundle(
+        nftCardRef.current,
+      );
+
+      console.log('[ContractView] NFT 이미지 업로드 중...');
+
+      // 3. 이미지 업로드 및 URL 받기
+      const nftImageUrl = await uploadNFTImageBundle(
+        contract.contractId,
+        activeImage,
+        completedImage,
+        canceledImage,
+      );
+
+      console.log('[ContractView] NFT 이미지 URL:', nftImageUrl);
+
+      // 4. 백엔드에 최종 승인 요청 (서명 + NFT 이미지 URL)
       const response = await finalizeContract(contract.contractId, {
         leaderSignature: signature,
+        nftImageUrl: nftImageUrl,
       });
       console.log('[ContractView] Finalize response:', response);
       if (!response || !response.paymentInfo) {
@@ -553,7 +522,8 @@ export default function ContractViewPage() {
       }, 2000);
 
     } catch (err: any) {
-      alert('계약 체결에 실패했습니다: ' + (err.message || ''));
+      console.error('[ContractView] Finalize failed:', err);
+      alert('계약 체결에 실패했습니다: ' + (err.response?.data?.message || err.message || '알 수 없는 오류'));
       setShowAcceptConfirm(false);
     } finally {
       setIsSubmitting(false);
@@ -777,25 +747,6 @@ export default function ContractViewPage() {
     setShowArtistAcceptModal(true);
   };
 
-  const handleArtistSignStart = () => {
-    // Stage 3로 이동하고 sub-step 1 (지갑 연결) 시작
-    setArtistSigningStage(3);
-    setArtistSigningSubStep(1);
-
-    // UI 테스트를 위해 자동으로 sub-steps 진행 (Mock) - 주석 처리됨
-    // setTimeout(() => {
-    //   setArtistSigningSubStep(2); // 3-2: 데이터 준비
-
-    //   setTimeout(() => {
-    //     setArtistSigningSubStep(3); // 3-3: 서명 실행
-
-    //     setTimeout(() => {
-    //       // 실제로는 여기서 서명 성공 시 handleArtistSignSuccess 호출
-    //       handleArtistSignSuccess('0x' + '1234567890abcdef'.repeat(8) as `0x${string}`);
-    //     }, 2000);
-    //   }, 2000);
-    // }, 2000);
-  };
 
   const handleArtistSignSuccess = useCallback(async (signature: `0x${string}`) => {
     if (!contract) return;
@@ -868,15 +819,6 @@ export default function ContractViewPage() {
       setArtistCheck2(false);
       setArtistCheck3(false);
       setArtistCheck4(false);
-    }
-  };
-
-  // 아티스트 모달: 스크롤 감지 핸들러
-  const handleArtistContractScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const element = e.currentTarget;
-    const isAtBottom = element.scrollHeight - element.scrollTop <= element.clientHeight + 10;
-    if (isAtBottom && !artistHasScrolledToBottom) {
-      setArtistHasScrolledToBottom(true);
     }
   };
 
@@ -1030,33 +972,6 @@ export default function ContractViewPage() {
 
           {/* 오른쪽: 계약 정보 */}
           <div className="space-y-6">
-            {/* NFT 발행중 상태 표시 */}
-            {isNFTMinting && (
-              <div className="rounded-2xl bg-gradient-to-r from-purple-50 to-blue-50 p-6 shadow-md border-2 border-purple-200">
-                <div className="flex items-center gap-4">
-                  <div className="flex-shrink-0">
-                    <div className="relative">
-                      <Gem className="h-10 w-10 text-purple-600 animate-pulse" />
-                      <div className="absolute inset-0 animate-ping">
-                        <Gem className="h-10 w-10 text-purple-400 opacity-75" />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg font-bold text-purple-900 mb-1">NFT 발행 중</h3>
-                    <p className="text-sm text-purple-700">
-                      블록체인에 계약서 NFT를 발행하고 있습니다. 잠시만 기다려주세요...
-                    </p>
-                  </div>
-                  <div className="flex-shrink-0">
-                    <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-sm">
-                      <div className="h-2 w-2 rounded-full bg-purple-600 animate-pulse"></div>
-                      <span className="text-xs font-medium text-purple-900">처리 중</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
             {/* 정산 대기 섹션 */}
             <div className="rounded-2xl bg-white p-6 shadow-md">
               <div className="mb-4 flex items-center justify-between">
@@ -1494,7 +1409,7 @@ export default function ContractViewPage() {
 
                   {/* 경고 문구 */}
                   <p className="text-lg font-semibold text-moas-error text-center mb-8">
-                    본 서명은 블록체인(EIP-712)에 영구 기록되며, <br />
+                    본 서명은  블록체인에 EIP-712 표준으로 영구 기록되며, <br />
                     서명 후에는 수정이나 철회가 절대 불가능합니다.
                   </p>
 
@@ -1564,7 +1479,7 @@ export default function ContractViewPage() {
                       </div>
                       <div className="flex-1">
                         <Eip712Signer
-                          contractId={contract.contractId}
+                          contractId={contract!.contractId}
                           buttonText="🔐 최종 서명하기"
                           onSignStart={handleLeaderSignStart}
                           onSignSuccess={handleFinalizeSuccess}
@@ -1588,45 +1503,45 @@ export default function ContractViewPage() {
                         {/* 계약명 */}
                         <div>
                           <p className="text-sm font-semibold text-moas-gray-7">계약명</p>
-                          <p className="text-base text-moas-text">{contract.title}</p>
+                          <p className="text-base text-moas-text">{contract!.title}</p>
                         </div>
 
                         {/* 프로젝트 정보 */}
                         <div>
                           <p className="text-sm font-semibold text-moas-gray-7">프로젝트</p>
-                          <p className="text-base text-moas-text">{contract.project.title}</p>
+                          <p className="text-base text-moas-text">{contract!.project.title}</p>
                           <p className="text-sm text-moas-gray-6">
-                            {contract.project.categoryName} · {contract.project.positionName}
+                            {contract!.project.categoryName} · {contract!.project.positionName}
                           </p>
                         </div>
 
                         {/* 금액 */}
                         <div>
                           <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
-                          <p className="text-lg font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                          <p className="text-lg font-bold text-moas-main">{formatAmount(contract!.totalAmount)}원</p>
                         </div>
 
                         {/* 계약 기간 */}
                         <div>
                           <p className="text-sm font-semibold text-moas-gray-7">계약 기간</p>
                           <p className="text-base text-moas-text">
-                            {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                            {formatDate(contract!.startAt)} ~ {formatDate(contract!.endAt)}
                           </p>
                         </div>
 
                         {/* 상세 내용 */}
-                        {contract.description && (
+                        {contract!.description && (
                           <div>
                             <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
-                            <MarkdownViewer content={contract.description} />
+                            <MarkdownViewer content={contract!.description} />
                           </div>
                         )}
 
                         {/* 당사자 정보 */}
                         <div className="rounded-lg bg-moas-gray-1 p-4">
                           <p className="mb-2 text-sm font-semibold text-moas-text">계약 당사자</p>
-                          <p className="text-sm text-moas-gray-7">리더: {contract.leader.nickname}</p>
-                          <p className="text-sm text-moas-gray-7">아티스트: {contract.artist.nickname}</p>
+                          <p className="text-sm text-moas-gray-7">리더: {contract!.leader.nickname}</p>
+                          <p className="text-sm text-moas-gray-7">아티스트: {contract!.artist.nickname}</p>
                         </div>
                       </div>
                     </div>
@@ -1799,7 +1714,7 @@ export default function ContractViewPage() {
                     <div className="space-y-3">
                       <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
                         <span className="text-sm text-moas-gray-7">서명자</span>
-                        <span className="text-sm font-semibold text-moas-text">{contract.leader.nickname} (리더)</span>
+                        <span className="text-sm font-semibold text-moas-text">{contract!.leader.nickname} (리더)</span>
                       </div>
 
                       <div className="flex items-start justify-between rounded-lg bg-white/80 p-3">
@@ -1854,23 +1769,23 @@ export default function ContractViewPage() {
                           {/* 프로젝트 정보 */}
                           <div className="pb-4 border-b border-moas-gray-3">
                             <p className="text-base font-medium text-moas-gray-9 mb-1">프로젝트명</p>
-                            <p className="text-base font-semibold text-moas-text mb-1">{contract.project.title}</p>
+                            <p className="text-base font-semibold text-moas-text mb-1">{contract!.project.title}</p>
                             <p className="text-sm text-moas-gray-7">
-                              {contract.project.categoryName} · {contract.project.positionName}
+                              {contract!.project.categoryName} · {contract!.project.positionName}
                             </p>
                           </div>
 
                           {/* 금액 */}
                           <div className="pb-4 border-b border-moas-gray-3">
                             <p className="text-s font-medium text-moas-gray-9 mb-1">계약 금액</p>
-                            <p className="text-xl font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                            <p className="text-xl font-bold text-moas-main">{formatAmount(contract!.totalAmount)}원</p>
                           </div>
 
                           {/* 계약 기간 */}
                           <div className="pb-4 border-b border-moas-gray-3">
                             <p className="text-s font-medium text-moas-gray-9 mb-1">계약 기간</p>
                             <p className="text-base font-medium text-moas-text">
-                              {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                              {formatDate(contract!.startAt)} ~ {formatDate(contract!.endAt)}
                             </p>
                           </div>
 
@@ -1879,19 +1794,19 @@ export default function ContractViewPage() {
                             <p className="text-s font-medium text-moas-gray-9 mb-1">계약당사자</p>
                             <div className="space-y-1">
                               <p className="text-sm text-moas-text">
-                                <span className="font-medium text-moas-gray-7">리더:</span> {contract.leader.nickname}
+                                <span className="font-medium text-moas-gray-7">리더:</span> {contract!.leader.nickname}
                               </p>
                               <p className="text-sm text-moas-text">
-                                <span className="font-medium text-moas-gray-7">아티스트:</span> {contract.artist.nickname}
+                                <span className="font-medium text-moas-gray-7">아티스트:</span> {contract!.artist.nickname}
                               </p>
                             </div>
                           </div>
 
                           {/* 상세 내용 */}
-                          {contract.description && (
+                          {contract!.description && (
                             <div className="pt-2 pb-4">
                               <p className="text-xs font-medium text-moas-gray-6 mb-3">상세 계약 내용</p>
-                              <MarkdownViewer content={contract.description} />
+                              <MarkdownViewer content={contract!.description} />
                             </div>
                           )}
                         </div>
@@ -1912,7 +1827,7 @@ export default function ContractViewPage() {
                                 className="mt-1 h-5 w-5 cursor-pointer"
                               />
                               <span className="flex-1 text-sm text-moas-text">
-                                위 계약 내용을 모두 읽었으며, 계약 조건을 이해했습니다.
+                                [필수] 위 계약 내용을 모두 읽었으며, 계약 조건을 이해했습니다.
                               </span>
                             </label>
                           </div>
@@ -1926,7 +1841,7 @@ export default function ContractViewPage() {
                                 className="mt-1 h-5 w-5 cursor-pointer"
                               />
                               <span className="flex-1 text-sm text-moas-text">
-                                EIP-712 전자서명이 법적 효력을 가지는 전자서명임을 이해했습니다.
+                                [필수] EIP-712 전자서명이 법적 효력을 가지는 전자서명임을 이해했습니다.
                               </span>
                             </label>
                           </div>
@@ -1940,7 +1855,7 @@ export default function ContractViewPage() {
                                 className="mt-1 h-5 w-5 cursor-pointer"
                               />
                               <span className="flex-1 text-sm text-moas-text">
-                                본 계약의 법적 구속력을 인정하며, 계약 이행 의무를 수락합니다.
+                                [필수] 본 계약의 법적 구속력을 인정하며, 계약 이행 의무를 수락합니다.
                               </span>
                             </label>
                           </div>
@@ -1954,7 +1869,7 @@ export default function ContractViewPage() {
                                 className="mt-1 h-5 w-5 cursor-pointer"
                               />
                               <span className="flex-1 text-sm text-moas-text">
-                                개인정보 수집 및 이용(계약 이행 목적)에 동의합니다.
+                                [필수] 개인정보 수집 및 이용(계약 이행 목적)에 동의합니다.
                               </span>
                             </label>
                           </div>
@@ -2069,7 +1984,7 @@ export default function ContractViewPage() {
                       {/* 서명하기 버튼 */}
                       <div className="mt-4 w-full max-w-md">
                         <Eip712Signer
-                          contractId={contract.contractId}
+                          contractId={contract!.contractId}
                           buttonText="이 지갑 주소로 서명하기"
                           onSignStart={() => {
                             console.log('[ContractView] Moving to substep 3 (EIP-712 data prep)');
@@ -2081,7 +1996,7 @@ export default function ContractViewPage() {
                           onSigningStarted={() => {
                             console.log('[ContractView] Signing started');
                           }}
-                          onSignSuccess={handleSignSuccess}
+                          onSignSuccess={handleFinalizeSuccess}
                           onSignError={handleSignError}
                           disabled={isSubmitting}
                           className="w-full rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
@@ -2414,7 +2329,7 @@ export default function ContractViewPage() {
 
                 {/* 경고 문구 */}
                 <p className="text-lg font-semibold text-moas-error text-center mb-8">
-                  본 서명은 블록체인(EIP-712)에 영구 기록되며, <br />   
+                  본 서명은 블록체인에 EIP-712 표준으로 영구 기록되며, <br />   
                   서명 후에는 수정이나 철회가 절대 불가능합니다.
                 </p>
 
@@ -2445,23 +2360,23 @@ export default function ContractViewPage() {
                         {/* 프로젝트 정보 */}
                         <div className="pb-4 border-b border-moas-gray-3">
                           <p className="text-base font-medium text-moas-gray-9 mb-1">프로젝트명</p>
-                          <p className="text-base font-semibold text-moas-text mb-1">{contract.project.title}</p>
+                          <p className="text-base font-semibold text-moas-text mb-1">{contract!.project.title}</p>
                           <p className="text-sm text-moas-gray-7">
-                            {contract.project.categoryName} · {contract.project.positionName}
+                            {contract!.project.categoryName} · {contract!.project.positionName}
                           </p>
                         </div>
 
                         {/* 금액 */}
                         <div className="pb-4 border-b border-moas-gray-3">
                           <p className="text-s font-medium text-moas-gray-9 mb-1">계약 금액</p>
-                          <p className="text-xl font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                          <p className="text-xl font-bold text-moas-main">{formatAmount(contract!.totalAmount)}원</p>
                         </div>
 
                         {/* 계약 기간 */}
                         <div className="pb-4 border-b border-moas-gray-3">
                           <p className="text-s font-medium text-moas-gray-9 mb-1">계약 기간</p>
                           <p className="text-base font-medium text-moas-text">
-                            {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
+                            {formatDate(contract!.startAt)} ~ {formatDate(contract!.endAt)}
                           </p>
                         </div>
 
@@ -2470,19 +2385,19 @@ export default function ContractViewPage() {
                           <p className="text-s font-medium text-moas-gray-9 mb-1">계약당사자</p>
                           <div className="space-y-1">
                             <p className="text-sm text-moas-text">
-                              <span className="font-medium text-moas-gray-7">리더:</span> {contract.leader.nickname}
+                              <span className="font-medium text-moas-gray-7">리더:</span> {contract!.leader.nickname}
                             </p>
                             <p className="text-sm text-moas-text">
-                              <span className="font-medium text-moas-gray-7">아티스트:</span> {contract.artist.nickname}
+                              <span className="font-medium text-moas-gray-7">아티스트:</span> {contract!.artist.nickname}
                             </p>
                           </div>
                         </div>
 
                         {/* 상세 내용 */}
-                        {contract.description && (
+                        {contract!.description && (
                           <div className="pt-2 pb-4">
                             <p className="text-xs font-medium text-moas-gray-6 mb-3">상세 계약 내용</p>
-                            <MarkdownViewer content={contract.description} />
+                            <MarkdownViewer content={contract!.description} />
                           </div>
                         )}
                       </div>
@@ -2503,7 +2418,7 @@ export default function ContractViewPage() {
                               className="mt-1 h-5 w-5 cursor-pointer"
                             />
                             <span className="text-sm leading-relaxed text-moas-text">
-                              위 계약 내용을 모두 읽었으며, 계약 조건을 이해했습니다.
+                              [필수] 위 계약 내용을 모두 읽었으며, 계약 조건을 이해했습니다.
                             </span>
                           </label>
                         </div>
@@ -2517,7 +2432,7 @@ export default function ContractViewPage() {
                               className="mt-1 h-5 w-5 cursor-pointer"
                             />
                             <span className="text-sm leading-relaxed text-moas-text">
-                              EIP-712 전자서명이 법적 효력을 가지는 전자서명임을 이해했습니다.
+                              [필수] EIP-712 전자서명이 법적 효력을 가지는 전자서명임을 이해했습니다.
                             </span>
                           </label>
                         </div>
@@ -2531,7 +2446,7 @@ export default function ContractViewPage() {
                               className="mt-1 h-5 w-5 cursor-pointer"
                             />
                             <span className="text-sm leading-relaxed text-moas-text">
-                              본 계약의 법적 구속력을 인정하며, 계약 이행 의무를 수락합니다.
+                              [필수] 본 계약의 법적 구속력을 인정하며, 계약 이행 의무를 수락합니다.
                             </span>
                           </label>
                         </div>
@@ -2545,7 +2460,7 @@ export default function ContractViewPage() {
                               className="mt-1 h-5 w-5 cursor-pointer"
                             />
                             <span className="text-sm leading-relaxed text-moas-text">
-                              개인정보 수집 및 이용(계약 이행 목적)에 동의합니다.
+                              [필수] 개인정보 수집 및 이용(계약 이행 목적)에 동의합니다.
                             </span>
                           </label>
                         </div>
@@ -2663,7 +2578,7 @@ export default function ContractViewPage() {
                     {/* 서명하기 버튼 */}
                     <div className="mt-4 w-full max-w-md">
                       <Eip712Signer
-                        contractId={contract.contractId}
+                        contractId={contract!.contractId}
                         buttonText="이 지갑 주소로 서명하기"
                         onSignStart={() => {
                           console.log('[ContractView] Moving to substep 3 (EIP-712 data prep)');
@@ -2901,7 +2816,7 @@ export default function ContractViewPage() {
                         {/* 확인 버튼 */}
                         <div className="pt-4 flex justify-center">
                           <Button
-                            onClick={() => setShowArtistSigningModal(false)}
+                            onClick={() => setShowArtistAcceptModal(false)}
                             className="bg-moas-text hover:bg-moas-text/90 text-white px-8 py-2"
                           >
                             확인
