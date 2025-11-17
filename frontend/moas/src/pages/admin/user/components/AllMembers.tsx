@@ -9,7 +9,6 @@ import { MemberDetailModal } from './MemberDetailModal';
 import { Pagination } from '../../components/Pagination';
 
 type RoleFilter = 'all' | 'LEADER' | 'ARTIST';
-type SortType = 'createdAt' | 'penalty' | 'rating' | 'review';
 
 export const AllMembers = () => {
   const [members, setMembers] = useState<MemberListItem[]>([]);
@@ -18,12 +17,13 @@ export const AllMembers = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
-  const [sortType, setSortType] = useState<SortType>('createdAt');
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
+
+  const pageSize = 20;
 
   useEffect(() => {
     loadMembers();
-  }, [currentPage, roleFilter, sortType]);
+  }, [currentPage, roleFilter]);
 
   const loadMembers = async () => {
     try {
@@ -31,20 +31,11 @@ export const AllMembers = () => {
       setError(null);
 
       const role = roleFilter === 'all' ? undefined : roleFilter;
-      const order = sortType === 'createdAt' ? 'desc' : 'asc';
 
-      const data = await getMemberList(currentPage, 20, role, undefined, order);
+      // 가입일자 높은 순으로 정렬 (desc)
+      const data = await getMemberList(currentPage, pageSize, role, undefined, 'desc');
 
-      let sortedMembers = [...data.content];
-      if (sortType === 'penalty') {
-        sortedMembers.sort((a, b) => b.stats.penaltyScore - a.stats.penaltyScore);
-      } else if (sortType === 'rating') {
-        sortedMembers.sort((a, b) => b.stats.averageRating - a.stats.averageRating);
-      } else if (sortType === 'review') {
-        sortedMembers.sort((a, b) => b.stats.reviewCount - a.stats.reviewCount);
-      }
-
-      setMembers(sortedMembers);
+      setMembers(data.content);
       setTotalPages(data.pageInfo.totalPages);
     } catch (err) {
       setError('회원 목록을 불러오는데 실패했습니다.');
@@ -82,18 +73,18 @@ export const AllMembers = () => {
       <div>
         <MemberListHeader
           roleFilter={roleFilter}
-          sortType={sortType}
           onRoleFilterChange={(role) => {
             setRoleFilter(role);
             setCurrentPage(1);
           }}
-          onSortTypeChange={(sort) => {
-            setSortType(sort);
-            setCurrentPage(1);
-          }}
         />
 
-        <MemberList members={members} onMemberClick={handleMemberClick} />
+        <MemberList
+          members={members}
+          currentPage={currentPage}
+          pageSize={pageSize}
+          onMemberClick={handleMemberClick}
+        />
 
         {totalPages > 1 && (
           <Pagination
