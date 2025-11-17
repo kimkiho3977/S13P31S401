@@ -350,7 +350,7 @@ public class ContractService {
                 .verifyingContract(eip712Properties.getVerifyingContract())
                 .build();
 
-        // Types (Solidity 코드와 정확히 일치하도록 수정)
+        // Types
         List<TypedDataResponse.Type> eip712DomainType = List.of(
                 TypedDataResponse.Type.builder().name("name").type("string").build(),
                 TypedDataResponse.Type.builder().name("version").type("string").build(),
@@ -358,7 +358,7 @@ public class ContractService {
                 TypedDataResponse.Type.builder().name("verifyingContract").type("address").build()
         );
 
-        // Solidity의 "ContractSignature(...)" 정의와 필드명, 순서, 타입을 완벽하게 일치시킴
+        // Solidity: "ContractSignature(...)"
         List<TypedDataResponse.Type> contractSignatureType = List.of(
                 TypedDataResponse.Type.builder().name("tokenId").type("uint256").build(),
                 TypedDataResponse.Type.builder().name("title").type("string").build(),
@@ -372,10 +372,10 @@ public class ContractService {
 
         Map<String, List<TypedDataResponse.Type>> types = Map.of(
                 "EIP712Domain", eip712DomainType,
-                "ContractSignature", contractSignatureType // 구조체 이름 일치
+                "ContractSignature", contractSignatureType
         );
 
-        // Message (Solidity의 structHash 생성 로직과 일치하도록 수정)
+        // Message
         TypedDataResponse.Message message = TypedDataResponse.Message.builder()
                 .tokenId(String.valueOf(contract.getId())) // DB의 contract.id를 tokenId로 사용
                 .title(contract.getTitle())

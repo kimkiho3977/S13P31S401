@@ -37,7 +37,7 @@ public class MetadataController {
             @ApiResponse(responseCode = "404", description = "해당 토큰 ID의 NFT(계약)를 찾을 수 없음",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
-    @GetMapping(value = "/{tokenId}.json", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = "/{tokenId}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<NftMetadata> getMetadata(@PathVariable Long tokenId) {
         // MetadataService를 호출하여 동적으로 메타데이터를 생성합니다.
         NftMetadata metadata = metadataService.generateMetadata(tokenId);
