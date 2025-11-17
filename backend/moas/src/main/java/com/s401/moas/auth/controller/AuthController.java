@@ -160,7 +160,6 @@ public class AuthController implements AuthControllerSpec {
 
             log.error("🚨 Refresh Token 재사용 감지: memberId={}, fid={}, sid={}, jti={}",
                     memberId, familyId, sessionId, jti);
-            // TODO: 감사로그 남기기 (auditService.recordReuse(...))
 
             throw AuthException.refreshTokenReuseDetected();
         }
