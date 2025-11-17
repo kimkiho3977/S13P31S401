@@ -76,7 +76,6 @@ public class UpdateProjectResponse {
         private Integer categoryId;
         private String categoryName;
         private Long budget;
-        private Integer headcount; // TODO: ProjectPosition에 headcount 필드 추가 필요
     }
 
     @Getter
