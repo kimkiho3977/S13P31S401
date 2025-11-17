@@ -72,13 +72,14 @@ public class ProjectPosition {
 
     /**
      * 포지션 마감 처리 (상태를 COMPLETED로 변경)
-     * 이미 마감된 포지션인 경우 예외를 발생시킵니다.
+     * 지원자 여부와 관계없이 무조건 마감 처리됩니다.
+     * 이미 마감된 포지션인 경우는 그대로 유지됩니다.
      */
     public void close() {
-        if (this.status == PositionStatus.COMPLETED) {
-            throw com.s401.moas.project.exception.ProjectException.projectPositionAlreadyClosed();
+        // 이미 마감된 경우는 그대로 유지 (예외 발생하지 않음)
+        if (this.status != PositionStatus.COMPLETED) {
+            this.status = PositionStatus.COMPLETED;
         }
-        this.status = PositionStatus.COMPLETED;
     }
 
     public enum PositionStatus {

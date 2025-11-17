@@ -133,6 +133,7 @@ public class ProjectDetailResponse {
         private Integer categoryId;
         private String categoryName;
         private Long budget;
+        private Boolean isClosed;
     }
 
     @Getter

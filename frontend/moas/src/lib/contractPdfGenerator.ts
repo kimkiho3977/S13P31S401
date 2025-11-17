@@ -1,6 +1,7 @@
 // src/lib/contractPdfGenerator.ts
 
 import jsPDF from 'jspdf';
+import { marked } from 'marked';
 import type { Contract } from '@/types/contract';
 import { getStatusBadgeStyle } from '@/types/contract';
 import { FONTS } from './fonts';
@@ -49,6 +50,144 @@ const loadCustomFonts = (doc: jsPDF): void => {
   // Bold weight 폰트 추가
   doc.addFileToVFS('BookkMyungjo-bold.ttf', FONTS['BookkMyungjo-bold']);
   doc.addFont('BookkMyungjo-bold.ttf', 'BookkMyungjo', 'bold');
+};
+
+/**
+ * 마크다운 텍스트를 PDF에 렌더링
+ * @param doc - jsPDF 인스턴스
+ * @param markdown - 마크다운 텍스트
+ * @param startX - 시작 X 좌표
+ * @param startY - 시작 Y 좌표
+ * @param maxWidth - 최대 너비
+ * @param pageHeight - 페이지 높이
+ * @param margin - 여백
+ * @returns 최종 Y 좌표
+ */
+const renderMarkdownToPDF = (
+  doc: jsPDF,
+  markdown: string,
+  startX: number,
+  startY: number,
+  maxWidth: number,
+  pageHeight: number,
+  margin: number
+): number => {
+  let yPosition = startY;
+
+  // 마크다운을 토큰으로 파싱
+  const tokens = marked.lexer(markdown);
+
+  tokens.forEach((token) => {
+    // 페이지 넘김 체크
+    if (yPosition > pageHeight - margin - 20) {
+      doc.addPage();
+      yPosition = margin;
+    }
+
+    switch (token.type) {
+      case 'heading': {
+        // 제목 처리
+        const headingLevel = token.depth;
+        const fontSize = headingLevel === 1 ? 14 : headingLevel === 2 ? 12 : 11;
+
+        doc.setFont('BookkMyungjo', 'bold');
+        doc.setFontSize(fontSize);
+
+        const headingLines = doc.splitTextToSize(token.text, maxWidth);
+        headingLines.forEach((line: string) => {
+          if (yPosition > pageHeight - margin - 20) {
+            doc.addPage();
+            yPosition = margin;
+          }
+          doc.text(line, startX, yPosition);
+          yPosition += fontSize * 0.5;
+        });
+        yPosition += 3;
+        break;
+      }
+
+      case 'paragraph': {
+        // 단락 처리 - 일반 텍스트로 처리 (굵게는 제목으로 사용)
+        doc.setFont('BookkMyungjo', 'normal');
+        doc.setFontSize(10);
+
+        const text = token.text;
+        const lines = doc.splitTextToSize(text, maxWidth);
+
+        lines.forEach((line: string) => {
+          if (yPosition > pageHeight - margin - 20) {
+            doc.addPage();
+            yPosition = margin;
+          }
+          doc.text(line, startX, yPosition);
+          yPosition += 5;
+        });
+        yPosition += 2;
+        break;
+      }
+
+      case 'list': {
+        // 리스트 처리
+        doc.setFont('BookkMyungjo', 'normal');
+        doc.setFontSize(10);
+
+        token.items.forEach((item: any, index: number) => {
+          if (yPosition > pageHeight - margin - 20) {
+            doc.addPage();
+            yPosition = margin;
+          }
+
+          // 불릿 심볼만 표시 (텍스트는 포함하지 않음)
+          const bulletSymbol = token.ordered ? `${index + 1}.` : '•';
+          doc.text(bulletSymbol, startX, yPosition);
+
+          // 항목 텍스트를 불릿 오른쪽에 표시
+          const itemLines = doc.splitTextToSize(item.text, maxWidth - 10);
+          itemLines.forEach((line: string, lineIndex: number) => {
+            if (lineIndex > 0) {
+              // 두 번째 줄부터는 새로운 줄에 표시
+              yPosition += 5;
+              if (yPosition > pageHeight - margin - 20) {
+                doc.addPage();
+                yPosition = margin;
+              }
+            }
+            // 첫 줄은 불릿 옆에, 나머지는 들여쓰기
+            doc.text(line, startX + (lineIndex === 0 ? 5 : 5), yPosition);
+          });
+          yPosition += 5;
+        });
+        yPosition += 2;
+        break;
+      }
+
+      case 'space': {
+        // 공백 처리
+        yPosition += 3;
+        break;
+      }
+
+      default: {
+        // 기타 토큰은 일반 텍스트로 처리
+        if ('text' in token && token.text) {
+          doc.setFont('BookkMyungjo', 'normal');
+          doc.setFontSize(10);
+          const lines = doc.splitTextToSize(token.text, maxWidth);
+          lines.forEach((line: string) => {
+            if (yPosition > pageHeight - margin - 20) {
+              doc.addPage();
+              yPosition = margin;
+            }
+            doc.text(line, startX, yPosition);
+            yPosition += 5;
+          });
+        }
+        break;
+      }
+    }
+  });
+
+  return yPosition;
 };
 
 /**
@@ -184,17 +323,16 @@ export const generateContractPDF = async (contract: Contract): Promise<void> => 
     doc.text('계약 내용', margin, yPosition);
     yPosition += 6;
 
-    doc.setFont('BookkMyungjo', 'normal');
-    doc.setFontSize(10);
-    const descLines = doc.splitTextToSize(contract.description, pageWidth - margin * 2);
-    descLines.forEach((line: string) => {
-      if (yPosition > pageHeight - margin - 20) {
-        doc.addPage();
-        yPosition = margin;
-      }
-      doc.text(line, margin, yPosition);
-      yPosition += 5;
-    });
+    // 마크다운 렌더링 함수 사용
+    yPosition = renderMarkdownToPDF(
+      doc,
+      contract.description,
+      margin,
+      yPosition,
+      pageWidth - margin * 2,
+      pageHeight,
+      margin
+    );
 
     yPosition += 5;
 

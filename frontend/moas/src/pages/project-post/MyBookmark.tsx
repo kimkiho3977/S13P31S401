@@ -99,7 +99,7 @@ export default function MyBookmark() {
       try {
         const response = await getProjects({
           bookmarked: true,
-          size: 50,
+          size: 10,
         });
 
         const convertedProjects = response.items.map(convertToProject);

@@ -679,6 +679,9 @@ export function ProjectForm({ mode, projectId, initialData, onSubmit, onCancel }
       handlePositionChange(activePositionId, 'position', value);
     } else if (openModal === 'province') {
       handleProvinceChange(value);
+      // 시/도 선택 후 자동으로 구/군 모달로 전환
+      setOpenModal('district');
+      return; // 모달을 닫지 않음
     } else if (openModal === 'district') {
       setDistrict(value);
       // districtCode 설정 (PROVINCES에서 현재 province의 code 찾기)
@@ -1402,7 +1405,7 @@ export function ProjectForm({ mode, projectId, initialData, onSubmit, onCancel }
             <MarkdownEditor
               value={description}
               onChange={(value) => setDescription(value)}
-              placeholder="프로젝트 내용을 마크다운으로 작성해주세요 (최대 10000자)"
+              placeholder="프로젝트 내용을 작성해주세요 (최대 10000자)"
               height="500px"
             />
           </div>
@@ -1626,6 +1629,7 @@ export function ProjectForm({ mode, projectId, initialData, onSubmit, onCancel }
           selectedValue={province}
           onSelect={handleModalSelect}
           onClose={() => setOpenModal(null)}
+          autoClose={false}
         />
       )}
 
