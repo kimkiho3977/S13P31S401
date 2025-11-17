@@ -14,25 +14,37 @@ import pictureImg from '@/assets/img/nft/picture.png';
 import etcImg from '@/assets/img/nft/etc.png';
 import completedOverlayImg from '@/assets/img/nft/nft_completed_overlay.png';
 import canceledOverlayImg from '@/assets/img/nft/nft_cancled_overlay.png';
+import activeOverlayImg from '@/assets/img/nft/nft_active_overlay.png';
 
-// NFT 이미지 크기
-const NFT_WIDTH = 400;
+// NFT 이미지 크기 (1:1 비율)
+const NFT_WIDTH = 600;
 const NFT_HEIGHT = 600;
 
 // 텍스트 스타일
 const TEXT_COLOR = '#111111';
+const DATE_COLOR = '#77797E'; // moas-gray-7
 const FONT_FAMILY = 'Pretendard';
-const FONT_SIZE = 32;
-const FONT_WEIGHT = 'bold';
-const LINE_HEIGHT = 45;
-const MAX_WIDTH = 350; // 텍스트 최대 너비 (좌우 여백 25px)
-const MAX_LINES = 2; // 최대 줄 수
+const TITLE_FONT_SIZE = 48;
+const TITLE_FONT_WEIGHT = 'bold';
+const TITLE_LINE_HEIGHT = 60;
+const TITLE_MAX_WIDTH = 520; // 텍스트 최대 너비 (좌우 여백 고려)
+const TITLE_MAX_LINES = 2; // 최대 줄 수
+
+const DATE_FONT_SIZE = 18;
+const DATE_FONT_WEIGHT = '500';
+
+const FOOTER_FONT_SIZE = 16;
+const FOOTER_FONT_WEIGHT = '600';
+const FOOTER_LINE_HEIGHT = 30;
 
 // 레이아웃 위치
-const CATEGORY_BADGE_Y = 25; // 카테고리 배지 Y 위치
-const CATEGORY_BADGE_X = 30; // 카테고리 배지 X 위치 (왼쪽 여백)
-const CATEGORY_BADGE_SCALE = 0.5; // 카테고리 배지 크기 (70%)
-const TITLE_START_Y = 100; // 계약 이름 시작 Y 위치
+const CATEGORY_BADGE_Y = 40; // 카테고리 배지 Y 위치
+const CATEGORY_BADGE_X = 40; // 카테고리 배지 X 위치 (왼쪽 여백)
+const CATEGORY_BADGE_SCALE = 0.6; // 카테고리 배지 크기
+const TEXT_LEFT_MARGIN = 40; // 텍스트 좌측 여백 (배지와 동일)
+const TITLE_START_Y = 120; // 계약 이름 시작 Y 위치 (배지 밑)
+const DATE_Y = 195; // 계약 기간 Y 위치 (제목 밑)
+const FOOTER_START_Y = 520; // 하단 정보 시작 Y 위치 (리더/아티스트)
 
 /**
  * 이미지 로드 함수
@@ -64,12 +76,24 @@ const getCategoryImagePath = (categoryName?: string): string => {
 };
 
 /**
+ * 날짜 포맷팅 (YYYY.MM.DD)
+ */
+const formatDate = (dateString: string): string => {
+  const date = new Date(dateString);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}.${month}.${day}`;
+};
+
+/**
  * 텍스트를 단어 단위로 줄바꿈하고, 2줄 초과 시 말줄임 처리
  */
 const wrapText = (
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
+  maxLines: number = TITLE_MAX_LINES,
 ): string[] => {
   const words = text.split(' ');
   const lines: string[] = [];
@@ -93,19 +117,19 @@ const wrapText = (
     }
 
     // 최대 줄 수 체크
-    if (lines.length >= MAX_LINES) {
+    if (lines.length >= maxLines) {
       break;
     }
   }
 
   // 마지막 줄 추가
-  if (currentLine && lines.length < MAX_LINES) {
+  if (currentLine && lines.length < maxLines) {
     lines.push(currentLine);
   }
 
   // 2줄 초과 시 말줄임 처리
-  if (lines.length >= MAX_LINES) {
-    const lastLine = lines[MAX_LINES - 1];
+  if (lines.length >= maxLines) {
+    const lastLine = lines[maxLines - 1];
     const ellipsis = '...';
     let truncatedLine = lastLine;
 
@@ -114,25 +138,11 @@ const wrapText = (
       truncatedLine = truncatedLine.slice(0, -1);
     }
 
-    lines[MAX_LINES - 1] = truncatedLine + ellipsis;
-    return lines.slice(0, MAX_LINES);
+    lines[maxLines - 1] = truncatedLine + ellipsis;
+    return lines.slice(0, maxLines);
   }
 
   return lines;
-};
-
-/**
- * Canvas에 텍스트를 가운데 정렬하여 그리기
- */
-const drawCenteredText = (
-  ctx: CanvasRenderingContext2D,
-  lines: string[],
-  startY: number,
-) => {
-  lines.forEach((line, index) => {
-    const y = startY + index * LINE_HEIGHT;
-    ctx.fillText(line, NFT_WIDTH / 2, y);
-  });
 };
 
 /**
@@ -171,17 +181,44 @@ export const generateNFTImage = async (
     const badgeHeight = categoryBadge.height * CATEGORY_BADGE_SCALE;
     ctx.drawImage(categoryBadge, CATEGORY_BADGE_X, CATEGORY_BADGE_Y, badgeWidth, badgeHeight);
 
-    // 3. 계약 이름 텍스트 그리기
-    ctx.font = `${FONT_WEIGHT} ${FONT_SIZE}px ${FONT_FAMILY}`;
+    // 3. 계약 이름 텍스트 그리기 (좌측 정렬)
+    ctx.font = `${TITLE_FONT_WEIGHT} ${TITLE_FONT_SIZE}px ${FONT_FAMILY}`;
     ctx.fillStyle = TEXT_COLOR;
-    ctx.textAlign = 'center';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
-    const titleLines = wrapText(ctx, contract.title, MAX_WIDTH);
-    drawCenteredText(ctx, titleLines, TITLE_START_Y);
+    const titleLines = wrapText(ctx, contract.title, TITLE_MAX_WIDTH);
+    titleLines.forEach((line, index) => {
+      const y = TITLE_START_Y + index * TITLE_LINE_HEIGHT;
+      ctx.fillText(line, TEXT_LEFT_MARGIN, y);
+    });
 
-    // 4. 상태별 오버레이 그리기
-    if (status === 'completed') {
+    // 4. 계약 기간 텍스트 그리기 (좌측 정렬, moas-gray-7 색상)
+    ctx.font = `${DATE_FONT_WEIGHT} ${DATE_FONT_SIZE}px ${FONT_FAMILY}`;
+    ctx.fillStyle = DATE_COLOR;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    const dateText = `${formatDate(contract.startAt)} ~ ${formatDate(contract.endAt)}`;
+    ctx.fillText(dateText, TEXT_LEFT_MARGIN, DATE_Y);
+
+    // 5. 하단 리더/아티스트 정보 그리기
+    ctx.font = `${FOOTER_FONT_WEIGHT} ${FOOTER_FONT_SIZE}px ${FONT_FAMILY}`;
+    ctx.fillStyle = TEXT_COLOR;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    const leaderText = `프로젝트 리더: ${contract.leader.nickname}`;
+    const artistText = `아티스트: ${contract.artist.nickname}`;
+
+    ctx.fillText(leaderText, 60, FOOTER_START_Y);
+    ctx.fillText(artistText, 60, FOOTER_START_Y + FOOTER_LINE_HEIGHT);
+
+    // 6. 상태별 오버레이 그리기
+    if (status === 'active') {
+      const activeOverlay = await loadImage(activeOverlayImg);
+      ctx.drawImage(activeOverlay, 0, 0, NFT_WIDTH, NFT_HEIGHT);
+    } else if (status === 'completed') {
       const completedOverlay = await loadImage(completedOverlayImg);
       ctx.drawImage(completedOverlay, 0, 0, NFT_WIDTH, NFT_HEIGHT);
     } else if (status === 'canceled') {
@@ -189,7 +226,7 @@ export const generateNFTImage = async (
       ctx.drawImage(canceledOverlay, 0, 0, NFT_WIDTH, NFT_HEIGHT);
     }
 
-    // 5. Canvas를 Blob으로 변환
+    // 7. Canvas를 Blob으로 변환
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (blob) => {
