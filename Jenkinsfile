@@ -6,6 +6,7 @@ pipeline {
         ADMIN_SERVER = '54.180.99.55'
         ADMIN_USER = 'ubuntu'
         ADMIN_DIR = '/home/ubuntu/moas-admin'
+        DOCKER_BUILDKIT = '1'
     }
     
     stages {
@@ -185,8 +186,7 @@ pipeline {
                 echo '🧹 미사용 Docker 리소스 정리'
                 sh '''
                     rm -f .env
-                    docker system prune -f
-                    docker image prune -f
+                    docker image prune -f --filter "dangling=true"
                 '''
             }
         }
