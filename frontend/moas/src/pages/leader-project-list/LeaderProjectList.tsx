@@ -154,7 +154,7 @@ function LeaderProjectList() {
     try {
       const response = await getMyProjects({
         page: 1,
-        size: 1000,
+        size: 10,
       });
       setAllProjects(response.items || []);
     } catch (error) {

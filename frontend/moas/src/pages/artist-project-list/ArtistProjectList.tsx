@@ -99,7 +99,7 @@ function ArtistProjectList() {
       const response = await getMyApplications({
         status: 'all',
         page: 0,
-        size: 1000,
+        size: 10,
       });
       setAllApplications(response.applications);
     } catch (error) {
@@ -277,10 +277,7 @@ function ArtistProjectList() {
               ) : (
                 <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
                   {contracts.map((contract) => (
-                    <NFTCardSimple
-                      key={contract.contractId}
-                      contract={contract}
-                    />
+                    <NFTCardSimple key={contract.contractId} contract={contract} />
                   ))}
                 </div>
               )}

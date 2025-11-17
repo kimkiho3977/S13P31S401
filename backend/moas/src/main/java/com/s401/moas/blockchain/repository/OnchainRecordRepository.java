@@ -3,6 +3,8 @@ package com.s401.moas.blockchain.repository;
 import com.s401.moas.blockchain.domain.ActionType;
 import com.s401.moas.blockchain.domain.OnchainRecord;
 import com.s401.moas.blockchain.domain.OnchainStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
@@ -25,4 +27,18 @@ public interface OnchainRecordRepository extends JpaRepository<OnchainRecord, Lo
      */
     List<OnchainRecord> findByStatusAndCreatedAtBefore(OnchainStatus status, LocalDateTime dateTime);
 
+    /**
+     * FAILED 상태인 모든 작업을 페이징하여 조회합니다. (updatedAt 기준 내림차순)
+     */
+    Page<OnchainRecord> findByStatusOrderByUpdatedAtDesc(OnchainStatus status, Pageable pageable);
+
+    /**
+     * 특정 ActionType이면서 FAILED 상태인 모든 작업을 페이징하여 조회합니다. (updatedAt 기준 내림차순)
+     */
+    Page<OnchainRecord> findByStatusAndActionTypeOrderByUpdatedAtDesc(OnchainStatus status, ActionType actionType, Pageable pageable);
+
+    /**
+     * 특정 contractId에 해당하는 모든 온체인 기록을 최신순으로 조회합니다.
+     */
+    List<OnchainRecord> findByContractIdOrderByIdDesc(Long contractId);
 }

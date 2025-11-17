@@ -774,6 +774,9 @@ public class ProjectService {
                     Category category = categoryRepository.findById(position.getCategoryId())
                             .orElseThrow(() -> new ResourceNotFoundException("카테고리", position.getCategoryId()));
                     
+                    // 포지션 마감 여부 확인
+                    boolean isPositionClosed = pp.getStatus() == ProjectPosition.PositionStatus.COMPLETED;
+                    
                     return com.s401.moas.project.controller.response.ProjectDetailResponse.PositionInfo.builder()
                             .projectPositionId(pp.getId())
                             .positionId(pp.getPositionId())
@@ -781,6 +784,7 @@ public class ProjectService {
                             .categoryId(position.getCategoryId())
                             .categoryName(category.getCategoryName())
                             .budget(pp.getBudget())
+                            .isClosed(isPositionClosed)
                             .build();
                 })
                 .collect(Collectors.toList());
@@ -930,11 +934,22 @@ public class ProjectService {
             throw ProjectException.projectAlreadyClosed();
         }
 
-        // 5. 프로젝트 마감 처리
+        // 5. 프로젝트의 모든 포지션 조회 및 마감 처리
+        List<ProjectPosition> projectPositions = projectPositionRepository.findByProjectIdAndDeletedAtIsNull(projectId);
+        for (ProjectPosition projectPosition : projectPositions) {
+            // RECRUITING 상태인 포지션만 마감 처리 (이미 마감된 포지션은 건너뜀)
+            if (projectPosition.getStatus() == ProjectPosition.PositionStatus.RECRUITING) {
+                projectPosition.close();
+                projectPositionRepository.save(projectPosition);
+            }
+        }
+
+        // 6. 프로젝트 마감 처리
         project.close();
         projectRepository.save(project);
 
-        log.info("프로젝트 마감 처리 완료 - projectId: {}, memberId: {}", projectId, memberId);
+        log.info("프로젝트 마감 처리 완료 - projectId: {}, memberId: {}, 마감된 포지션 수: {}", 
+                projectId, memberId, projectPositions.size());
     }
 
     /**
@@ -993,11 +1008,12 @@ public class ProjectService {
 
     /**
      * 프로젝트 포지션 마감 처리
+     * 지원자 여부와 관계없이 무조건 마감 처리됩니다.
      * 
      * @param projectId 프로젝트 ID
      * @param positionId 포지션 ID
      * @param memberId 회원 ID (프로젝트 소유권 확인용)
-     * @throws ProjectException 프로젝트 또는 포지션을 찾을 수 없거나, 마감 불가능한 경우
+     * @throws ProjectException 프로젝트 또는 포지션을 찾을 수 없는 경우
      */
     @Transactional
     public void closePosition(Integer projectId, Long positionId, Integer memberId) {
@@ -1024,7 +1040,7 @@ public class ProjectService {
             throw ProjectException.projectPositionMismatch();
         }
 
-        // 6. 포지션 마감 처리 (이미 마감된 경우 예외 발생)
+        // 6. 포지션 마감 처리 (지원자 여부와 관계없이 무조건 마감, 이미 마감된 경우는 그대로 유지)
         projectPosition.close();
         projectPositionRepository.save(projectPosition);
 
