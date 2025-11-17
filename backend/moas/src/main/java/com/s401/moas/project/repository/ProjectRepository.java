@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import com.s401.moas.project.repository.projection.ProjectStatsProjection;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -334,7 +336,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT r.id AS project_id, c.category_name, pos.position_name, pp.budget
             FROM project r
-            JOIN project_position pp ON pp.project_id = r.id AND pp.deleted_at IS NULL
+            JOIN project_position pp ON pp.project_id = r.id
             JOIN position pos ON pos.id = pp.position_id
             JOIN category c ON c.id = pos.category_id
             WHERE r.id IN (:ids)
@@ -696,6 +698,30 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query("SELECT p.title FROM Project p WHERE p.id = :id")
     Optional<String> findTitleById(@Param("id") Integer id);
+
+    /**
+     * 관리자용: 리더가 등록한 프로젝트 목록 조회 (삭제된 프로젝트 포함)
+     */
+    @Query("SELECT p FROM Project p " +
+            "WHERE (:memberId IS NULL OR p.memberId = :memberId) " +
+            "AND (:keyword IS NULL OR :keyword = '' OR p.title LIKE %:keyword%) " +
+            "ORDER BY p.createdAt DESC")
+    Page<Project> findAllProjectsForAdmin(
+            @Param("memberId") Integer memberId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
+    /**
+     * 관리자용: 프로젝트 상태별 통계 조회
+     */
+    @Query("SELECT new com.s401.moas.project.repository.projection.ProjectStatsProjection(" +
+            "SUM(CASE WHEN p.deletedAt IS NULL AND p.closedAt IS NULL THEN 1 ELSE 0 END), " +
+            "SUM(CASE WHEN p.deletedAt IS NULL AND p.closedAt IS NOT NULL THEN 1 ELSE 0 END), " +
+            "SUM(CASE WHEN p.deletedAt IS NOT NULL THEN 1 ELSE 0 END), " +
+            "COUNT(p)" +
+            ") FROM Project p")
+    ProjectStatsProjection getProjectStatsForAdmin();
 
     /**
      * 유사 프로젝트 카드 조회용 인터페이스
