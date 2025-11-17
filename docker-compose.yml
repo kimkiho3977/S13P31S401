@@ -3,12 +3,13 @@ version: '3.8'
 services:
   backend:
     build: ./backend/moas
-    container_name: moas-backend-dev
+    container_name: moas-backend-prod
     ports:
       - "8081:8080"
     env_file:
       - .env
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
       - SPRING_DATA_REDIS_HOST=moas-redis
       - SPRING_DATA_REDIS_PORT=6379
       - SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD}
@@ -25,7 +26,7 @@ services:
       context: ./frontend/moas
       args:
         - VITE_API_URL=http://K13S401.p.ssafy.io:8081
-    container_name: moas-frontend-dev
+    container_name: moas-frontend-prod
     ports:
       - "3000:80"
     depends_on:
@@ -64,8 +65,6 @@ services:
       - "3001:3000"
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
-      #- GF_SERVER_ROOT_URL=https://k13s401.p.ssafy.io/admin/logs
-      #- GF_SERVER_SERVE_FROM_SUB_PATH=true
     volumes:
       - grafana-data:/var/lib/grafana
     depends_on:

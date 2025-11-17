@@ -2,10 +2,11 @@ pipeline {
     agent any
     
     environment {
-        SPRING_PROFILES_ACTIVE = 'dev'
+        SPRING_PROFILES_ACTIVE = 'prod'
         ADMIN_SERVER = '54.180.99.55'
         ADMIN_USER = 'ubuntu'
         ADMIN_DIR = '/home/ubuntu/moas-admin'
+        DOCKER_BUILDKIT = '1'
     }
     
     stages {
@@ -27,6 +28,9 @@ pipeline {
             steps {
                 echo '🔨 백엔드 빌드 & 배포'
                 withCredentials([
+                    string(credentialsId: 'DB_USERNAME', variable: 'DB_USERNAME'),  // 추가
+                    string(credentialsId: 'DB_PASSWORD', variable: 'DB_PASSWORD'),  // 추가
+                    string(credentialsId: 'DB_URL', variable: 'DB_URL'),
                     string(credentialsId: 'DEV_DB_USERNAME', variable: 'DEV_DB_USERNAME'),
                     string(credentialsId: 'DEV_DB_PASSWORD', variable: 'DEV_DB_PASSWORD'),
                     string(credentialsId: 'JWT_SECRET', variable: 'JWT_SECRET'),
@@ -50,6 +54,9 @@ pipeline {
                     sh """
                         echo 'DEV_DB_USERNAME=${DEV_DB_USERNAME}' > .env
                         echo 'DEV_DB_PASSWORD=${DEV_DB_PASSWORD}' >> .env
+                        echo 'DB_USERNAME=${DB_USERNAME}' > .env
+                        echo 'DB_PASSWORD=${DB_PASSWORD}' >> .env
+                        echo 'DB_URL=${DB_URL}' >> .env
                         echo 'JWT_SECRET=${JWT_SECRET}' >> .env
                         echo 'AWS_S3_ACCESS_KEY=${AWS_S3_ACCESS_KEY}' >> .env
                         echo 'AWS_S3_SECRET_KEY=${AWS_S3_SECRET_KEY}' >> .env
@@ -185,8 +192,7 @@ pipeline {
                 echo '🧹 미사용 Docker 리소스 정리'
                 sh '''
                     rm -f .env
-                    docker system prune -f
-                    docker image prune -f
+                    docker image prune -f --filter "dangling=true"
                 '''
             }
         }

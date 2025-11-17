@@ -1,20 +1,12 @@
-app:
-  cors:
-    allowed-origins:
-      - http://localhost:3000 # 프론트 로컬(개발용)
-      - http://localhost:5173
-      - http://localhost:5174
-      - https://k13s401.p.ssafy.io
-    allowed-headers: Content-Type, Authorization, X-CSRF-Token
-    allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
-    allow-credentials: true
-  metadata:
-    base-uri: https://k13s401.p.ssafy.io/api/metadata
 spring:
-  # 데이터베이스 설정
+  config:
+    activate:
+      on-profile: dev
+
+  # 데이터베이스 설정 (로컬)
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://K13S401.p.ssafy.io:3306/moas_db?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    url: jdbc:mysql://k13s401.p.ssafy.io:3306/moas_db?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     username: ${DEV_DB_USERNAME}
     password: ${DEV_DB_PASSWORD}
     hikari:
@@ -25,7 +17,7 @@ spring:
   # JPA 설정
   jpa:
     hibernate:
-      ddl-auto: validate # 개발 중에는 update, 나중에 validate로 변경
+      ddl-auto: update
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
@@ -33,52 +25,26 @@ spring:
         show_sql: true
     show-sql: true
 
+  # JWT 설정 (개발용 - 긴 만료시간)
   jwt:
     secret: ${JWT_SECRET}
     access:
-      expires-ms: 2592000000 # 30일 (개발용)
+      expires-ms: 2592000000 # 30일
     refresh:
       expires-ms: 2592000000 # 30일
 
-  # Redis 설정
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
-      timeout: 3000
-
-  # 파일 업로드 설정 (필요시)
-#  servlet:
-#    multipart:
-#      max-file-size: 10MB
-#      max-request-size: 10MB
-
-blockchain:
-  network:
-    # .env 파일의 BLOCKCHAIN_RPC_URL 변수를 참조
-    rpc-url: "${BLOCKCHAIN_RPC_URL}"
-    ws-url: "${BLOCKCHAIN_WS_URL}"
-  wallet:
-    # .env 파일의 SERVER_WALLET_PRIVATE_KEY 변수를 참조
-    private-key: "${SERVER_WALLET_PRIVATE_KEY}"
-  contract:
-    # .env 파일의 MOAS_CONTRACT_ADDRESS 변수를 참조
-    moas-address: "${MOAS_CONTRACT_ADDRESS}"
-    # .env 파일의 FORWARDER_CONTRACT_ADDRESS 변수를 참조
-    forwarder-address: "${FORWARDER_CONTRACT_ADDRESS}"
-
-eip712:
-  domain:
-    name: "MOASContract"
-    version: "1"
-  chain-id: "${BLOCKCHAIN_CHAIN_ID}"
-  verifying-contract: "${MOAS_CONTRACT_ADDRESS}" # 배포된 스마트 컨트랙트 주소
-
-toss:
-  payments:
-    secret-key: ${TOSS_PAYMENTS_SECRET_KEY}
-    api-url: ${TOSS_PAYMENTS_API_URL}
+# CORS 설정 (로컬 개발용)
+app:
+  cors:
+    allowed-origins:
+      - http://localhost:3000
+      - http://localhost:5173
+      - http://localhost:5174
+    allowed-headers: [Content-Type, Authorization, X-CSRF-Token]
+    allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+    allow-credentials: true
+  metadata:
+    base-uri: http://localhost:8080/api/metadata
 
 # 로깅
 logging:
@@ -87,7 +53,3 @@ logging:
     com.s401.moas: debug
     org.hibernate.SQL: debug
     org.hibernate.type.descriptor.sql.BasicBinder: trace
-
-# 서버 포트
-server:
-  port: 8080
