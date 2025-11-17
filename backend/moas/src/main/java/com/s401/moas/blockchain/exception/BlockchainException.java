@@ -16,6 +16,10 @@ public class BlockchainException extends BaseException {
 
     // === 정적 팩토리 메소드들 ===
 
+    public static BlockchainException onchainRecordNotFound() {
+        return new BlockchainException(BlockchainErrorCode.ONCHAIN_RECORD_NOT_FOUND);
+    }
+
     public static BlockchainException transactionFailed() {
         return new BlockchainException(BlockchainErrorCode.TRANSACTION_FAILED);
     }
@@ -39,5 +43,13 @@ public class BlockchainException extends BaseException {
 
     public static BlockchainException rpcConnectionError(Throwable cause) {
         return new BlockchainException(BlockchainErrorCode.RPC_CONNECTION_ERROR, cause);
+    }
+
+    public static BlockchainException cannotRetryUnfailedJob() {
+        return new BlockchainException(BlockchainErrorCode.CANNOT_RETRY_UNFAILED_JOB);
+    }
+
+    public static BlockchainException alreadySucceededJobExists() {
+        return new BlockchainException(BlockchainErrorCode.ALREADY_SUCCEEDED_JOB_EXISTS);
     }
 }

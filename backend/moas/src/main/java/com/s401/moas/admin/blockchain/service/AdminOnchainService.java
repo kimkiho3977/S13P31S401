@@ -77,4 +77,55 @@ public class AdminOnchainService {
         // 5. 조회된 모든 정보를 DTO 생성자에 전달하여 최종 응답 객체를 만듭니다.
         return OnchainRecordDetailDto.of(targetRecord, contract, leader, artist, history);
     }
+
+    /**
+     * 관리자가 실패한 온체인 작업을 수동으로 재시도합니다.
+     *
+     * @param recordId 재시도할 OnchainRecord의 ID
+     * @return 새로 생성된 OnchainRecord의 ID
+     */
+    @Transactional
+    public RetryResponseDto retryFailedJob(Long recordId) {
+        log.info("[관리자 재시도] OnchainRecord ID {}에 대한 재시도를 시작합니다.", recordId);
+
+        // 1. 재시도 대상 레코드를 조회합니다.
+        OnchainRecord failedRecord = onchainRecordRepository.findById(recordId)
+                .orElseThrow(BlockchainException::onchainRecordNotFound);
+
+        // 2. [검증 1] 재시도 대상이 'FAILED' 상태인지 확인합니다.
+        if (failedRecord.getStatus() != OnchainStatus.FAILED) {
+            throw BlockchainException.cannotRetryUnfailedJob(); // 409 Conflict
+        }
+
+        // 3. [검증 2] 동일한 contractId와 actionType으로 이미 성공한 작업이 있는지 확인합니다.
+        boolean alreadySucceeded = onchainRecordRepository.existsByContractIdAndActionTypeAndStatus(
+                failedRecord.getContractId(),
+                failedRecord.getActionType(),
+                OnchainStatus.SUCCEEDED
+        );
+
+        if (alreadySucceeded) {
+            throw BlockchainException.alreadySucceededJobExists(); // 409 Conflict
+        }
+
+        // 4. 재시도 로직 실행: 원본 작업의 종류에 맞는 이벤트를 다시 발행합니다.
+        Long contractId = failedRecord.getContractId();
+
+        switch (failedRecord.getActionType()) {
+            case MINT -> eventPublisher.publishEvent(new ContractPaidEvent(contractId));
+            case UPDATE_STATUS -> eventPublisher.publishEvent(new ContractCompletedEvent(contractId));
+            case BURN -> eventPublisher.publishEvent(new ContractCanceledEvent(contractId));
+            default -> throw new IllegalStateException("알 수 없는 ActionType입니다: " + failedRecord.getActionType());
+        }
+
+        log.info("[관리자 재시도] Contract ID {}에 대한 {} 이벤트를 성공적으로 다시 발행했습니다.",
+                contractId, failedRecord.getActionType());
+
+        // 5. 참고: 새로운 OnchainRecord는 이벤트 리스너(ContractCommandListener)가 생성하게 됩니다.+
+        OnchainRecord newRecord = onchainRecordRepository
+                .findTopByContractIdAndActionTypeOrderByIdDesc(contractId, failedRecord.getActionType())
+                .orElseThrow(() -> new IllegalStateException("재시도 후 새 레코드를 찾을 수 없습니다."));
+
+        return new RetryResponseDto(newRecord.getId());
+    }
 }

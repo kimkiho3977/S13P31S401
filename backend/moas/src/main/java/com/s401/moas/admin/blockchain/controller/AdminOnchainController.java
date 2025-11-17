@@ -40,4 +40,13 @@ public class AdminOnchainController {
         OnchainRecordDetailDto recordDetails = adminOnchainService.getOnchainRecordDetails(recordId);
         return ResponseEntity.ok(recordDetails);
     }
+
+    @PostMapping("/{recordId}/retry")
+    public ResponseEntity<RetryResponseDto> retryFailedJob(
+            @PathVariable Long recordId
+    ) {
+        RetryResponseDto response = adminOnchainService.retryFailedJob(recordId);
+        // 202 Accepted: 요청이 접수되었으며, 비동기적으로 처리될 것임을 나타냄
+        return ResponseEntity.accepted().body(response);
+    }
 }
