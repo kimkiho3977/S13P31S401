@@ -1,11 +1,10 @@
 // src/pages/admin/projectPost/ProjectPost.tsx
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AllProjects } from './components/AllProjects';
 import { SearchProjects } from './components/SearchProjects';
 import { ProjectStatistics } from './components/ProjectStatsView';
 import { AllApplications } from './components/AllApplications';
 import { SearchApplications } from './components/SearchApplications';
-import { getLeaderProjects } from '@/api/admin/project';
 
 type MainTab = 'announcement' | 'application';
 type AnnouncementTab = 'all' | 'search' | 'statistics';
