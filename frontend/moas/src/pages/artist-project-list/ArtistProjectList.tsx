@@ -5,6 +5,7 @@ import { ProjectListCard } from './components/ProjectListCard';
 import { NFTCardSimple } from '../contract-list/components/NFTCardSimple';
 import { ContractStatusGuide } from './components/ContractStatusGuide';
 import { ContractDetailModal } from './components/ContractDetailModal';
+import { ApplicationViewModal } from './components/ApplicationViewModal';
 import { ArtistSidebar } from './components/ArtistSidebar';
 import { Pagination } from './components/Pagination';
 import { FilterButton } from './components/FilterButton';
@@ -32,6 +33,19 @@ function ArtistProjectList() {
 
   const [contractModalOpen, setContractModalOpen] = useState(false);
   const [selectedContractId, setSelectedContractId] = useState<number | null>(null);
+
+  const [applicationModalOpen, setApplicationModalOpen] = useState(false);
+  const [selectedApplicationId, setSelectedApplicationId] = useState<number | null>(null);
+
+  const handleViewApplication = (applicationId: number) => {
+    setSelectedApplicationId(applicationId);
+    setApplicationModalOpen(true);
+  };
+
+  const handleCloseApplicationModal = () => {
+    setApplicationModalOpen(false);
+    setSelectedApplicationId(null);
+  };
 
   // 지원 현황 필터별 개수 계산
   const applicationCounts = useMemo(() => {
@@ -261,6 +275,7 @@ function ArtistProjectList() {
                       application={application}
                       section={activeSection}
                       onCancelApplication={handleCancelApplication}
+                      onViewApplication={handleViewApplication}
                     />
                   ))}
                 </div>
@@ -301,6 +316,12 @@ function ArtistProjectList() {
           setContractModalOpen(false);
           setSelectedContractId(null);
         }}
+      />
+
+      <ApplicationViewModal
+        isOpen={applicationModalOpen}
+        applicationId={selectedApplicationId}
+        onClose={handleCloseApplicationModal}
       />
     </div>
   );
