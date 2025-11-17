@@ -50,6 +50,59 @@ public class ProjectDetailResponse {
     
     private Boolean isClosed;
 
+    private List<SimilarCard> similar;
+
+    @Getter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SimilarCard {
+        private Integer projectId;
+        private String title;
+        private String thumbnailUrl;
+        private String categoryName;
+        private String locationText;
+        private String leaderNickname;
+        private String leaderProfileImageUrl;
+        private Long totalBudget;
+        
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'")
+        private OffsetDateTime startAt;
+        
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'")
+        private OffsetDateTime endAt;
+        
+        private List<PositionBrief> positions;
+
+        public static SimilarCard from(com.s401.moas.project.repository.ProjectRepository.ProjectCardRow row, List<PositionBrief> positions) {
+            return SimilarCard.builder()
+                    .projectId(row.getProjectId())
+                    .title(row.getTitle())
+                    .thumbnailUrl(row.getThumbnailUrl())
+                    .categoryName(row.getCategoryName())
+                    .locationText(row.getLocationText())
+                    .leaderNickname(row.getLeaderNickname())
+                    .leaderProfileImageUrl(row.getLeaderProfileImageUrl())
+                    .totalBudget(row.getTotalBudget())
+                    .startAt(row.getStartAt() != null ? 
+                            row.getStartAt().toInstant().atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime() : null)
+                    .endAt(row.getEndAt() != null ? 
+                            row.getEndAt().toInstant().atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime() : null)
+                    .positions(positions)
+                    .build();
+        }
+    }
+
+    @Getter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PositionBrief {
+        private String categoryName;
+        private String positionName;
+        private Long budget;
+    }
+
     @Getter
     @Builder
     @NoArgsConstructor
@@ -79,7 +132,8 @@ public class ProjectDetailResponse {
         private String positionName;
         private Integer categoryId;
         private String categoryName;
-        private Integer budget;
+        private Long budget;
+        private Boolean isClosed;
     }
 
     @Getter

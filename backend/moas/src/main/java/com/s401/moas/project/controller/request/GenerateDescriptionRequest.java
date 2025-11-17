@@ -65,8 +65,8 @@ public class GenerateDescriptionRequest implements DateRange {
         @NotNull(message = "포지션 ID는 필수입니다.")
         private Integer positionId;
 
-        @Min(value = 0, message = "예산은 0 이상이어야 합니다.")
-        private Integer budget; // null 가능 (협의 가능)
+        @Min(value = 1000, message = "예산은 1,000 이상이어야 합니다.")
+        private Long budget; // null 가능 (협의 가능)
     }
 }
 

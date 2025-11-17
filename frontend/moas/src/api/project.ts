@@ -4,6 +4,8 @@ import apiClient from './axios';
 import type {
   CreateProjectRequest,
   CreateProjectResponse,
+  UpdateProjectRequest,
+  UpdateProjectResponse,
   ProjectListResponse,
   ApplicationsResponse,
   ProjectDetailResponse, // 추가
@@ -49,20 +51,15 @@ export const createProject = async (
 ): Promise<CreateProjectResponse> => {
   const formData = new FormData();
 
-  // 날짜를 ISO 형식으로 변환
-  const formatDateTime = (date: string) => {
-    return new Date(date).toISOString();
-  };
-
-  // JSON 데이터 준비
+  // JSON 데이터 준비 (날짜는 이미 ISO 형식)
   const projectData = {
     districtCode: data.districtCode,
     title: data.title,
     summary: data.summary,
     description: data.description,
-    startAt: formatDateTime(data.startDate),
-    endAt: formatDateTime(data.endDate),
-    applyDeadline: formatDateTime(data.deadline),
+    startAt: data.startDate, // ProjectForm에서 이미 ISO 형식으로 전달됨
+    endAt: data.endDate,
+    applyDeadline: data.deadline,
     positions: data.positions.map(pos => ({
       positionId: pos.positionId,
       budget: parseInt(pos.budget.replace(/,/g, ''), 10),
@@ -95,6 +92,7 @@ export const getProjects = async (
     positionIds?: string;
     provinceCode?: string;
     districtCodes?: string;
+    bookmarked?: boolean; // 이것만 추가됨
     page?: number;
     size?: number;
     sort?: string;
@@ -107,6 +105,7 @@ export const getProjects = async (
       positionIds: params.positionIds || '',
       provinceCode: params.provinceCode || '',
       districtCodes: params.districtCodes || '',
+      bookmarked: params.bookmarked, // 이것만 추가됨
       page: params.page || 1,
       size: params.size || 20,
       sort: params.sort || 'created',
@@ -156,43 +155,36 @@ export const getProjectById = async (
 
 /**
  * 프로젝트 수정
+ * PATCH 요청으로 부분 업데이트
+ * multipart/form-data 형식으로 파일과 함께 전송
  */
 export const updateProject = async (
   projectId: number,
-  data: Partial<CreateProjectRequest>
-): Promise<CreateProjectResponse> => {
+  data: UpdateProjectRequest & { thumbnail?: File }
+): Promise<UpdateProjectResponse> => {
   const formData = new FormData();
 
-  const formatDateTime = (date: string) => {
-    return new Date(date).toISOString();
-  };
+  // JSON 데이터 준비
+  const projectData: Partial<UpdateProjectRequest> = {};
 
-  const projectData: Record<string, any> = {};
-
-  if (data.districtCode) projectData.districtCode = data.districtCode;
-  if (data.title) projectData.title = data.title;
-  if (data.summary) projectData.summary = data.summary;
-  if (data.description) projectData.description = data.description;
-  if (data.startDate) projectData.startAt = formatDateTime(data.startDate);
-  if (data.endDate) projectData.endAt = formatDateTime(data.endDate);
-  if (data.deadline) projectData.applyDeadline = formatDateTime(data.deadline);
-
-  if (data.positions) {
-    projectData.positions = data.positions.map(pos => ({
-      positionId: pos.positionId,
-      budget: typeof pos.budget === 'string'
-        ? parseInt(pos.budget.replace(/,/g, ''), 10)
-        : pos.budget,
-    }));
-  }
+  if (data.title !== undefined) projectData.title = data.title;
+  if (data.summary !== undefined) projectData.summary = data.summary;
+  if (data.description !== undefined) projectData.description = data.description;
+  if (data.districtId !== undefined) projectData.districtId = data.districtId;
+  if (data.thumbnailUrl !== undefined) projectData.thumbnailUrl = data.thumbnailUrl;
+  if (data.applyDeadline !== undefined) projectData.applyDeadline = data.applyDeadline;
+  if (data.startAt !== undefined) projectData.startAt = data.startAt;
+  if (data.endAt !== undefined) projectData.endAt = data.endAt;
+  if (data.positions !== undefined) projectData.positions = data.positions;
 
   formData.append('data', JSON.stringify(projectData));
 
+  // 썸네일 파일이 있으면 추가
   if (data.thumbnail) {
     formData.append('thumbnail', data.thumbnail);
   }
 
-  const response = await apiClient.put<CreateProjectResponse>(
+  const response = await apiClient.patch<UpdateProjectResponse>(
     `/projects/${projectId}`,
     formData,
     {
@@ -223,3 +215,41 @@ export const getProjectApplications = async (
   );
   return response.data;
 };
+
+/**
+ * 프로젝트 마감
+ * 기간 종료 전 마감 처리
+ */
+export const closeProject = async (projectId: number): Promise<void> => {
+  await apiClient.patch(`/projects/${projectId}/close`, {});
+};
+
+/**
+ * 프로젝트 포지션 마감
+ * 특정 포지션에 대한 모집 마감 처리
+ */
+export const closeProjectPosition = async (
+  projectId: number,
+  positionId: number
+): Promise<void> => {
+  await apiClient.patch(`/projects/${projectId}/positions/${positionId}/close`, {});
+};
+
+/**
+ * 프로젝트 포지션 삭제 가능 여부 조회
+ */
+export interface CheckPositionDeletableResponse {
+  deletable: boolean;
+  message: string;
+}
+
+export const checkPositionDeletable = async (
+  projectId: number,
+  positionId: number
+): Promise<CheckPositionDeletableResponse> => {
+  const response = await apiClient.get<CheckPositionDeletableResponse>(
+    `/projects/${projectId}/positions/${positionId}/deletable`
+  );
+  return response.data;
+};
+

@@ -15,6 +15,8 @@ export interface ProjectItem {
   id: number;
   title: string;
   summary: string;
+  leaderNickname: string; // 
+  leaderProfileImageUrl: string | null; // 
   thumbnailUrl: string | null;
   isOnline: boolean;
   provinceCode: string;
@@ -32,7 +34,7 @@ export interface ProjectItem {
   isClosed: boolean; // 프로젝트 마감 여부
 }
 
-// ⭐ 프로젝트 상세 조회 API 응답 타입 (NEW)
+// 프로젝트 상세 조회 API 응답 타입 (NEW)
 export interface ProjectDetailResponse {
   projectId: number;
   title: string;
@@ -73,7 +75,7 @@ export interface ProjectListResponse {
 }
 
 // 프론트엔드에서 사용하는 Project 타입 (변환된 형태)
-export interface Project extends Omit<ProjectItem, 'startAt' | 'endAt'> {
+export interface Project extends Omit<ProjectItem, 'startAt' | 'endAt' | 'leaderNickname' | 'leaderProfileImageUrl'> {
   // 기존 필드
   mainCategoryId: number;
   subCategoryIds: number[];
@@ -91,6 +93,9 @@ export interface Project extends Omit<ProjectItem, 'startAt' | 'endAt'> {
   // ProjectItem의 날짜 필드도 유지 (호환성)
   startAt: string | number;
   endAt: string | number;
+  // 리더 정보 (API에서 받은 것) - optional로 재정의
+  leaderNickname?: string;
+  leaderProfileImageUrl?: string | null;
 }
 
 // 프로젝트 등록 요청 타입
@@ -107,6 +112,59 @@ export interface CreateProjectRequest {
     budget: string;
   }>;
   thumbnail: File;
+}
+
+// 프로젝트 수정 요청 타입 (부분 업데이트)
+export interface UpdateProjectRequest {
+  title?: string;
+  summary?: string;
+  description?: string;
+  districtId?: number;
+  thumbnailUrl?: string;
+  applyDeadline?: string; // ISO 8601
+  startAt?: string; // ISO 8601
+  endAt?: string; // ISO 8601
+  positions?: Array<{
+    positionId: number;
+    budget: number;
+    headcount: number;
+  }>;
+}
+
+// 프로젝트 수정 응답 타입
+export interface UpdateProjectResponse {
+  projectId: number;
+  title: string;
+  summary: string;
+  description: string;
+  thumbnailUrl: string | null;
+  province: {
+    id: number;
+    nameKo: string;
+  } | null;
+  district: {
+    id: number;
+    nameKo: string;
+  } | null;
+  positions: Array<{
+    positionId: number;
+    positionName: string;
+    categoryId: number;
+    categoryName: string;
+    budget: number;
+    headcount: number;
+  }>;
+  viewCount: number;
+  applyDeadline: string;
+  startAt: string;
+  endAt: string;
+  leader: {
+    userId: number;
+    nickname: string;
+    profileImageUrl: string | null;
+  };
+  createdAt: string;
+  updatedAt: string;
 }
 
 // 프로젝트 등록 응답 타입
@@ -148,4 +206,60 @@ export interface ApplicationItem {
 // 지원서 목록 응답
 export interface ApplicationsResponse {
   applications: ApplicationItem[];
+}
+
+// 유사 프로젝트 포지션 타입
+export interface SimilarProjectPosition {
+  categoryName: string;
+  positionName: string;
+  budget: number;
+}
+
+// 유사 프로젝트 아이템 타입
+export interface SimilarProjectItem {
+  projectId: number;
+  title: string;
+  thumbnailUrl: string | null;
+  categoryName: string;
+  locationText: string;
+  leaderNickname: string;
+  leaderProfileImageUrl: string | null;
+  totalBudget: number;
+  startAt: string; // ISO 8601
+  endAt: string; // ISO 8601
+  positions: SimilarProjectPosition[];
+}
+
+// ProjectDetailResponse에 similar 필드 추가
+export interface ProjectDetailResponse {
+  projectId: number;
+  title: string;
+  summary: string;
+  description: string;
+  thumbnailUrl: string | null;
+  province: {
+    id: number;
+    nameKo: string;
+  } | null;
+  district: {
+    id: number;
+    code: string;
+    nameKo: string;
+  } | null;
+  positions: ProjectPosition[];
+  viewCount: number;
+  applyDeadline: string;
+  startAt: string;
+  endAt: string;
+  leader: {
+    userId: number;
+    nickname: string;
+    profileImageUrl: string | null;
+    reviewCount: number;
+    averageRating: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+  isClosed: boolean;
+  similar: SimilarProjectItem[]; // 추가
 }

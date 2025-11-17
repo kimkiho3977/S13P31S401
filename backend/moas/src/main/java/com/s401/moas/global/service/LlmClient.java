@@ -1,4 +1,4 @@
-package com.s401.moas.project.service.assistant;
+package com.s401.moas.global.service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -218,7 +218,7 @@ public class LlmClient {
      * 폴백 응답 반환
      */
     private String getFallbackResponse() {
-        return "프로젝트 설명 생성에 실패했습니다. 입력하신 정보를 바탕으로 직접 작성해주세요.";
+        return "AI 응답 생성에 실패했습니다. 입력하신 정보를 바탕으로 직접 작성해주세요.";
     }
 }
 

@@ -12,7 +12,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getProjectApplications } from '@/api/contract';
-import { getProjectById } from '@/api/project';
+import { getProjectById, closeProjectPosition } from '@/api/project';
 import type { ProjectApplicationItem } from '@/types/contract';
 
 import defaultProfile from '@/assets/header/default_profile/default_profile_1.png';
@@ -73,6 +73,10 @@ function ApplicantListPage() {
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
   const [showNotImplementedModal, setShowNotImplementedModal] = useState(false);
+  const [closeConfirmModalOpen, setCloseConfirmModalOpen] = useState(false);
+  const [positionToClose, setPositionToClose] = useState<number | null>(null);
+  const [closeSuccessModalOpen, setCloseSuccessModalOpen] = useState(false);
+  const [closeErrorMessage, setCloseErrorMessage] = useState('');
 
   // applicationStatus를 UI 상태로 매핑 (통계 카드용)
   const mapApplicationStatusToUIStatus = (
@@ -131,13 +135,20 @@ function ApplicantListPage() {
         // 포지션별로 그룹핑
         const positionMap = new Map<number, Position>();
 
-        // 1. 먼저 프로젝트의 모든 포지션을 초기화
-        projectInfo.positions.forEach((projectPosition) => {
+        // 1. 먼저 지원 목록 API의 포지션 정보를 사용하여 초기화 (positionStatus 포함)
+        applicationsResponse.positions.forEach((projectPosition) => {
+          const mappedStatus = projectPosition.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed';
+          console.log('[ApplicantList] Position mapping:', {
+            positionId: projectPosition.projectPositionId,
+            positionName: projectPosition.positionName,
+            apiStatus: projectPosition.positionStatus,
+            mappedStatus,
+          });
           positionMap.set(projectPosition.projectPositionId, {
             id: projectPosition.projectPositionId,
             category: projectPosition.categoryName,
             position: projectPosition.positionName,
-            status: 'recruiting', // 기본값, applications에서 업데이트됨
+            status: mappedStatus,
             recruitCount: '0/0',
             applicants: [],
           });
@@ -161,8 +172,8 @@ function ApplicantListPage() {
 
           const position = positionMap.get(positionId)!;
 
-          // 포지션 상태 업데이트
-          position.status = application.position.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed';
+          // 포지션 상태는 1단계에서 applicationsResponse.positions로 이미 설정됨
+          // applications[].position에는 positionStatus 필드가 없으므로 여기서 업데이트하지 않음
 
           // applicationStatus를 기반으로 UI 상태 결정 (통계 카드용)
           const uiStatus = mapApplicationStatusToUIStatus(application.applicationStatus);
@@ -288,8 +299,129 @@ function ApplicantListPage() {
   };
 
   const handleCloseRecruit = (positionId: number) => {
-    console.log('모집 마감:', positionId);
-    setShowNotImplementedModal(true);
+    setPositionToClose(positionId);
+    setCloseConfirmModalOpen(true);
+  };
+
+  // 포지션 마감 확인
+  const handleClosePositionConfirm = async () => {
+    if (positionToClose !== null && projectId) {
+      try {
+        await closeProjectPosition(Number(projectId), positionToClose);
+
+        // 데이터 새로고침
+        const [projectInfo, applicationsResponse] = await Promise.all([
+          getProjectById(Number(projectId)),
+          getProjectApplications(Number(projectId)),
+        ]);
+
+        // 포지션별로 그룹핑 (기존 로직 재사용)
+        const positionMap = new Map<number, Position>();
+
+        projectInfo.positions.forEach((projectPosition) => {
+          positionMap.set(projectPosition.projectPositionId, {
+            id: projectPosition.projectPositionId,
+            category: projectPosition.categoryName,
+            position: projectPosition.positionName,
+            status: 'recruiting',
+            recruitCount: '0/0',
+            applicants: [],
+          });
+        });
+
+        applicationsResponse.applications.forEach((application: ProjectApplicationItem) => {
+          const posId = application.position.projectPositionId;
+
+          if (!positionMap.has(posId)) {
+            positionMap.set(posId, {
+              id: posId,
+              category: application.position.categoryName || '카테고리',
+              position: application.position.positionName,
+              status: application.position.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed',
+              recruitCount: '0/0',
+              applicants: [],
+            });
+          }
+
+          const position = positionMap.get(posId)!;
+          position.status = application.position.positionStatus === 'RECRUITING' ? 'recruiting' : 'closed';
+
+          const uiStatus = mapApplicationStatusToUIStatus(application.applicationStatus);
+          const statusLabel = getApplicationStatusLabel(application.applicationStatus);
+
+          position.applicants.push({
+            id: application.applicationId,
+            name: application.applicant.nickname,
+            profileImage: application.applicant.profileImageUrl || defaultProfile,
+            rating: application.applicant.averageRating,
+            reviewCount: application.applicant.reviewCount,
+            appliedDate: new Date(application.createdAt).toLocaleDateString('ko-KR'),
+            status: uiStatus,
+            statusLabel: statusLabel,
+            introduction: application.message || '',
+            contractStatus: application.contractStatus,
+            contractId: application.contractId,
+            userId: application.applicant.userId,
+          });
+        });
+
+        positionMap.forEach((position) => {
+          const total = position.applicants.length;
+          const contracted = position.applicants.filter((a) => a.status === 'contracted').length;
+          position.recruitCount = `${contracted}/${total}`;
+        });
+
+        setProjectData({
+          id: Number(projectId),
+          name: projectInfo.title,
+          positions: Array.from(positionMap.values()),
+        });
+
+        setCloseSuccessModalOpen(true);
+      } catch (error: any) {
+        console.error('포지션 마감 실패:', error);
+
+        let errorMessage = '포지션 마감에 실패했습니다.';
+
+        if (error.response) {
+          const { status } = error.response;
+
+          switch (status) {
+            case 400:
+              errorMessage = '요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.';
+              break;
+            case 401:
+              errorMessage = '인증이 필요합니다.';
+              break;
+            case 403:
+              errorMessage = '프로젝트 소유자만 가능한 작업입니다.';
+              break;
+            case 404:
+              errorMessage = '요청한 리소스를 찾을 수 없습니다.';
+              break;
+            case 409:
+              errorMessage = '이미 마감된 포지션입니다.';
+              break;
+            case 500:
+              errorMessage = '서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+              break;
+            default:
+              errorMessage = error.response.data?.message || errorMessage;
+          }
+        }
+
+        setCloseErrorMessage(errorMessage);
+      } finally {
+        setCloseConfirmModalOpen(false);
+        setPositionToClose(null);
+      }
+    }
+  };
+
+  // 포지션 마감 취소
+  const handleClosePositionCancel = () => {
+    setCloseConfirmModalOpen(false);
+    setPositionToClose(null);
   };
 
   if (isLoading) {
@@ -337,13 +469,13 @@ function ApplicantListPage() {
       </div>
 
       {/* 통계 카드 */}
-      <div className="mb-6 flex items-center justify-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
+      <div className="mb-6 flex flex-nowrap items-center justify-center gap-6 rounded-2xl bg-white px-10 py-8 shadow-md">
         <StatsCard
           label="미결정"
           count={stats.pending}
           iconType="text"
-          bgColor="bg-[#E5F8FF]"
-          textColor="text-[#47B8E0]"
+          bgColor="bg-[#F5F5F5]"
+          textColor="text-[#666666]"
         />
 
         <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
@@ -353,8 +485,8 @@ function ApplicantListPage() {
           count={stats.waiting}
           iconType="image"
           iconSrc={hourglassIcon}
-          bgColor="bg-[#E4FFFA]"
-          textColor="text-[#258E93]"
+          bgColor="bg-[#E5F8FF]"
+          textColor="text-[#47B8E0]"
         />
 
         <div className="h-16 w-0.5 shrink-0 self-center bg-moas-gray-3" />
@@ -412,6 +544,8 @@ function ApplicantListPage() {
                   category: position.category,
                   position: position.position
                 }}
+                projectId={Number(projectId)}
+                projectTitle={projectData.name}
               />
             ))}
           </PositionCard>
@@ -427,6 +561,40 @@ function ApplicantListPage() {
           onToggle={handleToggleFilter}
           onClose={handleCloseFilter}
           onApply={handleApplyFilter}
+        />
+      )}
+
+      {/* 포지션 마감 확인 모달 */}
+      {closeConfirmModalOpen && (
+        <ConfirmModal
+          title="포지션 마감"
+          message="정말 이 포지션 모집을 마감하시겠습니까?&#10;마감 후에는 되돌릴 수 없습니다."
+          confirmText="마감하기"
+          cancelText="취소"
+          onConfirm={handleClosePositionConfirm}
+          onCancel={handleClosePositionCancel}
+          type="danger"
+        />
+      )}
+
+      {/* 포지션 마감 성공 모달 */}
+      {closeSuccessModalOpen && (
+        <ConfirmModal
+          title="마감 완료"
+          message="포지션이 성공적으로 마감되었습니다."
+          confirmText="확인"
+          onConfirm={() => setCloseSuccessModalOpen(false)}
+        />
+      )}
+
+      {/* 포지션 마감 에러 모달 */}
+      {closeErrorMessage && (
+        <ConfirmModal
+          title="마감 실패"
+          message={closeErrorMessage}
+          confirmText="확인"
+          onConfirm={() => setCloseErrorMessage('')}
+          type="danger"
         />
       )}
 

@@ -1,7 +1,12 @@
 package com.s401.moas.member.controller;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
+import com.s401.moas.member.controller.response.*;
+import com.s401.moas.member.service.dto.TransactionHistoryDto;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,7 +17,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,6 +27,8 @@ import com.s401.moas.member.controller.request.CreateBankAccountRequest;
 import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.ArtistMyProfileResponse;
+import com.s401.moas.member.controller.response.BankAccountListResponse;
+import com.s401.moas.member.controller.response.BankAccountResponse;
 import com.s401.moas.member.controller.response.CreateBankAccountResponse;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
 import com.s401.moas.member.controller.response.LeaderMyProfileResponse;
@@ -127,7 +133,7 @@ public class MemberController implements MemberControllerSpec {
      * PATCH 요청에 맞게 null이 아닌 필드만 업데이트됩니다.
      * 변경 가능한 필드: nickname, biography, phoneNumber, profileImageUrl
      *
-     * @param request 프로필 수정 요청 DTO
+     * @param data 프로필 수정 요청 DTO
      * @return 수정된 프로필 정보
      */
     @PatchMapping(value = "/me", consumes = "multipart/form-data")
@@ -273,6 +279,67 @@ public class MemberController implements MemberControllerSpec {
     }
 
     /**
+     * 특정 유저가 받은 리뷰 목록 조회
+     * 특정 회원이 받은 리뷰 목록을 조회합니다.
+     *
+     * @param memberId 회원 ID
+     * @param page 페이지 번호 (기본값: 1)
+     * @param size 페이지 크기 (기본값: 10)
+     * @return 리뷰 목록
+     */
+    @GetMapping("/{memberId}/reviews")
+    @Override
+    public ResponseEntity<ReviewListResponse> getMemberReviews(
+            @PathVariable Integer memberId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        log.info("특정 유저 리뷰 목록 조회 요청: memberId={}, page={}, size={}", memberId, page, size);
+
+        // memberId 형식 검증
+        if (memberId == null || memberId <= 0) {
+            log.warn("잘못된 memberId 형식: memberId={}", memberId);
+            throw MemberException.invalidMemberIdFormat();
+        }
+
+        // memberId 존재 여부 확인
+        memberService.getPublicProfile(memberId);
+
+        // 받은 리뷰만 조회 (type="received" 고정)
+        ReviewListDto dto = reviewService.getMyReviews(memberId, "received", page, size);
+        ReviewListResponse response = ReviewListResponse.from(dto);
+
+        log.info("특정 유저 리뷰 목록 조회 성공: memberId={}, total={}", memberId, dto.getTotal());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 내 계좌 목록 조회
+     * 인증된 사용자가 등록한 계좌 목록을 조회합니다.
+     * 삭제되지 않은 계좌만 조회됩니다.
+     *
+     * @return 계좌 목록
+     */
+    @Override
+    @GetMapping("/me/bank-accounts")
+    public ResponseEntity<BankAccountListResponse> getMyBankAccounts() {
+        log.info("내 계좌 목록 조회 요청");
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        List<MemberBank> memberBanks = memberBankService.getBankAccounts(memberId);
+
+        BankAccountListResponse response = BankAccountListResponse.from(
+                memberBanks,
+                memberBankService::getBankName
+        );
+
+        log.info("내 계좌 목록 조회 성공: memberId={}, count={}", memberId, memberBanks.size());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * 계좌 등록
      * 인증된 사용자가 계좌 정보를 등록합니다.
      * 계좌번호는 암호화되어 저장됩니다.
@@ -301,6 +368,35 @@ public class MemberController implements MemberControllerSpec {
     }
 
     /**
+     * 계좌 검증
+     * 인증된 사용자가 자신의 계좌를 검증합니다.
+     * PENDING 상태의 계좌를 VERIFIED 상태로 변경합니다.
+     * 실제로는 금융 API를 통해 검증해야 하지만, 현재는 요청 시 바로 검증 처리합니다.
+     *
+     * @param accountId 계좌 ID
+     * @return 검증된 계좌 정보
+     */
+    @Override
+    @PostMapping("/me/bank-accounts/{accountId}/verify")
+    public ResponseEntity<BankAccountResponse> verifyBankAccount(@PathVariable Long accountId) {
+        log.info("계좌 검증 요청: accountId={}", accountId);
+
+        Integer memberId = SecurityUtil.getCurrentMemberId();
+
+        MemberBank memberBank = memberBankService.verifyBankAccount(memberId, accountId);
+
+        // 은행명 조회
+        String bankName = memberBankService.getBankName(memberBank.getBankCode());
+
+        BankAccountResponse response = BankAccountResponse.from(memberBank, bankName);
+
+        log.info("계좌 검증 성공: accountId={}, memberId={}, status={}",
+                accountId, memberId, memberBank.getStatus());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * 계좌 삭제
      * 인증된 사용자가 자신의 계좌를 삭제합니다 (Soft Delete).
      *
@@ -319,5 +415,22 @@ public class MemberController implements MemberControllerSpec {
         log.info("계좌 삭제 성공: accountId={}, memberId={}", accountId, memberId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @GetMapping("/me/transactions")
+    public ResponseEntity<TransactionHistoryResponse> getMyTransactions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        Integer memberId = SecurityUtil.getCurrentMemberId(); // 현재 로그인한 사용자 ID 가져오기
+        Pageable pageable = PageRequest.of(page, size);
+        // 1. Service는 Service DTO를 반환
+        TransactionHistoryDto resultDto = memberService.getTransactionHistory(memberId, pageable);
+
+        // 2. Controller가 Response DTO로 변환하여 최종 응답
+        TransactionHistoryResponse response = TransactionHistoryResponse.from(resultDto);
+
+        return ResponseEntity.ok(response);
     }
 }

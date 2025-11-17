@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import { ArtistPortfolioModal } from './ArtistPortfolioModal';
-import { rejectApplication } from '@/api/apply';
+import { PortfolioDetailModal } from '@/pages/portfolio/portfolio-detail/PortfolioDetailModal';
+import { ReviewModal } from './ReviewModal';
+import { rejectApplication, getApplicationDetail } from '@/api/apply';
 
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
@@ -36,6 +37,8 @@ interface ApplicantCardProps {
     category: string;
     position: string;
   };
+  projectId: number;
+  projectTitle: string;
 }
 
 const STATUS_STYLES = {
@@ -57,12 +60,13 @@ const STATUS_STYLES = {
   },
 };
 
-export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
+export function ApplicantCard({ applicant, position, projectId, projectTitle }: ApplicantCardProps) {
   const navigate = useNavigate();
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showRejectSuccessModal, setShowRejectSuccessModal] = useState(false);
-  const [showPortfolioModal, setShowPortfolioModal] = useState(false);
+  const [selectedPortfolioId, setSelectedPortfolioId] = useState<number | null>(null);
+  const [showReviewModal, setShowReviewModal] = useState(false);
 
   const handleRejectClick = () => {
     setShowRejectModal(true);
@@ -102,7 +106,12 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
   };
 
   const handleContractOffer = () => {
-    navigate(`/contract-draft?applicationId=${applicant.id}`);
+    navigate('/contract-draft', {
+      state: {
+        applicationId: applicant.id,
+        projectPositionId: position?.id,
+      },
+    });
   };
 
   const handleModifyContract = () => {
@@ -113,12 +122,34 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
     }
   };
 
-  const handlePortfolioClick = () => {
-    setShowPortfolioModal(true);
+  const handlePortfolioClick = async () => {
+    try {
+      const data = await getApplicationDetail(applicant.id);
+      if (data.portfolio) {
+        setSelectedPortfolioId(data.portfolio.portfolioId);
+      } else {
+        alert('등록된 포트폴리오가 없습니다.');
+      }
+    } catch (error) {
+      console.error('포트폴리오 조회 실패:', error);
+      alert('포트폴리오를 불러오는데 실패했습니다.');
+    }
   };
 
   const handleClosePortfolio = () => {
-    setShowPortfolioModal(false);
+    setSelectedPortfolioId(null);
+  };
+
+  const handleChatClick = () => {
+    navigate('/chat', {
+      state: {
+        projectId,
+        otherMemberId: applicant.userId,
+        projectTitle,
+        otherMemberName: applicant.name,
+        otherMemberProfileUrl: applicant.profileImage,
+      },
+    });
   };
 
   const renderStatusButtons = () => {
@@ -228,7 +259,7 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
           />
 
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-nowrap items-center gap-2">
               <h4 className="text-[18px] font-bold text-moas-text">{applicant.name}</h4>
 
               {applicant.status === 'waiting' && applicant.contractStatus && (
@@ -268,14 +299,19 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2 text-[14px] text-moas-gray-6">
+            <div className="flex flex-nowrap items-center gap-2 text-[14px] text-moas-gray-6">
               <span>⭐ {applicant.rating}</span>
               <span className="text-moas-gray-4">|</span>
-              <span>리뷰 {applicant.reviewCount}개</span>
+              <button
+                onClick={() => setShowReviewModal(true)}
+                className="hover:underline hover:text-moas-main transition-colors cursor-pointer"
+              >
+                리뷰 {applicant.reviewCount}개
+              </button>
               <span className="text-moas-gray-4">|</span>
               <span>{applicant.appliedDate} 지원</span>
               <span className="text-moas-gray-4">|</span>
-              <Badge className={`${
+              <Badge className={`shrink-0 ${
                 applicant.contractStatus === 'WITHDRAWN'
                   ? 'bg-[#FF4D4F] text-white border-[#FF4D4F] font-semibold'
                   : statusStyle.badgeClass
@@ -294,7 +330,10 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
       <div className="mb-4 border-t border-moas-gray-3"></div>
 
       <div className="flex items-center justify-end gap-3">
-        <button className="relative flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2">
+        <button
+          onClick={handleChatClick}
+          className="relative flex h-10 w-10 items-center justify-center rounded-full bg-moas-gray-1 transition-colors hover:bg-moas-gray-2"
+        >
           <img src={chatIcon} alt="채팅" className="h-4.5 w-4.5 object-contain" />
           {applicant.unreadMessageCount !== undefined && applicant.unreadMessageCount > 0 && (
             <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-moas-artist text-[11px] font-bold text-white">
@@ -336,13 +375,24 @@ export function ApplicantCard({ applicant, position }: ApplicantCardProps) {
         />
       )}
 
-      {/* 포트폴리오 모달 */}
-      {showPortfolioModal && (
-        <ArtistPortfolioModal
-          isOpen={showPortfolioModal}
+      {/* 포트폴리오 상세 모달 */}
+      {selectedPortfolioId && (
+        <PortfolioDetailModal
+          isOpen={true}
           onClose={handleClosePortfolio}
-          applicationId={applicant.id}
+          portfolioId={selectedPortfolioId}
+          isReadOnly={true}
           artistName={applicant.name}
+        />
+      )}
+
+      {/* 리뷰 모달 */}
+      {showReviewModal && (
+        <ReviewModal
+          isOpen={showReviewModal}
+          onClose={() => setShowReviewModal(false)}
+          userId={applicant.userId}
+          userName={applicant.name}
         />
       )}
     </div>

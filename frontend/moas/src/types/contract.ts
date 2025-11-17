@@ -88,6 +88,13 @@ export interface ProjectApplicationItem {
 }
 
 export interface ProjectApplicationsResponse {
+  positions: Array<{
+    projectPositionId: number;
+    categoryName: string;
+    positionName: string;
+    budget: number;
+    positionStatus: 'RECRUITING' | 'CLOSED' | 'COMPLETED';
+  }>;
   applications: ProjectApplicationItem[];
 }
 
@@ -179,6 +186,7 @@ export interface TypedDataResponse {
 // 계약 체결 및 결제 요청 (리더)
 export interface FinalizeContractRequest {
   leaderSignature: string;
+  nftImageUrl: string;
 }
 
 export interface FinalizeContractResponse {

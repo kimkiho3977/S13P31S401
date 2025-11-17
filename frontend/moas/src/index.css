@@ -4,6 +4,10 @@ html {
   overflow-y: scroll; /* 항상 수직 스크롤바 확보 */
 }
 
+body {
+  font-family: var(--font-pretendard);
+}
+
 
 @theme {
   /* 폰트 패밀리 */
@@ -37,6 +41,7 @@ html {
   --color-moas-white: #F8F8F8;
   --color-moas-black: #2B2B2B;
   --color-moas-text: #111111;
+  --color-moas-navy2: #1C1E29;
 
   --color-moas-error: #E91A27;
   --color-moas-error-bg: #FFEFEF;
@@ -245,4 +250,68 @@ html {
   pointer-events: none;
   border-radius: inherit;
   mix-blend-mode: overlay;
+}
+
+/* Floating animation */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-15px);
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Fade in animation for tab transitions */
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Slide in animation for tab underline - Left to Right */
+@keyframes slideInLeft {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.animate-slideInLeft {
+  animation: slideInLeft 0.3s ease-out;
+  transform-origin: left;
+}
+
+/* Slide in animation for tab underline - Right to Left */
+@keyframes slideInRight {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.animate-slideInRight {
+  animation: slideInRight 0.3s ease-out;
+  transform-origin: right;
 }

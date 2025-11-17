@@ -124,9 +124,11 @@ export function NFTCard({ contract }: NFTCardProps) {
               {categoryConfig.name}
             </div>
 
-            {/* 프로젝트명 */}
+            {/* 프로젝트명 / 계약 제목 */}
             <h3 className="mb-5 text-3xl font-extrabold leading-tight">
-              {contract.project.title}
+              {contract.status === 'PAYMENT_COMPLETED' || contract.status === 'COMPLETED'
+                ? contract.title
+                : contract.project.title}
             </h3>
 
             {/* 프로젝트 이미지 */}

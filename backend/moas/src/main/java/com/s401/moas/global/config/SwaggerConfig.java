@@ -37,7 +37,10 @@ public class SwaggerConfig {
                                 .description("Production Server (HTTPS)"),
                         new io.swagger.v3.oas.models.servers.Server()
                                 .url("http://localhost:8080")  // 로컬은 8080이 맞음
-                                .description("Localhost (HTTP)")
+                                .description("Localhost (HTTP)"),
+                        new io.swagger.v3.oas.models.servers.Server()
+                                .url("http://54.180.99.55")  
+                                .description("Admin Server (HTTP)")
                 ));
     }
 

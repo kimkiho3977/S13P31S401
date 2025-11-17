@@ -1,9 +1,11 @@
 // src/pages/project-post/components/ProjectCard.tsx
 import { MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 
 import { Card } from '@/components/ui/card';
 import type { Project } from '@/types/project';
+import { isProjectBookmarked } from '@/pages/project-post/bookmarkUtils';
 
 // 이미지 import
 import thumbnail1 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail1.png';
@@ -25,9 +27,36 @@ interface ProjectCardProps {
 
 export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
   const navigate = useNavigate();
+  const [isBookmarked, setIsBookmarked] = useState(false);
 
-  const thumbnailSrc = project.thumbnail || DUMMY_THUMBNAILS[project.id % 4];
-  const profileImgSrc = project.authorProfileImg || defaultProfile;
+  // 북마크 상태 초기화 및 업데이트
+  useEffect(() => {
+    setIsBookmarked(isProjectBookmarked(project.id));
+  }, [project.id]);
+
+  // 로컬스토리지 변경 감지
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setIsBookmarked(isProjectBookmarked(project.id));
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    // 커스텀 이벤트로도 업데이트 감지
+    window.addEventListener('bookmarkUpdate', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('bookmarkUpdate', handleStorageChange);
+    };
+  }, [project.id]);
+
+  const thumbnailSrc =
+    project.thumbnail || project.thumbnailUrl || DUMMY_THUMBNAILS[project.id % 4];
+
+  // API에서 받은 리더 정보 사용 (leaderProfileImageUrl, leaderNickname)
+  const profileImgSrc = project.leaderProfileImageUrl || defaultProfile;
+  const leaderName = project.leaderNickname || project.authorName || '알 수 없음';
 
   // API에서 categoryName이 있으면 사용
   const mainCategory = project.categoryName || '미분류';
@@ -36,8 +65,12 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
   const subCategories = project.positions ? project.positions.map((pos) => pos.positionName) : [];
 
   const handleCardClick = () => {
-    // 변경: 프로젝트 데이터를 전달하지 않고 ID만 전달
     navigate(`/project-post/${project.id}`);
+  };
+
+  const handleBookmarkClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onBookmark?.(project.id);
   };
 
   return (
@@ -73,17 +106,10 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
 
         {/* 북마크 버튼 - 오른쪽 위 */}
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onBookmark?.(project.id);
-          }}
+          onClick={handleBookmarkClick}
           className="absolute top-0 right-3 bg-transparent p-0 border-none cursor-pointer"
         >
-          <img
-            src={project.isBookmarked ? bookmarkOn : bookmarkOff}
-            alt="bookmark"
-            className="w-6 h-8"
-          />
+          <img src={isBookmarked ? bookmarkOn : bookmarkOff} alt="bookmark" className="w-6 h-8" />
         </button>
       </div>
 
@@ -127,10 +153,10 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
           <div className="flex items-center gap-2">
             <img
               src={profileImgSrc}
-              alt={project.authorName}
+              alt={leaderName}
               className="w-6 h-6 object-cover rounded-full"
             />
-            <span className="text-xs text-moas-gray-7 font-medium">{project.authorName}</span>
+            <span className="text-xs text-moas-gray-7 font-medium">{leaderName}</span>
           </div>
         </div>
       </div>

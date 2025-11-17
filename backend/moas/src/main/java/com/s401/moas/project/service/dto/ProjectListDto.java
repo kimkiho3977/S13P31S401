@@ -12,6 +12,8 @@ public class ProjectListDto {
     int page;
     int size;
     long total;
+    Long recruitingCount;
+    Long closedCount;
     List<ProjectItemDto> items;
 
     @Value
@@ -20,6 +22,8 @@ public class ProjectListDto {
         Integer id;
         String title;
         String summary;
+        String leaderNickname;
+        String leaderProfileImageUrl;
         String thumbnailUrl;
         Boolean isOnline;
         String provinceCode;

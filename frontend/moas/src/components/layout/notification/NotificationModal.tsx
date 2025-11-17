@@ -1,60 +1,16 @@
 // src/components/layout/notification/NotificationModal.tsx
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import {
-  ApplicationNotificationItem,
-  ContractOfferNotificationItem,
-  ContractAcceptNotificationItem,
-  SettlementNotificationItem,
-  ChatNotificationItem,
-} from './NotificationItems';
-
-export type NotificationType =
-  | 'application' // 프로젝트 지원서 도착
-  | 'contract_offer' // 계약서 제시
-  | 'contract_accept' // 계약서 수락
-  | 'settlement'; // 정산 완료
-
-export type ChatNotificationType = 'chat';
-
-export interface Notification {
-  id: number;
-  type: NotificationType;
-  isRead: boolean;
-  createdAt: string;
-  // 지원서 도착 (리더)
-  applicantProfileImage?: string;
-  applicantNickname?: string;
-  projectId?: number;
-  // 계약서 관련 (아티스트/리더)
-  contractId?: number;
-  projectName?: string;
-  projectThumbnail?: string;
-}
-
-export interface ChatNotification {
-  id: number;
-  type: ChatNotificationType;
-  isRead: boolean;
-  createdAt: string;
-  profileImage: string;
-  nickname: string;
-}
+import { NotificationItem } from './NotificationItems';
+import type { ProcessedNotification } from '@/api/notification';
 
 interface NotificationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  notifications: Notification[];
-  onNotificationClick: (notification: Notification) => void;
+  notifications: ProcessedNotification[];
+  onNotificationClick: (notification: ProcessedNotification) => void;
   onMarkAsRead: (id: number) => void;
-}
-
-interface ChatNotificationModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  notifications: ChatNotification[];
-  onNotificationClick: (notification: ChatNotification) => void;
-  onMarkAsRead: (id: number) => void;
+  onMarkAllAsRead: () => void;
 }
 
 export function NotificationModal({
@@ -63,8 +19,10 @@ export function NotificationModal({
   notifications,
   onNotificationClick,
   onMarkAsRead,
+  onMarkAllAsRead,
 }: NotificationModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
+  const [displayCount, setDisplayCount] = useState(20);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -82,181 +40,120 @@ export function NotificationModal({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
-
-  return (
-    <div
-      ref={modalRef}
-      className="absolute top-12 right-0 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-50 font-pretendard"
-    >
-      {/* 헤더 */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
-        <div className="flex items-center gap-2">
-          <h3 className="text-lg font-semibold text-gray-900">알림</h3>
-          {unreadCount > 0 && (
-            <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-              {unreadCount}
-            </span>
-          )}
-        </div>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* 알림 목록 */}
-      <div className="max-h-[500px] overflow-y-auto">
-        {notifications.length === 0 ? (
-          <div className="p-8 text-center text-gray-500">
-            <p>새로운 알림이 없습니다</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {notifications.map((notification) => {
-              const handleClick = () => {
-                onNotificationClick(notification);
-                if (!notification.isRead) {
-                  onMarkAsRead(notification.id);
-                }
-              };
-
-              const handleReadToggle = (e: React.MouseEvent) => {
-                e.stopPropagation();
-                onMarkAsRead(notification.id);
-              };
-
-              switch (notification.type) {
-                case 'application':
-                  return (
-                    <ApplicationNotificationItem
-                      key={notification.id}
-                      notification={notification}
-                      onClick={handleClick}
-                      onReadToggle={handleReadToggle}
-                    />
-                  );
-                case 'contract_offer':
-                  return (
-                    <ContractOfferNotificationItem
-                      key={notification.id}
-                      notification={notification}
-                      onClick={handleClick}
-                      onReadToggle={handleReadToggle}
-                    />
-                  );
-                case 'contract_accept':
-                  return (
-                    <ContractAcceptNotificationItem
-                      key={notification.id}
-                      notification={notification}
-                      onClick={handleClick}
-                      onReadToggle={handleReadToggle}
-                    />
-                  );
-                case 'settlement':
-                  return (
-                    <SettlementNotificationItem
-                      key={notification.id}
-                      notification={notification}
-                      onClick={handleClick}
-                      onReadToggle={handleReadToggle}
-                    />
-                  );
-                default:
-                  return null;
-              }
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function ChatNotificationModal({
-  isOpen,
-  onClose,
-  notifications,
-  onNotificationClick,
-  onMarkAsRead,
-}: ChatNotificationModalProps) {
-  const modalRef = useRef<HTMLDivElement>(null);
-
+  // 모달이 열릴 때마다 displayCount 초기화
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
-        onClose();
-      }
-    };
-
     if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      setDisplayCount(20);
     }
+  }, [isOpen]);
 
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isOpen, onClose]);
+  // 스크롤 이벤트 핸들러 (무한 스크롤)
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    const bottom = target.scrollHeight - target.scrollTop <= target.clientHeight + 50;
+
+    if (bottom && displayCount < notifications.length) {
+      // 20개씩 추가
+      const nextCount = Math.min(displayCount + 20, notifications.length);
+      setDisplayCount(nextCount);
+    }
+  };
 
   if (!isOpen) return null;
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const displayedNotifications = notifications.slice(0, displayCount);
 
   return (
     <div
       ref={modalRef}
-      className="absolute top-12 right-0 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-50 font-pretendard"
+      className="absolute top-12 right-0 w-96 h-[360px] bg-white rounded-lg shadow-xl border border-gray-200 z-50 font-pretendard flex flex-col"
     >
       {/* 헤더 */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-200 flex-shrink-0">
         <div className="flex items-center gap-2">
-          <h3 className="text-lg font-semibold text-gray-900">채팅 알림</h3>
+          <h3 className="text-base font-semibold text-gray-900">알림</h3>
           {unreadCount > 0 && (
-            <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+            <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
               {unreadCount}
             </span>
           )}
         </div>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
-          <X className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          {/* 모두 읽음 처리 버튼 */}
+          {unreadCount > 0 && (
+            <button
+              onClick={onMarkAllAsRead}
+              className="text-xs text-moas-main hover:text-moas-main/80 font-medium transition-colors"
+            >
+              모두 읽음
+            </button>
+          )}
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* 알림 목록 */}
-      <div className="max-h-[500px] overflow-y-auto">
+      <div
+        className="flex-1 overflow-y-auto scrollbar-hide"
+        onScroll={handleScroll}
+        style={{
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+        }}
+      >
         {notifications.length === 0 ? (
           <div className="p-8 text-center text-gray-500">
-            <p>새로운 채팅 알림이 없습니다</p>
+            <p>알림 없음</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-100">
-            {notifications.map((notification) => {
-              const handleClick = () => {
-                onNotificationClick(notification);
-                if (!notification.isRead) {
+          <>
+            <div className="divide-y divide-gray-100">
+              {displayedNotifications.map((notification) => {
+                const handleClick = () => {
+                  onNotificationClick(notification);
+                  if (!notification.isRead) {
+                    onMarkAsRead(notification.id);
+                  }
+                };
+
+                const handleReadToggle = (e: React.MouseEvent) => {
+                  e.stopPropagation();
                   onMarkAsRead(notification.id);
-                }
-              };
+                };
 
-              const handleReadToggle = (e: React.MouseEvent) => {
-                e.stopPropagation();
-                onMarkAsRead(notification.id);
-              };
+                return (
+                  <NotificationItem
+                    key={notification.id}
+                    notification={notification}
+                    onClick={handleClick}
+                    onReadToggle={handleReadToggle}
+                  />
+                );
+              })}
+            </div>
 
-              return (
-                <ChatNotificationItem
-                  key={notification.id}
-                  notification={notification}
-                  onClick={handleClick}
-                  onReadToggle={handleReadToggle}
-                />
-              );
-            })}
-          </div>
+            {/* 로딩 인디케이터 또는 끝 메시지 */}
+            {displayCount < notifications.length ? (
+              <div className="p-4 text-center text-gray-400 text-sm">
+                <div className="animate-pulse">더 불러오는 중...</div>
+              </div>
+            ) : (
+              <div className="p-4 text-center text-gray-400 text-sm">
+                <p>더 이상 알림이 없습니다</p>
+              </div>
+            )}
+          </>
         )}
       </div>
+
+      <style>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+      `}</style>
     </div>
   );
 }

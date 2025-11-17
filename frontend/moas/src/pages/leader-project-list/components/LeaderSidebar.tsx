@@ -25,11 +25,12 @@ export function LeaderSidebar({
   activeFilter,
   onFilterChange,
   contractFilter = 'all',
-  onContractFilterChange
+  onContractFilterChange,
 }: LeaderSidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const isContractPage = location.pathname.includes('/contract-list') || location.pathname.includes('/contract/');
+  const isContractPage =
+    location.pathname.includes('/contract-list') || location.pathname.includes('/contract/');
   const isProjectPage = location.pathname.includes('/leader-project-list');
 
   return (
@@ -59,7 +60,9 @@ export function LeaderSidebar({
               onFilterChange('recruiting');
             }}
             className={`block font-pretendard text-base font-medium leading-none transition-colors ${
-              isProjectPage && activeFilter === 'recruiting' ? 'text-moas-main' : 'text-moas-gray-7 hover:text-moas-black'
+              isProjectPage && activeFilter === 'recruiting'
+                ? 'text-moas-main'
+                : 'text-moas-gray-7 hover:text-moas-black'
             }`}
           >
             모집 중 공고
@@ -70,7 +73,9 @@ export function LeaderSidebar({
               onFilterChange('closed');
             }}
             className={`block font-pretendard text-base font-medium leading-none transition-colors ${
-              isProjectPage && activeFilter === 'closed' ? 'text-moas-main' : 'text-moas-gray-7 hover:text-moas-black'
+              isProjectPage && activeFilter === 'closed'
+                ? 'text-moas-main'
+                : 'text-moas-gray-7 hover:text-moas-black'
             }`}
           >
             마감된 공고

@@ -1,34 +1,23 @@
 // src/pages/project-post-detail/ProjectPostDetail.tsx
-// // 더미 데이터 (추후 API로 대체)
-// const DUMMY_PROJECT_DETAIL = {
-//   id: 1,
-//   title:
-//     '3D 디자이너 구합니다 3D 디자이너 구합니다  3D 디자이너 구합니다 3D 디자이너 구합니다 3D 디자이너 구합니다',
-//   category: '디자인',
-//   registeredDate: '2025.11.01',
-//   views: 1234,
-//   isBookmarked: false,
-//   thumbnail: '',
-//   leader: {
-//     id: 5,
-//     profileImg: '',
-//     name: '삼초고려',
-//     projectCount: 15,
-//     rating: 4.8,
-//   },
-//   description: `우리는 프로젝트를 진행중입니다.
-
-// 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다. 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다. 우리는 기업연계 프로젝트를 진행중입니다. 블록체인 기반 협업 매칭 서비스 플랫폼을 만들고 있습니다.
-
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import type { ProjectDetailResponse } from '@/types/project';
 import { getProjectById } from '@/api/project';
+import { addBookmark, removeBookmark } from '@/api/bookmark';
+import {
+  isProjectBookmarked,
+  addBookmarkToStorage,
+  removeBookmarkFromStorage,
+} from '@/pages/project-post/bookmarkUtils';
 
 import { ProjectPostDetailTop } from './components/ProjectPostDetailTop';
 import { ProjectPostDetailBottom } from './components/ProjectPostDetailBottom';
+import { ProjectPostDetailTopSkeleton } from './components/ProjectPostDetailTopSkeleton';
+import { ProjectPostDetailBottomSkeleton } from './components/ProjectPostDetailBottomSkeleton';
+import { SimilarProjectList } from './components/SimilarProjectList';
 import { PageBanner } from '../../components/layout/PageBanner';
+import BookmarkConfirmationModal from '../project-post/components/BookmarkConfirmationModal';
 
 function ProjectPostDetail() {
   const { id } = useParams<{ id: string }>();
@@ -36,6 +25,11 @@ function ProjectPostDetail() {
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [projectData, setProjectData] = useState<ProjectDetailResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isViewAllMode, setIsViewAllMode] = useState(false);
+
+  // 북마크 모달 상태
+  const [showBookmarkModal, setShowBookmarkModal] = useState(false);
+  const [bookmarkAction, setBookmarkAction] = useState<'add' | 'remove'>('add');
 
   useEffect(() => {
     const loadProject = async () => {
@@ -49,13 +43,18 @@ function ProjectPostDetail() {
         setIsLoading(true);
         console.log('Fetching project with id:', id);
 
-        // ⭐ 새로운 API로 프로젝트 상세 정보 조회
-        const response = await getProjectById(Number(id));
+        // 최소 0.5초 로딩 보장
+        const [response] = await Promise.all([
+          getProjectById(Number(id)),
+          new Promise((resolve) => setTimeout(resolve, 500)),
+        ]);
+
         console.log('Project detail fetched:', response);
 
         setProjectData(response);
-        // 북마크 상태는 API에서 제공하지 않으므로 기본값 사용
-        setIsBookmarked(false);
+
+        // 로컬스토리지에서 북마크 상태 확인
+        setIsBookmarked(isProjectBookmarked(Number(id)));
       } catch (error) {
         console.error('프로젝트 조회 실패:', error);
         alert('프로젝트를 불러오는데 실패했습니다.');
@@ -68,17 +67,63 @@ function ProjectPostDetail() {
     loadProject();
   }, [id, navigate]);
 
+  // 로컬스토리지 변경 감지
+  useEffect(() => {
+    if (!id) return;
+
+    const handleBookmarkUpdate = () => {
+      setIsBookmarked(isProjectBookmarked(Number(id)));
+    };
+
+    window.addEventListener('bookmarkUpdate', handleBookmarkUpdate);
+
+    return () => {
+      window.removeEventListener('bookmarkUpdate', handleBookmarkUpdate);
+    };
+  }, [id]);
+
   const handleBookmarkToggle = () => {
-    setIsBookmarked((prev) => !prev);
-    console.log('북마크 토글:', !isBookmarked);
-    // TODO: 북마크 API 호출
+    const currentBookmarkStatus = isProjectBookmarked(Number(id));
+    setBookmarkAction(currentBookmarkStatus ? 'remove' : 'add');
+    setShowBookmarkModal(true);
+  };
+
+  const handleConfirmBookmark = async () => {
+    if (!id) return;
+
+    try {
+      const projectId = Number(id);
+
+      if (bookmarkAction === 'add') {
+        await addBookmark(projectId);
+        addBookmarkToStorage(projectId);
+        setIsBookmarked(true);
+        console.log('북마크 등록 완료:', projectId);
+      } else {
+        await removeBookmark(projectId);
+        removeBookmarkFromStorage(projectId);
+        setIsBookmarked(false);
+        console.log('북마크 해제 완료:', projectId);
+      }
+
+      // 커스텀 이벤트 발생
+      window.dispatchEvent(new Event('bookmarkUpdate'));
+
+      setShowBookmarkModal(false);
+    } catch (error) {
+      console.error('북마크 처리 실패:', error);
+      alert('북마크 처리에 실패했습니다. 다시 시도해주세요.');
+      setShowBookmarkModal(false);
+    }
+  };
+
+  const handleCancelBookmark = () => {
+    setShowBookmarkModal(false);
   };
 
   const handleChat = () => {
     console.log('채팅 문의하기');
-    // const projectFromState = location.state?.project as (ProjectItem | Project) | undefined;
 
-    // TODO: 채팅 기능 구현
     navigate('/chat', {
       state: {
         projectId: projectData?.projectId,
@@ -90,13 +135,31 @@ function ProjectPostDetail() {
     });
   };
 
-  // 로딩 중
+  const handleViewAllToggle = () => {
+    setIsViewAllMode(!isViewAllMode);
+    // 전체보기 클릭 시 해당 섹션으로 스크롤
+    if (!isViewAllMode) {
+      setTimeout(() => {
+        const similarSection = document.getElementById('similar-projects-section');
+        if (similarSection) {
+          similarSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    }
+  };
+
+  // 로딩 중 - 스켈레톤 표시
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-moas-main mx-auto mb-4"></div>
-          <p className="text-moas-gray-6">프로젝트 정보를 불러오는 중...</p>
+      <div className="min-h-screen font-pretendard">
+        <PageBanner />
+
+        <div className="mx-auto py-8">
+          <ProjectPostDetailTopSkeleton />
+
+          <div className="h-12" />
+
+          <ProjectPostDetailBottomSkeleton />
         </div>
       </div>
     );
@@ -129,7 +192,6 @@ function ProjectPostDetail() {
     return `${year}.${month}.${day}`;
   };
 
-  // 등록일자
   const registeredDate = formatDate(projectData.createdAt);
 
   // ProjectPostDetailTop에 전달할 데이터 구성
@@ -144,32 +206,30 @@ function ProjectPostDetail() {
     leader: {
       profileImg: projectData.leader.profileImageUrl || '',
       name: projectData.leader.nickname,
-      projectCount: 0, // API에서 제공하지 않음
+      projectCount: 0,
       rating: projectData.leader.averageRating,
       reviewCount: projectData.leader.reviewCount,
     },
   };
 
-  // recruitArtists 생성
   const recruitArtists = projectData.positions.map((p) => ({
     role: p.positionName,
-    count: 1,
+    budget: p.budget,
   }));
 
-  // ⭐ ProjectPostDetailBottom에 전달할 데이터 (projectPositionId 포함)
   const projectForBottom = {
     projectId: projectData.projectId,
     title: projectData.title,
     summary: projectData.summary,
     description: projectData.description,
     thumbnailUrl: projectData.thumbnailUrl,
-    isOnline: !projectData.province, // province가 null이면 온라인
+    isOnline: !projectData.province,
     province: projectData.province?.nameKo || '',
     district: projectData.district?.nameKo || '',
     startAt: projectData.startAt,
     endAt: projectData.endAt,
     applyDeadline: projectData.applyDeadline,
-    positions: projectData.positions, // ⭐ projectPositionId와 positionId 모두 포함
+    positions: projectData.positions,
     totalBudget: projectData.positions.reduce((sum, p) => sum + p.budget, 0),
     viewCount: projectData.viewCount,
     createdAt: projectData.createdAt,
@@ -194,7 +254,59 @@ function ProjectPostDetail() {
           description={projectData.description}
           recruitArtists={recruitArtists}
         />
+
+        {/* 유사 프로젝트 섹션 */}
+        {projectData.similar && projectData.similar.length > 0 && (
+          <>
+            <div className="h-16" />
+            <div id="similar-projects-section" className="w-full">
+              {/* 헤더 섹션 */}
+              <div className="max-w-7xl mx-auto px-4 mb-6 flex items-center justify-between">
+                <h2 className="text-2xl font-semibold text-moas-text">유사한 프로젝트</h2>
+                {projectData.similar.length > 4 && (
+                  <button
+                    onClick={handleViewAllToggle}
+                    className="text-moas-main hover:text-moas-main/80 font-medium text-sm transition-colors flex items-center gap-1"
+                  >
+                    {isViewAllMode ? '접기' : '전체보기'}
+                    <svg
+                      className={`w-4 h-4 transition-transform ${isViewAllMode ? 'rotate-180' : ''}`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 5l7 7-7 7"
+                      />
+                    </svg>
+                  </button>
+                )}
+              </div>
+
+              {/* 리스트 섹션 */}
+              <div className={isViewAllMode ? 'max-w-7xl mx-auto px-4' : 'w-full overflow-hidden'}>
+                <SimilarProjectList
+                  projects={projectData.similar}
+                  isLoading={false}
+                  isViewAllMode={isViewAllMode}
+                />
+              </div>
+            </div>
+            <div className="h-16" />
+          </>
+        )}
       </div>
+
+      {/* 북마크 확인 모달 */}
+      <BookmarkConfirmationModal
+        isOpen={showBookmarkModal}
+        onConfirm={handleConfirmBookmark}
+        onCancel={handleCancelBookmark}
+        type={bookmarkAction}
+      />
     </div>
   );
 }

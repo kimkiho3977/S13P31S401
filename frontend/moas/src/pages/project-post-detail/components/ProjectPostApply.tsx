@@ -1,6 +1,6 @@
 // src/pages/project-post-detail/components/ProjectPostApply.tsx
 import { useState, useEffect } from 'react';
-import { Calendar, DollarSign, MapPin, Wifi, Building } from 'lucide-react';
+import { Calendar, Wallet, MapPin, Wifi, Building, Clock } from 'lucide-react';
 import { ApplyCheckModal } from './ApplyCheckModal';
 
 interface ProjectPosition {
@@ -24,7 +24,7 @@ interface ProjectPostApplyProps {
     district: string;
     startAt: string; // ISO 8601
     endAt: string; // ISO 8601
-    applyDeadline: string;
+    applyDeadline: string; // ISO 8601
     positions: ProjectPosition[];
     totalBudget: number;
     viewCount: number;
@@ -93,6 +93,7 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
 
   const startDate = formatDate(project.startAt);
   const endDate = formatDate(project.endAt);
+  const applyDeadline = formatDate(project.applyDeadline);
 
   // 리더인 경우 버튼을 숨김
   const showApplyButton = userRole !== 'LEADER';
@@ -115,10 +116,19 @@ export function ProjectPostApply({ project }: ProjectPostApplyProps) {
           </div>
         </div>
 
+        {/* 지원 마감일 */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-moas-gray-6">
+            <Clock className="h-5 w-5" />
+            <span className="font-semibold">지원 마감일</span>
+          </div>
+          <div className="pl-7 text-moas-text font-semibold">{applyDeadline}</div>
+        </div>
+
         {/* 금액 */}
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-moas-gray-6">
-            <DollarSign className="h-5 w-5" />
+            <Wallet className="h-5 w-5" />
             <span className="font-semibold">총 예산</span>
           </div>
           <div className="pl-7 text-xl font-bold text-moas-text">

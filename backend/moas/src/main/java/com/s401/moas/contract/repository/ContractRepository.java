@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -71,7 +72,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
     @Query(value = "SELECT NEW com.s401.moas.contract.service.dto.ContractDetailDto(" +
             "c.id, c.title, c.description, c.leaderSignature, c.artistSignature, " +
-            "c.startAt, c.endAt, c.totalAmount, c.status, c.createdAt, " +
+            "c.startAt, c.endAt, c.totalAmount, c.status, c.appliedFeeRate, c.createdAt, " +
             "p.id, p.title, " +
             "leader.id, leader.nickname, " +
             "artist.id, artist.nickname, " +
@@ -94,38 +95,42 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
      * 삭제된 회원/프로젝트도 조회
      */
     @Query("""
-    SELECT new com.s401.moas.admin.contract.service.dto.ContractListDto(
-        c.id, c.title,
-        p.id, p.title,
-        leader.id, leader.nickname,
-        artist.id, artist.nickname,
-        c.totalAmount, c.status,
-        c.startAt, c.endAt, c.createdAt
-    )
-    FROM Contract c
-    LEFT JOIN Project p ON c.projectId = p.id
-    LEFT JOIN Member leader ON c.leaderMemberId = leader.id
-    LEFT JOIN Member artist ON c.artistMemberId = artist.id
-    WHERE (:status IS NULL OR c.status = :status)
-      AND (:title IS NULL OR c.title LIKE %:title%)
-      AND (
-          :searchType IS NULL OR
-          (:searchType = 'MEMBER_ID' AND (
-              STR(c.leaderMemberId) = :searchKeyword OR 
-              STR(c.artistMemberId) = :searchKeyword
-          )) OR
-          (:searchType = 'NICKNAME' AND (
-              leader.nickname LIKE %:searchKeyword% OR 
-              artist.nickname LIKE %:searchKeyword%
-          ))
-      )
-    ORDER BY c.createdAt DESC
-    """)
+SELECT new com.s401.moas.admin.contract.service.dto.ContractListDto(
+    c.id, c.title,
+    p.id, p.title,
+    leader.id, leader.nickname,
+    artist.id, artist.nickname,
+    c.totalAmount, c.status,
+    c.startAt, c.endAt, c.createdAt
+)
+FROM Contract c
+LEFT JOIN Project p ON c.projectId = p.id
+LEFT JOIN Member leader ON c.leaderMemberId = leader.id
+LEFT JOIN Member artist ON c.artistMemberId = artist.id
+WHERE (:status IS NULL OR c.status = :status)
+  AND (:title IS NULL OR c.title LIKE %:title%)
+  AND (:memberId IS NULL OR (c.leaderMemberId = :memberId OR c.artistMemberId = :memberId))
+  AND (:projectId IS NULL OR c.projectId = :projectId)
+  AND (
+      :searchType IS NULL OR
+      (:searchType = 'MEMBER_ID' AND (
+          STR(c.leaderMemberId) = :searchKeyword OR 
+          STR(c.artistMemberId) = :searchKeyword
+      )) OR
+      (:searchType = 'NICKNAME' AND (
+          leader.nickname LIKE %:searchKeyword% OR 
+          artist.nickname LIKE %:searchKeyword%
+      ))
+  )
+ORDER BY c.createdAt DESC
+""")
     Page<ContractListDto> findAllContractsForAdmin(
             @Param("status") ContractStatus status,
             @Param("title") String title,
             @Param("searchType") String searchType,
             @Param("searchKeyword") String searchKeyword,
+            @Param("memberId") Long memberId,          // 추가
+            @Param("projectId") Long projectId,        // 추가
             Pageable pageable
     );
 
@@ -146,7 +151,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     @Query("""
     SELECT new com.s401.moas.contract.service.dto.ContractDetailDto(
         c.id, c.title, c.description, c.leaderSignature, c.artistSignature,
-        c.startAt, c.endAt, c.totalAmount, c.status, c.createdAt,
+        c.startAt, c.endAt, c.totalAmount, c.status, c.appliedFeeRate, c.createdAt,
         p.id, p.title,
         leader.id, leader.nickname,
         artist.id, artist.nickname,
@@ -230,4 +235,14 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
                             "AND (:status IS NULL OR c.status = :status)"
     )
     Page<ContractItemDto> findMyCanceledContracts(@Param("memberId") int memberId, @Param("status") ContractStatus status, Pageable pageable);
+
+    /**
+     * 특정 상태와 특정 날짜 이전에 종료된 계약 목록을 조회합니다.
+     * 자동 완료 배치 작업에서 사용됩니다.
+     * @param status 조회할 계약 상태
+     * @param dateTime 기준 시간
+     * @return 조건을 만족하는 계약 리스트
+     */
+    List<Contract> findByStatusAndEndAtBefore(ContractStatus status, LocalDateTime dateTime);
+
 }

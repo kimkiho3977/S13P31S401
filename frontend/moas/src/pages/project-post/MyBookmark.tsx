@@ -1,9 +1,15 @@
 // src/pages/project-post/Mybookmark.tsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom'; // useNavigate 추가
 
-import type { Project } from '@/types/project';
+import type { Project, ProjectItem } from '@/types/project';
+import { getProjects } from '@/api/project';
+import { removeBookmark } from '@/api/bookmark';
+import { removeBookmarkFromStorage } from '@/pages/project-post/bookmarkUtils';
 
-import { BookmarkConfirmationModal, ProjectList } from './components';
+import BookmarkConfirmationModal from './components/BookmarkConfirmationModal';
+import { ProjectList } from './components';
+import { ProjectListSkeleton } from './components/ProjectCardSkeleton';
 
 import faviconImage from '@/assets/favicon.png';
 
@@ -26,151 +32,125 @@ function PageHeader({ title, description }: PageHeaderProps) {
   );
 }
 
-// 더미 데이터
-const DUMMY_BOOKMARKED_PROJECTS: Project[] = [
-  {
-    id: 1,
-    title: '뮤직비디오 촬영 댄서 모집',
-    summary: '뮤직비디오 촬영을 위한 댄서 모집',
-    mainCategoryId: 1,
-    subCategoryIds: [1, 2],
-    price: 500000,
-    startDate: '2025.11.10',
-    endDate: '2025.11.20',
-    startAt: Math.floor(new Date('2025-11-10').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-11-20').getTime() / 1000),
-    isOnline: false,
-    region: '서울 강남구',
-    authorProfileImg: '',
-    authorName: '김프로',
-    isBookmarked: true,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '11',
-    province: '서울',
-    districtCode: '11680',
-    district: '강남구',
-    positions: [],
-    totalBudget: 500000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
+// Unix timestamp를 날짜 문자열로 변환
+function formatUnixTimestamp(timestamp: number): string {
+  const date = new Date(timestamp * 1000);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}.${month}.${day}`;
+}
+
+// API 응답을 Project 타입으로 변환
+function convertToProject(item: ProjectItem): Project {
+  const firstPosition = item.positions[0];
+  const isOnline = !item.province;
+
+  const startDate = formatUnixTimestamp(Number(item.startAt));
+  const endDate = formatUnixTimestamp(Number(item.endAt));
+
+  return {
+    id: item.id,
+    title: item.title,
+    summary: item.summary,
+    mainCategoryId: firstPosition?.categoryId || 0,
+    subCategoryIds: item.positions.map((p) => p.positionId),
+    price: item.totalBudget,
+    startDate: startDate,
+    endDate: endDate,
+    isOnline: isOnline,
+    region: isOnline ? '온라인' : item.district || item.province || '',
+    authorProfileImg: item.leaderProfileImageUrl || '',
+    authorName: item.leaderNickname || '',
+    isBookmarked: true, // 북마크 페이지이므로 항상 true
+    thumbnail: item.thumbnailUrl || '',
+    categoryName: firstPosition?.categoryName || '기타',
+    positionName: firstPosition?.positionName || '포지션',
+    positions: item.positions,
+    provinceCode: item.provinceCode,
+    province: item.province,
+    districtCode: item.districtCode,
+    district: item.district,
+    startAt: item.startAt,
+    endAt: item.endAt,
+    totalBudget: item.totalBudget,
+    viewCount: item.viewCount,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
     bookmarked: true,
-    isClosed: false,
-  },
-  {
-    id: 2,
-    title: '앨범 재킷 포토그래퍼 구함',
-    summary: '앨범 재킷 촬영을 위한 포토그래퍼 모집',
-    mainCategoryId: 2,
-    subCategoryIds: [6],
-    price: 800000,
-    startDate: '2025.11.15',
-    endDate: '2025.11.25',
-    startAt: Math.floor(new Date('2025-11-15').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-11-25').getTime() / 1000),
-    isOnline: false,
-    region: '서울 마포구',
-    authorProfileImg: '',
-    authorName: '박감독',
-    isBookmarked: true,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '11',
-    province: '서울',
-    districtCode: '11440',
-    district: '마포구',
-    positions: [],
-    totalBudget: 800000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: true,
-    isClosed: false,
-  },
-  {
-    id: 3,
-    title: '브랜드 로고 디자인',
-    summary: '브랜드 로고 디자인 프로젝트',
-    mainCategoryId: 3,
-    subCategoryIds: [12],
-    price: 1200000,
-    startDate: '2025.11.20',
-    endDate: '2025.12.10',
-    startAt: Math.floor(new Date('2025-11-20').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-12-10').getTime() / 1000),
-    isOnline: true,
-    region: '',
-    authorProfileImg: '',
-    authorName: '최대표',
-    isBookmarked: true,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '',
-    province: '',
-    districtCode: '',
-    district: '',
-    positions: [],
-    totalBudget: 1200000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: true,
-    isClosed: false,
-  },
-  {
-    id: 4,
-    title: '라이브 공연 영상 촬영',
-    summary: '라이브 공연 영상 촬영 프로젝트',
-    mainCategoryId: 2,
-    subCategoryIds: [7, 8],
-    price: 1500000,
-    startDate: '2025.12.01',
-    endDate: '2025.12.05',
-    startAt: Math.floor(new Date('2025-12-01').getTime() / 1000),
-    endAt: Math.floor(new Date('2025-12-05').getTime() / 1000),
-    isOnline: false,
-    region: '부산 해운대구',
-    authorProfileImg: '',
-    authorName: '이감독',
-    isBookmarked: true,
-    thumbnail: '',
-    thumbnailUrl: '',
-    provinceCode: '26',
-    province: '부산',
-    districtCode: '26350',
-    district: '해운대구',
-    positions: [],
-    totalBudget: 1500000,
-    viewCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    bookmarked: true,
-    isClosed: false,
-  },
-];
+    thumbnailUrl: item.thumbnailUrl,
+    isClosed: item.isClosed,
+    leaderNickname: item.leaderNickname,
+    leaderProfileImageUrl: item.leaderProfileImageUrl,
+  };
+}
 
 export default function MyBookmark() {
-  const [projects, setProjects] = useState<Project[]>(DUMMY_BOOKMARKED_PROJECTS);
+  const navigate = useNavigate(); // useNavigate 훅 사용
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
+  // 북마크 목록 로드
+  useEffect(() => {
+    const fetchBookmarkedProjects = async () => {
+      setIsLoading(true);
+      try {
+        const response = await getProjects({
+          bookmarked: true,
+          size: 10,
+        });
+
+        const convertedProjects = response.items.map(convertToProject);
+        setProjects(convertedProjects);
+      } catch (error) {
+        console.error('북마크 목록 조회 실패:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchBookmarkedProjects();
+  }, []);
+
   const handleBookmarkClick = (id: number) => {
+    // 북마크 페이지에서는 항상 해제 동작
     setSelectedProjectId(id);
     setShowModal(true);
   };
 
-  const handleConfirmRemove = () => {
-    if (selectedProjectId !== null) {
+  const handleConfirmRemove = async () => {
+    if (selectedProjectId === null) return;
+
+    try {
+      await removeBookmark(selectedProjectId);
+      removeBookmarkFromStorage(selectedProjectId);
+
+      // UI에서 제거
       setProjects((prev) => prev.filter((project) => project.id !== selectedProjectId));
+
+      // 커스텀 이벤트 발생
+      window.dispatchEvent(new Event('bookmarkUpdate'));
+
+      console.log('북마크 해제 완료:', selectedProjectId);
+    } catch (error) {
+      console.error('북마크 해제 실패:', error);
+      alert('북마크 해제에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setShowModal(false);
+      setSelectedProjectId(null);
     }
-    setShowModal(false);
-    setSelectedProjectId(null);
   };
 
   const handleCancelRemove = () => {
     setShowModal(false);
     setSelectedProjectId(null);
+  };
+
+  // 프로젝트 찾으러 가기 핸들러
+  const handleGoToProjects = () => {
+    navigate('/project-post');
   };
 
   return (
@@ -181,13 +161,31 @@ export default function MyBookmark() {
       />
 
       <div className="mt-8">
-        <ProjectList projects={projects} onBookmark={handleBookmarkClick} />
+        {isLoading ? (
+          <ProjectListSkeleton />
+        ) : projects.length === 0 ? (
+          <div className="py-20 text-center">
+            <p className="text-xl text-moas-gray-6 font-pretendard">
+              북마크한 프로젝트가 없습니다.
+            </p>
+            {/* 프로젝트 찾으러 가기 버튼 추가 */}
+            <button
+              onClick={handleGoToProjects}
+              className="mt-6 px-6 py-3 bg-moas-main text-white font-semibold rounded-lg hover:bg-moas-main-dark transition-colors duration-200 font-pretendard"
+            >
+              프로젝트 찾으러 가기 →
+            </button>
+          </div>
+        ) : (
+          <ProjectList projects={projects} onBookmark={handleBookmarkClick} />
+        )}
       </div>
 
       <BookmarkConfirmationModal
         isOpen={showModal}
         onConfirm={handleConfirmRemove}
         onCancel={handleCancelRemove}
+        type="remove"
       />
     </div>
   );

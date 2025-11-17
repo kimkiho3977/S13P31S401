@@ -1,5 +1,6 @@
 package com.s401.moas.admin.inquiry.service.dto;
 
+import com.s401.moas.admin.inquiry.domain.InquiryCategory;
 import com.s401.moas.admin.inquiry.domain.InquiryStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,6 +20,7 @@ import java.util.List;
 public class InquiryDetailDto {
     private Integer inquiryId;
     private Integer memberId;
+    private InquiryCategory category;
     private String memberNickname;
     private String title;
     private String content;

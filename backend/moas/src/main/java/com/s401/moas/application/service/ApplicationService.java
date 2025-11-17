@@ -101,7 +101,7 @@ public class ApplicationService {
             notificationService.createNotification(
                     project.getMemberId(),
                     "NEW_APPLICATION_RECEIVED",
-                    savedApplication.getId()
+                    Long.valueOf(project.getId())
             );
         } catch (Exception e) {
             log.error("신규 지원 알림 전송 실패: applicationId={}, leaderMemberId={}",
@@ -132,22 +132,22 @@ public class ApplicationService {
         // 3. 엔티티의 비즈니스 메서드 호출
         application.cancel();
 
-        // [알림] 리더에게 지원 취소 알림
-        try {
-            // 알림을 보낼 리더의 ID를 조회
-            ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId())
-                    .orElseThrow(() -> ProjectException.projectPositionNotFound(application.getProjectPositionId()));
-            Project project = projectRepository.findById(projectPosition.getProjectId())
-                    .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId()));
-
-            notificationService.createNotification(
-                    project.getMemberId(),
-                    "APPLICATION_CANCELED_BY_ARTIST",
-                    application.getId()
-            );
-        } catch (Exception e) {
-            log.error("지원 취소 알림 전송 실패: applicationId={}", applicationId, e);
-        }
+//        // [알림] 리더에게 지원 취소 알림
+//        try {
+//            // 알림을 보낼 리더의 ID를 조회
+//            ProjectPosition projectPosition = projectPositionRepository.findById(application.getProjectPositionId())
+//                    .orElseThrow(() -> ProjectException.projectPositionNotFound(application.getProjectPositionId()));
+//            Project project = projectRepository.findById(projectPosition.getProjectId())
+//                    .orElseThrow(() -> ProjectException.projectNotFound(projectPosition.getProjectId()));
+//
+//            notificationService.createNotification(
+//                    project.getMemberId(),
+//                    "APPLICATION_CANCELED_BY_ARTIST",
+//                    application.getId()
+//            );
+//        } catch (Exception e) {
+//            log.error("지원 취소 알림 전송 실패: applicationId={}", applicationId, e);
+//        }
     }
 
     private void validateDuplicateApplication(Long projectPositionId, Integer memberId) {
@@ -221,22 +221,17 @@ public class ApplicationService {
     }
 
     /**
-     * 지원자 상세 조회 (다른 도메인 데이터는 더미로 제공)
+     * 지원서 상세 조회 (다른 도메인 데이터는 더미로 제공)
      */
     @Transactional(readOnly = true)
-    public ApplicantDetailResponse getApplicantDetail(Long applicationId, Integer leaderMemberId) {
+    public ApplicantDetailResponse getApplicantDetail(Long applicationId, Integer memberId) {
         // 1. JPQL을 사용하여 지원서의 기본 정보를 한 번에 조회
         ApplicantDetailBaseDto baseInfo = projectApplicationRepository.findApplicationDetailBaseById(applicationId)
                 .orElseThrow(ApplicationException::applicationNotFound);
 
-        // 2. 리더 권한 검증
-        ProjectPosition projectPosition = projectPositionRepository.findById(baseInfo.getProjectPositionId())
-                .orElseThrow(()-> ProjectException.projectPositionNotFound(baseInfo.getProjectPositionId()));
-        Project project = projectRepository.findById(projectPosition.getProjectId())
-                .orElseThrow(()-> ProjectException.projectNotFound(projectPosition.getProjectId()));
-
-        if (!project.getMemberId().equals(leaderMemberId)) {
-            throw ApplicationException.notProjectLeader();
+        // 2. 본인 검증
+        if(!baseInfo.getUserId().equals(memberId)){
+            throw ApplicationException.notOwnerApplication();
         }
 
         ApplicantListResponse.ApplicantInfo applicantInfo = ApplicantListResponse.ApplicantInfo.builder()
@@ -250,7 +245,6 @@ public class ApplicationService {
         ApplicantListResponse.PositionInfo positionInfo = ApplicantListResponse.PositionInfo.builder()
                 .projectPositionId(baseInfo.getProjectPositionId())
                 .positionName(baseInfo.getPositionName())
-                .positionStatus(baseInfo.getPositionStatus().name())
                 .build();
 
         // 3. PortfolioService를 호출하여 포트폴리오 상세 정보만 별도로 조회

@@ -9,6 +9,12 @@ import Lottie from 'react-lottie-player';
 import blockchainAnimation from '@/assets/blockchain.json';
 import { motion, useAnimation } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
+import menu_all from '@/assets/home/home_icon_all.png';
+import menu_music from '@/assets/home/hom_icon_music.png';
+import menu_camera from '@/assets/home/home_icon_camera.png';
+import menu_design from '@/assets/home/home_icon_design.png';
+import menu_etc from '@/assets/home/home_icon_etc.png';
+import { ProjectSlider } from './components/ProjectSlider';
 
 const Home = () => {
   const navigate = useNavigate();
@@ -17,11 +23,11 @@ const Home = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const categories = [
-    { name: '전체', tabIndex: 0 },
-    { name: '음악/공연', tabIndex: 1 },
-    { name: '사진/영상/미디어', tabIndex: 2 },
-    { name: '디자인', tabIndex: 3 },
-    { name: '기타', tabIndex: 4 },
+    { name: '전체', tabIndex: 0, icon: menu_all, iconSize: 40 },
+    { name: '음악/공연', tabIndex: 1, icon: menu_music, iconSize: 48 },
+    { name: '사진/영상/미디어', tabIndex: 2, icon: menu_camera, iconSize: 44 },
+    { name: '디자인', tabIndex: 3, icon: menu_design, iconSize: 48 },
+    { name: '기타', tabIndex: 4, icon: menu_etc, iconSize: 42 },
   ];
 
   const handleCategoryClick = (tabIndex: number) => {
@@ -37,7 +43,7 @@ const Home = () => {
   };
 
   useEffect(() => {
-    const delay = currentSlide === 0 ? 10000000 : 4000;
+    const delay = currentSlide === 0 ? 15000 : 4000;
     const interval = setInterval(nextSlide, delay);
     return () => clearInterval(interval);
   }, [currentSlide]);
@@ -81,20 +87,23 @@ const Home = () => {
                 }}
               >
                 {i === 0 ? (
-                  <div className="relative w-full h-full flex items-center justify-center text-left text-white">
-                    <Lottie
-                      loop
-                      animationData={blockchainAnimation}
-                      play
-                      style={{
-                        position: 'absolute',
-                        left: '22%',
-                        width: 280,
-                        height: 280,
-                        opacity: 0.7,
-                      }}
-                    />
-                    <div className="ml-80 space-y-10">
+                  <div className="w-full h-full flex items-center justify-center gap-12 text-white max-w-7xl mx-auto">
+                    {/* Lottie 애니메이션 - 왼쪽 절반 */}
+                    <div className="flex-1 flex items-center justify-center">
+                      <Lottie
+                        loop
+                        animationData={blockchainAnimation}
+                        play
+                        style={{
+                          width: 280,
+                          height: 280,
+                          opacity: 0.7,
+                        }}
+                      />
+                    </div>
+
+                    {/* 텍스트 - 오른쪽 절반 */}
+                    <div className="flex-1 space-y-10">
                       <motion.h1
                         initial={{ scale: 0 }}
                         animate={{ scale: [0, 1.2, 1] }}
@@ -158,36 +167,38 @@ const Home = () => {
 
       {/* 나머지 콘텐츠는 기존 너비 유지 */}
       <div className="space-y-8">
-        {/* 정사각형 카드 섹션 */}
+        {/* 카테고리 카드 섹션 */}
         <div className="flex justify-center gap-8 mt-12">
           {categories.map((category, i) => (
             <button
               key={i}
               onClick={() => handleCategoryClick(category.tabIndex)}
-              className="w-30 h-30 rounded-2xl bg-gray-100 transition-colors flex items-center justify-center cursor-pointer"
+              className="flex flex-col items-center gap-3 cursor-pointer group"
             >
-              <span className="text-gray-500 text-sm font-pretendard">{category.name}</span>
+              <div
+                className="w-18 h-18 rounded-3xl flex items-center justify-center transition-all duration-300 group-hover:scale-110"
+                style={{ backgroundColor: '#f5f5f5' }}
+              >
+                <img
+                  src={category.icon}
+                  alt={category.name}
+                  style={{
+                    width: `${category.iconSize}px`,
+                    height: `${category.iconSize}px`,
+                  }}
+                  className="object-contain transition-all duration-300 group-hover:scale-110"
+                />
+              </div>
+              <span className="text-moas-gray-9 text-sm font-pretendard font-medium transition-all duration-300 group-hover:scale-110">
+                {category.name}
+              </span>
             </button>
           ))}
         </div>
 
-        {/* 4열 그리드 카드 섹션 (스크롤 등장 애니메이션 추가) */}
-        {/* <motion.div
-          ref={ref}
-          initial={{ opacity: 0, y: 100 }}
-          animate={controls}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12"
-        >
-          {Array.from({ length: 12 }, (_, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 30 }}
-              animate={controls}
-              transition={{ delay: i * 0.05 }}
-              className="bg-gray-100 rounded-2xl p-6 h-48 flex items-center justify-centertransition-colors"
-            ></motion.div>
-          ))}
-        </motion.div> */}
+        <div className="mt-32">
+          <ProjectSlider />
+        </div>
       </div>
     </div>
   );

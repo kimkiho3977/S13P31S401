@@ -1,222 +1,243 @@
 // src/components/layout/HeaderIcon.tsx
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import NotiOn from '@/assets/header/noti_on.png';
 import NotiOff from '@/assets/header/noti_off.png';
-import ChatOn from '@/assets/header/chat_on.png';
 import ChatOff from '@/assets/header/chat_off.png';
 import Bookmark from '@/assets/header/bookmark.png';
-import DefaultProfileImage1 from '@/assets/header/default_profile/default_profile_1.png';
-import thumbnail1 from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
 import { useAuth } from '@/hooks/useAuth';
+import { NotificationModal } from '../../layout/notification/NotificationModal';
 import {
-  NotificationModal,
-  ChatNotificationModal,
-  type Notification,
-  type ChatNotification,
-} from '../../layout/notification/NotificationModal';
+  getNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  processNotification,
+  type ProcessedNotification,
+} from '@/api/notification';
 
-// 더미 데이터
-const DUMMY_NOTIFICATIONS: Notification[] = [
-  {
-    id: 1,
-    type: 'application',
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 5).toISOString(), // 5분 전
-    applicantProfileImage: DefaultProfileImage1,
-    applicantNickname: '김아티스트',
-    projectId: 1,
-  },
-  {
-    id: 2,
-    type: 'contract_offer',
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30분 전
-    contractId: 101,
-    projectName: '2025프로젝트',
-    projectThumbnail: thumbnail1,
-  },
-  {
-    id: 3,
-    type: 'contract_accept',
-    isRead: true,
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2시간 전
-    contractId: 102,
-    applicantProfileImage: DefaultProfileImage1,
-    applicantNickname: '이일러스트',
-  },
-  {
-    id: 4,
-    type: 'settlement',
-    isRead: true,
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1일 전
-    contractId: 103,
-    projectName: '프로젝트명234',
-    projectThumbnail: thumbnail1,
-  },
-];
-
-const DUMMY_CHAT_NOTIFICATIONS: ChatNotification[] = [
-  {
-    id: 1,
-    type: 'chat',
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 2).toISOString(), // 2분 전
-    profileImage: DefaultProfileImage1,
-    nickname: '박디자이너',
-  },
-  {
-    id: 2,
-    type: 'chat',
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(), // 15분 전
-    profileImage: DefaultProfileImage1,
-    nickname: '최작가',
-  },
-  {
-    id: 3,
-    type: 'chat',
-    isRead: true,
-    createdAt: new Date(Date.now() - 1000 * 60 * 60).toISOString(), // 1시간 전
-    profileImage: DefaultProfileImage1,
-    nickname: '강아티스트',
-  },
-];
+const NOTIFICATION_FETCH_KEY = 'lastNotificationFetch';
+const NOTIFICATION_CACHE_KEY = 'cachedNotifications';
+const FETCH_INTERVAL = 60000; // 1분 (밀리초)
 
 export function HeaderIcon() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { getUserInfoFromStorage } = useAuth();
   const userInfo = getUserInfoFromStorage();
-  const role = userInfo?.role;
+  //const role = userInfo?.role; // 리더 조건은 이제 북마크에 사용되지 않음
 
   // 알림 모달 상태
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  const [isChatNotificationOpen, setIsChatNotificationOpen] = useState(false);
+  const [notifications, setNotifications] = useState<ProcessedNotification[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // 알림 데이터 상태
-  const [notifications, setNotifications] = useState<Notification[]>(DUMMY_NOTIFICATIONS);
-  const [chatNotifications, setChatNotifications] =
-    useState<ChatNotification[]>(DUMMY_CHAT_NOTIFICATIONS);
+  // 애니메이션 상태 - 페이지 리로드 시에만 실행
+  const [shouldAnimate, setShouldAnimate] = useState(false);
 
-  // 읽지 않은 알림 개수
-  const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;
-  const unreadChatCount = chatNotifications.filter((n) => !n.isRead).length;
+  // 읽지 않은 알림 개수 (null 체크 추가)
+  const unreadNotificationCount = notifications.filter((n) => n && !n.isRead).length;
 
-  // 일반 알림 핸들러
-  const handleNotificationToggle = () => {
-    setIsNotificationOpen(!isNotificationOpen);
-    setIsChatNotificationOpen(false); // 다른 모달 닫기
+  // 로컬스토리지에서 캐시된 알림 불러오기 (null 필터링 추가)
+  const loadCachedNotifications = () => {
+    try {
+      const cached = localStorage.getItem(NOTIFICATION_CACHE_KEY);
+      if (cached) {
+        const parsedNotifications = JSON.parse(cached);
+
+        // null 값 필터링
+        const validNotifications = (parsedNotifications as (ProcessedNotification | null)[]).filter(
+          (notif): notif is ProcessedNotification => notif !== null,
+        );
+
+        setNotifications(validNotifications);
+      }
+    } catch (error) {
+      console.error('캐시된 알림 로딩 실패:', error);
+      // 캐시 로딩 실패 시 캐시 초기화
+      localStorage.removeItem(NOTIFICATION_CACHE_KEY);
+    }
   };
 
-  const handleNotificationClick = (notification: Notification) => {
-    console.log('알림 클릭:', notification);
+  // 로컬스토리지에 알림 저장
+  const saveNotificationsToCache = (notifs: ProcessedNotification[]) => {
+    try {
+      localStorage.setItem(NOTIFICATION_CACHE_KEY, JSON.stringify(notifs));
+    } catch (error) {
+      console.error('알림 캐싱 실패:', error);
+    }
+  };
 
-    // 알림 타입에 따라 다른 페이지로 이동
-    switch (notification.type) {
-      case 'application':
-        navigate(`/project/${notification.projectId}/applications`);
-        break;
-      case 'contract_offer':
-        navigate(`/contract/${notification.contractId}`);
-        break;
-      case 'contract_accept':
-        navigate(`/contract/${notification.contractId}`);
-        break;
-      case 'settlement':
-        navigate(`/contract/${notification.contractId}/settlement`);
-        break;
+  // 알림 데이터 가져오기
+  const fetchNotifications = async () => {
+    try {
+      setIsLoading(true);
+
+      // API 호출
+      const response = await getNotifications({ size: 20 });
+
+      // 각 알림을 처리하여 메시지와 링크 생성 (null 필터링)
+      const processedNotificationsWithNull = await Promise.all(
+        response.notifications.map((rawNotif) => processNotification(rawNotif)),
+      );
+
+      // null 값 필터링 (9번 알림 및 오류 발생한 알림 제외)
+      const processedNotifications = processedNotificationsWithNull.filter(
+        (notif): notif is ProcessedNotification => notif !== null,
+      );
+
+      setNotifications(processedNotifications);
+
+      // 로컬스토리지에 저장
+      saveNotificationsToCache(processedNotifications);
+
+      // 마지막 호출 시간 저장
+      localStorage.setItem(NOTIFICATION_FETCH_KEY, Date.now().toString());
+    } catch (error) {
+      console.error('알림 로딩 실패:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 초기 로딩 (로그인 시 & 새로고침 시)
+  useEffect(() => {
+    // 먼저 캐시된 알림 로드
+    loadCachedNotifications();
+
+    const shouldFetch = () => {
+      const lastFetch = localStorage.getItem(NOTIFICATION_FETCH_KEY);
+      if (!lastFetch) return true; // 처음 로드
+
+      const lastFetchTime = parseInt(lastFetch, 10);
+      const now = Date.now();
+      return now - lastFetchTime >= FETCH_INTERVAL; // 1분 이상 차이
+    };
+
+    if (shouldFetch()) {
+      fetchNotifications();
     }
 
+    // 페이지 리로드 시 애니메이션 실행 (루트 경로인 경우에만)
+    if (location.pathname === '/') {
+      // 약간의 딜레이 후 애니메이션 시작
+      const timer = setTimeout(() => {
+        setShouldAnimate(true);
+        // 애니메이션 완료 후 상태 리셋 (2초 = 한 번 바운스)
+        setTimeout(() => {
+          setShouldAnimate(false);
+        }, 2000);
+      }, 300);
+
+      return () => clearTimeout(timer);
+    }
+  }, [userInfo?.memberId]); // 로그인 사용자가 바뀔 때마다 실행
+
+  // 알림 토글
+  const handleNotificationToggle = () => {
+    setIsNotificationOpen(!isNotificationOpen);
+  };
+
+  // 알림 클릭
+  const handleNotificationClick = (notification: ProcessedNotification) => {
+    navigate(notification.link);
     setIsNotificationOpen(false);
   };
 
-  const handleNotificationRead = (id: number) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: !n.isRead } : n)));
+  // 알림 읽음 토글
+  const handleNotificationRead = async (id: number) => {
+    try {
+      await markNotificationAsRead(id);
+
+      // 로컬 상태 업데이트
+      const updatedNotifications = notifications.map((n) =>
+        n.id === id ? { ...n, isRead: !n.isRead } : n,
+      );
+      setNotifications(updatedNotifications);
+
+      // 로컬스토리지에도 업데이트된 상태 저장
+      saveNotificationsToCache(updatedNotifications);
+    } catch (error) {
+      console.error('알림 읽음 처리 실패:', error);
+    }
   };
 
-  // 채팅 알림 핸들러
-  // const handleChatToggle = () => {
-  //   setIsChatNotificationOpen(!isChatNotificationOpen);
-  //   setIsNotificationOpen(false); // 다른 모달 닫기
-  // };
+  // 모든 알림 읽음 처리
+  const handleMarkAllAsRead = async () => {
+    try {
+      await markAllNotificationsAsRead();
 
-  const handleChatNotificationClick = (notification: ChatNotification) => {
-    console.log('채팅 알림 클릭:', notification);
-    // 채팅 페이지로 이동
-    navigate('/chat');
-    setIsChatNotificationOpen(false);
+      // 로컬 상태 업데이트
+      const updatedNotifications = notifications.map((n) => ({ ...n, isRead: true }));
+      setNotifications(updatedNotifications);
+
+      // 로컬스토리지에도 업데이트된 상태 저장
+      saveNotificationsToCache(updatedNotifications);
+    } catch (error) {
+      console.error('전체 알림 읽음 처리 실패:', error);
+    }
   };
 
-  const handleChatNotificationRead = (id: number) => {
-    setChatNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: !n.isRead } : n)),
-    );
-  };
-
-  // 토글 핸들러
+  // 채팅 클릭
   const handleChatClick = () => {
     navigate('/chat');
   };
+
+  // 북마크 클릭
   const handleBookmarkClick = () => {
     navigate('/my-bookmark');
   };
 
   return (
-    <nav className="flex items-center gap-3 text-sm relative">
-      {/* 일반 알림 아이콘 */}
-      <div className="relative">
-        <button
-          onClick={handleNotificationToggle}
-          className="flex items-center focus:outline-none relative"
-        >
-          <img
-            src={unreadNotificationCount > 0 ? NotiOn : NotiOff}
-            alt="notification icon"
-            className="h-6 w-auto transition-opacity duration-200"
+    <>
+      <nav className="flex items-center gap-3 text-sm relative">
+        {/* 일반 알림 아이콘 */}
+        <div className="relative">
+          <button
+            onClick={handleNotificationToggle}
+            className="flex items-center focus:outline-none relative"
+            disabled={isLoading}
+          >
+            <img
+              src={unreadNotificationCount > 0 ? NotiOn : NotiOff}
+              alt="notification icon"
+              className="h-6 w-auto transition-opacity duration-200"
+            />
+            {unreadNotificationCount > 0 && (
+              <span
+                className={`absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center ${
+                  shouldAnimate ? 'animate-notification-bounce' : ''
+                }`}
+              >
+                {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+              </span>
+            )}
+          </button>
+
+          <NotificationModal
+            isOpen={isNotificationOpen}
+            onClose={() => setIsNotificationOpen(false)}
+            notifications={notifications}
+            onNotificationClick={handleNotificationClick}
+            onMarkAsRead={handleNotificationRead}
+            onMarkAllAsRead={handleMarkAllAsRead}
           />
-          {unreadNotificationCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-              {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
-            </span>
-          )}
-        </button>
+        </div>
 
-        <NotificationModal
-          isOpen={isNotificationOpen}
-          onClose={() => setIsNotificationOpen(false)}
-          notifications={notifications}
-          onNotificationClick={handleNotificationClick}
-          onMarkAsRead={handleNotificationRead}
-          // type="general"
-        />
-      </div>
+        {/* 채팅 알림 아이콘 (기존 더미 데이터 사용) */}
+        <div className="relative">
+          <button
+            onClick={handleChatClick}
+            className="flex items-center focus:outline-none relative"
+          >
+            <img
+              src={ChatOff}
+              alt="chat icon"
+              className="h-6 w-auto transition-opacity duration-200"
+            />
+          </button>
+        </div>
 
-      {/* 채팅 알림 아이콘 */}
-      <div className="relative">
-        <button onClick={handleChatClick} className="flex items-center focus:outline-none relative">
-          <img
-            src={unreadChatCount > 0 ? ChatOn : ChatOff}
-            alt="chat icon"
-            className="h-6 w-auto transition-opacity duration-200"
-          />
-          {unreadChatCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-              {unreadChatCount > 9 ? '9+' : unreadChatCount}
-            </span>
-          )}
-        </button>
-
-        <ChatNotificationModal
-          isOpen={isChatNotificationOpen}
-          onClose={() => setIsChatNotificationOpen(false)}
-          notifications={chatNotifications}
-          onNotificationClick={handleChatNotificationClick}
-          onMarkAsRead={handleChatNotificationRead}
-        />
-      </div>
-
-      {/* 북마크 아이콘 - 리더가 아닐 때만 표시 */}
-      {role !== 'LEADER' && (
+        {/* 북마크 아이콘 - 모든 사용자에게 표시되도록 조건 제거 */}
         <button onClick={handleBookmarkClick} className="flex items-center focus:outline-none">
           <img
             src={Bookmark}
@@ -224,7 +245,29 @@ export function HeaderIcon() {
             className="h-6 w-auto transition-opacity duration-200"
           />
         </button>
-      )}
-    </nav>
+      </nav>
+
+      {/* 애니메이션 스타일 */}
+      <style>{`
+        @keyframes notification-bounce {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          25% {
+            transform: translateY(-4px);
+          }
+          50% {
+            transform: translateY(0);
+          }
+          75% {
+            transform: translateY(-4px);
+          }
+        }
+
+        .animate-notification-bounce {
+          animation: notification-bounce 1.2s ease-in-out;
+        }
+      `}</style>
+    </>
   );
 }

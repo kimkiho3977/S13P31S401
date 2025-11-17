@@ -18,6 +18,36 @@ import type {
   ContractListResponse,
 } from '@/types/contract';
 
+export interface DescribeContractRequest {
+  projectPositionId: number; // 필수
+  title: string;
+  startAt: string; // ISO 8601 형식
+  endAt: string; // ISO 8601 형식
+  totalAmount: number;
+  additionalDetails?: string; // 사용자 추가 요구사항 (AI 프롬프트)
+}
+
+export interface DescribeContractResponse {
+  title: string;
+  description: string;
+  totalAmount: number;
+  startAt: string;
+  endAt: string;
+}
+
+/**
+ * AI assistant를 사용하여 계약서 설명 자동 생성
+ */
+export const describeContract = async (
+  data: DescribeContractRequest
+): Promise<DescribeContractResponse> => {
+  const response = await apiClient.post<DescribeContractResponse>(
+    '/contracts/assistant',
+    data
+  );
+  return response.data;
+};
+
 /**
  * 계약 목록 조회 (상태별 필터링)
  * @param status - 계약 상태 ('BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED')
@@ -177,6 +207,23 @@ export const withdrawContract = async (
 };
 
 /**
+ * 계약 취소 요청 (리더 또는 아티스트)
+ * @param contractId - 계약 ID
+ * @param reason - 취소 사유
+ * @returns 취소 요청 처리 결과
+ */
+export const cancelContract = async (
+  contractId: number,
+  reason: string,
+): Promise<{ contractId: number; status: string }> => {
+  const response = await apiClient.post<{ contractId: number; status: string }>(
+    `/contracts/${contractId}/cancel`,
+    { reason },
+  );
+  return response.data;
+};
+
+/**
  * 계약서 재작성 (리더)
  * @param contractId - 계약 ID
  * @param contractData - 수정할 계약 내용 (title 제외)
@@ -211,4 +258,47 @@ export const createReview = async (
     data,
   );
   return response.data;
+};
+
+/**
+ * NFT 이미지 번들 업로드
+ * @param contractId - 계약 ID
+ * @param activeImage - 활성 상태 NFT 이미지
+ * @param completedImage - 완료 상태 NFT 이미지
+ * @param canceledImage - 취소 상태 NFT 이미지
+ * @returns 업로드 성공 여부
+ */
+export const uploadNFTImageBundle = async (
+  contractId: number,
+  activeImage: Blob,
+  completedImage: Blob,
+  canceledImage: Blob,
+): Promise<string> => {
+  const formData = new FormData();
+
+  // Contract ID를 formData에 추가
+  formData.append('contractId', contractId.toString());
+
+  // 3개의 이미지 파일 추가
+  formData.append('activeImage', activeImage, 'active.png');
+  formData.append('completedImage', completedImage, 'completed.png');
+  formData.append('canceledImage', canceledImage, 'canceled.png');
+
+  console.log('[API] Uploading NFT image bundle:', {
+    contractId,
+    activeImageSize: (activeImage.size / 1024).toFixed(2) + ' KB',
+    completedImageSize: (completedImage.size / 1024).toFixed(2) + ' KB',
+    canceledImageSize: (canceledImage.size / 1024).toFixed(2) + ' KB',
+  });
+
+  const response = await apiClient.post('/assets/nft/images/bundle', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+
+  console.log('[API] NFT image bundle uploaded successfully');
+  console.log('[API] NFT image URL:', response.data.nftImageUrl);
+
+  return response.data.nftImageUrl;
 };

@@ -34,7 +34,8 @@ public interface ProjectPositionRepository extends JpaRepository<ProjectPosition
         c.category_name AS categoryName,
         p.position_name AS positionName,
         pp.id AS projectPositionId,
-        CAST(pp.budget AS SIGNED) AS budget
+        CAST(pp.budget AS SIGNED) AS budget,
+        pp.status AS positionStatus
     FROM
         project_position pp
     JOIN

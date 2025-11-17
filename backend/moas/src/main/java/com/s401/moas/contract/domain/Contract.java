@@ -5,9 +5,6 @@ import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.global.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -32,6 +29,10 @@ public class Contract extends BaseTimeEntity {
 
     @Column(name = "artist_member_id", nullable = false)
     private Integer artistMemberId;
+
+    @Setter
+    @Column(length = 255)
+    private String nftImageUrl;
 
     @Column(length = 100, nullable = false)
     private String title;
@@ -220,5 +221,15 @@ public class Contract extends BaseTimeEntity {
             throw ContractException.cannotApproveCancellationInvalidStatus();
         }
         this.status = ContractStatus.CANCELED;
+    }
+
+    /**
+     * 관리자가 계약 취소를 반려하고 상태를 'PAYMENT_COMPLETED'으로 되돌립니다.
+     */
+    public void rejectCancellation() {
+        if (this.status != ContractStatus.CANCELLATION_REQUESTED) {
+            throw ContractException.cannotApproveCancellationInvalidStatus();
+        }
+        this.status = ContractStatus.PAYMENT_COMPLETED;
     }
 }

@@ -3,6 +3,12 @@
 import apiClient from './axios';
 import type { LoginRequest, LoginResponse } from '@/types/auth';
 import type { MemberMeResponse, UpdateProfileRequest } from '@/types/member';
+import { getMyBookmarks } from './bookmark';
+import { saveBookmarksToStorage, clearBookmarksFromStorage } from '@/pages/project-post/bookmarkUtils';
+
+// 알림 관련 로컬스토리지 키
+const NOTIFICATION_FETCH_KEY = 'lastNotificationFetch';
+const NOTIFICATION_CACHE_KEY = 'cachedNotifications';
 
 // 로그인 API
 export const login = async (idToken: string, walletAddress: string): Promise<LoginResponse> => {
@@ -13,6 +19,16 @@ export const login = async (idToken: string, walletAddress: string): Promise<Log
 
   const response = await apiClient.post<LoginResponse>('/auth/login', loginRequest);
 
+  // 로그인 성공 시 북마크 목록 로드
+  try {
+    clearBookmarksFromStorage(); // 기존 북마크 삭제
+    const bookmarks = await getMyBookmarks();
+    saveBookmarksToStorage(bookmarks);
+    console.log('북마크 목록 로드 완료:', bookmarks);
+  } catch (error) {
+    console.error('북마크 목록 로드 실패:', error);
+  }
+
   return response.data;
 };
 
@@ -20,6 +36,14 @@ export const login = async (idToken: string, walletAddress: string): Promise<Log
 export const getMemberMe = async (): Promise<MemberMeResponse> => {
   const response = await apiClient.get<MemberMeResponse>('/members/me');
   
+  return response.data;
+};
+
+// 닉네임 중복 확인 API
+export const checkNicknameAvailability = async (nickname: string): Promise<{ available: boolean; nickname: string }> => {
+  const response = await apiClient.get<{ available: boolean; nickname: string }>('/members/nickname/exists', {
+    params: { nickname }
+  });
   return response.data;
 };
 
@@ -53,12 +77,29 @@ export const authAPI = {
   // 로그인
   login: async (data: LoginRequest): Promise<LoginResponse> => {
     const response = await apiClient.post<LoginResponse>('/auth/login', data);
+    
+    // 로그인 성공 시 북마크 목록 로드
+    try {
+      clearBookmarksFromStorage();
+      const bookmarks = await getMyBookmarks();
+      saveBookmarksToStorage(bookmarks);
+    } catch (error) {
+      console.error('북마크 목록 로드 실패:', error);
+    }
+    
     return response.data;
   },
 
   // 로그아웃
   logout: async () => {
     await apiClient.post('/auth/logout');
+    
+    // 알림 관련 로컬스토리지 삭제
+    localStorage.removeItem(NOTIFICATION_FETCH_KEY);
+    localStorage.removeItem(NOTIFICATION_CACHE_KEY);
+    
+    // 북마크 로컬스토리지 삭제
+    clearBookmarksFromStorage();
   },
 
   // 현재 사용자 정보 조회
@@ -79,5 +120,10 @@ export const authAPI = {
     profileImage?: File | null
   ): Promise<MemberMeResponse> => {
     return updateMemberProfile(data, profileImage);
+  },
+
+  // 닉네임 중복 확인
+  checkNickname: async (nickname: string): Promise<{ available: boolean; nickname: string }> => {
+    return checkNicknameAvailability(nickname);
   },
 };

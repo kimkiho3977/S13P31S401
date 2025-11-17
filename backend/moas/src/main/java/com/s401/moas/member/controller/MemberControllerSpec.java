@@ -1,5 +1,6 @@
 package com.s401.moas.member.controller;
 
+import com.s401.moas.member.controller.response.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -9,9 +10,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.s401.moas.global.exception.ErrorResponse;
 import com.s401.moas.member.controller.request.CreateBankAccountRequest;
-import com.s401.moas.member.controller.request.UpdateMemberProfileRequest;
 import com.s401.moas.member.controller.request.UpdateMemberRoleRequest;
 import com.s401.moas.member.controller.response.DeleteMemberResponse;
+import com.s401.moas.member.controller.response.BankAccountListResponse;
+import com.s401.moas.member.controller.response.BankAccountResponse;
 import com.s401.moas.member.controller.response.CreateBankAccountResponse;
 import com.s401.moas.member.controller.response.MemberPublicProfileResponse;
 import com.s401.moas.member.controller.response.NicknameExistsResponse;
@@ -112,6 +114,44 @@ public interface MemberControllerSpec {
     ResponseEntity<UpdateMemberRoleResponse> updateRole(
             @RequestBody UpdateMemberRoleRequest request);
 
+    @Operation(operationId = "10-getMyBankAccounts", summary = "내 계좌 목록 조회", description = "인증된 사용자가 등록한 계좌 목록을 조회합니다. " +
+            "삭제되지 않은 계좌만 조회되며, 각 계좌의 은행명, 예금주명, 계좌번호 뒤 4자리, 인증 상태 등의 정보가 포함됩니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "계좌 목록 조회 성공",
+                    content = @Content(schema = @Schema(implementation = BankAccountListResponse.class),
+                            examples = @ExampleObject(value = "{\n" +
+                                    "  \"accounts\": [\n" +
+                                    "    {\n" +
+                                    "      \"accountId\": 12,\n" +
+                                    "      \"bankCode\": \"088\",\n" +
+                                    "      \"bankName\": \"신한\",\n" +
+                                    "      \"accountHolderName\": \"홍길동\",\n" +
+                                    "      \"accountLast4\": \"1234\",\n" +
+                                    "      \"status\": \"VERIFIED\",\n" +
+                                    "      \"verifiedAt\": \"2025-11-12T10:00:00\",\n" +
+                                    "      \"createdAt\": \"2025-11-11T09:30:12\"\n" +
+                                    "    },\n" +
+                                    "    {\n" +
+                                    "      \"accountId\": 13,\n" +
+                                    "      \"bankCode\": \"004\",\n" +
+                                    "      \"bankName\": \"KB국민\",\n" +
+                                    "      \"accountHolderName\": \"홍길동\",\n" +
+                                    "      \"accountLast4\": \"5678\",\n" +
+                                    "      \"status\": \"PENDING\",\n" +
+                                    "      \"verifiedAt\": null,\n" +
+                                    "      \"createdAt\": \"2025-11-13T14:20:00\"\n" +
+                                    "    }\n" +
+                                    "  ]\n" +
+                                    "}"))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<BankAccountListResponse> getMyBankAccounts();
+
     @Operation(operationId = "8-createBankAccount", summary = "계좌 등록", description = "인증된 사용자가 정산용 계좌를 등록합니다. " +
             "계좌번호는 AES-256-GCM 방식으로 암호화되어 저장되며, 등록 직후 상태는 PENDING 입니다.")
     @ApiResponses({
@@ -135,12 +175,46 @@ public interface MemberControllerSpec {
             @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class),
                             examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "409", description = "이미 활성 계좌가 존재함 - errorCode: CONFLICT",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"CONFLICT\",\"message\":\"이미 등록된 계좌가 있습니다. 계좌를 삭제한 후 다시 등록해주세요.\",\"timestamp\":1762067112276}"))),
             @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class),
                             examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
     })
     ResponseEntity<CreateBankAccountResponse> createBankAccount(
             @Valid @RequestBody CreateBankAccountRequest request);
+
+    @Operation(operationId = "11-verifyBankAccount", summary = "계좌 검증", description = "인증된 사용자가 자신의 계좌를 검증합니다. " +
+            "PENDING 상태의 계좌를 VERIFIED 상태로 변경합니다. " +
+            "실제로는 금융 API를 통해 검증해야 하지만, 현재는 요청 시 바로 검증 처리됩니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "계좌 검증 성공",
+                    content = @Content(schema = @Schema(implementation = BankAccountResponse.class),
+                            examples = @ExampleObject(value = "{\n" +
+                                    "  \"accountId\": 12,\n" +
+                                    "  \"bankCode\": \"088\",\n" +
+                                    "  \"bankName\": \"신한\",\n" +
+                                    "  \"accountHolderName\": \"홍길동\",\n" +
+                                    "  \"accountLast4\": \"1234\",\n" +
+                                    "  \"status\": \"VERIFIED\",\n" +
+                                    "  \"verifiedAt\": \"2025-11-12T10:00:00\",\n" +
+                                    "  \"createdAt\": \"2025-11-11T09:30:12\"\n" +
+                                    "}"))),
+            @ApiResponse(responseCode = "400", description = "검증할 수 없는 계좌 상태 (PENDING이 아님) - errorCode: BAD_REQUEST",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"PENDING 상태의 계좌만 검증할 수 있습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "404", description = "계좌를 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"계좌를 찾을 수 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<BankAccountResponse> verifyBankAccount(@PathVariable Long accountId);
 
     @Operation(operationId = "9-deleteBankAccount", summary = "계좌 삭제", description = "인증된 사용자가 자신의 정산 계좌를 삭제합니다. " +
             "Soft Delete 방식으로 deletedAt 필드가 설정됩니다.")
@@ -212,4 +286,78 @@ public interface MemberControllerSpec {
             @RequestParam(required = false, defaultValue = "received") String type,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size);
+
+    @Operation(operationId = "7-1-getMemberReviews", summary = "특정 유저가 받은 리뷰 목록 조회", 
+            description = "특정 회원이 받은 리뷰 목록을 조회합니다. " +
+            "각 리뷰에는 계약 정보(제목, 시작일, 종료일)가 포함됩니다. " +
+            "응답에는 전체 리뷰 수(total)와 평균 평점(averageRating)이 포함됩니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "리뷰 목록 조회 성공", 
+                    content = @Content(schema = @Schema(implementation = ReviewListResponse.class),
+                    examples = @ExampleObject(value = "{\n" +
+                            "  \"page\": 1,\n" +
+                            "  \"size\": 10,\n" +
+                            "  \"total\": 2,\n" +
+                            "  \"averageRating\": 4.5,\n" +
+                            "  \"items\": [\n" +
+                            "    {\n" +
+                            "      \"id\": 3,\n" +
+                            "      \"contractId\": 2,\n" +
+                            "      \"reviewerMemberId\": 2,\n" +
+                            "      \"revieweeMemberId\": 6,\n" +
+                            "      \"rating\": 4,\n" +
+                            "      \"comment\": \"마감 기한을 잘 지켜주셔서 좋았습니다.\",\n" +
+                            "      \"createdAt\": \"2024-01-15T10:30:00+09:00\",\n" +
+                            "      \"contractTitle\": \"dd\",\n" +
+                            "      \"contractStartAt\": \"2024-01-20T10:00:00+09:00\",\n" +
+                            "      \"contractEndAt\": \"2024-02-20T10:00:00+09:00\"\n" +
+                            "    },\n" +
+                            "    {\n" +
+                            "      \"id\": 1,\n" +
+                            "      \"contractId\": 1,\n" +
+                            "      \"reviewerMemberId\": 1,\n" +
+                            "      \"revieweeMemberId\": 6,\n" +
+                            "      \"rating\": 5,\n" +
+                            "      \"comment\": \"프로젝트 내내 소통이 원활했고 실력도 훌륭하셨습니다. 다음에도 함께하고 싶습니다!\",\n" +
+                            "      \"createdAt\": \"2024-01-15T10:20:00+09:00\",\n" +
+                            "      \"contractTitle\": \"ㅇㅇ\",\n" +
+                            "      \"contractStartAt\": \"2024-01-20T10:00:00+09:00\",\n" +
+                            "      \"contractEndAt\": \"2024-02-20T10:00:00+09:00\"\n" +
+                            "    }\n" +
+                            "  ]\n" +
+                            "}"))),
+            @ApiResponse(responseCode = "400", description = "잘못된 memberId 형식 (양수가 아님) - errorCode: BAD_REQUEST", 
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class), 
+                    examples = @ExampleObject(value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다. 입력 값을 다시 확인해주세요.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "404", description = "회원을 찾을 수 없음 (PENDING 상태 또는 삭제된 회원) - errorCode: NOT_FOUND", 
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class), 
+                    examples = @ExampleObject(value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"요청한 리소스를 찾을 수 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR", 
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class), 
+                    examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<ReviewListResponse> getMemberReviews(
+            @PathVariable Integer memberId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size);
+
+    @Operation(operationId = "8-getMyTransactions", summary = "내 결제 및 정산 내역 조회", description = "플랫폼에서 발생한 자신의 모든 거래(결제, 환불, 정산) 내역을 조회합니다.\n" +
+            "• 사용자의 현재 역할(리더/아티스트)에 따라 summary 객체의 내용이 동적으로 변경됩니다.\n" +
+            "• transactions 목록에는 모든 타입의 거래 내역이 시간순으로 포함됩니다. (Pagination)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "성공적으로 조회되었습니다."),
+            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자 - errorCode: UNAUTHORIZED",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "404", description = "회원을 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"NOT_FOUND\",\"message\":\"계좌를 찾을 수 없습니다.\",\"timestamp\":1762067112276}"))),
+            @ApiResponse(responseCode = "500", description = "서버 에러 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1762067112276}")))
+    })
+    ResponseEntity<TransactionHistoryResponse> getMyTransactions(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    );
 }

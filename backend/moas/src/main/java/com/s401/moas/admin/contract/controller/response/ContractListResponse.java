@@ -1,5 +1,6 @@
 package com.s401.moas.admin.contract.controller.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.s401.moas.admin.contract.service.dto.ContractListDto;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.global.util.PageInfo;
@@ -48,12 +49,15 @@ public class ContractListResponse {
         private ContractStatus status;
 
         @Schema(description = "계약 시작일", example = "2024-01-15T00:00:00")
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private LocalDateTime startAt;
 
         @Schema(description = "계약 종료일", example = "2024-01-20T00:00:00")
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private LocalDateTime endAt;
 
         @Schema(description = "생성일시", example = "2023-12-01T10:00:00")
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private LocalDateTime createdAt;
     }
 

@@ -26,7 +26,7 @@ interface ProjectListCardProps {
   project: ProjectItem;
   onDelete: (id: number) => void;
   onCloseProject?: () => void;
-  onEdit?: () => void;
+  onEdit?: (id: number) => void;
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
@@ -73,7 +73,7 @@ export function ProjectListCard({ project, onDelete, onCloseProject, onEdit }: P
   const handleEdit = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (onEdit) {
-      onEdit();
+      onEdit(project.id);
     }
   };
 
@@ -113,7 +113,7 @@ export function ProjectListCard({ project, onDelete, onCloseProject, onEdit }: P
           />
           {/* 마감된 공고 오버레이 */}
           {status === 'closed' && (
-            <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/80">
+            <div className="absolute inset-0 h-52 w-[288px] flex items-center justify-center rounded-2xl bg-black/80">
               <span className="font-pretendard text-[32px] font-bold text-white">모집 마감</span>
             </div>
           )}
