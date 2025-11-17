@@ -1,21 +1,49 @@
 // src/pages/admin/projectPost/components/ProjectDetailModal.tsx
-import { X, Trash2 } from 'lucide-react';
-import type { ProjectDetail } from '@/api/admin/project';
+import { useState, useEffect } from 'react';
+import { X, Trash2, Loader2 } from 'lucide-react';
+import { getProjectDetail, deleteProject, type ProjectDetail } from '@/api/admin/project';
 
 interface ProjectDetailModalProps {
-  isOpen: boolean;
+  projectId: number;
   onClose: () => void;
-  project: ProjectDetail | null;
-  onDelete: (projectId: number) => void;
+  onUpdate: () => void;
 }
 
-export const ProjectDetailModal = ({
-  isOpen,
-  onClose,
-  project,
-  onDelete,
-}: ProjectDetailModalProps) => {
-  if (!isOpen || !project) return null;
+export const ProjectDetailModal = ({ projectId, onClose, onUpdate }: ProjectDetailModalProps) => {
+  const [project, setProject] = useState<ProjectDetail | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchProjectDetail();
+  }, [projectId]);
+
+  const fetchProjectDetail = async () => {
+    try {
+      setIsLoading(true);
+      const response = await getProjectDetail(projectId);
+      setProject(response.projectDetail);
+    } catch (error) {
+      console.error('프로젝트 상세 조회 실패:', error);
+      alert('프로젝트 상세 정보를 불러오는데 실패했습니다.');
+      onClose();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm('정말로 이 프로젝트를 삭제하시겠습니까?')) return;
+
+    try {
+      await deleteProject(projectId);
+      alert('프로젝트가 삭제되었습니다.');
+      onUpdate();
+      onClose();
+    } catch (error) {
+      console.error('프로젝트 삭제 실패:', error);
+      alert('프로젝트 삭제에 실패했습니다.');
+    }
+  };
 
   const formatDateTime = (dateString: string) => {
     const date = new Date(dateString);
@@ -29,11 +57,17 @@ export const ProjectDetailModal = ({
     });
   };
 
-  const handleDelete = () => {
-    if (window.confirm('정말로 이 프로젝트를 삭제하시겠습니까?')) {
-      onDelete(project.projectId);
-    }
-  };
+  if (isLoading) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 font-pretendard">
+        <div className="bg-white rounded-2xl p-8">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto text-blue-600" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!project) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 font-pretendard">
@@ -44,7 +78,7 @@ export const ProjectDetailModal = ({
           <div className="flex items-center gap-3">
             <button
               onClick={handleDelete}
-              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors flex items-center gap-2"
+              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors flex items-center gap-2 font-medium"
             >
               <Trash2 className="w-4 h-4" />
               프로젝트 삭제
@@ -87,7 +121,9 @@ export const ProjectDetailModal = ({
 
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">상세 설명</label>
-              <p className="text-gray-900 whitespace-pre-wrap">{project.description}</p>
+              <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <p className="text-gray-900 whitespace-pre-wrap">{project.description}</p>
+              </div>
             </div>
 
             {/* 썸네일 */}
@@ -97,7 +133,7 @@ export const ProjectDetailModal = ({
                 <img
                   src={project.thumbnailUrl}
                   alt="프로젝트 썸네일"
-                  className="w-full max-w-md rounded-lg"
+                  className="w-full max-w-md rounded-lg border border-gray-200"
                 />
               </div>
             )}
@@ -106,7 +142,13 @@ export const ProjectDetailModal = ({
             <div className="grid grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">진행 방식</label>
-                <p className="text-gray-900">{project.isOnline ? '온라인' : '오프라인'}</p>
+                <span
+                  className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
+                    project.isOnline ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
+                  }`}
+                >
+                  {project.isOnline ? '온라인' : '오프라인'}
+                </span>
               </div>
               {!project.isOnline && (
                 <div>
@@ -120,21 +162,24 @@ export const ProjectDetailModal = ({
 
             {/* 포지션 정보 */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">모집 포지션</label>
-              <div className="space-y-3">
+              <label className="block text-sm font-semibold text-gray-700 mb-3">모집 포지션</label>
+              <div className="space-y-2">
                 {project.positions.map((position) => (
-                  <div key={position.projectPositionId} className="p-4 bg-gray-50 rounded-lg">
+                  <div
+                    key={position.projectPositionId}
+                    className="p-4 bg-gray-50 rounded-lg border border-gray-200"
+                  >
                     <div className="grid grid-cols-3 gap-4">
                       <div>
-                        <p className="text-xs text-gray-500">카테고리</p>
+                        <p className="text-xs text-gray-500 mb-1">카테고리</p>
                         <p className="text-sm font-medium text-gray-900">{position.categoryName}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-gray-500">포지션</p>
+                        <p className="text-xs text-gray-500 mb-1">포지션</p>
                         <p className="text-sm font-medium text-gray-900">{position.positionName}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-gray-500">예산</p>
+                        <p className="text-xs text-gray-500 mb-1">예산</p>
                         <p className="text-sm font-medium text-gray-900">
                           {position.budget.toLocaleString()}원
                         </p>
@@ -151,30 +196,30 @@ export const ProjectDetailModal = ({
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   지원 마감일
                 </label>
-                <p className="text-gray-900">{formatDateTime(project.applyDeadline)}</p>
+                <p className="text-sm text-gray-900">{formatDateTime(project.applyDeadline)}</p>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">시작일</label>
-                <p className="text-gray-900">{formatDateTime(project.startAt)}</p>
+                <p className="text-sm text-gray-900">{formatDateTime(project.startAt)}</p>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">종료일</label>
-                <p className="text-gray-900">{formatDateTime(project.endAt)}</p>
+                <p className="text-sm text-gray-900">{formatDateTime(project.endAt)}</p>
               </div>
             </div>
 
             {/* 리더 정보 */}
-            <div className="p-4 bg-blue-50 rounded-lg">
+            <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
               <label className="block text-sm font-semibold text-gray-700 mb-3">리더 정보</label>
               <div className="flex items-center gap-4">
                 <img
                   src={project.leader.profileImageUrl || '/default-profile.png'}
                   alt={project.leader.nickname}
-                  className="w-16 h-16 rounded-full object-cover"
+                  className="w-16 h-16 rounded-full object-cover border-2 border-white shadow"
                 />
                 <div>
-                  <p className="font-medium text-gray-900">{project.leader.nickname}</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="font-semibold text-gray-900 text-lg">{project.leader.nickname}</p>
+                  <p className="text-sm text-gray-600 mt-1">
                     평점: {project.leader.averageRating.toFixed(1)} ({project.leader.reviewCount}개
                     리뷰)
                   </p>
@@ -186,11 +231,11 @@ export const ProjectDetailModal = ({
             <div className="grid grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">생성일</label>
-                <p className="text-gray-900">{formatDateTime(project.createdAt)}</p>
+                <p className="text-sm text-gray-900">{formatDateTime(project.createdAt)}</p>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">수정일</label>
-                <p className="text-gray-900">{formatDateTime(project.updatedAt)}</p>
+                <p className="text-sm text-gray-900">{formatDateTime(project.updatedAt)}</p>
               </div>
             </div>
 

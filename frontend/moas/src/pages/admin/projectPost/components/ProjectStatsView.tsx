@@ -1,8 +1,9 @@
-// src/pages/admin/projectPost/components/ProjectStatsView.tsx
+// src/pages/admin/projectPost/components/ProjectStatistics.tsx
 import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { getProjectStats, type ProjectStats } from '@/api/admin/project';
 
-export const ProjectStatsView = () => {
+export const ProjectStatistics = () => {
   const [stats, setStats] = useState<ProjectStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -24,16 +25,19 @@ export const ProjectStatsView = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-gray-500">통계를 불러오는 중...</div>
+      <div className="flex items-center justify-center py-20">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-blue-600" />
+          <p className="text-gray-600">통계를 불러오는 중...</p>
+        </div>
       </div>
     );
   }
 
   if (!stats) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-gray-500">통계를 불러올 수 없습니다.</div>
+      <div className="bg-white rounded-xl border border-gray-200 p-20 text-center">
+        <p className="text-gray-600">통계를 불러올 수 없습니다.</p>
       </div>
     );
   }
@@ -48,7 +52,6 @@ export const ProjectStatsView = () => {
   const radius = 120;
   const centerX = 150;
   const centerY = 150;
-  const strokeWidth = 40;
 
   let currentAngle = -90;
   const paths = chartData.map((item) => {
@@ -81,7 +84,7 @@ export const ProjectStatsView = () => {
   });
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+    <div className="bg-white rounded-xl border border-gray-200 p-8">
       <h2 className="text-2xl font-bold text-gray-800 mb-8">프로젝트 통계</h2>
 
       <div className="flex items-center justify-center gap-16">
@@ -92,13 +95,13 @@ export const ProjectStatsView = () => {
               <path key={index} d={item.path} fill={item.color} opacity="0.9" />
             ))}
             {/* 중앙 원 */}
-            <circle cx={centerX} cy={centerY} r={radius - strokeWidth} fill="white" />
+            <circle cx={centerX} cy={centerY} r={80} fill="white" />
             {/* 중앙 텍스트 */}
             <text
               x={centerX}
               y={centerY - 10}
               textAnchor="middle"
-              className="text-2xl font-bold fill-gray-800"
+              className="text-xl font-bold fill-gray-700"
             >
               전체
             </text>
