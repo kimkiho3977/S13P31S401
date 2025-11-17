@@ -683,7 +683,6 @@ public class ProjectService {
                             .categoryId(position.getCategoryId())
                             .categoryName(category.getCategoryName())
                             .budget(pp.getBudget())
-                            .headcount(1) // TODO: ProjectPosition에 headcount 필드 추가 필요
                             .build();
                 })
                 .collect(Collectors.toList());
