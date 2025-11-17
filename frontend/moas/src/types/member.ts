@@ -10,6 +10,16 @@ export interface MemberInfo {
   biography?: string;
 }
 
+export interface MemberProfileDetails {
+  memberId: number;
+  nickname: string;
+  profileImageUrl?: string;
+  averageRating: number;
+  reviewCount: number;
+  // Add other fields if necessary based on actual API response for /api/members/{memberId}
+  // e.g., biography?: string; role?: 'LEADER' | 'ARTIST' | 'PENDING';
+}
+
 export interface MemberMeResponse {
   profileImageUrl: string | null;
   nickname: string;

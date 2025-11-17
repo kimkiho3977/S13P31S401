@@ -83,7 +83,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
     @Query("SELECT new com.s401.moas.application.controller.response.ApplicantListResponse$ApplicationSummary(" +
             "    pa.id, pa.status, pa.createdAt, pa.message, c.id, c.status, " +
             "    m.id, m.nickname, m.profileImageUrl, " +
-            "    (SELECT AVG(r.rating) FROM Review r WHERE r.revieweeMemberId = m.id), " +
+            "    (SELECT ROUND(AVG(r.rating), 2) FROM Review r WHERE r.revieweeMemberId = m.id), " +
             "    (SELECT COUNT(r.id) FROM Review r WHERE r.revieweeMemberId = m.id), " +
             "    pp.id, p.positionName, pp.status" +
             ") " +
@@ -98,7 +98,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
     @Query("SELECT new com.s401.moas.application.service.dto.ApplicantDetailBaseDto(" +
             "    pa.id, pa.status, pa.createdAt, pa.message, pa.portfolioId, c.id, c.status, " +
             "    m.id, m.nickname, m.profileImageUrl, " +
-            "    AVG(r.rating), COUNT(r), " +
+            "    ROUND(AVG(r.rating), 2), COUNT(r), " +
             "    pp.id, p.positionName, pp.status" +
             ") " +
             "FROM ProjectApplication pa " +
@@ -156,5 +156,20 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
                                                                                         @Param("memberId") Integer memberId,
                                                                                         @Param("status") ApplicationStatus status,
                                                                                         Pageable pageable);
+
+    /**
+     * 관리자용: 아티스트가 지원한 프로젝트 목록 조회 (취소된 지원 포함)
+     */
+    @Query("SELECT pa FROM ProjectApplication pa " +
+            "JOIN ProjectPosition pp ON pp.id = pa.projectPositionId " +
+            "JOIN Project p ON p.id = pp.projectId " +
+            "WHERE (:memberId IS NULL OR pa.memberId = :memberId) " +
+            "AND (:keyword IS NULL OR :keyword = '' OR p.title LIKE %:keyword%) " +
+            "ORDER BY pa.createdAt DESC")
+    Page<ProjectApplication> findAllApplicationsForAdmin(
+            @Param("memberId") Integer memberId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
 
 }

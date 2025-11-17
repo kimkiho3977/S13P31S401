@@ -29,7 +29,8 @@ export function MarkdownEditor({
   useEffect(() => {
     const editorInstance = editorRef.current?.getInstance();
     if (editorInstance && editorInstance.getMarkdown() !== value) {
-      editorInstance.setMarkdown(value);
+      // 마크다운 모드로 전환 후 내용 설정
+      editorInstance.setMarkdown(value, false);
     }
   }, [value]);
 

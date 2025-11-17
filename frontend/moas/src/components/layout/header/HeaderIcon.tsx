@@ -73,7 +73,7 @@ export function HeaderIcon() {
       setIsLoading(true);
 
       // API 호출
-      const response = await getNotifications({ size: 50 });
+      const response = await getNotifications({ size: 20 });
 
       // 각 알림을 처리하여 메시지와 링크 생성 (null 필터링)
       const processedNotificationsWithNull = await Promise.all(

@@ -58,9 +58,17 @@ export const userAPI = {
     return response.data;
   },
 
-  // 사용자 리뷰 조회
+  // 사용자 리뷰 조회 (내 리뷰)
   getMyReviews: async (type: 'sent' | 'received', page: number, size: number) => {
     const response = await api.get(`/members/me/reviews`, {
+      params: { type, page, size },
+    });
+    return response.data;
+  },
+
+  // 특정 사용자의 리뷰 조회
+  getUserReviews: async (userId: number, type: 'sent' | 'received', page: number, size: number) => {
+    const response = await api.get(`/members/${userId}/reviews`, {
       params: { type, page, size },
     });
     return response.data;

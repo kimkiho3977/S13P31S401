@@ -15,6 +15,7 @@ interface PortfolioDetailModalProps {
   onEdit?: (id: number) => void;
   onDelete?: (id: number) => void;
   isReadOnly?: boolean;
+  artistName?: string; // 아티스트 이름 (읽기 전용 모드에서 사용)
 }
 
 export function PortfolioDetailModal({
@@ -24,6 +25,7 @@ export function PortfolioDetailModal({
   onEdit,
   onDelete,
   isReadOnly = false,
+  artistName,
 }: PortfolioDetailModalProps) {
   const [portfolio, setPortfolio] = useState<PortfolioDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -56,8 +58,15 @@ export function PortfolioDetailModal({
       };
     }
 
-    const storedNickname = localStorage.getItem('nickname') || '사용자';
-    const storedProfileImage = localStorage.getItem('profileImageUrl') || DefaultProfileImage1;
+    // 1. localStorage에서 문자열을 가져옵니다.
+    const userInfoString = localStorage.getItem('userInfo');
+
+    // 2. 문자열을 JSON 객체로 파싱(변환)합니다.
+    const userInfo = userInfoString ? JSON.parse(userInfoString) : {};
+
+    // 3. 이제 객체의 속성(property)에 접근할 수 있습니다.
+    const storedNickname = userInfo.nickname || '사용자';
+    const storedProfileImage = userInfo.profileImageUrl || DefaultProfileImage1;
 
     return {
       profileImage: storedProfileImage,
@@ -100,6 +109,9 @@ export function PortfolioDetailModal({
     .sort((a, b) => a.imageOrder - b.imageOrder)
     .map((img) => img.originalImageUrl || img.imageUrl);
 
+  // 읽기 전용 모드일 때는 전달받은 artistName 사용, 아니면 localStorage의 userName 사용
+  const displayName = isReadOnly && artistName ? artistName : userName;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 font-pretendard">
       <div className="bg-white rounded-2xl w-[90vw] max-w-6xl max-h-[90vh] flex flex-col shadow-xl">
@@ -117,10 +129,12 @@ export function PortfolioDetailModal({
             <div className="flex items-center gap-3">
               <img
                 src={profileImage}
-                alt={userName}
+                alt={displayName}
                 className="w-10 h-10 rounded-full object-cover"
               />
-              <span className="text-lg font-semibold text-moas-text">{userName}</span>
+              <span className="text-lg font-semibold text-moas-text">
+                {displayName}님의 포트폴리오
+              </span>
             </div>
           )}
           <button

@@ -1,5 +1,6 @@
 // src/pages/project-post-detail/components/ProjectPostInfo.tsx
 import { Users } from 'lucide-react';
+import { MarkdownViewer } from '@/components/ui/MarkdownViewer';
 
 interface RecruitArtist {
   role: string;
@@ -17,7 +18,7 @@ export function ProjectPostInfo({ description, recruitArtists }: ProjectPostInfo
       {/* 프로젝트 소개 */}
       <div>
         <h2 className="text-2xl font-bold text-moas-text mb-4">프로젝트 소개</h2>
-        <div className="text-moas-gray-7 leading-relaxed whitespace-pre-wrap">{description}</div>
+        <MarkdownViewer content={description} />
       </div>
 
       {/* 모집 아티스트 */}

@@ -4,6 +4,10 @@ html {
   overflow-y: scroll; /* 항상 수직 스크롤바 확보 */
 }
 
+body {
+  font-family: var(--font-pretendard);
+}
+
 
 @theme {
   /* 폰트 패밀리 */

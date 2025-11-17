@@ -189,7 +189,7 @@ export const getNotifications = async (params: {
   const response = await apiClient.get<NotificationResponse>('/notifications', {
     params: {
       page: params.page || 0,
-      size: params.size || 50,
+      size: params.size || 10,
     },
   });
   return response.data;
@@ -219,7 +219,7 @@ export const getMyApplications = async (params: {
   const response = await apiClient.get<MyApplicationsResponse>('/applications/me', {
     params: {
       page: params.page || 0,
-      size: params.size || 50,
+      size: params.size || 10,
     },
   });
   return response.data;
