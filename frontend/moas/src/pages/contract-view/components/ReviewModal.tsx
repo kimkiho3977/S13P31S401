@@ -17,7 +17,7 @@ import DefaultProfileImage1 from '@/assets/header/default_profile/default_profil
 interface ReviewModalProps {
   revieweeId: number; // 리뷰 대상자 ID
   revieweeName: string; // 리뷰 대상자 이름
-  revieweeProfileImage?: string; // 리뷰 대상자 프로필 이미지
+  revieweeProfileImage?: string | null; // 리뷰 대상자 프로필 이미지
   revieweeRole: string; // 리뷰 대상자 역할 (아티스트/리더)
   onSubmit: (rating: number, content: string) => void;
   onCancel: () => void;

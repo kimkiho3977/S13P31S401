@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import defaultProfileIcon from '@/assets/header/default_profile/default_profile_1.png';
 import {
   ArrowLeft,
   Download,
@@ -551,11 +552,12 @@ const ChatPage: React.FC = () => {
     const pendingRoom: ChatRoom = {
       chatroomId: -1, // 임시 ID
       projectId: pendingChat.projectId,
+      otherMemberId: pendingChat.otherMemberId,
       otherMemberName: pendingChat.otherMemberName || '새 대화',
-      otherMemberProfileUrl: pendingChat.otherMemberProfileUrl || null,
+      otherMemberProfileUrl: pendingChat.otherMemberProfileUrl || defaultProfileIcon,
       projectTitle: pendingChat.projectTitle || '프로젝트',
       lastMessage: '대화를 시작해보세요.',
-      lastMessageAt: new Date(),
+      lastMessageAt: new Date().toISOString(),
       unreadCount: 0,
       isBlockedByMe: false,
       myApplicationStatus: null,
