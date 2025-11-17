@@ -10,11 +10,21 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import Lottie from 'react-lottie-player';
 import type { Contract } from '@/types/contract';
-import { getContractById, getSignatureData, finalizeContract, confirmPayment, declineContract, acceptContract, withdrawContract, cancelContract, createReview } from '@/api/contract';
+import {
+  getContractById,
+  getSignatureData,
+  finalizeContract,
+  confirmPayment,
+  declineContract,
+  acceptContract,
+  withdrawContract,
+  cancelContract,
+  createReview,
+} from '@/api/contract';
 import { NFTCard } from './components/NFTCard';
 import { ReviewModal } from './components/ReviewModal';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -30,6 +40,9 @@ export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
   const navigate = useNavigate();
   const { getUserInfoFromStorage } = useAuth();
+
+  const { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl } =
+    useLocation().state || {};
 
   // 현재 로그인한 사용자 정보
   const userInfo = getUserInfoFromStorage();
@@ -58,7 +71,6 @@ export default function ContractViewPage() {
   const [showWithdrawSuccessModal, setShowWithdrawSuccessModal] = useState(false);
   const [showWithdrawErrorModal, setShowWithdrawErrorModal] = useState(false);
   const [withdrawErrorMessage, setWithdrawErrorMessage] = useState('');
-
 
   // 계약 취소 요청 모달
   const [showCancelReasonModal, setShowCancelReasonModal] = useState(false);
@@ -92,9 +104,7 @@ export default function ContractViewPage() {
       console.error('계약서 조회 실패:', err);
 
       const errorMessage =
-        err.response?.data?.message ||
-        err.message ||
-        '계약서를 불러오는데 실패했습니다.';
+        err.response?.data?.message || err.message || '계약서를 불러오는데 실패했습니다.';
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -123,8 +133,9 @@ export default function ContractViewPage() {
   };
 
   const handleChat = () => {
-    // TODO: 채팅 페이지로 이동
-    alert('채팅 페이지로 이동합니다.');
+    navigate('/chat', {
+      state: { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl },
+    });
   };
 
   const handleSettlementClick = () => {
@@ -145,7 +156,6 @@ export default function ContractViewPage() {
 
       // 정산 완료 모달 표시
       setShowSettlementSuccessModal(true);
-
     } catch (err: any) {
       console.error('[ContractView] Payment confirmation failed:', err);
       alert(err.response?.data?.message || '정산 요청에 실패했습니다.');
@@ -173,9 +183,8 @@ export default function ContractViewPage() {
 
     try {
       // 리더가 리뷰를 작성하는 경우 아티스트에게, 아티스트가 작성하는 경우 리더에게
-      const revieweeMemberId = currentUserId === contract.leader.userId
-        ? contract.artist.userId
-        : contract.leader.userId;
+      const revieweeMemberId =
+        currentUserId === contract.leader.userId ? contract.artist.userId : contract.leader.userId;
 
       console.log('[ContractView] Submitting review...', {
         contractId: contract.contractId,
@@ -268,7 +277,8 @@ export default function ContractViewPage() {
       }
 
       // 2. 토스페이먼츠 결제창 호출
-      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+      const tossClientKey =
+        import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
 
       // TossPayments 스크립트 로드 확인
       if (!window.TossPayments) {
@@ -292,7 +302,6 @@ export default function ContractViewPage() {
         successUrl: `${window.location.origin}/payment-success`,
         failUrl: `${window.location.origin}/payment-fail`,
       });
-
     } catch (err: any) {
       console.error('[ContractView] Payment retry failed:', err);
       console.error('[ContractView] Error response data:', err.response?.data);
@@ -302,53 +311,56 @@ export default function ContractViewPage() {
   };
 
   // 최종 서명 성공 시 처리
-  const handleFinalizeSuccess = useCallback(async (signature: `0x${string}`) => {
-    if (!contract) return;
+  const handleFinalizeSuccess = useCallback(
+    async (signature: `0x${string}`) => {
+      if (!contract) return;
 
-    setIsSubmitting(true);
-    try {
-      // 1. 계약 체결 및 결제 정보 받기
-      const response = await finalizeContract(contract.contractId, {
-        leaderSignature: signature,
-      });
+      setIsSubmitting(true);
+      try {
+        // 1. 계약 체결 및 결제 정보 받기
+        const response = await finalizeContract(contract.contractId, {
+          leaderSignature: signature,
+        });
 
-      console.log('[ContractView] Finalize response:', response);
+        console.log('[ContractView] Finalize response:', response);
 
-      if (!response || !response.paymentInfo) {
-        throw new Error('백엔드로부터 올바른 결제 정보를 받지 못했습니다.');
+        if (!response || !response.paymentInfo) {
+          throw new Error('백엔드로부터 올바른 결제 정보를 받지 못했습니다.');
+        }
+
+        // 2. 토스페이먼츠 결제창 호출
+        const tossClientKey =
+          import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+
+        // TossPayments 스크립트 로드 확인
+        if (!window.TossPayments) {
+          throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
+        }
+
+        const tossPayments = window.TossPayments(tossClientKey);
+
+        if (!tossPayments || typeof tossPayments.requestPayment !== 'function') {
+          throw new Error('Toss Payments SDK가 제대로 로드되지 않았습니다.');
+        }
+
+        // 결제창 호출
+        tossPayments.requestPayment('카드', {
+          amount: response.paymentInfo.amount,
+          orderId: response.paymentInfo.orderId,
+          orderName: response.paymentInfo.productName,
+          customerName: response.paymentInfo.customerName,
+          successUrl: `${window.location.origin}/payment-success`,
+          failUrl: `${window.location.origin}/payment-fail`,
+        });
+      } catch (err: any) {
+        alert('계약 체결 또는 결제창 호출에 실패했습니다: ' + (err.message || ''));
+      } finally {
+        setIsSubmitting(false);
+        setShowAcceptConfirm(false);
       }
-
-      // 2. 토스페이먼츠 결제창 호출
-      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
-
-      // TossPayments 스크립트 로드 확인
-      if (!window.TossPayments) {
-        throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
-      }
-
-      const tossPayments = window.TossPayments(tossClientKey);
-
-      if (!tossPayments || typeof tossPayments.requestPayment !== 'function') {
-        throw new Error('Toss Payments SDK가 제대로 로드되지 않았습니다.');
-      }
-
-      // 결제창 호출
-      tossPayments.requestPayment('카드', {
-        amount: response.paymentInfo.amount,
-        orderId: response.paymentInfo.orderId,
-        orderName: response.paymentInfo.productName,
-        customerName: response.paymentInfo.customerName,
-        successUrl: `${window.location.origin}/payment-success`,
-        failUrl: `${window.location.origin}/payment-fail`,
-      });
-
-    } catch (err: any) {
-      alert('계약 체결 또는 결제창 호출에 실패했습니다: ' + (err.message || ''));
-    } finally {
-      setIsSubmitting(false);
-      setShowAcceptConfirm(false);
-    }
-  }, [contract]);
+    },
+    [contract],
+  );
 
   const handleSignError = useCallback((err: Error) => {
     alert(`서명 오류: ${err.message}`);
@@ -522,30 +534,33 @@ export default function ContractViewPage() {
     setShowArtistAcceptModal(true);
   };
 
-  const handleArtistSignSuccess = useCallback(async (signature: `0x${string}`) => {
-    if (!contract) return;
+  const handleArtistSignSuccess = useCallback(
+    async (signature: `0x${string}`) => {
+      if (!contract) return;
 
-    setIsSubmitting(true);
-    try {
-      console.log('[ContractView] Artist signing contract...');
-      const response = await acceptContract(contract.contractId, signature);
+      setIsSubmitting(true);
+      try {
+        console.log('[ContractView] Artist signing contract...');
+        const response = await acceptContract(contract.contractId, signature);
 
-      console.log('[ContractView] Sign response:', response);
+        console.log('[ContractView] Sign response:', response);
 
-      alert('계약서에 서명이 완료되었습니다. 리더가 최종 수락 시 계약이 체결됩니다.');
-      setShowArtistAcceptModal(false);
+        alert('계약서에 서명이 완료되었습니다. 리더가 최종 수락 시 계약이 체결됩니다.');
+        setShowArtistAcceptModal(false);
 
-      // 계약 정보 새로고침
-      const updatedContract = await getContractById(contract.contractId);
-      setContract(updatedContract);
-    } catch (err: any) {
-      console.error('[ContractView] Artist sign failed:', err);
-      alert(err.response?.data?.message || '서명에 실패했습니다.');
-    } finally {
-      setIsSubmitting(false);
-      setShowArtistAcceptModal(false);
-    }
-  }, [contract]);
+        // 계약 정보 새로고침
+        const updatedContract = await getContractById(contract.contractId);
+        setContract(updatedContract);
+      } catch (err: any) {
+        console.error('[ContractView] Artist sign failed:', err);
+        alert(err.response?.data?.message || '서명에 실패했습니다.');
+      } finally {
+        setIsSubmitting(false);
+        setShowArtistAcceptModal(false);
+      }
+    },
+    [contract],
+  );
 
   const handleArtistSignError = useCallback((err: Error) => {
     alert(`서명 오류: ${err.message}`);
@@ -564,11 +579,14 @@ export default function ContractViewPage() {
   // 날짜 포맷팅
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('ko-KR', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).replace(/\. /g, '.').replace(/\.$/, '');
+    return date
+      .toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+      .replace(/\. /g, '.')
+      .replace(/\.$/, '');
   };
 
   // 금액 포맷팅
@@ -623,7 +641,10 @@ export default function ContractViewPage() {
         if (currentUserId === contract.leader.userId) {
           return { label: '수락됨', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
         } else {
-          return { label: '계약서 제안중', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+          return {
+            label: '계약서 제안중',
+            className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]',
+          };
         }
       case 'PAYMENT_PENDING':
         // 리더 입장: "결제 대기", 아티스트 입장: "서명"
@@ -637,7 +658,10 @@ export default function ContractViewPage() {
       case 'COMPLETED':
         return { label: '정산 완료', className: 'bg-[#F8F8FF] text-[#7444E3] border-[#F8F8FF]' };
       case 'CANCELLATION_REQUESTED':
-        return { label: '계약 파기 대기 중', className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]' };
+        return {
+          label: '계약 파기 대기 중',
+          className: 'bg-[#FFF9E6] text-[#FFA940] border-[#FFF9E6]',
+        };
       case 'CANCELED':
         return { label: '파기된 계약', className: 'bg-[#F5F5F5] text-[#666666] border-[#F5F5F5]' };
       case 'REJECTED':
@@ -668,11 +692,7 @@ export default function ContractViewPage() {
 
           {/* 액션 버튼들 */}
           <div className="flex items-center gap-3">
-            <Button
-              onClick={handleChat}
-              variant="outline"
-              className="flex items-center gap-2"
-            >
+            <Button onClick={handleChat} variant="outline" className="flex items-center gap-2">
               <MessageCircle className="h-4 w-4" />
               채팅하기
             </Button>
@@ -705,15 +725,11 @@ export default function ContractViewPage() {
 
               {/* 프로젝트명 */}
               <div className="mb-6">
-                <h3 className="mb-2 text-2xl font-bold text-moas-text">
-                  {contract.project.title}
-                </h3>
+                <h3 className="mb-2 text-2xl font-bold text-moas-text">{contract.project.title}</h3>
                 <p className="text-base text-moas-gray-7">
                   프로젝트 리더: {contract.leader.nickname}
                 </p>
-                <p className="text-base text-moas-gray-7">
-                  아티스트: {contract.artist.nickname}
-                </p>
+                <p className="text-base text-moas-gray-7">아티스트: {contract.artist.nickname}</p>
               </div>
 
               {/* 금액 및 기간 정보 */}
@@ -744,7 +760,7 @@ export default function ContractViewPage() {
                     <div className="mb-1 text-sm text-moas-gray-6">
                       Transaction Hash: {contract.nftInfo.mintTxHash}
                     </div>
-                    
+
                     <button
                       onClick={handleViewNFTExplorer}
                       className="text-sm text-moas-leader hover:underline"
@@ -1003,7 +1019,8 @@ export default function ContractViewPage() {
               <h2 className="mb-4 text-xl font-bold text-moas-text">최종 서명 및 결제</h2>
               <div className="space-y-4">
                 <p className="text-sm text-moas-artist">
-                  ⚠️ 아티스트의 서명이 확인되지 않았습니다. 아티스트가 먼저 계약서에 서명해야 합니다.
+                  ⚠️ 아티스트의 서명이 확인되지 않았습니다. 아티스트가 먼저 계약서에 서명해야
+                  합니다.
                 </p>
                 <div className="flex gap-3">
                   <button
@@ -1019,14 +1036,14 @@ export default function ContractViewPage() {
             <div className="flex w-full max-w-5xl gap-6 rounded-2xl bg-white p-8 shadow-xl">
               {/* 왼쪽: 로티 애니메이션 */}
               <div className="flex w-2/5 flex-col items-center justify-between">
-              <div className="flex flex-col items-center">
-                <Lottie
-                  loop
-                  animationData={leaderSignAnimation}
-                  play
-                  style={{ width: 300, height: 300 }}
-                />
-                <h2 className="mb-4 mt-4 text-2xl font-bold text-moas-text">최종 서명 및 결제</h2>
+                <div className="flex flex-col items-center">
+                  <Lottie
+                    loop
+                    animationData={leaderSignAnimation}
+                    play
+                    style={{ width: 300, height: 300 }}
+                  />
+                  <h2 className="mb-4 mt-4 text-2xl font-bold text-moas-text">최종 서명 및 결제</h2>
 
                   <div className="mb-4 rounded-lg bg-green-50 p-3">
                     <p className="text-center text-sm font-semibold text-green-700">
@@ -1035,11 +1052,13 @@ export default function ContractViewPage() {
                   </div>
 
                   <p className="mb-4 text-center text-sm text-moas-gray-7">
-                    계약이 체결되면 수정할 수 없습니다.<br />
+                    계약이 체결되면 수정할 수 없습니다.
+                    <br />
                     최종 승인 이후 계약 해지 요청 시 패널티가 주어질 수 있습니다.
                   </p>
                   <p className="text-center text-xs text-moas-gray-6">
-                    "최종 서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 자동으로 결제 페이지로 이동합니다.
+                    "최종 서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 자동으로
+                    결제 페이지로 이동합니다.
                   </p>
                 </div>
 
@@ -1085,7 +1104,9 @@ export default function ContractViewPage() {
                   {/* 금액 */}
                   <div>
                     <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
-                    <p className="text-lg font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                    <p className="text-lg font-bold text-moas-main">
+                      {formatAmount(contract.totalAmount)}원
+                    </p>
                   </div>
 
                   {/* 계약 기간 */}
@@ -1100,7 +1121,9 @@ export default function ContractViewPage() {
                   {contract.description && (
                     <div>
                       <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
-                      <p className="whitespace-pre-wrap text-sm text-moas-text">{contract.description}</p>
+                      <p className="whitespace-pre-wrap text-sm text-moas-text">
+                        {contract.description}
+                      </p>
                     </div>
                   )}
 
@@ -1184,7 +1207,7 @@ export default function ContractViewPage() {
               <div className="flex flex-col items-center">
                 <h2 className="mb-4 mt-4 text-4xl font-bold text-moas-text">계약서 서명</h2>
                 <div className="overflow-hidden" style={{ width: 400, height: 400 }}>
-                  <div style={{ transform: "translateY(-80px) translateX(-140px)"}}>
+                  <div style={{ transform: 'translateY(-80px) translateX(-140px)' }}>
                     <Lottie
                       loop
                       animationData={artistSignAnimation}
@@ -1194,11 +1217,13 @@ export default function ContractViewPage() {
                   </div>
                 </div>
                 <p className="mb-4 text-center text-sm text-moas-gray-7">
-                  계약에 서명하면 수정할 수 없습니다.<br />
+                  계약에 서명하면 수정할 수 없습니다.
+                  <br />
                   계약 내용을 다시 한 번 확인해 주세요.
                 </p>
                 <p className="text-center text-xs text-moas-gray-6">
-                  "서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 리더의 최종 수락을 기다려야 합니다.
+                  "서명하기" 버튼을 클릭하면 지갑 연결 팝업이 나타납니다. 서명 후 리더의 최종 수락을
+                  기다려야 합니다.
                 </p>
               </div>
 
@@ -1244,7 +1269,9 @@ export default function ContractViewPage() {
                 {/* 금액 */}
                 <div>
                   <p className="text-sm font-semibold text-moas-gray-7">계약 금액</p>
-                  <p className="text-lg font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                  <p className="text-lg font-bold text-moas-main">
+                    {formatAmount(contract.totalAmount)}원
+                  </p>
                 </div>
 
                 {/* 계약 기간 */}
@@ -1259,7 +1286,9 @@ export default function ContractViewPage() {
                 {contract.description && (
                   <div>
                     <p className="text-sm font-semibold text-moas-gray-7">상세 내용</p>
-                    <p className="whitespace-pre-wrap text-sm text-moas-text">{contract.description}</p>
+                    <p className="whitespace-pre-wrap text-sm text-moas-text">
+                      {contract.description}
+                    </p>
                   </div>
                 )}
 
@@ -1283,16 +1312,11 @@ export default function ContractViewPage() {
               ? contract.artist.nickname
               : contract.leader.nickname
           }
-          revieweeRole={
-            currentUserId === contract.leader.userId
-              ? '아티스트'
-              : '리더'
-          }
+          revieweeRole={currentUserId === contract.leader.userId ? '아티스트' : '리더'}
           onSubmit={handleReviewSubmit}
           onCancel={handleReviewCancel}
         />
       )}
-
 
       {/* 계약 취소 사유 입력 모달 */}
       {showCancelReasonModal && (
@@ -1307,19 +1331,23 @@ export default function ContractViewPage() {
 
               {/* 환불 및 플랫폼 수수료 안내 */}
               <div className="rounded-lg bg-moas-gray-1 p-4">
-                <h3 className="mb-2 text-sm font-bold text-moas-text">환불 및 플랫폼 수수료 안내</h3>
+                <h3 className="mb-2 text-sm font-bold text-moas-text">
+                  환불 및 플랫폼 수수료 안내
+                </h3>
                 <ul className="space-y-1 text-sm text-moas-gray-7">
                   <li className="flex gap-2">
                     <span className="font-semibold text-moas-text">•</span>
                     <div>
-                      <span className="font-semibold text-moas-text">계약 진행 전:</span> 플랫폼 수수료 없이 전액 환불됩니다.
+                      <span className="font-semibold text-moas-text">계약 진행 전:</span> 플랫폼
+                      수수료 없이 전액 환불됩니다.
                     </div>
                   </li>
                   <li className="flex gap-2">
                     <span className="font-semibold text-moas-text">•</span>
                     <div>
-                      <span className="font-semibold text-moas-text">계약 진행 중:</span> 플랫폼 수수료가 부과되며, 이를 제외한 잔여 금액이 환불됩니다.
-                      환불금 배분은 관리자가 별도 비율을 기입하지 않을 경우, 계약 기간을 기준으로 일할 계산되어 지급됩니다.
+                      <span className="font-semibold text-moas-text">계약 진행 중:</span> 플랫폼
+                      수수료가 부과되며, 이를 제외한 잔여 금액이 환불됩니다. 환불금 배분은 관리자가
+                      별도 비율을 기입하지 않을 경우, 계약 기간을 기준으로 일할 계산되어 지급됩니다.
                     </div>
                   </li>
                 </ul>

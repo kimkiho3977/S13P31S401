@@ -70,6 +70,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <MainAccountSection /> },
           { path: 'account', element: <AccountSection /> },
+          { path: 'canceled-contracts', element: <AccountSection /> },
           { path: 'my-portfolio', element: <MyPortfolio /> },
           { path: 'reviews', element: <MyReviewsSection /> },
         ],
