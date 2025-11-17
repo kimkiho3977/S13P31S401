@@ -397,11 +397,6 @@ export default function ContractViewPage() {
   const handleLeaderSignStart = () => {
     // 서명 버튼 클릭 시 2단계로 전환
     setLeaderSigningStage(2);
-
-    // UI 테스트를 위해 자동으로 서명 성공 처리 (Mock)
-    setTimeout(() => {
-      handleFinalizeSuccess('0x' + '1234567890abcdef'.repeat(8) as `0x${string}`);
-    }, 1500);
   };
 
   // 결제 재시도 (PAYMENT_PENDING 상태에서)
