@@ -197,7 +197,7 @@ public class ApplicationService {
     }
 
     /**
-     * 지원자 목록 조회 (다른 도메인 데이터는 더미로 제공)
+     * 지원자 목록 조회
      */
     @Transactional(readOnly = true)
     public ApplicantListResponse getApplicantList(Integer projectId, Integer leaderMemberId) {
@@ -221,7 +221,7 @@ public class ApplicationService {
     }
 
     /**
-     * 지원서 상세 조회 (다른 도메인 데이터는 더미로 제공)
+     * 지원서 상세 조회
      */
     @Transactional(readOnly = true)
     public ApplicantDetailResponse getApplicantDetail(Long applicationId, Integer memberId) {
