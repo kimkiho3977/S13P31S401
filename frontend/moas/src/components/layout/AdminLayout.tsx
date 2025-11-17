@@ -6,9 +6,8 @@ import {
   UserCog,
   FileSignature,
   Wallet,
-  ChartAreaIcon,
+  Paperclip,
   MessageCircle,
-  Settings,
   LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -23,12 +22,12 @@ const AdminLayout = () => {
   const menuItems = [
     { icon: LayoutGrid, label: '홈', path: '/admin/dashboard' },
     { icon: UserCog, label: '사용자 관리', path: '/admin/users' },
+    { icon: Paperclip, label: '프로젝트 관리', path: '/admin/project' },
     { icon: FileSignature, label: '계약 관리', path: '/admin/contract' },
     { icon: Wallet, label: '정산 관리', path: '/admin/settlement' },
     { icon: MessageCircle, label: '이용문의', path: '/admin/inquiry' },
-    { icon: ChartAreaIcon, label: '분석', path: '/admin/analytics' },
 
-    { icon: Settings, label: '설정', path: '/admin/settings' },
+    // { icon: Settings, label: '설정', path: '/admin/settings' },
   ];
 
   const handleLogout = async () => {
