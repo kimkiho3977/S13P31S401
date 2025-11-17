@@ -81,7 +81,7 @@ export interface MemberDetail {
 // 관리자 - 문의 목록 조회
 export const getAdminInquiryList = async (
   page: number = 0,
-  size: number = 100,
+  size: number = 30,
   category?: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS'
 ) => {
   const response = await api.get<AdminInquiryListResponse>('/inquiries', {
@@ -94,7 +94,7 @@ export const getAdminInquiryList = async (
 export const searchAdminInquiries = async (
   keyword: string,
   page: number = 0,
-  size: number = 100,
+  size: number = 30,
   category?: 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS'
 ) => {
   const response = await api.get<AdminInquiryListResponse>('/inquiries', {

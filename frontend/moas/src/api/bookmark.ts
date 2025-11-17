@@ -48,7 +48,7 @@ export const getMyBookmarks = async (): Promise<number[]> => {
     const response = await apiClient.get('/projects', {
       params: {
         bookmarked: true,
-        size: 9999,
+        size: 10,
       },
     });
     
