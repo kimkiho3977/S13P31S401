@@ -88,7 +88,7 @@ export function ReviewModal({
         {/* 별점 입력 */}
         <div className="mb-6">
           <label className="mb-3 block text-sm font-semibold text-moas-text">
-            Input
+            별점
           </label>
           <div className="flex justify-center gap-2">
             {[1, 2, 3, 4, 5].map((star) => {

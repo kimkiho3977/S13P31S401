@@ -20,12 +20,16 @@ interface SelectModalProps {
   selectedValue: string;
   onSelect: (value: string) => void;
   onClose: () => void;
+  autoClose?: boolean; // 선택 시 자동으로 모달을 닫을지 여부 (기본값: true)
 }
 
-export function SelectModal({ title, options, selectedValue, onSelect, onClose }: SelectModalProps) {
+export function SelectModal({ title, options, selectedValue, onSelect, onClose, autoClose = true }: SelectModalProps) {
   const handleSelect = (value: string) => {
     onSelect(value);
-    onClose();
+    // autoClose가 false인 경우에만 모달을 닫지 않음
+    if (autoClose !== false) {
+      onClose();
+    }
   };
 
   return (
