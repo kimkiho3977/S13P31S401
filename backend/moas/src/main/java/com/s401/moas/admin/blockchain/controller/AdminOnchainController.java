@@ -8,12 +8,14 @@ import com.s401.moas.blockchain.domain.ActionType;
 
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@Profile("admin")
 @RestController
 @RequestMapping("/admin/api/onchain-records")
 @RequiredArgsConstructor
