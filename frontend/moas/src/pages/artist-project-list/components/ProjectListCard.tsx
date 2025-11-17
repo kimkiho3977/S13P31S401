@@ -54,6 +54,10 @@ export function ProjectListCard({
 }: ProjectListCardProps) {
   const navigate = useNavigate();
 
+  const {
+    project: { projectId, leaderId, title, leaderNickname, leaderProfileUrl },
+  } = application;
+
   const category = getCategoryByPosition(application.positionName);
   const categoryStyle = CATEGORY_STYLES[category] || CATEGORY_STYLES['기타'];
   const statusConfig = STATUS_CONFIG[application.status] || STATUS_CONFIG.PENDING;
@@ -86,7 +90,15 @@ export function ProjectListCard({
 
   const handleChat = (e: React.MouseEvent) => {
     e.stopPropagation();
-    alert('채팅 문의하기 기능');
+    navigate('/chat', {
+      state: {
+        projectId: projectId,
+        otherMemberId: leaderId,
+        projectTitle: title,
+        otherMemberName: leaderNickname,
+        otherMemberProfileUrl: leaderProfileUrl,
+      },
+    });
   };
 
   // 계약서 확인 및 서명 핸들러 추가
@@ -95,7 +107,15 @@ export function ProjectListCard({
 
     // contract 정보가 있고 contractId가 있는 경우 계약 상세 페이지로 이동
     if (application.contract && application.contract.contractId) {
-      navigate(`/contract/${application.contract.contractId}`);
+      navigate(`/contract/${application.contract.contractId}`, {
+        state: {
+          projectId: projectId,
+          otherMemberId: leaderId,
+          projectTitle: title,
+          otherMemberName: leaderNickname,
+          otherMemberProfileUrl: leaderProfileUrl,
+        },
+      });
     } else {
       alert('계약 정보를 찾을 수 없습니다.');
     }
