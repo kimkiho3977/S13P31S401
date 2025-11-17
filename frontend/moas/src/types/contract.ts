@@ -24,10 +24,12 @@ export interface Contract {
   leader: {
     userId: number;
     nickname: string;
+    profileImageUrl?: string | null;
   };
   artist: {
     userId: number;
     nickname: string;
+    profileImageUrl?: string | null;
   };
   position: {
     projectPositionId: number;

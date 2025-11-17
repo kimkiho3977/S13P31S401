@@ -235,7 +235,7 @@ public class ApplicationService {
         Project project = projectRepository.findById(projectPosition.getProjectId())
                 .orElseThrow(()-> ProjectException.projectNotFound(projectPosition.getProjectId()));
 
-        if(!baseInfo.getUserId().equals(memberId) || !project.getMemberId().equals(memberId) ){
+        if(!baseInfo.getUserId().equals(memberId) && !project.getMemberId().equals(memberId) ){
             throw ApplicationException.notOwnerApplication();
         }
 
