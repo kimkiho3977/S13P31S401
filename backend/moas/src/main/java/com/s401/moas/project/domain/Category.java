@@ -15,6 +15,7 @@ public class Category {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(columnDefinition = "TINYINT UNSIGNED")
     private Integer id;
 
     @Column(name = "category_name", nullable = false, length = 30)

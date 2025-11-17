@@ -35,7 +35,7 @@ public class ProjectPosition {
     @Column(name = "position_id", nullable = false)
     private Integer positionId;
 
-    @Column(name = "budget", nullable = false)
+    @Column(name = "budget", nullable = false, columnDefinition = "INT UNSIGNED")
     private Long budget;
 
     @Enumerated(EnumType.STRING)
