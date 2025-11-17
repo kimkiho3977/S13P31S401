@@ -207,3 +207,59 @@ export interface ApplicationItem {
 export interface ApplicationsResponse {
   applications: ApplicationItem[];
 }
+
+// 유사 프로젝트 포지션 타입
+export interface SimilarProjectPosition {
+  categoryName: string;
+  positionName: string;
+  budget: number;
+}
+
+// 유사 프로젝트 아이템 타입
+export interface SimilarProjectItem {
+  projectId: number;
+  title: string;
+  thumbnailUrl: string | null;
+  categoryName: string;
+  locationText: string;
+  leaderNickname: string;
+  leaderProfileImageUrl: string | null;
+  totalBudget: number;
+  startAt: string; // ISO 8601
+  endAt: string; // ISO 8601
+  positions: SimilarProjectPosition[];
+}
+
+// ProjectDetailResponse에 similar 필드 추가
+export interface ProjectDetailResponse {
+  projectId: number;
+  title: string;
+  summary: string;
+  description: string;
+  thumbnailUrl: string | null;
+  province: {
+    id: number;
+    nameKo: string;
+  } | null;
+  district: {
+    id: number;
+    code: string;
+    nameKo: string;
+  } | null;
+  positions: ProjectPosition[];
+  viewCount: number;
+  applyDeadline: string;
+  startAt: string;
+  endAt: string;
+  leader: {
+    userId: number;
+    nickname: string;
+    profileImageUrl: string | null;
+    reviewCount: number;
+    averageRating: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+  isClosed: boolean;
+  similar: SimilarProjectItem[]; // 추가
+}

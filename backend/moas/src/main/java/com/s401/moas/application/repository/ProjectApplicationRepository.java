@@ -105,7 +105,8 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
             "JOIN Member m ON pa.memberId = m.id " +
             "JOIN ProjectPosition pp ON pa.projectPositionId = pp.id " +
             "JOIN Position p ON pp.positionId = p.id " +
-            "LEFT JOIN Contract c ON c.projectId = pp.projectId AND c.artistMemberId = pa.memberId " +
+            // [수정] 이 조인 조건을 pa.contractId를 사용하도록 변경합니다.
+            "LEFT JOIN Contract c ON pa.contractId = c.id " +
             "LEFT JOIN Review r ON r.revieweeMemberId = pa.memberId " +
             "WHERE pa.id = :applicationId AND pa.deletedAt IS NULL " +
             "GROUP BY pa.id, pa.status, pa.createdAt, pa.message, pa.portfolioId, " +

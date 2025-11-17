@@ -5,8 +5,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-import com.s401.moas.project.repository.projection.ProjectStatsProjection;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -722,5 +720,52 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             "COUNT(p)" +
             ") FROM Project p")
     ProjectStatsProjection getProjectStatsForAdmin();
+
+    /**
+     * 유사 프로젝트 카드 조회용 인터페이스
+     */
+    interface ProjectCardRow {
+        Integer getProjectId();
+        String getTitle();
+        String getThumbnailUrl();
+        String getCategoryName();
+        String getLocationText();
+        String getLeaderNickname();
+        String getLeaderProfileImageUrl();
+        Long getTotalBudget();
+        Timestamp getStartAt();
+        Timestamp getEndAt();
+    }
+
+    /**
+     * 프로젝트 ID 리스트로 카드 정보 조회
+     * 주의: 순서는 Java에서 유지해야 함 (FIELD 함수는 JPA 리스트 바인딩과 호환 안 됨)
+     */
+    @Query(value = """
+            SELECT 
+                p.id AS project_id,
+                p.title,
+                p.thumbnail_url,
+                COALESCE(MAX(c.category_name), '') AS category_name,
+                CASE 
+                    WHEN d.name_ko IS NOT NULL THEN d.name_ko
+                    ELSE 'online'
+                END AS location_text,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                COALESCE(SUM(pp.budget), 0) AS total_budget,
+                p.start_at,
+                p.end_at
+            FROM project p
+            LEFT JOIN project_position pp ON pp.project_id = p.id AND pp.deleted_at IS NULL
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            LEFT JOIN district d ON d.id = p.district_id
+            LEFT JOIN member m ON m.id = p.member_id
+            WHERE p.id IN (:ids)
+            AND p.deleted_at IS NULL
+            GROUP BY p.id, p.title, p.thumbnail_url, d.name_ko, m.nickname, m.profile_image_url, p.start_at, p.end_at
+            """, nativeQuery = true)
+    List<ProjectCardRow> findCardsByIds(@Param("ids") List<Integer> ids);
 
 }

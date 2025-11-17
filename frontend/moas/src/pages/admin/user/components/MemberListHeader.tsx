@@ -55,7 +55,7 @@ export const MemberListHeader = ({
             <button
               key={option.value}
               onClick={() => onSortTypeChange(option.value)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-3xl text-sm font-medium transition-colors ${
                 sortType === option.value
                   ? 'bg-blue-600 text-white'
                   : 'bg-white text-gray-700 hover:bg-gray-50 border border-gray-300'

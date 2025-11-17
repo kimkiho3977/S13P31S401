@@ -191,7 +191,7 @@ public class ContractService {
      */
     private String buildEtherscanUrl(Long tokenId) {
         // TODO: 나중에 메인넷으로 전환 시 "sepolia." 부분을 동적으로 변경할 수 있도록 개선
-        final String baseUrl = "https://sepolia.etherscan.io/nft/";
+        final String baseUrl = "https://11155111.testnet.routescan.io/nft/";
         return baseUrl + moasContractAddress + "/" + tokenId.toString();
     }
 

@@ -1,6 +1,6 @@
 // src/pages/admin/inquiry/Inquiry.tsx
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { getAdminInquiryList, searchAdminInquiries, getMemberDetail } from '@/api/admin/inquiry';
 import type { AdminInquiryListItem } from '@/api/admin/inquiry';
 import { InquiryHeader } from './components/InquiryHeader';
@@ -17,6 +17,7 @@ interface InquiryWithMember extends AdminInquiryListItem {
 
 export const Inquiry = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [activeTab, setActiveTab] = useState<TabType>('all');
   const [activeCategory, setActiveCategory] = useState<CategoryType>('all');
   const [_, setSearchKeyword] = useState('');
@@ -27,6 +28,15 @@ export const Inquiry = () => {
   const [error, setError] = useState<string | null>(null);
 
   const ITEMS_PER_PAGE = 10;
+
+  useEffect(() => {
+    // 대시보드에서 전달된 상태 확인
+    if (location.state?.activeTab) {
+      setActiveTab(location.state.activeTab);
+      // state 초기화
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   useEffect(() => {
     loadInquiries();
@@ -158,7 +168,6 @@ export const Inquiry = () => {
     <div className="p-8 font-pretendard">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800">이용 문의</h1>
-        <p className="text-gray-600 mt-2">사용자 문의를 확인하고 답변할 수 있습니다</p>
       </div>
 
       <InquiryHeader

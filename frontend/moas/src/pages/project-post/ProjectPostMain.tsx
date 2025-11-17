@@ -1,5 +1,6 @@
 // src/pages/project-post/ProjectPostMain.tsx
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { SearchSection } from './components/SearchSection';
 import { FilterButtons } from './components/FilterButtons';
@@ -47,6 +48,7 @@ function convertToProject(item: ProjectItem): Project {
 }
 
 function ProjectPostMain() {
+  const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPositions, setSelectedPositions] = useState<number[]>([]);
   const [selectedRegions, setSelectedRegions] = useState<
@@ -60,15 +62,39 @@ function ProjectPostMain() {
   const [hasSearched, setHasSearched] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [selectedTabIndex, setSelectedTabIndex] = useState(0);
+  const [resetTrigger, setResetTrigger] = useState(0);
 
   // 북마크 모달 상태
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
   const [bookmarkAction, setBookmarkAction] = useState<'add' | 'remove'>('add');
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
-  const handleSearch = async (page: number = 1) => {
+  // 헤더에서 전달된 검색어 처리
+  useEffect(() => {
+    if (location.state?.searchQuery) {
+      const query = location.state.searchQuery;
+      setSearchQuery(query);
+      handleSearch(1, query);
+      // state 초기화
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
+  // Home에서 전달된 selectedTabIndex 처리
+  useEffect(() => {
+    if (location.state?.selectedTabIndex !== undefined) {
+      setSelectedTabIndex(location.state.selectedTabIndex);
+      // state 초기화
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state?.selectedTabIndex]);
+
+  const handleSearch = async (page: number = 1, query?: string) => {
+    const searchText = query !== undefined ? query : searchQuery;
+
     if (
-      !searchQuery.trim() &&
+      !searchText.trim() &&
       selectedPositions.length === 0 &&
       selectedRegions.length === 0 &&
       !isOnlineSelected
@@ -98,7 +124,7 @@ function ProjectPostMain() {
 
       const [response] = await Promise.all([
         getProjects({
-          q: searchQuery.trim() || undefined,
+          q: searchText.trim() || undefined,
           positionIds: selectedPositions.length > 0 ? selectedPositions.join(',') : undefined,
           provinceCode:
             !isOnlineSelected && selectedRegions.length > 0
@@ -140,6 +166,14 @@ function ProjectPostMain() {
     setSelectedPositions([]);
     setSelectedRegions([]);
     setIsOnlineSelected(false);
+    // 검색 결과 초기화
+    setHasSearched(false);
+    setProjects([]);
+    setTotalCount(0);
+    setCurrentPage(1);
+    setTotalPages(1);
+    // 리셋 트리거 업데이트 (스켈레톤 표시를 위해)
+    setResetTrigger((prev) => prev + 1);
   };
 
   const handleSortChange = (newSort: SortOption) => {
@@ -189,6 +223,17 @@ function ProjectPostMain() {
     setSelectedProjectId(null);
   };
 
+  // 탭 변경 핸들러 - 검색 결과 초기화
+  const handleTabChange = (newTabIndex: number) => {
+    setSelectedTabIndex(newTabIndex);
+    // 검색 결과 초기화
+    setHasSearched(false);
+    setProjects([]);
+    setTotalCount(0);
+    setCurrentPage(1);
+    setTotalPages(1);
+  };
+
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && searchQuery.trim()) {
@@ -222,6 +267,8 @@ function ProjectPostMain() {
         onRegionsChange={setSelectedRegions}
         isOnlineSelected={isOnlineSelected}
         onIsOnlineChange={setIsOnlineSelected}
+        selectedTabIndex={selectedTabIndex}
+        onTabChange={handleTabChange}
       />
       <div className="mt-4">
         <FilterButtons onSearch={() => handleSearch(1)} onReset={handleReset} />
@@ -250,7 +297,11 @@ function ProjectPostMain() {
 
       {/* 지원 가능한 프로젝트 섹션 - 항상 표시 */}
       <div className={hasSearched ? 'mt-24' : 'mt-4'}>
-        <AvailableProjectsSection onBookmark={handleBookmark} />
+        <AvailableProjectsSection
+          onBookmark={handleBookmark}
+          selectedTabIndex={selectedTabIndex}
+          resetTrigger={resetTrigger}
+        />
       </div>
 
       {/* 북마크 확인 모달 */}

@@ -57,7 +57,7 @@ export const InquiryHeader = ({
             onClick={() => onTabChange(tab.id)}
             className={`px-6 py-2 rounded-lg font-semibold transition-colors ${
               activeTab === tab.id
-                ? 'bg-blue-600 text-white'
+                ? 'bg-moas-navy2 text-white'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
@@ -72,7 +72,7 @@ export const InquiryHeader = ({
           <button
             key={category.id}
             onClick={() => onCategoryChange(category.id)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`px-4 py-1.5 rounded-3xl text-sm font-medium transition-colors ${
               activeCategory === category.id
                 ? 'bg-gray-800 text-white'
                 : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'

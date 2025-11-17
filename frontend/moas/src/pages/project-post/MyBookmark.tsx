@@ -1,5 +1,6 @@
 // src/pages/project-post/Mybookmark.tsx
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom'; // useNavigate 추가
 
 import type { Project, ProjectItem } from '@/types/project';
 import { getProjects } from '@/api/project';
@@ -85,6 +86,7 @@ function convertToProject(item: ProjectItem): Project {
 }
 
 export default function MyBookmark() {
+  const navigate = useNavigate(); // useNavigate 훅 사용
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -146,6 +148,11 @@ export default function MyBookmark() {
     setSelectedProjectId(null);
   };
 
+  // 프로젝트 찾으러 가기 핸들러
+  const handleGoToProjects = () => {
+    navigate('/project-post');
+  };
+
   return (
     <div className="min-h-screen">
       <PageHeader
@@ -158,7 +165,16 @@ export default function MyBookmark() {
           <ProjectListSkeleton />
         ) : projects.length === 0 ? (
           <div className="py-20 text-center">
-            <p className="text-xl text-moas-gray-6">북마크한 프로젝트가 없습니다.</p>
+            <p className="text-xl text-moas-gray-6 font-pretendard">
+              북마크한 프로젝트가 없습니다.
+            </p>
+            {/* 프로젝트 찾으러 가기 버튼 추가 */}
+            <button
+              onClick={handleGoToProjects}
+              className="mt-6 px-6 py-3 bg-moas-main text-white font-semibold rounded-lg hover:bg-moas-main-dark transition-colors duration-200 font-pretendard"
+            >
+              프로젝트 찾으러 가기 →
+            </button>
           </div>
         ) : (
           <ProjectList projects={projects} onBookmark={handleBookmarkClick} />

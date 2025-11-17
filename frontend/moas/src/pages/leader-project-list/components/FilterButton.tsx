@@ -22,7 +22,7 @@ export function FilterButton({ label, count, isActive, onClick }: FilterButtonPr
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold text-[14px] transition-all duration-200 whitespace-nowrap ${
+      className={`flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold text-[14px] transition-all duration-200 font-pretendard whitespace-nowrap ${
         isActive
           ? 'bg-moas-main text-moas-text shadow-sm'
           : 'bg-moas-gray-1 text-moas-gray-6 hover:bg-moas-gray-2 hover:shadow-sm'

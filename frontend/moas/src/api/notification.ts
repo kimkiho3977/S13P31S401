@@ -22,7 +22,7 @@ export type AlarmType =
 // api 응답타입
 export interface NotificationResponse {
   notifications: RawNotification[];
-  timestamp: number[];
+  timestamp: string;
 }
 
 export interface RawNotification {
@@ -30,7 +30,7 @@ export interface RawNotification {
   alarmType: AlarmType | 'APPLICATION_CANCELED_BY_ARTIST'; // 기존 알림 처리를 위해 유지
   relatedId: number;
   isRead: boolean;
-  createdAt: number[]; // [year, month, day, hour, minute, second]
+  createdAt: string; // ISO string
 }
 
 // ===== 가공된 알림 데이터 타입 =====
@@ -257,21 +257,11 @@ export const getProjectDetail = async (projectId: number): Promise<ProjectDetail
  * 문의 상세 조회
  */
 export const getInquiryDetail = async (inquiryId: number): Promise<InquiryDetailResponse> => {
-  const response = await apiClient.get<InquiryDetailResponse>(
-    `/admin/inquiries/${inquiryId}`,
-  );
+  const response = await apiClient.get<InquiryDetailResponse>(`/member/inquiries/${inquiryId}`);
   return response.data;
 };
 
 // ===== 유틸리티 함수 =====
-
-/**
- * 배열 형태의 createdAt을 ISO string으로 변환
- */
-export const convertCreatedAtToISO = (createdAt: number[]): string => {
-  const [year, month, day, hour, minute, second] = createdAt;
-  return new Date(year, month - 1, day, hour, minute, second).toISOString();
-};
 
 /**
  * 프로젝트명 truncate (12자 초과 시 ...) - 대괄호 추가
@@ -291,13 +281,11 @@ export const processNotification = async (
   notification: RawNotification,
 ): Promise<ProcessedNotification | null> => {
   const { notificationId, alarmType, relatedId, isRead, createdAt } = notification;
-  
+
   // 9번 알림(APPLICATION_CANCELED_BY_ARTIST) 필터링
   if (alarmType === 'APPLICATION_CANCELED_BY_ARTIST') {
     return null;
   }
-
-  const createdAtISO = convertCreatedAtToISO(createdAt);
 
   let message = '';
   let link = '';
@@ -388,7 +376,7 @@ export const processNotification = async (
         const inquiry = await getInquiryDetail(relatedId);
         inquiryTitle = `[${inquiry.title}]`;
         message = `${inquiryTitle}에 답변이 작성되었습니다.`;
-        link = `/inquiries/${relatedId}`;
+        link = `/inquiry/${relatedId}`;
         break;
       }
 
@@ -404,7 +392,7 @@ export const processNotification = async (
     id: notificationId,
     type: alarmType as AlarmType,
     isRead,
-    createdAt: createdAtISO,
+    createdAt,
     relatedId,
     message,
     link,

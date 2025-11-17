@@ -1,10 +1,10 @@
-// src/pages/admin/AdminLogin.tsx
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Lock, User, AlertCircle } from 'lucide-react';
 import { adminApi } from '@/api/admin/auth';
+import favicon from '@/assets/favicon.png';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -45,7 +45,7 @@ const AdminLogin = () => {
     });
   };
 
-  // 🔥 SuperDevelopLogin 버튼 클릭 시 자동 로그인
+  // SuperDevelopLogin 버튼 클릭 시 자동 로그인
   const handleSuperLogin = async () => {
     setError('');
     setLoading(true);
@@ -72,11 +72,15 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 font-pretendard">
+    <div className="min-h-screen flex items-center justify-center bg-moas-navy2 font-pretendard">
       <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-xl">
         {/* 로고 및 제목 */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">MOAS Admin</h1>
+          {/* favicon 이미지 추가 */}
+          <div className="flex items-center justify-center gap-3 mb-2">
+            <img src={favicon} alt="MOAS logo" className="w-8 h-8 object-contain" />
+            <h1 className="text-3xl font-bold text-gray-800">MOAS Admin</h1>
+          </div>
           <p className="text-gray-600">관리자 로그인</p>
         </div>
 
@@ -101,7 +105,8 @@ const AdminLogin = () => {
                 value={formData.loginId}
                 onChange={handleChange}
                 placeholder="아이디를 입력하세요"
-                className="pl-10"
+                // 포커스 스타일 변경 적용
+                className="pl-10 focus:border-moas-navy2 focus:ring-2 focus:ring-moas-navy2 focus:ring-offset-2"
                 required
               />
             </div>
@@ -118,7 +123,8 @@ const AdminLogin = () => {
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="pl-10"
+                // 포커스 스타일 변경 적용
+                className="pl-10 focus:border-moas-navy2 focus:ring-2 focus:ring-moas-navy2 focus:ring-offset-2"
                 required
               />
             </div>
@@ -129,7 +135,7 @@ const AdminLogin = () => {
             {loading ? '로그인 중' : '로그인'}
           </Button>
 
-          {/* 🔥 SuperDevelopLogin 버튼 */}
+          {/* SuperDevelopLogin 버튼 */}
           <Button
             type="button"
             onClick={handleSuperLogin}
@@ -141,9 +147,8 @@ const AdminLogin = () => {
           {/* 회원가입 링크 */}
           <div className="text-center">
             <p className="text-sm text-gray-600">
-              계정이 없으신가요?{' '}
               <Link to="/admin/signup" className="text-blue-600 hover:text-blue-700 font-medium">
-                회원가입
+                관리자 등록
               </Link>
             </p>
           </div>

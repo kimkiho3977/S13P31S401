@@ -78,7 +78,7 @@ function LeaderProjectList() {
     const recruitingProjects = allProjects.filter((p) => !p.isClosed).length;
     const completedContracts = allContracts.filter((c) => c.status === 'COMPLETED').length;
     const pendingPaymentContracts = allContracts.filter(
-      (c) => c.status === 'PAYMENT_PENDING'
+      (c) => c.status === 'PAYMENT_PENDING',
     ).length;
 
     return {
@@ -409,10 +409,7 @@ function LeaderProjectList() {
 
   const currentFilters = activeSection === 'projects' ? PROJECT_FILTERS : CONTRACT_FILTERS;
   const currentFilter = activeSection === 'projects' ? projectFilter : contractFilter;
-  const currentCounts =
-    activeSection === 'projects'
-      ? projectCounts
-      : contractCounts;
+  const currentCounts = activeSection === 'projects' ? projectCounts : contractCounts;
   const totalPages = activeSection === 'projects' ? totalProjectPages : totalContractPages;
 
   return (
@@ -423,7 +420,6 @@ function LeaderProjectList() {
       </header>
 
       <div className="mx-auto max-w-[1400px] px-8 py-6">
-
         {/* 섹션 탭 */}
         <SectionTabs activeSection={activeSection} onSectionChange={handleSectionChange} />
 
@@ -444,7 +440,7 @@ function LeaderProjectList() {
           {activeSection === 'projects' && (
             <button
               onClick={() => navigate('/leader-project-post')}
-              className="flex items-center gap-2 rounded-xl bg-moas-main px-6 py-3 text-[16px] font-bold text-moas-text transition-all hover:bg-moas-main/90 hover:scale-105"
+              className="flex items-center gap-2 rounded-xl bg-moas-main px-6 py-3 text-[16px] font-bold text-moas-text transition-all hover:bg-moas-main/90 hover:scale-105 font-pretendard"
             >
               <span>+</span>
               <span>프로젝트 등록</span>
@@ -456,7 +452,10 @@ function LeaderProjectList() {
         {showSkeleton && activeSection === 'projects' && (
           <div className="space-y-4">
             {[...Array(3)].map((_, index) => (
-              <div key={index} className="overflow-hidden bg-moas-gray-1 p-4 rounded-xl animate-pulse">
+              <div
+                key={index}
+                className="overflow-hidden bg-moas-gray-1 p-4 rounded-xl animate-pulse"
+              >
                 <div className="flex gap-4">
                   {/* 썸네일 */}
                   <div className="relative shrink-0">

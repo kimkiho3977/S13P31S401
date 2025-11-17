@@ -9,7 +9,7 @@ import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
 import ContractList from '@/pages/contract-list/ContractList';
 import ContractViewPage from '@/pages/contract-view/ContractViewPage';
 import HelpPage from '@/pages/help/HelpPage';
-import Home from '@/pages/Home';
+import Home from '@/pages/home/Home';
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
 import LeaderProjectList from '@/pages/leader-project-list/LeaderProjectList';
 import LeaderProjectPost from '@/pages/leader-project-post/LeaderProjectPost';
@@ -43,7 +43,7 @@ import { Analytics } from '@/pages/admin/analytics/Analytics';
 import { Settings } from '@/pages/admin/settings/Settings';
 import { Portfolio } from '@/pages/admin/portfolio/Portfolio';
 import { Inquiry } from '@/pages/admin/inquiry/Inquiry';
-import { Contract } from '@/pages/admin/contract/Contract';
+import { Contract } from '@/pages/admin/contract/Contract.tsx';
 import AdminProtectedRoute from '@/pages/admin/components/AdminProtectedRoute';
 import { InquiryDetailPage } from '@/pages/admin/inquiry/components/InquiryDetailPage';
 

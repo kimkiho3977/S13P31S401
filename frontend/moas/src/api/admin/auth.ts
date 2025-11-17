@@ -1,6 +1,6 @@
 // src/api/admin/auth.ts
 
-const API_BASE_URL = 'https://k13s401.p.ssafy.io';
+const API_BASE_URL = 'http://54.180.99.55';  // HTTP + 새 IP로 변경
 
 interface LoginRequest {
   loginId: string;

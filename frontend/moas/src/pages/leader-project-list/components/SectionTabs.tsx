@@ -43,7 +43,7 @@ export function SectionTabs({ activeSection, onSectionChange }: SectionTabsProps
   }, [selectedTabIndex]);
 
   return (
-    <div className="relative mb-6">
+    <div className="relative mb-6 font-pretendard">
       <div className="flex items-center gap-8" ref={containerRef}>
         {tabs.map((tab) => (
           <button
@@ -51,9 +51,7 @@ export function SectionTabs({ activeSection, onSectionChange }: SectionTabsProps
             onClick={() => onSectionChange(tab.value)}
             className="relative pb-2 text-xl font-semibold text-moas-gray-5 hover:text-moas-gray-7 transition-colors"
           >
-            <span className={activeSection === tab.value ? 'text-moas-text' : ''}>
-              {tab.label}
-            </span>
+            <span className={activeSection === tab.value ? 'text-moas-text' : ''}>{tab.label}</span>
           </button>
         ))}
       </div>
