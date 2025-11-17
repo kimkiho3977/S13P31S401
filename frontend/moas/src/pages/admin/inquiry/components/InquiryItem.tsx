@@ -10,11 +10,14 @@ interface InquiryItemProps {
 export const InquiryItem = ({ inquiry, index, onClick }: InquiryItemProps) => {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('ko-KR', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+
+    return `${year}.${month}.${day} ${hours}:${minutes}:${seconds}`;
   };
 
   const getStatusText = (status: 'PENDING' | 'ANSWERED') => {
@@ -43,7 +46,9 @@ export const InquiryItem = ({ inquiry, index, onClick }: InquiryItemProps) => {
       className="border-b border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors"
     >
       <td className="px-8 py-4 text-sm text-gray-700">{index}</td>
-      <td className="px-6 py-4 text-sm text-gray-700">{formatDate(inquiry.createdAt)}</td>
+      <td className="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">
+        {formatDate(inquiry.createdAt)}
+      </td>
       <td className="px-6 py-4">
         <div className="flex items-center gap-3">
           {inquiry.profileImageUrl && (
