@@ -334,7 +334,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query(value = """
             SELECT r.id AS project_id, c.category_name, pos.position_name, pp.budget
             FROM project r
-            JOIN project_position pp ON pp.project_id = r.id
+            JOIN project_position pp ON pp.project_id = r.id AND pp.deleted_at IS NULL
             JOIN position pos ON pos.id = pp.position_id
             JOIN category c ON c.id = pos.category_id
             WHERE r.id IN (:ids)
@@ -360,8 +360,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             """, nativeQuery = true)
     long countMyProjectsWithFilters(
             @Param("memberId") Integer memberId,
@@ -374,6 +374,69 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             @Param("hasDistrictCodes") boolean hasDistrictCodes,
             @Param("districtCodes") List<String> districtCodes,
             @Param("status") String status);
+
+    /**
+     * 자신이 등록한 진행중인 프로젝트 개수 조회
+     */
+    @Query(value = """
+            SELECT COUNT(DISTINCT r.id)
+            FROM project r
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND r.member_id = :memberId
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
+            AND r.closed_at IS NULL
+            AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())
+            """, nativeQuery = true)
+    long countMyRecruitingProjects(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
+            @Param("districtCodes") List<String> districtCodes);
+
+    /**
+     * 자신이 등록한 마감된 프로젝트 개수 조회
+     */
+    @Query(value = """
+            SELECT COUNT(DISTINCT r.id)
+            FROM project r
+            LEFT JOIN district d ON d.id = r.district_id
+            LEFT JOIN province p ON p.id = d.province_id
+            LEFT JOIN project_position pp ON pp.project_id = r.id
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            WHERE r.deleted_at IS NULL
+            AND r.member_id = :memberId
+            AND (:q IS NULL OR :q = '' OR r.title LIKE CONCAT('%', :q, '%'))
+            AND (:hasCategoryIds = false OR c.id IN (:categoryIds))
+            AND (:hasPositionIds = false OR pos.id IN (:positionIds))
+            AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
+            AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
+            AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))
+            """, nativeQuery = true)
+    long countMyClosedProjects(
+            @Param("memberId") Integer memberId,
+            @Param("q") String q,
+            @Param("hasCategoryIds") boolean hasCategoryIds,
+            @Param("categoryIds") List<Integer> categoryIds,
+            @Param("hasPositionIds") boolean hasPositionIds,
+            @Param("positionIds") List<Integer> positionIds,
+            @Param("provinceCode") String provinceCode,
+            @Param("hasDistrictCodes") boolean hasDistrictCodes,
+            @Param("districtCodes") List<String> districtCodes);
 
     /**
      * 자신이 등록한 프로젝트 목록 조회 (정렬: created)
@@ -404,8 +467,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             GROUP BY r.id
             ORDER BY r.created_at DESC
             """, nativeQuery = true)
@@ -451,8 +514,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             GROUP BY r.id
             ORDER BY r.view_count DESC, r.created_at DESC
             """, nativeQuery = true)
@@ -498,8 +561,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             GROUP BY r.id
             ORDER BY r.start_at ASC, r.created_at DESC
             """, nativeQuery = true)
@@ -545,8 +608,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             AND (:provinceCode IS NULL OR :provinceCode = '' OR p.code = :provinceCode)
             AND (:hasDistrictCodes = false OR d.code IN (:districtCodes))
             AND (:status IS NULL OR :status = '' OR 
-                 (:status = 'recruiting' AND r.closed_at IS NULL) OR
-                 (:status = 'closed' AND r.closed_at IS NOT NULL))
+                 (:status = 'recruiting' AND r.closed_at IS NULL AND (r.apply_deadline IS NULL OR r.apply_deadline > NOW())) OR
+                 (:status = 'closed' AND (r.closed_at IS NOT NULL OR (r.apply_deadline IS NOT NULL AND r.apply_deadline <= NOW()))))
             GROUP BY r.id
             ORDER BY total_budget DESC, r.created_at DESC
             """, nativeQuery = true)
@@ -633,5 +696,52 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
      */
     @Query("SELECT p.title FROM Project p WHERE p.id = :id")
     Optional<String> findTitleById(@Param("id") Integer id);
+
+    /**
+     * 유사 프로젝트 카드 조회용 인터페이스
+     */
+    interface ProjectCardRow {
+        Integer getProjectId();
+        String getTitle();
+        String getThumbnailUrl();
+        String getCategoryName();
+        String getLocationText();
+        String getLeaderNickname();
+        String getLeaderProfileImageUrl();
+        Long getTotalBudget();
+        Timestamp getStartAt();
+        Timestamp getEndAt();
+    }
+
+    /**
+     * 프로젝트 ID 리스트로 카드 정보 조회
+     * 주의: 순서는 Java에서 유지해야 함 (FIELD 함수는 JPA 리스트 바인딩과 호환 안 됨)
+     */
+    @Query(value = """
+            SELECT 
+                p.id AS project_id,
+                p.title,
+                p.thumbnail_url,
+                COALESCE(MAX(c.category_name), '') AS category_name,
+                CASE 
+                    WHEN d.name_ko IS NOT NULL THEN d.name_ko
+                    ELSE 'online'
+                END AS location_text,
+                m.nickname AS leader_nickname,
+                m.profile_image_url AS leader_profile_image_url,
+                COALESCE(SUM(pp.budget), 0) AS total_budget,
+                p.start_at,
+                p.end_at
+            FROM project p
+            LEFT JOIN project_position pp ON pp.project_id = p.id AND pp.deleted_at IS NULL
+            LEFT JOIN position pos ON pos.id = pp.position_id
+            LEFT JOIN category c ON c.id = pos.category_id
+            LEFT JOIN district d ON d.id = p.district_id
+            LEFT JOIN member m ON m.id = p.member_id
+            WHERE p.id IN (:ids)
+            AND p.deleted_at IS NULL
+            GROUP BY p.id, p.title, p.thumbnail_url, d.name_ko, m.nickname, m.profile_image_url, p.start_at, p.end_at
+            """, nativeQuery = true)
+    List<ProjectCardRow> findCardsByIds(@Param("ids") List<Integer> ids);
 
 }

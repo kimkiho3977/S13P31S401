@@ -62,4 +62,8 @@ public class ApplicationException extends BaseException {
     public static ApplicationException invalidApplicationStatus() {
         return new ApplicationException(ApplicationErrorCode.INVALID_APPLICATION_STATUS);
     }
+
+    public static ApplicationException notOwnerApplication(){
+        return new ApplicationException(ApplicationErrorCode.NOT_OWNER_APPLICATION);
+    }
 }

@@ -56,9 +56,11 @@ public class SecurityWhitelist {
             // 토스 페이먼츠 웹훅 사용 API
             new WhitelistEntry(HttpMethod.POST, "/api/payments/webhook/toss"),
 
-            // 메타데이터 접근 API
-            new WhitelistEntry(HttpMethod.GET, Pattern.compile("/metadata/\\d+$")));
+            
 
+            // 메타데이터 접근 API
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("/api/metadata/\\d+\\.json$")),
+            new WhitelistEntry(HttpMethod.HEAD, "/api/metadata/\\d+\\.json$"));
     /**
      * 화이트리스트에 포함된 경로인지 확인
      * 

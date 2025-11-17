@@ -4,6 +4,9 @@ plugins {
 	id 'io.spring.dependency-management' version '1.1.7'
     id 'org.web3j' version '4.14.0'
 }
+ext {
+    springAiVersion = "1.1.0"
+}
 
 group = 'com.s401'
 version = '0.0.1-SNAPSHOT'
@@ -43,7 +46,7 @@ dependencies {
 
 	// ===== 우리 서비스용 Access JWT 발급/검증 =====
 	implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
-	runtimeOnly   'io.jsonwebtoken:jjwt-impl:0.12.5'
+    runtimeOnly   'io.jsonwebtoken:jjwt-impl:0.12.5'
 	runtimeOnly   'io.jsonwebtoken:jjwt-jackson:0.12.5'
 
 	// ===== Web3Auth OIDC id_token 서명/JWKS 검증 =====
@@ -69,9 +72,16 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testAnnotationProcessor 'org.projectlombok:lombok'
 
+    // ==== QDrant Vector DB ====
+    implementation "io.qdrant:client:1.15.0"
 
+    // gRPC BOM으로 버전 정렬
+    implementation platform("io.grpc:grpc-bom:1.64.0")
+    implementation "io.grpc:grpc-netty-shaded"  // Transport (Netty)
+    implementation "io.grpc:grpc-stub"
+    implementation "io.grpc:grpc-protobuf"
 
-
+    implementation "org.springframework.boot:spring-boot-starter-webflux"
 }
 
 sourceSets {
@@ -93,6 +103,11 @@ web3j {
     generatedPackageName = 'com.s401.moas.blockchain.wrapper'
     solidity {
         version = '0.8.26'
+    }
+}
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.ai:spring-ai-bom:$springAiVersion"
     }
 }
 

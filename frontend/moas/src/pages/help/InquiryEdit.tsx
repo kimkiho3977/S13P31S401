@@ -11,13 +11,23 @@ interface FileItem {
   name: string;
 }
 
+type CategoryType = 'MEMBER' | 'CONTRACT' | 'PAYMENT' | 'OTHERS';
+
 const InquiryEdit = () => {
   const navigate = useNavigate();
+  const [category, setCategory] = useState<CategoryType>('MEMBER');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [files, setFiles] = useState<FileItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const categories = [
+    { value: 'MEMBER' as CategoryType, label: '사용자관리' },
+    { value: 'CONTRACT' as CategoryType, label: '계약관리' },
+    { value: 'PAYMENT' as CategoryType, label: '정산관리' },
+    { value: 'OTHERS' as CategoryType, label: '기타' },
+  ];
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = e.target.files;
@@ -46,28 +56,25 @@ const InquiryEdit = () => {
       setIsSubmitting(true);
       setError(null);
 
-      // 1. 최근 3개만 조회
       const inquiryList = await getInquiryList(0, 3);
 
-      // 2. 오늘 날짜 문의 개수 확인
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      const todayInquiries = inquiryList.inquiries.filter((inquiry) => {
+      const todayInquiries = inquiryList.content.filter((inquiry) => {
         const inquiryDate = new Date(inquiry.createdAt);
         inquiryDate.setHours(0, 0, 0, 0);
         return inquiryDate.getTime() === today.getTime();
       });
 
-      // 3. 오늘 문의가 3개 이상이면 등록 차단
       if (todayInquiries.length >= 3) {
         alert('하루 최대 3개의 문의만 등록 가능합니다.');
         setIsSubmitting(false);
         return;
       }
 
-      // 4. 문의 등록
       const formData = new FormData();
+      formData.append('category', category);
       formData.append('title', title.trim());
       formData.append('content', content.trim());
 
@@ -91,7 +98,6 @@ const InquiryEdit = () => {
 
   return (
     <div className="max-w-5xl mx-auto p-8 font-pretendard">
-      {/* 페이지 헤더 */}
       <div className="w-full flex justify-between items-start mb-8">
         <div className="flex-1">
           <h1 className="text-3xl font-semibold text-moas-text leading-tight">문의 작성</h1>
@@ -103,6 +109,29 @@ const InquiryEdit = () => {
       </div>
 
       <div className="mt-8 space-y-6">
+        {/* 문의 유형 */}
+        <div>
+          <label className="block text-sm font-semibold text-moas-text mb-2">
+            문의 유형 <span className="text-red-500">*</span>
+          </label>
+          <div className="grid grid-cols-4 gap-3">
+            {categories.map((cat) => (
+              <button
+                key={cat.value}
+                type="button"
+                onClick={() => setCategory(cat.value)}
+                className={`px-4 py-3 rounded-lg font-medium transition-colors ${
+                  category === cat.value
+                    ? 'bg-moas-main text-moas-text border-2 border-moas-main'
+                    : 'bg-white text-moas-gray-7 border-2 border-moas-gray-3 hover:border-moas-main'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* 제목 */}
         <div>
           <label className="block text-sm font-semibold text-moas-text mb-2">
@@ -171,14 +200,12 @@ const InquiryEdit = () => {
           </div>
         </div>
 
-        {/* 에러 메시지 */}
         {error && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
             <p className="text-sm text-red-600">{error}</p>
           </div>
         )}
 
-        {/* 버튼 */}
         <div className="flex justify-center gap-4 pt-8">
           <button
             onClick={() => navigate('/help')}

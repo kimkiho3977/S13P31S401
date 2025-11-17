@@ -143,7 +143,7 @@ public class ContractCommandListener {
                 totalAmountAsBigInteger,
                 contract.getStartAt().toString(),
                 contract.getEndAt().toString(),
-                metadataBaseUri + "/" + contract.getId(),
+                metadataBaseUri + "/" + contract.getId() + ".json",
                 leaderSigBytes,
                 artistSigBytes
         );

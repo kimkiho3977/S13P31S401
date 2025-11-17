@@ -324,7 +324,8 @@ public interface ProjectControllerSpec {
             summary = "자신이 등록한 프로젝트 목록 조회",
             description = "인증된 리더가 자신이 등록한 프로젝트 모집공고 목록을 페이지네이션, 정렬 및 필터로 조회합니다.\n" +
                     "각 카드에는 리더 닉네임과 프로필 이미지 URL이 포함됩니다.\n" +
-                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회"
+                    "status 파라미터: recruiting(모집 중), closed(마감), 미지정 시 전체 조회\n" +
+                    "응답에는 전체 개수(total) 외에 진행중인 공고 개수(recruitingCount)와 마감된 공고 개수(closedCount)가 포함됩니다."
     )
     @ApiResponses({
             @ApiResponse(

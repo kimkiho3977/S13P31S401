@@ -16,6 +16,10 @@ public class ProjectListResponse {
     int page;
     int size;
     long total;
+    @Schema(description = "진행중인 공고 개수", example = "5")
+    Long recruitingCount;
+    @Schema(description = "마감된 공고 개수", example = "3")
+    Long closedCount;
     List<ProjectCardResponse> items;
 
     public static ProjectListResponse from(ProjectListDto dto) {
@@ -23,6 +27,8 @@ public class ProjectListResponse {
                 .page(dto.getPage())
                 .size(dto.getSize())
                 .total(dto.getTotal())
+                .recruitingCount(dto.getRecruitingCount())
+                .closedCount(dto.getClosedCount())
                 .items(dto.getItems().stream().map(ProjectCardResponse::from).collect(Collectors.toList()))
                 .build();
     }

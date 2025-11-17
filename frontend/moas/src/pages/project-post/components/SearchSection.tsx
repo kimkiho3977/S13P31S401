@@ -24,6 +24,8 @@ interface SearchSectionProps {
   onRegionsChange: (regions: Array<{ provinceCode: string; districtCode: string }>) => void;
   isOnlineSelected: boolean;
   onIsOnlineChange: (isOnline: boolean) => void;
+  selectedTabIndex: number;
+  onTabChange: (index: number) => void;
 }
 
 type ModalType = 'position' | 'region' | null;
@@ -37,8 +39,9 @@ export function SearchSection({
   onRegionsChange,
   isOnlineSelected,
   onIsOnlineChange,
+  selectedTabIndex,
+  onTabChange,
 }: SearchSectionProps) {
-  const [selectedTabIndex, setSelectedTabIndex] = useState(0);
   const [openModal, setOpenModal] = useState<ModalType>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -63,7 +66,7 @@ export function SearchSection({
   }, [selectedTabIndex]);
 
   const handleTabChange = (index: number) => {
-    setSelectedTabIndex(index);
+    onTabChange(index);
     // 탭 변경 시 모든 필터 초기화
     onPositionsChange([]);
     onRegionsChange([]);

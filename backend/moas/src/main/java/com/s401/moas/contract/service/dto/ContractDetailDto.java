@@ -4,6 +4,7 @@ import com.s401.moas.contract.domain.ContractStatus;
 import lombok.Builder;
 import lombok.Getter;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 @Getter
 @Builder(toBuilder = true)
@@ -18,6 +19,7 @@ public class ContractDetailDto {
     private LocalDateTime endAt;
     private Long totalAmount;
     private ContractStatus status;
+    private BigDecimal appliedFeeRate;
     private LocalDateTime createdAt;
 
     // Project 정보
@@ -46,7 +48,7 @@ public class ContractDetailDto {
             Long contractId, String title, String description,
             String leaderSignature, String artistSignature,
             LocalDateTime startAt, LocalDateTime endAt, Long totalAmount,
-            ContractStatus status, LocalDateTime createdAt,
+            ContractStatus status, BigDecimal appliedFeeRate, LocalDateTime createdAt,
             Integer projectId, String projectTitle,
             Integer leaderId, String leaderNickname,
             Integer artistId, String artistNickname,
@@ -62,6 +64,7 @@ public class ContractDetailDto {
         this.endAt = endAt;
         this.totalAmount = totalAmount;
         this.status = status;
+        this.appliedFeeRate = appliedFeeRate;
         this.createdAt = createdAt;
         this.projectId = projectId;
         this.projectTitle = projectTitle != null ? projectTitle : "(삭제된 프로젝트)";

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -23,6 +24,8 @@ import com.s401.moas.global.exception.ResourceNotFoundException;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.project.exception.ProjectException;
 import com.s401.moas.global.service.S3Service;
+import com.s401.moas.global.service.EmbeddingService;
+import com.s401.moas.global.util.EmbeddingTextBuilder;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
@@ -65,6 +68,9 @@ public class ProjectService {
     private final MemberRepository memberRepository;
     private final ProjectApplicationRepository projectApplicationRepository;
     private final S3Service s3Service;
+    private final EmbeddingService embeddingService;
+    private final SimilarProjectService similarProjectService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public ProjectListDto getProjectList(int page, int size, String sort, Integer currentMemberId,
             String q,
@@ -263,7 +269,10 @@ public class ProjectService {
                 projectPositionRepository.save(projectPosition);
             }
 
-            // 7. DTO 변환 및 반환
+            // 7. 벡터 인덱싱을 위한 이벤트 발행 (트랜잭션 커밋 후)
+            applicationEventPublisher.publishEvent(new ProjectChangedEvent(savedProject.getId()));
+
+            // 8. DTO 변환 및 반환
             return ProjectDto.builder()
                     .projectId(savedProject.getId())
                     .title(savedProject.getTitle())
@@ -413,6 +422,12 @@ public class ProjectService {
         long total = projectRepository.countMyProjectsWithFilters(memberId, q, hasCategoryIds, categoryIds,
                 hasPositionIds, positionIds, provinceCode, hasDistrictCodes, districtCodes, normalizedStatus);
 
+        // 진행중인 공고 개수와 마감된 공고 개수 조회
+        long recruitingCount = projectRepository.countMyRecruitingProjects(memberId, q, hasCategoryIds, categoryIds,
+                hasPositionIds, positionIds, provinceCode, hasDistrictCodes, districtCodes);
+        long closedCount = projectRepository.countMyClosedProjects(memberId, q, hasCategoryIds, categoryIds,
+                hasPositionIds, positionIds, provinceCode, hasDistrictCodes, districtCodes);
+
         Pageable pageable = PageRequest.of(page - 1, size);
         List<ProjectRepository.ProjectRow> rows;
 
@@ -467,6 +482,8 @@ public class ProjectService {
                 .page(page)
                 .size(size)
                 .total(total)
+                .recruitingCount(recruitingCount)
+                .closedCount(closedCount)
                 .items(items)
                 .build();
     }
@@ -619,7 +636,10 @@ public class ProjectService {
                 }
             }
 
-            // 8. 응답 DTO 생성
+            // 8. 벡터 인덱싱을 위한 이벤트 발행 (트랜잭션 커밋 후)
+            applicationEventPublisher.publishEvent(new ProjectChangedEvent(savedProject.getId()));
+
+            // 9. 응답 DTO 생성
             return buildUpdateProjectResponse(savedProject);
 
         } catch (IOException e) {
@@ -778,7 +798,65 @@ public class ProjectService {
         // 평균 평점을 소수점 아래 1자리로 반올림
         averageRating = Math.round(averageRating * 10.0) / 10.0;
 
-        // 8. 응답 DTO 생성
+        // 8. 유사 프로젝트 조회
+        List<com.s401.moas.project.controller.response.ProjectDetailResponse.SimilarCard> similarCards = List.of();
+        try {
+            // 포지션 이름 리스트 추출
+            List<String> positionNames = positionInfos.stream()
+                    .map(com.s401.moas.project.controller.response.ProjectDetailResponse.PositionInfo::getPositionName)
+                    .toList();
+            
+            // 위치 텍스트 추출
+            String locationText = isOnline ? "online" : (district != null ? district.getNameKo() : "online");
+            
+            // 임베딩 텍스트 생성
+            String text = EmbeddingTextBuilder.build(
+                    project.getTitle(),
+                    project.getSummary(),
+                    positionNames,
+                    locationText
+            );
+            
+            // 벡터 생성
+            float[] queryVector = embeddingService.embed(text);
+            
+            // 유사 프로젝트 검색 (Top-50 가져와서 5개만 사용)
+            List<Long> topIds = similarProjectService.searchIds(queryVector, 50, project.getId().longValue());
+            List<Long> fiveIds = topIds.stream().limit(5).toList();
+            
+            if (!fiveIds.isEmpty()) {
+                List<Integer> fiveIdsInt = fiveIds.stream().map(Long::intValue).toList();
+                List<ProjectRepository.ProjectCardRow> cards = projectRepository.findCardsByIds(fiveIdsInt);
+                
+                // 순서 유지: ID 리스트 순서대로 정렬
+                Map<Integer, ProjectRepository.ProjectCardRow> cardMap = cards.stream()
+                        .collect(Collectors.toMap(ProjectRepository.ProjectCardRow::getProjectId, card -> card));
+                
+                // 유사 프로젝트들의 포지션 정보 조회
+                Map<Integer, List<ProjectListDto.PositionBriefDto>> positionsMap = findPositionsByProjectIds(fiveIdsInt);
+                
+                similarCards = fiveIdsInt.stream()
+                        .filter(cardMap::containsKey) // DB에서 조회된 것만
+                        .map(id -> {
+                            ProjectRepository.ProjectCardRow card = cardMap.get(id);
+                            List<com.s401.moas.project.controller.response.ProjectDetailResponse.PositionBrief> positions = 
+                                    positionsMap.getOrDefault(id, List.of()).stream()
+                                            .map(pos -> com.s401.moas.project.controller.response.ProjectDetailResponse.PositionBrief.builder()
+                                                    .categoryName(pos.getCategoryName())
+                                                    .positionName(pos.getPositionName())
+                                                    .budget(pos.getBudget())
+                                                    .build())
+                                            .toList();
+                            return com.s401.moas.project.controller.response.ProjectDetailResponse.SimilarCard.from(card, positions);
+                        })
+                        .toList();
+            }
+        } catch (Exception e) {
+            // 임베딩/검색 장애 시에도 상세는 내려가게
+            log.warn("유사 프로젝트 조회 실패 - projectId: {}", projectId, e);
+        }
+
+        // 9. 응답 DTO 생성
         return com.s401.moas.project.controller.response.ProjectDetailResponse.builder()
                 .projectId(project.getId())
                 .title(project.getTitle())
@@ -820,6 +898,7 @@ public class ProjectService {
                         project.getUpdatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime() : null)
                 .isClosed(project.getClosedAt() != null || 
                         (project.getApplyDeadline() != null && !project.getApplyDeadline().isAfter(LocalDateTime.now())))
+                .similar(similarCards)
                 .build();
     }
 

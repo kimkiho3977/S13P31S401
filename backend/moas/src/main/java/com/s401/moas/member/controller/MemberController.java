@@ -279,6 +279,41 @@ public class MemberController implements MemberControllerSpec {
     }
 
     /**
+     * 특정 유저가 받은 리뷰 목록 조회
+     * 특정 회원이 받은 리뷰 목록을 조회합니다.
+     *
+     * @param memberId 회원 ID
+     * @param page 페이지 번호 (기본값: 1)
+     * @param size 페이지 크기 (기본값: 10)
+     * @return 리뷰 목록
+     */
+    @GetMapping("/{memberId}/reviews")
+    @Override
+    public ResponseEntity<ReviewListResponse> getMemberReviews(
+            @PathVariable Integer memberId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        log.info("특정 유저 리뷰 목록 조회 요청: memberId={}, page={}, size={}", memberId, page, size);
+
+        // memberId 형식 검증
+        if (memberId == null || memberId <= 0) {
+            log.warn("잘못된 memberId 형식: memberId={}", memberId);
+            throw MemberException.invalidMemberIdFormat();
+        }
+
+        // memberId 존재 여부 확인
+        memberService.getPublicProfile(memberId);
+
+        // 받은 리뷰만 조회 (type="received" 고정)
+        ReviewListDto dto = reviewService.getMyReviews(memberId, "received", page, size);
+        ReviewListResponse response = ReviewListResponse.from(dto);
+
+        log.info("특정 유저 리뷰 목록 조회 성공: memberId={}, total={}", memberId, dto.getTotal());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * 내 계좌 목록 조회
      * 인증된 사용자가 등록한 계좌 목록을 조회합니다.
      * 삭제되지 않은 계좌만 조회됩니다.

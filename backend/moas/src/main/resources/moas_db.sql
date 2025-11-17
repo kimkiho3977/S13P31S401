@@ -317,6 +317,7 @@ COMMENT = '수수료 정책';
 CREATE TABLE IF NOT EXISTS `moas_db`.`inquiry` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '문의 ID',
   `member_id` INT UNSIGNED NOT NULL COMMENT '회원 ID',
+  `category` ENUM('MEMBER', 'CONTRACT', 'PAYMENT', 'OTHERS') NOT NULL COMMENT '문의 유형',
   `title` VARCHAR(200) NOT NULL COMMENT '제목',
   `content` TEXT NOT NULL COMMENT '내용',
   `status` ENUM('PENDING', 'ANSWERED', 'CLOSED') NOT NULL DEFAULT 'PENDING' COMMENT '문의 상태',
@@ -325,6 +326,7 @@ CREATE TABLE IF NOT EXISTS `moas_db`.`inquiry` (
   PRIMARY KEY (`id`),
   INDEX `idx_inquiry_member_id` (`member_id` ASC) VISIBLE,
   INDEX `idx_inquiry_status` (`status` ASC, `created_at` ASC) VISIBLE,
+  INDEX `idx_inquiry_category` (`category` ASC, `created_at` ASC) VISIBLE,
   FULLTEXT INDEX `ft_inquiry_title_content` (`title`, `content`) VISIBLE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4

@@ -67,10 +67,9 @@ public class MetadataService {
      */
     private String getDynamicImageUrl(String onChainStatus, String baseImageUrl, Long tokenId) {
         // 프론트엔드에서 이미지 URL을 아직 저장하지 않은 경우를 대비한 방어 코드
-        // 프론트엔드에서 이미지 URL을 아직 저장하지 않은 경우를 대비한 방어 코드
         if (baseImageUrl == null || baseImageUrl.isBlank()) {
             log.warn("Contract ID {}에 대한 nft_image_url이 DB에 없습니다. 임시 이미지를 사용합니다.", tokenId);
-            return "https://moas-s3-bucket.s3.amazonaws.com/default-placeholder.png";
+            return "https://moas-bucket.s3.ap-northeast-2.amazonaws.com/default-placeholder.png";
         }
 
         return switch (onChainStatus) {

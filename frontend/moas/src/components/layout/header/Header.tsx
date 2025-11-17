@@ -32,6 +32,7 @@ export function Header() {
   const [isLoading, setIsLoading] = useState(true);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isWeb3AuthModalOpen, setIsWeb3AuthModalOpen] = useState(false);
+  const [headerSearchQuery, setHeaderSearchQuery] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -83,6 +84,13 @@ export function Header() {
     setBackendLoginAttempted(false);
     navigate('/');
     window.location.reload();
+  };
+
+  const handleHeaderSearchKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && headerSearchQuery.trim()) {
+      navigate('/project-post', { state: { searchQuery: headerSearchQuery.trim() } });
+      setHeaderSearchQuery('');
+    }
   };
 
   const isActive = (path: string) => location.pathname === path;
@@ -229,7 +237,10 @@ export function Header() {
                   <Input
                     type="text"
                     placeholder="찾고있는 프로젝트가 있으신가요?"
-                    className="pl-10 placeholder:text-gray-400 font-medium"
+                    className="pl-10 placeholder:text-gray-400 font-medium bg-white"
+                    value={headerSearchQuery}
+                    onChange={(e) => setHeaderSearchQuery(e.target.value)}
+                    onKeyPress={handleHeaderSearchKeyPress}
                   />
                 </div>
               )}

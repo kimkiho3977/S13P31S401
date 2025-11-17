@@ -27,6 +27,10 @@ public class Inquiry {
     @Column(name = "member_id", nullable = false)
     private Integer memberId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", nullable = false)
+    private InquiryCategory category;  // ✅ 추가
+
     @Column(name = "title", nullable = false, length = 200)
     private String title;
 
