@@ -7,7 +7,7 @@ export function PortfolioGuide() {
     <div className="w-full h-32 rounded-3xl bg-moas-portfolio-1 overflow-hidden flex items-center justify-between px-8 font-pretendard">
       {/* 왼쪽 텍스트 */}
       <div className="flex flex-col justify-center gap-2">
-        <h2 className="text-2xl font-bold text-moas-portfolio-2 ms-4 mt-2">
+        <h2 className="text-2xl font-bold text-moas-portfolio-2 ms-4 mt-0">
           나를 표현하는 포트폴리오를 만들어보세요
         </h2>
         <p className="text-lg font-semibold text-moas-portfolio-3 ms-4">
