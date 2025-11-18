@@ -54,7 +54,7 @@ pipeline {
                     sh """
                         echo 'DEV_DB_USERNAME=${DEV_DB_USERNAME}' > .env
                         echo 'DEV_DB_PASSWORD=${DEV_DB_PASSWORD}' >> .env
-                        echo 'DB_USERNAME=${DB_USERNAME}' > .env
+                        echo 'DB_USERNAME=${DB_USERNAME}' >> .env
                         echo 'DB_PASSWORD=${DB_PASSWORD}' >> .env
                         echo 'DB_URL=${DB_URL}' >> .env
                         echo 'JWT_SECRET=${JWT_SECRET}' >> .env
