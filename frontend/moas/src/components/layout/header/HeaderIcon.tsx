@@ -112,11 +112,11 @@ export function HeaderIcon() {
 
   // Listen for SSE chat message events
   useEffect(() => {
-    const handleChatMessage = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const data = customEvent.detail;
+    const handleChatMessage = (_event: Event) => {
+      // const customEvent = event as CustomEvent;
+      // const data = customEvent.detail;
 
-      // console.log('💬 Chat message event in HeaderIcon:', data);
+      // console.log('💬 Chat message event in HeaderIcon:', customEvent.detail);
 
       // Only show indicator if not currently on chat page
       if (!location.pathname.includes('/chat')) {
