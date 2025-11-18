@@ -27,6 +27,7 @@ function ArtistProjectList() {
   const [allApplications, setAllApplications] = useState<ApplicationProject[]>([]);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [allContracts, setAllContracts] = useState<Contract[]>([]);
+  console.log('allContracts', allContracts);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [contractCountsData, setContractCountsData] = useState({

@@ -258,27 +258,27 @@ export default function ContractViewPage() {
     }
   };
 
-  const handleDownloadNFT = async () => {
-    if (!contract) {
-      alert('계약서 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
-      return;
-    }
-    try {
-      // NFT 이미지 생성
-      const { activeImage } = await generateNFTImageBundle(contract);
+  // const handleDownloadNFT = async () => {
+  //   if (!contract) {
+  //     alert('계약서 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+  //     return;
+  //   }
+  //   try {
+  //     // NFT 이미지 생성
+  //     const { activeImage } = await generateNFTImageBundle(contract);
 
-      // Blob을 다운로드
-      const url = URL.createObjectURL(activeImage);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `NFT_${contract.title}_${Date.now()}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('NFT 이미지 생성 실패:', error);
-      alert('NFT 이미지 생성에 실패했습니다. 다시 시도해주세요.');
-    }
-  };
+  //     // Blob을 다운로드
+  //     const url = URL.createObjectURL(activeImage);
+  //     const a = document.createElement('a');
+  //     a.href = url;
+  //     a.download = `NFT_${contract.title}_${Date.now()}.png`;
+  //     a.click();
+  //     URL.revokeObjectURL(url);
+  //   } catch (error) {
+  //     console.error('NFT 이미지 생성 실패:', error);
+  //     alert('NFT 이미지 생성에 실패했습니다. 다시 시도해주세요.');
+  //   }
+  // };
 
   const handleChat = () => {
     // navigate('/chat', {
@@ -455,8 +455,7 @@ export default function ContractViewPage() {
       }
 
       // 2. 토스페이먼츠 결제창 호출
-      const tossClientKey =
-        import.meta.env.VITE_TOSS_CLIENT_KEY;
+      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY;
 
       // TossPayments 스크립트 로드 확인
       if (!window.TossPayments) {
@@ -496,15 +495,14 @@ export default function ContractViewPage() {
       setCurrentSignature(signature);
       setIsSubmitting(true);
 
-    try {
-      console.log('[ContractView] Finalizing contract...');
+      try {
+        console.log('[ContractView] Finalizing contract...');
 
         console.log('[ContractView] NFT 이미지 생성 시작...');
 
-      // 1. NFT 이미지 생성
-      const { activeImage, completedImage, canceledImage } = await generateNFTImageBundle(
-        contract,
-      );
+        // 1. NFT 이미지 생성
+        const { activeImage, completedImage, canceledImage } =
+          await generateNFTImageBundle(contract);
 
         console.log('[ContractView] NFT 이미지 업로드 중...');
 
@@ -573,8 +571,7 @@ export default function ContractViewPage() {
       setShowAcceptConfirm(false);
 
       // 토스페이먼츠 결제창 호출
-      const tossClientKey =
-        import.meta.env.VITE_TOSS_CLIENT_KEY;
+      const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY;
       if (!window.TossPayments) {
         throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
       }
@@ -3082,9 +3079,7 @@ export default function ContractViewPage() {
               ? contract.artist.profileImageUrl
               : contract.leader.profileImageUrl
           }
-          revieweeRole={
-            currentUserId === contract.leader.userId ? '아티스트' : '리더'
-          }
+          revieweeRole={currentUserId === contract.leader.userId ? '아티스트' : '리더'}
           onSubmit={handleReviewSubmit}
           onCancel={handleReviewCancel}
         />
