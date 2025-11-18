@@ -989,13 +989,13 @@ export default function ContractViewPage() {
               <Download className="h-4 w-4" />
               계약서 다운로드
             </Button>
-            <Button
+            {/* <Button
               onClick={handleDownloadNFT}
               className="flex items-center gap-2 bg-moas-artist text-white hover:bg-moas-artist/90"
             >
               <Download className="h-4 w-4" />
               NFT 이미지 다운로드
-            </Button>
+            </Button> */}
           </div>
         </div>
 
