@@ -4,16 +4,14 @@ import axios, { AxiosError } from 'axios';
 import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { tokenManager } from '@/lib/token';
 
-// Axios 인스턴스 생성
 const apiClient: AxiosInstance = axios.create({
-  baseURL: '/api', // Vite 프록시 사용
-  timeout: 60000, // 60초 (AI 설명 생성 등 시간이 오래 걸리는 요청 대응)
+  baseURL: '/api',
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// 리프레시 진행 중 플래그
 let isRefreshing = false;
 let failedQueue: Array<{
   resolve: (value?: unknown) => void;
@@ -31,12 +29,10 @@ const processQueue = (error: AxiosError | null = null) => {
   failedQueue = [];
 };
 
-// 요청 인터셉터: Access Token 자동 첨부
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = tokenManager.getAccessToken();
     
-    // Authorization 헤더에 토큰 추가
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -48,7 +44,6 @@ apiClient.interceptors.request.use(
   }
 );
 
-// 응답 인터셉터: 에러 처리
 apiClient.interceptors.response.use(
   (response) => {
     return response;
@@ -56,10 +51,12 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
     
-    // 401 Unauthorized: 토큰 만료 또는 유효하지 않음
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // refresh 엔드포인트는 리프레시 로직에서 제외
+    if (error.response?.status === 401 && 
+        !originalRequest._retry && 
+        !originalRequest.url?.includes('/auth/refresh')) {
+      
       if (isRefreshing) {
-        // 이미 리프레시 진행 중이면 대기열에 추가
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         })
@@ -75,28 +72,29 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // 토큰 갱신 시도
-        const response = await axios.post<{ accessToken: string }>('/api/auth/refresh', {}, {
-          withCredentials: true,
-        });
+        // 별도의 axios 인스턴스로 refresh 호출 (인터셉터 우회)
+        const response = await axios.post<{ accessToken: string }>(
+          '/api/auth/refresh', 
+          {},
+          {
+            withCredentials: true,
+            timeout: 10000,
+          }
+        );
         
         const newAccessToken = response.data.accessToken;
         tokenManager.setAccessToken(newAccessToken);
 
-        // 대기 중인 요청들 처리
         processQueue(null);
         
-        // 원래 요청 재시도
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         }
         return apiClient(originalRequest);
       } catch (refreshError) {
-        // 리프레시 실패 시 로그아웃 처리
         processQueue(refreshError as AxiosError);
-        console.error('Unauthorized: Token expired or invalid');
+        console.error('Refresh token expired or invalid');
         tokenManager.clearAll();
-        // 필요시 로그인 페이지로 리다이렉트
         window.location.href = '/';
         return Promise.reject(refreshError);
       } finally {
@@ -104,7 +102,6 @@ apiClient.interceptors.response.use(
       }
     }
     
-    // 403 Forbidden
     if (error.response?.status === 403) {
       console.error('Forbidden: Access denied');
     }
