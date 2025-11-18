@@ -73,7 +73,6 @@ export const router = createBrowserRouter([
           { index: true, element: <MainAccountSection /> },
           { path: 'account', element: <AccountSection /> },
           { path: 'canceled-contracts', element: <AccountSection /> },
-          { path: 'my-portfolio', element: <MyPortfolio /> },
           { path: 'reviews', element: <MyReviewsSection /> },
         ],
       },
@@ -98,9 +97,9 @@ export const router = createBrowserRouter([
 
   // 채팅
   {
-    path: '/',
+    path: '/chat',
     element: <ChatLayout />,
-    children: [{ path: 'chat', element: <ChatPage /> }],
+    children: [{ index: true, element: <ChatPage /> }],
   },
 
   // 관리자 로그인 라우트

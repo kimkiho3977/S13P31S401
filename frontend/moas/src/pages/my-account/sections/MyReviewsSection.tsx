@@ -15,6 +15,13 @@ const MyReviewsSection = () => {
   const tabParam = (searchParams.get('tab') as 'received' | 'given') || 'received';
   const pageParam = Number(searchParams.get('page')) || FIRST_PAGE;
 
+  // const { getUserInfoFromStorage } = useAuth();
+  // const userInfo = getUserInfoFromStorage();
+
+  // // console.log('userInfo', JSON.stringify(userInfo, null, 2));
+
+  // console.log('MyReviewsSection tabParam', tabParam, 'pageParam: ', pageParam);
+
   const [activeTab, setActiveTab] = useState<'received' | 'given'>(tabParam);
   const [reviews, setReviews] = useState<ReviewsResponse['data'] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,11 +30,17 @@ const MyReviewsSection = () => {
   const fetchReviews = async (tab: 'received' | 'given', page: number) => {
     setLoading(true);
     try {
+      // const response = await apiClient.get(`/members/${userInfo?.memberId}/reviews`, {
+      //   page,
+      //   size: PAGE_SIZE,
+      // });
       const response = await userAPI.getMyReviews(
         tab === 'given' ? 'sent' : 'received',
         page,
         PAGE_SIZE,
       );
+
+      // console.log('fetchReviews response', JSON.stringify(response, null, 2));
 
       setReviews(response);
     } catch (error) {
@@ -41,20 +54,32 @@ const MyReviewsSection = () => {
     fetchReviews(activeTab, currentPage);
   }, [activeTab, currentPage]);
 
-  // Keep state in sync with URL
   useEffect(() => {
-    setSearchParams({ tab: activeTab, page: currentPage.toString() });
-  }, [activeTab, currentPage, setSearchParams]);
+    setActiveTab(tabParam);
+    setCurrentPage(pageParam);
+  }, [tabParam, pageParam]);
+
+  // useEffect(() => {
+  //   setSearchParams({ tab: tabParam, page: pageParam.toString() });
+  // }, []);
+
+  // Keep state in sync with URL
+  // TODO: delete
+  // useEffect(() => {
+  //   setSearchParams({ tab: activeTab, page: currentPage.toString() });
+  // }, [activeTab, currentPage, setSearchParams]);
 
   const handlePageChange = (page: number) => {
-    setCurrentPage(page);
+    setSearchParams({ tab: activeTab, page: page.toString() });
+    // setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleTabChange = (tab: 'received' | 'given') => {
-    setActiveTab(tab);
-    setCurrentPage(FIRST_PAGE);
-    setReviews(null); // ← Add this to clear old data
+    setSearchParams({ tab, page: '1' }); // update URL
+    // setActiveTab(tab);
+    // setCurrentPage(FIRST_PAGE);
+    // setReviews(null); // ← Add this to clear old data
   };
 
   return (
