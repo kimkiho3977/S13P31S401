@@ -4,7 +4,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import banner1 from '@/assets/banner1.png';
 import banner2 from '@/assets/banner1.png';
-import banner3 from '@/assets/banner1.png';
 import Lottie from 'react-lottie-player';
 import blockchainAnimation from '@/assets/blockchain.json';
 import { motion, useAnimation } from 'framer-motion';
@@ -14,11 +13,15 @@ import menu_music from '@/assets/home/hom_icon_music.png';
 import menu_camera from '@/assets/home/home_icon_camera.png';
 import menu_design from '@/assets/home/home_icon_design.png';
 import menu_etc from '@/assets/home/home_icon_etc.png';
+import menu_ai2 from '@/assets/home/home_icon_ai2.png';
 import { ProjectSlider } from './components/ProjectSlider';
+import { PopularProjectSlider } from './components/PopularProjectSlider';
 
 const Home = () => {
   const navigate = useNavigate();
-  const banners = [banner1, banner2, banner3];
+
+  const banners = [banner1, banner2];
+
   const totalSlides = banners.length;
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -28,9 +31,15 @@ const Home = () => {
     { name: '사진/영상/미디어', tabIndex: 2, icon: menu_camera, iconSize: 44 },
     { name: '디자인', tabIndex: 3, icon: menu_design, iconSize: 48 },
     { name: '기타', tabIndex: 4, icon: menu_etc, iconSize: 42 },
+    { name: 'AI 추천', tabIndex: -1, icon: menu_ai2, iconSize: 48 },
   ];
 
   const handleCategoryClick = (tabIndex: number) => {
+    if (tabIndex === -1) {
+      // AI 추천 페이지로 이동 (주석 처리)
+      // navigate('/ai-recommendation');
+      return;
+    }
     navigate('/project-post', { state: { selectedTabIndex: tabIndex } });
   };
 
@@ -196,7 +205,11 @@ const Home = () => {
           ))}
         </div>
 
-        <div className="mt-32">
+        <div className="mt-32 mb-24">
+          <PopularProjectSlider />
+        </div>
+
+        <div className="mt-32 mb-24">
           <ProjectSlider />
         </div>
       </div>

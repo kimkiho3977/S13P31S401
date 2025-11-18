@@ -48,8 +48,8 @@ export default function SelectRole() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center font-pretendard p-4">
-      <div className="bg-white rounded-2xl w-full max-w-4xl p-12 animate-fade-in">
+    <div className="min-h-screen flex items-start justify-center font-pretendard p-4">
+      <div className="bg-white rounded-2xl w-full max-w-4xl p-2 animate-fade-in">
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-gray-900 mb-3">MOAS에 오신 것을 환영합니다!</h1>
           <p className="text-gray-600 text-xl">시작하기 전에 역할을 선택해주세요</p>
@@ -213,8 +213,8 @@ export default function SelectRole() {
           </button>
         </div>
 
-        <p className="text-center text-gray-500 text-sm mt-8">
-          역할은 한 번 선택하면 변경할 수 없습니다.
+        <p className="text-center text-gray-500 text-sm mt-2">
+          역할은 최초 선택 후 변경이 불가합니다.
         </p>
       </div>
 
