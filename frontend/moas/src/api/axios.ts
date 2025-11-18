@@ -51,7 +51,6 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
     
-    // refresh 엔드포인트는 리프레시 로직에서 제외
     if (error.response?.status === 401 && 
         !originalRequest._retry && 
         !originalRequest.url?.includes('/auth/refresh')) {
@@ -72,7 +71,6 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // 별도의 axios 인스턴스로 refresh 호출 (인터셉터 우회)
         const response = await axios.post<{ accessToken: string }>(
           '/api/auth/refresh', 
           {},
@@ -93,17 +91,26 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError as AxiosError);
-        console.error('Refresh token expired or invalid');
+        console.error('❌ Refresh token expired or invalid');
+        
+        // 개선: 로그인 페이지에서는 리다이렉트하지 않음
+        const currentPath = window.location.pathname;
+        const isLoginFlow = currentPath === '/' || currentPath === '/select-role';
+        
         tokenManager.clearAll();
-        window.location.href = '/';
+        
+        if (!isLoginFlow) {
+          // window.location.href 대신 조건부 리다이렉트
+          console.log('로그인 페이지로 이동');
+          window.location.href = '/';
+        } else {
+          console.log('로그인 플로우 중 - 리다이렉트 생략');
+        }
+        
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
       }
-    }
-    
-    if (error.response?.status === 403) {
-      console.error('Forbidden: Access denied');
     }
     
     return Promise.reject(error);

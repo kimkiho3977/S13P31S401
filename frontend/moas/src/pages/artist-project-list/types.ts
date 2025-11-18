@@ -66,7 +66,7 @@ export const APPLICATION_FILTERS: FilterConfig[] = [
 
 // 계약 현황 필터 (3개 탭으로 변경)
 export const CONTRACT_FILTERS: FilterConfig[] = [
-  { label: '계약 완료', value: 'BEFORE_START' },
+  { label: '계약 체결', value: 'BEFORE_START' },
   { label: '수행 중', value: 'IN_PROGRESS' },
   { label: '정산 완료', value: 'COMPLETED' },
 ];

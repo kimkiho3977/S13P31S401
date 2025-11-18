@@ -27,8 +27,8 @@ export function LeaderContractStatusGuide({ currentFilter }: LeaderContractStatu
       steps: [],
     },
     BEFORE_START: {
-      title: '계약 완료',
-      description: '리더의 결제와 NFT 발행이 완료되었습니다.ㄴ',
+      title: '계약 체결',
+      description: '리더의 결제와 NFT 발행이 완료되었습니다.',
       steps: [{ label: '', color: 'bg-moas-main' }],
     },
     IN_PROGRESS: {

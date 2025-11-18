@@ -22,7 +22,7 @@ interface ContractStatusGuideProps {
 export function ContractStatusGuide({ currentFilter }: ContractStatusGuideProps) {
   const guideConfig: Record<ContractFilterType, ContractGuideConfig> = {
     BEFORE_START: {
-      title: '계약 완료',
+      title: '계약 체결',
       description: '리더의 결제와 NFT발행이 완료되었습니다.',
       steps: [{ label: '', color: 'bg-moas-main' }],
     },

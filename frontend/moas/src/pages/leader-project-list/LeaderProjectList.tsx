@@ -38,8 +38,8 @@ const PROJECT_FILTERS = [
 
 const CONTRACT_FILTERS = [
   { value: 'all' as ContractFilterType, label: '전체 계약' },
-  { value: 'BEFORE_START' as ContractFilterType, label: '계약 완료' },
-  { value: 'IN_PROGRESS' as ContractFilterType, label: '진행 중' },
+  { value: 'BEFORE_START' as ContractFilterType, label: '계약 체결' },
+  { value: 'IN_PROGRESS' as ContractFilterType, label: '수행 중' },
   { value: 'COMPLETED' as ContractFilterType, label: '정산 완료' },
 ];
 
