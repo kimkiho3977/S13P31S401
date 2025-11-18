@@ -14,8 +14,8 @@ interface LocationState {
   projectId: number;
   projectTitle: string;
   position: string;
-  positionId: number; // ⭐ 포트폴리오 조회용 (constants/categories.ts 매핑)
-  projectPositionId: number; // ⭐ API 지원 요청용
+  positionId: number;
+  projectPositionId: number;
   budget: number;
 }
 
@@ -34,7 +34,6 @@ export function ProjectApplyPage() {
   useEffect(() => {
     console.log('ProjectApplyPage state:', state);
 
-    // 필수 데이터 검증
     if (!state || !state.projectId || !state.projectPositionId) {
       console.error('Missing required data:', state);
       alert('프로젝트 정보가 올바르지 않습니다.');
@@ -46,30 +45,25 @@ export function ProjectApplyPage() {
       try {
         setIsLoading(true);
 
-        // 1. 모든 포트폴리오 목록 조회
         const allPortfoliosResponse = await getMyPortfolios();
         setAllPortfolios(allPortfoliosResponse.data);
 
-        // 2. positionId가 있으면 해당 포지션의 포트폴리오 조회 시도
         if (state.positionId) {
           try {
             const positionPortfolio = await getMyPortfolioByPosition(state.positionId);
             console.log('Position portfolio found:', positionPortfolio);
 
-            // 해당 포지션의 포트폴리오가 있으면 기본 선택
             setSelectedPortfolio(positionPortfolio);
             setHasPositionPortfolio(true);
           } catch (error) {
             console.log('No portfolio found for this position:', error);
 
-            // 해당 포지션의 포트폴리오가 없으면 첫 번째 포트폴리오 선택 (있는 경우)
             setHasPositionPortfolio(false);
             if (allPortfoliosResponse.data.length > 0) {
               setSelectedPortfolio(allPortfoliosResponse.data[0]);
             }
           }
         } else {
-          // positionId가 없으면 첫 번째 포트폴리오를 기본 선택
           if (allPortfoliosResponse.data.length > 0) {
             setSelectedPortfolio(allPortfoliosResponse.data[0]);
           }
@@ -91,7 +85,6 @@ export function ProjectApplyPage() {
       return;
     }
 
-    // ⭐ projectPositionId 검증 (필수)
     if (!state.projectPositionId) {
       alert('포지션 정보가 올바르지 않습니다.');
       return;
@@ -100,13 +93,13 @@ export function ProjectApplyPage() {
     try {
       console.log('Applying to project with:', {
         projectId: state.projectId,
-        projectPositionId: state.projectPositionId, // ⭐ API에 projectPositionId 사용
+        projectPositionId: state.projectPositionId,
         portfolioId: selectedPortfolio.portfolioId,
         message,
       });
 
       await applyToProject(state.projectId, {
-        projectPositionId: state.projectPositionId, // ⭐ projectPositionId 사용
+        projectPositionId: state.projectPositionId,
         portfolioId: selectedPortfolio.portfolioId,
         message,
       });
@@ -138,20 +131,18 @@ export function ProjectApplyPage() {
           />
 
           <div className="space-y-6">
-            {/* 프로젝트 정보 */}
             <ProjectInfo
               project={{
                 name: state.projectTitle,
                 description: `${state.position} 포지션으로 지원합니다.`,
                 price: state.budget,
-                isOnline: true, // state에서 전달받지 않으므로 기본값
-                location: '', // state에서 전달받지 않으므로 기본값
+                isOnline: true,
+                location: '',
                 recruitFields: state.position,
                 selectedField: state.position,
               }}
             />
 
-            {/* 포트폴리오 선택 */}
             <PortfolioSelection
               selectedPortfolio={selectedPortfolio}
               onPortfolioChange={setSelectedPortfolio}
@@ -160,11 +151,9 @@ export function ProjectApplyPage() {
               hasPositionPortfolio={hasPositionPortfolio}
             />
 
-            {/* 메시지 입력 */}
             <MessageInput message={message} onMessageChange={setMessage} />
           </div>
 
-          {/* 하단 버튼 */}
           <div className="flex gap-4">
             <button
               onClick={handleCancel}

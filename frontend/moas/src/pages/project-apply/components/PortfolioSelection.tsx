@@ -1,6 +1,7 @@
 // src/pages/project-apply/components/PortfolioSelection.tsx
 import { useState } from 'react';
-import { FileText, Calendar, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { FileText, Calendar, AlertCircle, ArrowRight } from 'lucide-react';
 import { PortfolioSelectModal } from './PortfolioSelectModal';
 import type { MyPortfolioItem } from '@/types/portfolio';
 
@@ -20,6 +21,11 @@ export function PortfolioSelection({
   hasPositionPortfolio,
 }: PortfolioSelectionProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleCreatePortfolio = () => {
+    navigate('/write-portfolio');
+  };
 
   if (isLoading) {
     return (
@@ -39,7 +45,7 @@ export function PortfolioSelection({
           <h2 className="text-xl font-bold text-moas-text">포트폴리오 선택</h2>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2 bg-moas-main text-white rounded-lg hover:bg-moas-main/90 transition-colors font-semibold"
+            className="px-4 py-2 bg-moas-main text-black rounded-lg hover:bg-moas-main/90 transition-colors font-semibold"
           >
             포트폴리오 변경
           </button>
@@ -47,8 +53,9 @@ export function PortfolioSelection({
 
         {/* 해당 포지션 포트폴리오 없을 때 안내 메시지 */}
         {!hasPositionPortfolio && allPortfolios.length > 0 && (
-          <div className="flex items-start gap-3 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <div className="mt-2 flex items-start gap-3 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
             <AlertCircle className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+
             <div className="flex-1">
               <p className="text-sm font-semibold text-yellow-800">
                 해당 포지션의 포트폴리오가 존재하지 않습니다
@@ -56,6 +63,19 @@ export function PortfolioSelection({
               <p className="text-sm text-yellow-700 mt-1">
                 다른 포트폴리오가 선택되었습니다. 위 버튼을 눌러 변경 가능합니다.
               </p>
+            </div>
+
+            {/* 버튼 + 텍스트 세로 배치 */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <span className="text-2xs text-yellow-700">해당 포지션 포트폴리오 작성</span>
+
+              <button
+                onClick={handleCreatePortfolio}
+                className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-yellow-600 text-yellow-600 hover:bg-yellow-600 hover:text-white transition-colors"
+                title="포트폴리오 작성하기"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
             </div>
           </div>
         )}
@@ -100,12 +120,19 @@ export function PortfolioSelection({
                 ? '등록된 포트폴리오가 없습니다.'
                 : '포트폴리오를 선택해주세요.'}
             </p>
-            {allPortfolios.length > 0 && (
+            {allPortfolios.length > 0 ? (
               <button
                 onClick={() => setIsModalOpen(true)}
                 className="text-moas-main hover:underline font-semibold"
               >
                 포트폴리오 선택하기
+              </button>
+            ) : (
+              <button
+                onClick={handleCreatePortfolio}
+                className="text-moas-main hover:underline font-semibold"
+              >
+                포트폴리오 작성하기
               </button>
             )}
           </div>
