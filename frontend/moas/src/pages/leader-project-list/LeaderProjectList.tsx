@@ -20,13 +20,16 @@ import { NFTCardSimple } from '../contract-list/components/NFTCardSimple';
 import { LeaderContractStatusGuide } from './components/LeaderContractStatusGuide';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { getMyProjects, deleteProject, closeProject } from '@/api/project';
+import { getMyProjects, deleteProject, closeProject, getProjectById } from '@/api/project';
 import { getContracts } from '@/api/contract';
 import type { ProjectItem } from '@/types/project';
 import type { Contract, ContractListStatus } from '@/types/contract';
 
 type ProjectFilterType = 'all' | 'recruiting' | 'closed';
 type ContractFilterType = 'all' | 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
+interface ContractWithThumbnail extends Contract {
+  projectThumbnailUrl?: string | null;
+}
 
 const ITEMS_PER_PAGE = 10;
 
@@ -59,8 +62,8 @@ function LeaderProjectList() {
   const [totalProjectPages, setTotalProjectPages] = useState(1);
 
   // 계약 상태
-  const [contracts, setContracts] = useState<Contract[]>([]);
-  const [allContracts, setAllContracts] = useState<Contract[]>([]);
+  const [contracts, setContracts] = useState<ContractWithThumbnail[]>([]);
+  const [allContracts, setAllContracts] = useState<ContractWithThumbnail[]>([]);
   const [totalContractPages, setTotalContractPages] = useState(1);
   const [contractCountsData, setContractCountsData] = useState({
     all: 0,
@@ -156,7 +159,25 @@ function LeaderProjectList() {
           getContracts('COMPLETED'),
         ]);
 
-      setAllContracts(allResponse.contracts || []);
+      const allContractsWithThumbnails: ContractWithThumbnail[] = await Promise.all(
+        (allResponse.contracts || []).map(async (contract): Promise<ContractWithThumbnail> => {
+          try {
+            const projectDetail = await getProjectById(contract.project.projectId);
+            return {
+              ...contract,
+              projectThumbnailUrl: projectDetail.thumbnailUrl || null,
+            };
+          } catch (error) {
+            console.error(`프로젝트 ${contract.project.projectId} 썸네일 조회 실패:`, error);
+            return {
+              ...contract,
+              projectThumbnailUrl: null,
+            };
+          }
+        }),
+      );
+
+      setAllContracts(allContractsWithThumbnails);
 
       // 카운트 직접 설정
       setContractCountsData({
@@ -237,12 +258,31 @@ function LeaderProjectList() {
 
       const response = await getContracts(status);
 
+      // 각 계약의 프로젝트 썸네일 조회
+      const contractsWithThumbnails: ContractWithThumbnail[] = await Promise.all(
+        response.contracts.map(async (contract): Promise<ContractWithThumbnail> => {
+          try {
+            const projectDetail = await getProjectById(contract.project.projectId);
+            return {
+              ...contract,
+              projectThumbnailUrl: projectDetail.thumbnailUrl || null,
+            };
+          } catch (error) {
+            console.error(`프로젝트 ${contract.project.projectId} 썸네일 조회 실패:`, error);
+            return {
+              ...contract,
+              projectThumbnailUrl: null,
+            };
+          }
+        }),
+      );
+
       const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
       const endIndex = startIndex + ITEMS_PER_PAGE;
-      const paginatedContracts = response.contracts.slice(startIndex, endIndex);
+      const paginatedContracts = contractsWithThumbnails.slice(startIndex, endIndex);
 
       setContracts(paginatedContracts);
-      setTotalContractPages(Math.ceil(response.contracts.length / ITEMS_PER_PAGE));
+      setTotalContractPages(Math.ceil(contractsWithThumbnails.length / ITEMS_PER_PAGE));
 
       clearTimeout(skeletonTimer);
 

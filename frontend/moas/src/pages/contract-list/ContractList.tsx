@@ -12,33 +12,59 @@ import { LeaderSidebar } from '../leader-project-list/components/LeaderSidebar';
 import { Pagination } from '../leader-project-list/components/Pagination';
 import { NFTCardSimple } from './components/NFTCardSimple';
 import { getContracts } from '@/api/contract';
+import { getProjectById } from '@/api/project';
 import type { Contract, ContractListStatus } from '@/types/contract';
 
 export type ContractFilterType = 'all' | 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
 
 const ITEMS_PER_PAGE = 12;
 
+// 썸네일 정보를 포함한 계약 타입
+interface ContractWithThumbnail extends Contract {
+  projectThumbnailUrl?: string | null;
+}
+
 function ContractList() {
   // 상태 관리
   const [activeFilter, setActiveFilter] = useState<ContractFilterType>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [contracts, setContracts] = useState<ContractWithThumbnail[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // API 호출: 계약 목록 조회
+  // API 호출: 계약 목록 조회 + 프로젝트 썸네일 조회
   useEffect(() => {
     const fetchContracts = async () => {
       setIsLoading(true);
       setError(null);
 
       try {
-        // activeFilter가 'all'이면 status 파라미터 없이 호출
+        // 1. 계약 목록 조회
         const status: ContractListStatus | undefined =
           activeFilter === 'all' ? undefined : activeFilter;
 
         const response = await getContracts(status);
-        setContracts(response.contracts);
+
+        // 2. 각 계약의 프로젝트 썸네일 조회
+        const contractsWithThumbnails: ContractWithThumbnail[] = await Promise.all(
+          response.contracts.map(async (contract): Promise<ContractWithThumbnail> => {
+            try {
+              const projectDetail = await getProjectById(contract.project.projectId);
+              return {
+                ...contract,
+                projectThumbnailUrl: projectDetail.thumbnailUrl || null,
+              };
+            } catch (error) {
+              console.error(`프로젝트 ${contract.project.projectId} 썸네일 조회 실패:`, error);
+              return {
+                ...contract,
+                projectThumbnailUrl: null,
+              };
+            }
+          }),
+        );
+
+        setContracts(contractsWithThumbnails);
       } catch (err) {
         console.error('계약 목록 조회 실패:', err);
         setError('계약 목록을 불러오는 데 실패했습니다.');
@@ -112,10 +138,7 @@ function ContractList() {
           <>
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
               {paginatedContracts.map((contract) => (
-                <NFTCardSimple
-                  key={contract.contractId}
-                  contract={contract}
-                />
+                <NFTCardSimple key={contract.contractId} contract={contract} />
               ))}
             </div>
 

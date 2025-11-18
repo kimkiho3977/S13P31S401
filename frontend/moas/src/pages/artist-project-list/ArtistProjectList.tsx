@@ -14,8 +14,12 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { getMyApplications, cancelApplication } from '@/api/apply';
 import { getContracts } from '@/api/contract';
 import type { Contract, ContractListStatus } from '@/types/contract';
+import { getProjectById } from '@/api/project';
 
 const ITEMS_PER_PAGE = 10;
+interface ContractWithThumbnail extends Contract {
+  projectThumbnailUrl?: string | null;
+}
 
 function ArtistProjectList() {
   const [activeSection, setActiveSection] = useState<Section>('applications');
@@ -25,8 +29,8 @@ function ArtistProjectList() {
 
   const [applications, setApplications] = useState<ApplicationProject[]>([]);
   const [allApplications, setAllApplications] = useState<ApplicationProject[]>([]);
-  const [contracts, setContracts] = useState<Contract[]>([]);
-  const [allContracts, setAllContracts] = useState<Contract[]>([]);
+  const [contracts, setContracts] = useState<ContractWithThumbnail[]>([]);
+  const [allContracts, setAllContracts] = useState<ContractWithThumbnail[]>([]);
   console.log('allContracts', allContracts);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -110,7 +114,25 @@ function ArtistProjectList() {
           getContracts('COMPLETED'),
         ]);
 
-      setAllContracts(allResponse.contracts || []);
+      const allContractsWithThumbnails: ContractWithThumbnail[] = await Promise.all(
+        (allResponse.contracts || []).map(async (contract): Promise<ContractWithThumbnail> => {
+          try {
+            const projectDetail = await getProjectById(contract.project.projectId);
+            return {
+              ...contract,
+              projectThumbnailUrl: projectDetail.thumbnailUrl || null,
+            };
+          } catch (error) {
+            console.error(`프로젝트 ${contract.project.projectId} 썸네일 조회 실패:`, error);
+            return {
+              ...contract,
+              projectThumbnailUrl: null,
+            };
+          }
+        }),
+      );
+
+      setAllContracts(allContractsWithThumbnails);
 
       setContractCountsData({
         BEFORE_START: beforeResponse.contracts?.length || 0,
@@ -152,11 +174,31 @@ function ArtistProjectList() {
           ? contractFilter
           : undefined;
 
+      // 수정
       const response = await getContracts(status);
+
+      // 각 계약의 프로젝트 썸네일 조회
+      const contractsWithThumbnails: ContractWithThumbnail[] = await Promise.all(
+        response.contracts.map(async (contract): Promise<ContractWithThumbnail> => {
+          try {
+            const projectDetail = await getProjectById(contract.project.projectId);
+            return {
+              ...contract,
+              projectThumbnailUrl: projectDetail.thumbnailUrl || null,
+            };
+          } catch (error) {
+            console.error(`프로젝트 ${contract.project.projectId} 썸네일 조회 실패:`, error);
+            return {
+              ...contract,
+              projectThumbnailUrl: null,
+            };
+          }
+        }),
+      );
 
       const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
       const endIndex = startIndex + ITEMS_PER_PAGE;
-      const paginatedContracts = response.contracts.slice(startIndex, endIndex);
+      const paginatedContracts = contractsWithThumbnails.slice(startIndex, endIndex);
 
       setContracts(paginatedContracts);
       setTotalPages(Math.ceil(response.contracts.length / ITEMS_PER_PAGE));

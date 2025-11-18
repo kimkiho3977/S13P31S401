@@ -10,7 +10,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Download, MessageCircle, AlertCircle, Hourglass } from 'lucide-react';
 import Lottie from 'react-lottie-player';
 import { useAccount } from 'wagmi';
@@ -52,8 +52,12 @@ import docArtistAnimation from '@/assets/doc_artist.json';
 export default function ContractViewPage() {
   const { contractId } = useParams<{ contractId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { getUserInfoFromStorage } = useAuth();
   const { address } = useAccount();
+
+  // state로 받은 썸네일과 프로젝트명
+  const { projectThumbnailUrl, projectTitle } = location.state || {};
 
   // const { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl } =
   //   useLocation().state || {};
@@ -1001,7 +1005,11 @@ export default function ContractViewPage() {
           {/* 왼쪽: NFT 카드 */}
           <div className="flex justify-center lg:justify-start">
             <div className="w-full max-w-[400px]">
-              <NFTCard contract={contract} />
+              <NFTCard
+                contract={contract}
+                thumbnailOverride={projectThumbnailUrl}
+                titleOverride={projectTitle}
+              />
             </div>
           </div>
 
