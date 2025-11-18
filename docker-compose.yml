@@ -26,6 +26,8 @@ services:
       context: ./frontend/moas
       args:
         - VITE_API_URL=http://K13S401.p.ssafy.io:8081
+        - VITE_TOSS_CLIENT_KEY=${VITE_TOSS_CLIENT_KEY}
+        - VITE_WEB3_AUTH_KEY=${VITE_WEB3_AUTH_KEY}
     container_name: moas-frontend-prod
     ports:
       - "3000:80"
