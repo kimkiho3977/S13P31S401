@@ -22,6 +22,7 @@ export interface MemberProfileDetails {
 
 export interface MemberMeResponse {
   profileImageUrl: string | null;
+  chainExploreUrl: string;
   nickname: string;
   biography: string;
   phoneNumber?: string;

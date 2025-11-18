@@ -36,6 +36,7 @@ export interface Review {
   comment: string;
   createdAt: string;
   contractTitle: string;
+  contractNftUrl?: string;
   contractStartAt: string;
   contractEndAt: string;
 }

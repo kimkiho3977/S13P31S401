@@ -274,6 +274,7 @@ const AccountSection = () => {
 
   return (
     <div className="flex-1 flex flex-col space-y-6 font-pretendard">
+      <h1 className="text-3xl font-bold mb-6">내 계좌</h1>
       {/* Tab Navigation */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="flex border-b border-gray-200">

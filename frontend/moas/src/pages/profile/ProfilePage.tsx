@@ -4,40 +4,23 @@ import { ArrowLeft } from 'lucide-react';
 
 import apiClient from '@/api/axios';
 import { Pagination, ReviewCard, StarRating } from '@/pages/my-account/components';
+import type { ReviewsResponse } from '@/types/review';
 
 import DefaultProfileImage1 from '@/assets/header/default_profile/default_profile_1.png';
+import { Button } from '@/components/ui';
+import { truncateText } from '@/lib/stringUtils';
 
 const PAGE_SIZE = 10;
 const FIRST_PAGE = 1;
 
 interface ProfileData {
-  id: number;
+  memberId: number;
   nickname: string;
   profileImageUrl: string | null;
+  chainExploreUrl: string;
   role: 'LEADER' | 'ARTIST';
   averageRating: number;
   reviewCount: number;
-}
-
-interface Review {
-  id: number;
-  contractId: number;
-  reviewerMemberId: number;
-  revieweeMemberId: number;
-  rating: number;
-  comment: string;
-  createdAt: string;
-  contractTitle: string;
-  contractStartAt: string;
-  contractEndAt: string;
-}
-
-interface ReviewsResponse {
-  page: number;
-  size: number;
-  total: number;
-  averageRating: number;
-  items: Review[];
 }
 
 const ProfilePage = () => {
@@ -45,7 +28,7 @@ const ProfilePage = () => {
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [reviews, setReviews] = useState<ReviewsResponse | null>(null);
+  const [reviews, setReviews] = useState<ReviewsResponse['data'] | null>(null);
   const [loading, setLoading] = useState(true);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +46,8 @@ const ProfilePage = () => {
 
       const response = await apiClient.get<ProfileData>(`/members/${id}`);
 
+      // console.log('fetchProfile response', JSON.stringify(response.data, null, 2));
+
       setProfile(response.data);
     } catch (err: any) {
       console.error('Failed to fetch profile:', err);
@@ -79,12 +64,14 @@ const ProfilePage = () => {
     try {
       setReviewsLoading(true);
 
-      const response = await apiClient.get<ReviewsResponse>(`/members/${id}/reviews`, {
+      const response = await apiClient.get<ReviewsResponse['data']>(`/members/${id}/reviews`, {
         params: {
           page,
           size: PAGE_SIZE,
         },
       });
+
+      // console.log('fetchReviews response', JSON.stringify(response.data, null, 2));
 
       setReviews(response.data);
       setCurrentPage(page);
@@ -103,6 +90,10 @@ const ProfilePage = () => {
   const handlePageChange = (page: number) => {
     fetchReviews(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleChainExploration = () => {
+    open(profile?.chainExploreUrl);
   };
 
   const getRoleDisplay = () => {
@@ -165,32 +156,36 @@ const ProfilePage = () => {
 
         {/* Profile Header */}
         <div className="bg-white rounded-lg shadow-sm p-8 mb-6">
-          <div className="flex items-start gap-6">
+          <div className="flex items-end gap-6">
             {/* Profile Image */}
             <div className="shrink-0">
               <img
                 src={profile?.profileImageUrl || DefaultProfileImage1}
                 alt={profile?.nickname}
-                className="w-32 h-32 rounded-full object-cover"
+                className="w-24 h-24 rounded-full object-cover"
               />
             </div>
 
             {/* Profile Info */}
             <div className="flex-1">
-              <div className="flex items-center gap-3 mb-4">
+              <div className="flex items-center gap-3 mb-2">
                 <span
-                  className={`${getRoleDisplay().bgColor} text-white text-sm px-2 py-1 rounded-md font-medium`}
+                  className={`${getRoleDisplay().bgColor} text-white text-xs px-2 py-1 rounded-md font-medium`}
                 >
                   {getRoleDisplay().text}
                 </span>
               </div>
-              <h1 className="text-3xl font-bold mb-4">{profile.nickname}</h1>
+              <h1 className="text-xl font-bold mb-1">{truncateText(profile.nickname, 20)}</h1>
               <div className="flex items-center gap-2">
                 <StarRating rating={profile.averageRating} />
-                <span className="text-xl font-bold">{profile.averageRating.toFixed(1)}</span>
+                <span className="text-lg font-bold">{profile.averageRating.toFixed(1)}</span>
                 <span className="text-gray-500">({profile.reviewCount})</span>
               </div>
             </div>
+
+            <Button variant="outline" size="sm" onClick={handleChainExploration}>
+              모아스 활동내역
+            </Button>
           </div>
         </div>
 

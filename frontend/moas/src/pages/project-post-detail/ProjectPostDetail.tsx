@@ -204,6 +204,7 @@ function ProjectPostDetail() {
     isBookmarked: isBookmarked,
     thumbnail: projectData.thumbnailUrl || '',
     leader: {
+      id: projectData.leader.userId,
       profileImg: projectData.leader.profileImageUrl || '',
       name: projectData.leader.nickname,
       projectCount: 0,

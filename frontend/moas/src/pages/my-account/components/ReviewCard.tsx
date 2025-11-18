@@ -26,7 +26,15 @@ const ReviewCard = ({ review, profileInfoUserId }: ReviewCardProps) => {
   });
   const [expanded, setExpanded] = useState(false);
 
-  const { rating, comment, createdAt, contractTitle, contractStartAt, contractEndAt } = review;
+  const {
+    rating,
+    comment,
+    createdAt,
+    contractTitle,
+    contractNftUrl,
+    contractStartAt,
+    contractEndAt,
+  } = review;
 
   const shouldTruncate = comment.length > 300 || comment.split('\n').length > 6;
 
@@ -72,7 +80,13 @@ const ReviewCard = ({ review, profileInfoUserId }: ReviewCardProps) => {
                   {truncateText(profileInfo?.nickname || '사용자', 20)}
                 </h3>
                 <div className="flex items-center gap-3 text-sm text-gray-500">
-                  <span>계약명: {contractTitle}제목입니다</span>
+                  {contractNftUrl ? (
+                    <a href={contractNftUrl} target="_blank" className="underline">
+                      계약명: {contractTitle}
+                    </a>
+                  ) : (
+                    <span>계약명: {contractTitle}</span>
+                  )}
                   <span>시작일시: {formatKoreanDate(contractStartAt)}</span>
                   <span>종료일시: {formatKoreanDate(contractEndAt)}</span>
                 </div>
