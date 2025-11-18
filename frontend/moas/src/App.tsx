@@ -17,16 +17,6 @@ function App() {
 
   // Set up event handlers once
   useEffect(() => {
-    const handleChatMessage = (data: any) => {
-      // console.log('💬 Global chat message received:', data);
-      // Additional global handling if needed
-    };
-
-    const handleMessageRead = (data: any) => {
-      // console.log('👁️ Global message read:', data);
-      // Additional global handling if needed
-    };
-
     const handleNotification = (data: any) => {
       // console.log('🔔 Global notification:', data);
 
@@ -40,8 +30,6 @@ function App() {
     };
 
     setEventHandlers({
-      onChatMessage: handleChatMessage,
-      onMessageRead: handleMessageRead,
       onNotification: handleNotification,
     });
   }, [setEventHandlers]);

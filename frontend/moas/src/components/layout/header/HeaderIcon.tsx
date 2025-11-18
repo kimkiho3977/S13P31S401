@@ -116,7 +116,7 @@ export function HeaderIcon() {
       const customEvent = event as CustomEvent;
       const data = customEvent.detail;
 
-      console.log('💬 Chat message event in HeaderIcon:', data);
+      // console.log('💬 Chat message event in HeaderIcon:', data);
 
       // Only show indicator if not currently on chat page
       if (!location.pathname.includes('/chat')) {
