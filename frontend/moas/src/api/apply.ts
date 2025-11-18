@@ -162,3 +162,17 @@ export const getApplicationDetail = async (applicationId: number) => {
   const response = await apiClient.get(`/applications/${applicationId}`);
   return response.data;
 };
+
+export const getRecentApplicationProjectIds = async (): Promise<number[]> => {
+  try {
+    const response = await getMyApplications({
+      status: 'all',
+      page: 0,
+      size: 3,
+    });
+    return response.applications.map(app => app.project.projectId);
+  } catch (error) {
+    console.error('최근 지원 프로젝트 조회 실패:', error);
+    return [];
+  }
+};
