@@ -49,14 +49,12 @@ public class TransactionHistoryResponse {
     @Getter
     @Builder
     public static class LeaderSummary {
-        private long totalPaymentAmount;
-        private long totalRefundAmount;
+        private long totalDepositAmount;
         private long totalAmount;
 
         public static LeaderSummary from(TransactionHistoryDto.LeaderSummaryDto dto) {
             return LeaderSummary.builder()
-                    .totalPaymentAmount(dto.getTotalPaymentAmount())
-                    .totalRefundAmount(dto.getTotalRefundAmount())
+                    .totalDepositAmount(dto.getTotalDepositAmount())
                     .totalAmount(dto.getTotalAmount())
                     .build();
         }
