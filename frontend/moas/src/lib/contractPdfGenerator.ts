@@ -53,6 +53,82 @@ const loadCustomFonts = (doc: jsPDF): void => {
 };
 
 /**
+ * 인라인 마크다운 스타일을 적용하여 텍스트 렌더링
+ * @param doc - jsPDF 인스턴스
+ * @param text - 마크다운 텍스트
+ * @param startX - 시작 X 좌표
+ * @param yPosition - 현재 Y 좌표
+ * @param maxWidth - 최대 너비
+ * @param pageHeight - 페이지 높이
+ * @param margin - 여백
+ * @returns 최종 Y 좌표
+ */
+const renderTextWithInlineStyles = (
+  doc: jsPDF,
+  text: string,
+  startX: number,
+  yPosition: number,
+  maxWidth: number,
+  pageHeight: number,
+  margin: number
+): number => {
+  const fontSize = 10;
+  const lineHeight = 5;
+
+  // **굵게**, *이탤릭* 패턴을 분리
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+
+  let currentX = startX;
+
+  parts.forEach(part => {
+    if (!part) return;
+
+    let isBold = false;
+    let cleanText = part;
+
+    // 스타일 감지
+    if (part.startsWith('**') && part.endsWith('**')) {
+      isBold = true;
+      cleanText = part.slice(2, -2);
+    } else if (part.startsWith('*') && part.endsWith('*')) {
+      isBold = false;
+      cleanText = part.slice(1, -1);
+    }
+
+    // 폰트 스타일 설정
+    doc.setFont('BookkMyungjo', isBold ? 'bold' : 'normal');
+    doc.setFontSize(fontSize);
+
+    // 단어 단위로 분리하여 줄바꿈 처리
+    const words = cleanText.split(' ');
+
+    words.forEach((word, index) => {
+      const testWord = index < words.length - 1 ? word + ' ' : word;
+      const wordWidth = doc.getTextWidth(testWord);
+
+      // 줄바꿈 필요 여부 체크 (현재 줄이 비어있지 않을 때만)
+      if (currentX + wordWidth > startX + maxWidth && currentX > startX) {
+        // 다음 줄로 이동
+        yPosition += lineHeight;
+        currentX = startX;
+
+        // 페이지 넘김 체크
+        if (yPosition > pageHeight - margin - 20) {
+          doc.addPage();
+          yPosition = margin;
+        }
+      }
+
+      // 단어 출력 (현재 폰트 스타일 유지)
+      doc.text(testWord, currentX, yPosition);
+      currentX += wordWidth;
+    });
+  });
+
+  return yPosition + lineHeight + 2; // 단락 간격
+};
+
+/**
  * 마크다운 텍스트를 PDF에 렌더링
  * @param doc - jsPDF 인스턴스
  * @param markdown - 마크다운 텍스트
@@ -107,22 +183,16 @@ const renderMarkdownToPDF = (
       }
 
       case 'paragraph': {
-        // 단락 처리 - 일반 텍스트로 처리 (굵게는 제목으로 사용)
-        doc.setFont('BookkMyungjo', 'normal');
-        doc.setFontSize(10);
-
-        const text = token.text;
-        const lines = doc.splitTextToSize(text, maxWidth);
-
-        lines.forEach((line: string) => {
-          if (yPosition > pageHeight - margin - 20) {
-            doc.addPage();
-            yPosition = margin;
-          }
-          doc.text(line, startX, yPosition);
-          yPosition += 5;
-        });
-        yPosition += 2;
+        // 단락 처리 - 인라인 스타일(굵게, 이탤릭) 적용
+        yPosition = renderTextWithInlineStyles(
+          doc,
+          token.text,
+          startX,
+          yPosition,
+          maxWidth,
+          pageHeight,
+          margin
+        );
         break;
       }
 
@@ -141,21 +211,24 @@ const renderMarkdownToPDF = (
           const bulletSymbol = token.ordered ? `${index + 1}.` : '•';
           doc.text(bulletSymbol, startX, yPosition);
 
-          // 항목 텍스트를 불릿 오른쪽에 표시
-          const itemLines = doc.splitTextToSize(item.text, maxWidth - 10);
-          itemLines.forEach((line: string, lineIndex: number) => {
-            if (lineIndex > 0) {
-              // 두 번째 줄부터는 새로운 줄에 표시
-              yPosition += 5;
-              if (yPosition > pageHeight - margin - 20) {
-                doc.addPage();
-                yPosition = margin;
-              }
-            }
-            // 첫 줄은 불릿 옆에, 나머지는 들여쓰기
-            doc.text(line, startX + (lineIndex === 0 ? 5 : 5), yPosition);
-          });
-          yPosition += 5;
+          // 항목 텍스트를 불릿 오른쪽에 표시 (인라인 스타일 적용)
+          const indentX = startX + 5; // 불릿 다음 들여쓰기
+          const itemMaxWidth = maxWidth - 10;
+
+          // renderTextWithInlineStyles를 사용하여 인라인 마크다운 처리
+          yPosition = renderTextWithInlineStyles(
+            doc,
+            item.text,
+            indentX,
+            yPosition,
+            itemMaxWidth,
+            pageHeight,
+            margin
+          );
+
+          // renderTextWithInlineStyles는 단락 간격을 추가하므로, 이미 추가된 간격 고려
+          // 여기서는 단락 간격 대신 항목 간격만 추가
+          yPosition = yPosition - 2; // renderTextWithInlineStyles가 추가한 단락 간격 제거
         });
         yPosition += 2;
         break;
