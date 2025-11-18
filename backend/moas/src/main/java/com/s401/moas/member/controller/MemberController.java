@@ -2,9 +2,10 @@ package com.s401.moas.member.controller;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import com.s401.moas.member.controller.response.*;
-import com.s401.moas.member.service.dto.TransactionHistoryDto;
+import com.s401.moas.member.service.dto.*;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -42,9 +43,6 @@ import com.s401.moas.member.domain.MemberBank;
 import com.s401.moas.member.exception.MemberException;
 import com.s401.moas.member.service.MemberBankService;
 import com.s401.moas.member.service.MemberService;
-import com.s401.moas.member.service.dto.ArtistMyProfileDto;
-import com.s401.moas.member.service.dto.LeaderMyProfileDto;
-import com.s401.moas.member.service.dto.NicknameCheckResultDto;
 import com.s401.moas.review.service.ReviewService;
 import com.s401.moas.review.service.dto.ReviewListDto;
 
@@ -75,25 +73,26 @@ public class MemberController implements MemberControllerSpec {
      * @return 공개 프로필 정보
      */
     @GetMapping("/{memberId}")
-    @Override
     public ResponseEntity<MemberPublicProfileResponse> getPublicProfile(@PathVariable Integer memberId) {
         log.info("공개 프로필 조회 요청: memberId={}", memberId);
 
-        // 경로 파라미터 형식 검증 (DB 조회 전 검증)
         if (memberId == null || memberId <= 0) {
             log.warn("잘못된 memberId 형식: memberId={}", memberId);
             throw MemberException.invalidMemberIdFormat();
         }
 
-        Member member = memberService.getPublicProfile(memberId);
+        MemberProfileDto profileDto = memberService.getPublicProfile(memberId);
+
+        Member member = profileDto.getMember();
+        MemberProfileDto.ReviewStatsDto stats = profileDto.getReviewStats();
 
         MemberPublicProfileResponse response = MemberPublicProfileResponse.builder()
                 .memberId(member.getId())
                 .nickname(member.getNickname())
                 .profileImageUrl(member.getProfileImageUrl())
-                .role(member.getRole().name()) // LEADER 또는 ARTIST
-                .averageRating(0.0) // TODO: Review 엔티티 추가 후 평균 평점 계산
-                .reviewCount(0) // TODO: Review 엔티티 추가 후 리뷰 수 계산
+                .role(member.getRole().name())
+                .averageRating(stats.getAverageRating())
+                .reviewCount(stats.getReviewCount())
                 .build();
 
         log.info("공개 프로필 조회 성공: memberId={}, role={}", memberId, member.getRole());
