@@ -16,14 +16,20 @@ import menu_etc from '@/assets/home/home_icon_etc.png';
 import menu_ai2 from '@/assets/home/home_icon_ai2.png';
 import { ProjectSlider } from './components/ProjectSlider';
 import { PopularProjectSlider } from './components/PopularProjectSlider';
+import { useAuth } from '@/hooks/useAuth';
 
 const Home = () => {
   const navigate = useNavigate();
+  const { getUserInfoFromStorage } = useAuth();
 
   const banners = [banner1, banner2];
 
   const totalSlides = banners.length;
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const userInfo = getUserInfoFromStorage();
+  const userRole = userInfo?.role;
+  const isLoggedIn = !!userInfo;
 
   const categories = [
     { name: '전체', tabIndex: 0, icon: menu_all, iconSize: 40 },
@@ -31,11 +37,17 @@ const Home = () => {
     { name: '사진/영상/미디어', tabIndex: 2, icon: menu_camera, iconSize: 44 },
     { name: '디자인', tabIndex: 3, icon: menu_design, iconSize: 48 },
     { name: '기타', tabIndex: 4, icon: menu_etc, iconSize: 42 },
-    { name: 'AI 추천', tabIndex: -1, icon: menu_ai2, iconSize: 48 },
+    ...(userRole !== 'LEADER'
+      ? [{ name: 'AI 추천', tabIndex: -1, icon: menu_ai2, iconSize: 48 }]
+      : []),
   ];
 
   const handleCategoryClick = (tabIndex: number) => {
     if (tabIndex === -1) {
+      if (!isLoggedIn) {
+        alert('로그인 후 이용 가능합니다.');
+        return;
+      }
       // AI 추천 페이지로 이동 (주석 처리)
       // navigate('/ai-recommendation');
       return;
