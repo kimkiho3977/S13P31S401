@@ -215,6 +215,7 @@ function ProjectPostDetail() {
   const recruitArtists = projectData.positions.map((p) => ({
     role: p.positionName,
     budget: p.budget,
+    isClosed: p.isClosed,
   }));
 
   const projectForBottom = {

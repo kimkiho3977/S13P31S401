@@ -2,12 +2,13 @@
 
 // API 응답의 Position 타입
 export interface ProjectPosition {
-  projectPositionId: number; // ⭐ API에서 실제로 사용하는 ID - 필수
-  positionId: number; // ⭐ constants/categories.ts와 매핑되는 ID
+  projectPositionId: number; // API에서 실제로 사용하는 ID - 필수
+  positionId: number; // constants/categories.ts와 매핑되는 ID
   categoryId: number;
   categoryName: string;
   positionName: string;
   budget: number;
+  isClosed?: boolean;
 }
 
 // API 응답의 ProjectItem 타입 (리스트에서 사용)
