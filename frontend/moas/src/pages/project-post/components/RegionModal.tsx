@@ -108,7 +108,7 @@ export function RegionModal({
           <h2 className="text-xl font-semibold text-moas-text">지역 선택</h2>
           <button
             onClick={onClose}
-            className="text-moas-gray-6 hover:text-moas-text transition-colors"
+            className="text-moas-gray-6 hover:text-moas-text transition-colors pr-4"
           >
             <X className="w-6 h-6" />
           </button>
@@ -124,7 +124,7 @@ export function RegionModal({
                   onClick={() => handleLocationModeChange('offline')}
                   className={`px-4 py-1 rounded-lg text-base font-medium transition-all ${
                     locationMode === 'offline'
-                      ? 'bg-moas-main text-moas-text border-2 border-moas-main'
+                      ? 'bg-moas-black text-moas-white '
                       : 'bg-moas-gray-1 text-moas-gray-7 border-2 border-transparent hover:border-moas-gray-3'
                   }`}
                 >
@@ -134,7 +134,7 @@ export function RegionModal({
                   onClick={() => handleLocationModeChange('online')}
                   className={`px-4 py-1 rounded-lg text-base font-medium transition-all ${
                     locationMode === 'online'
-                      ? 'bg-moas-main text-moas-text border-2 border-moas-main'
+                      ? 'bg-moas-black text-moas-white'
                       : 'bg-moas-gray-1 text-moas-gray-7 border-2 border-transparent hover:border-moas-gray-3'
                   }`}
                 >
