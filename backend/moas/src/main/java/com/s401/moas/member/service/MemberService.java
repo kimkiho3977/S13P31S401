@@ -477,48 +477,46 @@ public class MemberService {
         return Pattern.matches(phonePattern, phoneNumber);
     }
 
+    @Transactional(readOnly = true)
     public TransactionHistoryDto getTransactionHistory(Integer memberId, Pageable pageable) {
+        // 1. 사용자 정보 및 역할 조회
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(MemberException::memberNotFound);
 
+        // 2. 역할에 맞는 Summary 계산
         TransactionHistoryDto.SummaryDto summaryDto = buildSummaryDto(memberId, member.getRole());
 
-        Page<TransactionHistoryDto.TransactionItemDto> transactionDtoPage =
+        // 3. 거래 내역 목록 조회
+        Page<TransactionHistoryDto.TransactionItemDto> transactionPage =
                 paymentRepository.findTransactionItemsByMemberId(memberId, pageable);
 
-        List<TransactionHistoryDto.TransactionItemDto> transactionDtos = transactionDtoPage.getContent();
-
-        PageInfo pageInfo = PageInfo.from(transactionDtoPage);
-
+        // 4. 최종 DTO 조립
         return TransactionHistoryDto.builder()
                 .summary(summaryDto)
-                .transactions(transactionDtos)
-                .pagination(pageInfo)
+                .transactions(transactionPage.getContent())
+                .pagination(PageInfo.from(transactionPage))
                 .build();
     }
 
     private TransactionHistoryDto.SummaryDto buildSummaryDto(Integer memberId, MemberRole role) {
-        List<Map<String, Object>> totals = paymentRepository.findTotalAmountByType(memberId);
-        Map<PaymentType, Long> amountMap = totals.stream()
-                .collect(Collectors.toMap(
-                        map -> (PaymentType) map.get("type"),
-                        map -> ((Number) map.get("totalAmount")).longValue()
-                ));
-
         TransactionHistoryDto.SummaryDto.SummaryDtoBuilder summaryBuilder = TransactionHistoryDto.SummaryDto.builder();
 
         if (role == MemberRole.LEADER) {
-            long totalPayment = amountMap.getOrDefault(PaymentType.PAYMENT, 0L);
-            long totalRefund = amountMap.getOrDefault(PaymentType.REFUND, 0L);
+            Object[] summaryResultWrapper = paymentRepository.findLeaderSummaryAmounts(memberId);
+
+            Object[] summaryAmounts = (Object[]) summaryResultWrapper[0];
+
+            long totalAmount = ((Number) summaryAmounts[0]).longValue();
+            long totalDepositAmount = ((Number) summaryAmounts[1]).longValue();
+
             summaryBuilder.leaderSummary(TransactionHistoryDto.LeaderSummaryDto.builder()
-                    .totalPaymentAmount(totalPayment)
-                    .totalRefundAmount(totalRefund)
-                    .totalAmount(totalPayment - totalRefund)
+                    .totalAmount(totalAmount)
+                    .totalDepositAmount(totalDepositAmount)
                     .build());
         } else if (role == MemberRole.ARTIST) {
-            long totalSettlement = amountMap.getOrDefault(PaymentType.SETTLEMENT, 0L);
+            Long totalSettlement = paymentRepository.findArtistTotalSettlementAmount(memberId);
             summaryBuilder.artistSummary(TransactionHistoryDto.ArtistSummaryDto.builder()
-                    .totalAmount(totalSettlement)
+                    .totalAmount(totalSettlement != null ? totalSettlement : 0L)
                     .build());
         }
 

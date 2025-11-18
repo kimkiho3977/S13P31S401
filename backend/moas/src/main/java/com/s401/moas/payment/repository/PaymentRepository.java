@@ -19,7 +19,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByOrderId(String id);
 
     /**
-     * 특정 회원의 거래 내역과 관련 계약 제목을 함께 페이징하여 조회합니다.
+     * 특정 회원의 모든 관련 거래 내역을 조회합니다. (역할 무관)
      */
     @Query(value = "SELECT new com.s401.moas.member.service.dto.TransactionHistoryDto$TransactionItemDto(" +
             "    p.id, p.type, p.amount, c.title, p.createdAt" +
@@ -27,19 +27,42 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             "FROM Payment p " +
             "JOIN Order o ON p.orderId = o.id " +
             "JOIN Contract c ON o.contractId = c.id " +
-            "WHERE p.memberId = :memberId AND p.status != 'FAILED'",
-            countQuery = "SELECT COUNT(p) FROM Payment p " +
-                    "WHERE p.memberId = :memberId AND p.status != 'FAILED'")
+            "WHERE p.status != 'FAILED' AND " +
+            "  (p.memberId = :memberId OR " +
+            "   o.id IN (SELECT p_sub.orderId FROM Payment p_sub WHERE p_sub.memberId = :memberId AND p_sub.type = 'PAYMENT' AND p_sub.status != 'FAILED')" +
+            ") " +
+            "ORDER BY p.createdAt DESC",
+            countQuery = "SELECT COUNT(p) " +
+                    "FROM Payment p JOIN Order o ON p.orderId = o.id " +
+                    "WHERE p.status != 'FAILED' AND " +  // TODO 현재 정산 로직이 없어 PENDING 상태 금액도 함께 조회
+                    "  (p.memberId = :memberId OR " +
+                    "   o.id IN (SELECT p_sub.orderId FROM Payment p_sub WHERE p_sub.memberId = :memberId AND p_sub.type = 'PAYMENT' AND p_sub.status  != 'FAILED')" +
+                    ")")
     Page<TransactionHistoryDto.TransactionItemDto> findTransactionItemsByMemberId(@Param("memberId") Integer memberId, Pageable pageable);
 
     /**
-     * 특정 회원의 거래 유형별 총 금액 합계를 조회합니다.
+     * 리더의 '정산 완료' 및 '정산 예정' 금액 합계를 조회합니다.
      */
-    @Query("SELECT p.type as type, SUM(p.amount) as totalAmount " +
+    @Query("SELECT " +
+            "   COALESCE(SUM(CASE WHEN c.status = 'COMPLETED' THEN p.amount ELSE 0 END), 0), " +
+            "   COALESCE(SUM(CASE WHEN c.status IN ('PAYMENT_COMPLETED', 'CANCELLATION_REQUESTED') THEN p.amount ELSE 0 END), 0) " +
             "FROM Payment p " +
-            "WHERE p.memberId = :memberId AND p.status = 'COMPLETED' " +
-            "GROUP BY p.type")
-    List<Map<String, Object>> findTotalAmountByType(@Param("memberId") Integer memberId);
+            "JOIN Order o ON p.orderId = o.id " +
+            "JOIN Contract c ON o.contractId = c.id " +
+            "WHERE p.memberId = :memberId " +
+            "AND p.type = 'PAYMENT' " +
+            "AND p.status = 'COMPLETED'")
+    Object[] findLeaderSummaryAmounts(@Param("memberId") Integer memberId);
+
+    /**
+     * 아티스트의 '정산 완료'된 총 금액 합계를 조회합니다.
+     */
+    @Query("SELECT SUM(p.amount) " +
+            "FROM Payment p " +
+            "WHERE p.memberId = :memberId " +
+            "AND p.type = 'SETTLEMENT' " +
+            "AND p.status != 'FAILED'")  // TODO 현재 정산 로직이 없어 PENDING 상태 금액도 함께 조회
+    Long findArtistTotalSettlementAmount(@Param("memberId") Integer memberId);
 
     /**
      * [단일 쿼리 + JPQL Projection]
