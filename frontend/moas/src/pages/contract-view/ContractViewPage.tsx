@@ -456,7 +456,7 @@ export default function ContractViewPage() {
 
       // 2. 토스페이먼츠 결제창 호출
       const tossClientKey =
-        import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+        import.meta.env.VITE_TOSS_CLIENT_KEY;
 
       // TossPayments 스크립트 로드 확인
       if (!window.TossPayments) {
@@ -574,7 +574,7 @@ export default function ContractViewPage() {
 
       // 토스페이먼츠 결제창 호출
       const tossClientKey =
-        import.meta.env.VITE_TOSS_CLIENT_KEY || 'test_ck_GePWvyJnrKPJEW605QW18gLzN97E';
+        import.meta.env.VITE_TOSS_CLIENT_KEY;
       if (!window.TossPayments) {
         throw new Error('Toss Payments SDK가 로드되지 않았습니다.');
       }

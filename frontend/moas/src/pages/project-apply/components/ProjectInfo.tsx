@@ -1,5 +1,5 @@
 // src/pages/project-apply/components/ProjectInfo.tsx
-import { DollarSign, MapPin, Wifi, Building, Users, Briefcase } from 'lucide-react';
+import { Wallet2, MapPin, Wifi, Building, Users, Briefcase } from 'lucide-react';
 import { MarkdownViewer } from '@/components/ui/MarkdownViewer';
 
 interface ProjectInfoProps {
@@ -39,7 +39,7 @@ export function ProjectInfo({ project }: ProjectInfoProps) {
       {/* 금액 */}
       <div className="space-y-2">
         <div className="flex items-center gap-2 text-moas-gray-6">
-          <DollarSign className="h-5 w-5" />
+          <Wallet2 className="h-5 w-5" />
           <span className="font-semibold">금액</span>
         </div>
         <div className="pl-7 text-xl font-bold text-moas-text">

@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_TOSS_CLIENT_KEY: string;
+  readonly VITE_WEB3_AUTH_KEY: string;
   // 다른 환경 변수들...
 }
 

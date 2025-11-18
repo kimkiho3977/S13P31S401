@@ -6,6 +6,7 @@ import { CategoryModal } from './CategoryModal';
 import { RegionModal } from './RegionModal';
 import { getCategoryList, getCategoryName } from '@/constants/categories';
 import { PROVINCES, DISTRICTS } from '@/constants/regions';
+import { isAllDistrictCode } from '@/constants/regionUtils';
 
 const CATEGORY_TABS = [
   { name: '전체', positionIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
@@ -118,6 +119,13 @@ export function SearchSection({
 
   const getRegionName = (provinceCode: string, districtCode: string) => {
     const province = PROVINCES.find((p) => p.code === provinceCode);
+
+    // "전체" 옵션인 경우
+    if (isAllDistrictCode(districtCode)) {
+      return `${province?.name} 전체`;
+    }
+
+    // 개별 구/군인 경우
     const district = DISTRICTS[provinceCode]?.find((d) => d.code === districtCode);
     return district ? `${province?.name} ${district.name}` : '';
   };

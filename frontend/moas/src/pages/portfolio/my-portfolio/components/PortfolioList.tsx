@@ -32,6 +32,14 @@ export function PortfolioList({
     setSelectedPortfolioId(null);
   };
 
+  const handleWriteClick = () => {
+    if (portfolios.length >= 10) {
+      alert('포트폴리오는 10개까지 등록 가능합니다.');
+      return;
+    }
+    onWrite();
+  };
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-0">
@@ -49,12 +57,16 @@ export function PortfolioList({
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-0">
+        {/* 포트폴리오 작성 카드를 맨 앞에 배치 */}
+        <PortfolioWriteCard onWrite={handleWriteClick} totalCount={portfolios.length} />
+
         {portfolios.map((portfolio) => (
           <PortfolioCard
             key={portfolio.portfolioId}
             id={portfolio.portfolioId}
             image={portfolio.thumbnailImageUrl}
             title={portfolio.title}
+            positionId={portfolio.positionId}
             positionName={portfolio.positionName}
             createdAt={portfolio.createdAt}
             onEdit={onEdit}
@@ -62,7 +74,6 @@ export function PortfolioList({
             onClick={handleCardClick}
           />
         ))}
-        <PortfolioWriteCard onWrite={onWrite} />
       </div>
 
       {selectedPortfolioId && (
