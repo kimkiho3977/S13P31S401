@@ -155,10 +155,10 @@ export function SearchSection({
 
             <button
               onClick={handleAIModeToggle}
-              className={`relative px-4 py-2 rounded-lg font-semibold transition-all ${
+              className={`relative px-3 py-1 rounded-3xl text-base font-semibold transition-all ${
                 isAIMode
                   ? 'text-moas-artist border-2 border-moas-artist bg-white'
-                  : 'text-moas-gray-5 border-2 border-moas-gray-3 bg-white hover:border-moas-artist'
+                  : 'text-moas-gray-5 border-1 border-moas-gray-3 bg-white hover:border-moas-artist hover:text-moas-artist'
               }`}
               style={{
                 animation: isAIMode ? 'borderGlow 2s ease-in-out infinite' : 'none',
