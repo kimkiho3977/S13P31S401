@@ -31,11 +31,6 @@ public class ContentGuard {
             "확정\\s*수익|보장(합|된)|원금\\s*보장|무조건\\s*합격",
             Pattern.CASE_INSENSITIVE);
     
-    // 마크다운 패턴 (화이트리스트 방식)
-    private static final Pattern MARKDOWN_PATTERNS = Pattern.compile(
-            "(^#+\\s+|\\*\\*|^\\s*-\\s+|^\\d+\\.\\s+|\\[.*?\\]\\(.*?\\))",
-            Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
-
     /**
      * 가드레일 적용 및 후처리
      */
@@ -58,13 +53,10 @@ public class ContentGuard {
         // 3. 금지 표현 제거
         description = removeForbiddenPhrases(description);
 
-        // 4. 마크다운 문법 제거
-        description = removeMarkdown(description);
-
-        // 5. 형식화 (공백/중복 제거)
+        // 4. 형식화 (공백/중복 제거)
         description = formatContent(description);
 
-        // 6. 섹션 누락 검사
+        // 5. 섹션 누락 검사
         validateRequiredSections(description);
 
         response.setDescription(description);
@@ -106,22 +98,6 @@ public class ContentGuard {
      */
     private String removeForbiddenPhrases(String text) {
         return FORBIDDEN_PHRASES.matcher(text).replaceAll("");
-    }
-
-    /**
-     * 마크다운 문법 제거 (화이트리스트 방식)
-     */
-    private String removeMarkdown(String text) {
-        // 마크다운 패턴 제거
-        String cleaned = MARKDOWN_PATTERNS.matcher(text).replaceAll("");
-
-        // 코드 블록 제거 (```...```)
-        cleaned = cleaned.replaceAll("```[\\s\\S]*?```", "");
-
-        // 인라인 코드 제거 (`...`)
-        cleaned = cleaned.replaceAll("`([^`]+)`", "$1");
-
-        return cleaned;
     }
 
     /**

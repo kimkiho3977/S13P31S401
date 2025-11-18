@@ -17,6 +17,7 @@ import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { Pagination } from './components/Pagination';
 import { ProjectListCard } from './components/ProjectListCard';
 import { NFTCardSimple } from '../contract-list/components/NFTCardSimple';
+import { LeaderContractStatusGuide } from './components/LeaderContractStatusGuide';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { getMyProjects, deleteProject, closeProject } from '@/api/project';
@@ -37,9 +38,9 @@ const PROJECT_FILTERS = [
 
 const CONTRACT_FILTERS = [
   { value: 'all' as ContractFilterType, label: '전체 계약' },
-  { value: 'BEFORE_START' as ContractFilterType, label: '진행 전' },
+  { value: 'BEFORE_START' as ContractFilterType, label: '계약 완료' },
   { value: 'IN_PROGRESS' as ContractFilterType, label: '진행 중' },
-  { value: 'COMPLETED' as ContractFilterType, label: '완료됨' },
+  { value: 'COMPLETED' as ContractFilterType, label: '정산 완료' },
 ];
 
 function LeaderProjectList() {
@@ -61,6 +62,12 @@ function LeaderProjectList() {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [allContracts, setAllContracts] = useState<Contract[]>([]);
   const [totalContractPages, setTotalContractPages] = useState(1);
+  const [contractCountsData, setContractCountsData] = useState({
+    all: 0,
+    BEFORE_START: 0,
+    IN_PROGRESS: 0,
+    COMPLETED: 0,
+  });
 
   // 공통 상태
   const [, setLoading] = useState(false);
@@ -98,31 +105,7 @@ function LeaderProjectList() {
   }, [allProjects]);
 
   // 계약 필터별 개수
-  const contractCounts = useMemo(() => {
-    const counts = {
-      all: allContracts.length,
-      BEFORE_START: 0,
-      IN_PROGRESS: 0,
-      COMPLETED: 0,
-    };
-
-    allContracts.forEach((contract) => {
-      if (contract.status === 'COMPLETED') {
-        counts.COMPLETED++;
-      } else if (
-        contract.status === 'PAYMENT_COMPLETED' ||
-        contract.status === 'PAYMENT_PENDING' ||
-        contract.status === 'ARTIST_SIGNED' ||
-        contract.status === 'ACCEPTED'
-      ) {
-        counts.IN_PROGRESS++;
-      } else if (contract.status === 'PENDING') {
-        counts.BEFORE_START++;
-      }
-    });
-
-    return counts;
-  }, [allContracts]);
+  const contractCounts = contractCountsData;
 
   // 초기 로드 - 전체 데이터 (통계용)
   useEffect(() => {
@@ -165,8 +148,23 @@ function LeaderProjectList() {
   // 전체 계약 조회 (통계용)
   const fetchAllContracts = async () => {
     try {
-      const response = await getContracts();
-      setAllContracts(response.contracts || []);
+      const [allResponse, beforeResponse, inProgressResponse, completedResponse] =
+        await Promise.all([
+          getContracts(),
+          getContracts('BEFORE_START'),
+          getContracts('IN_PROGRESS'),
+          getContracts('COMPLETED'),
+        ]);
+
+      setAllContracts(allResponse.contracts || []);
+
+      // 카운트 직접 설정
+      setContractCountsData({
+        all: allResponse.contracts?.length || 0,
+        BEFORE_START: beforeResponse.contracts?.length || 0,
+        IN_PROGRESS: inProgressResponse.contracts?.length || 0,
+        COMPLETED: completedResponse.contracts?.length || 0,
+      });
     } catch (error) {
       console.error('전체 계약 조회 실패:', error);
     }
@@ -447,6 +445,11 @@ function LeaderProjectList() {
             </button>
           )}
         </div>
+
+        {/* 계약 상태 가이드 */}
+        {activeSection === 'contracts' && (
+          <LeaderContractStatusGuide currentFilter={contractFilter} />
+        )}
 
         {/* 로딩 스켈레톤 - 프로젝트 */}
         {showSkeleton && activeSection === 'projects' && (
