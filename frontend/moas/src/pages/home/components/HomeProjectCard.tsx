@@ -42,6 +42,14 @@ export function HomeProjectCard({ project }: HomeProjectCardProps) {
   // 온라인/오프라인 판단
   const isOnline = project.locationText === 'online';
 
+  // 지역 텍스트에서 마지막 띄어쓰기 이후 문자열만 추출
+  const getShortLocation = (locationText: string): string => {
+    const lastSpaceIndex = locationText.lastIndexOf(' ');
+    return lastSpaceIndex !== -1 ? locationText.substring(lastSpaceIndex + 1) : locationText;
+  };
+
+  const shortLocation = !isOnline ? getShortLocation(project.locationText) : '';
+
   // 제목 15자 제한
   const truncateTitle = (title: string) => {
     return title.length > 20 ? title.slice(0, 20) + '...' : title;
@@ -127,7 +135,7 @@ export function HomeProjectCard({ project }: HomeProjectCardProps) {
             {!isOnline && (
               <div className="flex items-center gap-1 text-moas-gray-6">
                 <MapPin className="h-3.5 w-3.5" />
-                <span className="text-xs font-medium">{project.locationText}</span>
+                <span className="text-xs font-medium">{shortLocation}</span>
               </div>
             )}
           </div>
