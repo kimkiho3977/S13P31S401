@@ -13,6 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 public class LeaderMyProfileDto {
     private String profileImageUrl;
+    private String chainExploreUrl;
     private String nickname;
     private String biography;
 

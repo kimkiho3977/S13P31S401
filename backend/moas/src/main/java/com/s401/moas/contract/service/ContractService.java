@@ -9,19 +9,18 @@ import com.s401.moas.blockchain.domain.ActionType;
 import com.s401.moas.blockchain.domain.ContractNft;
 import com.s401.moas.blockchain.domain.OnchainRecord;
 import com.s401.moas.blockchain.domain.OnchainStatus;
-import com.s401.moas.blockchain.event.ContractCanceledEvent;
 import com.s401.moas.blockchain.event.ContractCompletedEvent;
 import com.s401.moas.blockchain.repository.ContractNftRepository;
 import com.s401.moas.blockchain.repository.OnchainRecordRepository;
 import com.s401.moas.contract.controller.request.ContractUpdateRequest;
 import com.s401.moas.contract.controller.response.TypedDataResponse;
-import com.s401.moas.contract.domain.ActionLog;
 import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ActionLogRepository;
 import com.s401.moas.contract.repository.ContractRepository;
 import com.s401.moas.contract.service.dto.*;
+import com.s401.moas.global.util.BlockExplorerUtil;
 import com.s401.moas.global.util.PageInfo;
 import com.s401.moas.global.util.SignatureVerifier;
 import com.s401.moas.member.domain.Member;
@@ -53,7 +52,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +77,7 @@ public class ContractService {
     private final MemberRepository memberRepository;
     private final OrderRepository orderRepository;
     private final ActionLogService actionLogService;
-    private final ActionLogRepository actionLogRepository;
+    private final BlockExplorerUtil blockExplorerUtil;
     private final ProjectPositionRepository projectPositionRepository;
     private final OnchainRecordRepository onchainRecordRepository;
     private final ContractNftRepository contractNftRepository;
@@ -172,7 +170,7 @@ public class ContractService {
                 builder.onchainStatus(OnchainStatus.SUCCEEDED.name())
                         .nftTokenId(nft.getContractId().toString())
                         .nftMintTxHash(nft.getMintTxHash())
-                        .nftExplorerUrl(buildEtherscanUrl(nft.getContractId()));
+                        .nftExplorerUrl(blockExplorerUtil.buildNftUrl(nft.getContractId()));
 
             } else {
                 Optional<OnchainRecord> mintRecordOpt = onchainRecordRepository
@@ -187,15 +185,6 @@ public class ContractService {
             }
         }
         return builder.build(); // NFT 정보가 추가된 DTO 반환
-    }
-
-    /**
-     * NFT의 Etherscan URL을 생성하는 헬퍼 메소드
-     */
-    private String buildEtherscanUrl(Long tokenId) {
-        // TODO: 나중에 메인넷으로 전환 시 "sepolia." 부분을 동적으로 변경할 수 있도록 개선
-        final String baseUrl = "https://11155111.testnet.routescan.io/nft/";
-        return baseUrl + moasContractAddress + "/" + tokenId.toString();
     }
 
     /**
@@ -682,7 +671,7 @@ public class ContractService {
                         nftInfo = ContractItemDto.NftInfo.builder()
                                 .onchainStatus("SUCCEEDED") // ContractNft 테이블에 있으면 성공
                                 .tokenId(nft.getContractId().toString())
-                                .explorerUrl(buildEtherscanUrl(nft.getContractId()))
+                                .explorerUrl(blockExplorerUtil.buildNftUrl(nft.getContractId()))
                                 .build();
                     } else if (onchainRecordMap.containsKey(contract.getContractId())) {
                         // case 2: NFT 발행 시도 기록 있음 (PENDING or FAILED)

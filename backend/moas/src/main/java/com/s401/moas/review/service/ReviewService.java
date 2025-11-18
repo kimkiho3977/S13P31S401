@@ -4,6 +4,7 @@ import com.s401.moas.contract.domain.Contract;
 import com.s401.moas.contract.domain.ContractStatus;
 import com.s401.moas.contract.exception.ContractException;
 import com.s401.moas.contract.repository.ContractRepository;
+import com.s401.moas.global.util.BlockExplorerUtil;
 import com.s401.moas.review.domain.Review;
 import com.s401.moas.review.exception.ReviewException;
 import com.s401.moas.review.repository.ReviewRepository;
@@ -32,6 +33,7 @@ public class ReviewService {
     
     private final ReviewRepository reviewRepository;
     private final ContractRepository contractRepository;
+    private final BlockExplorerUtil blockExplorerUtil;
     private static final Set<ContractStatus> ALLOWED_REVIEW_STATUSES =
             EnumSet.of(ContractStatus.COMPLETED, ContractStatus.CANCELED);
     
@@ -76,7 +78,7 @@ public class ReviewService {
             averageRating = 0.0;
         }
         
-        return ReviewListDto.from(reviewPage, normalizedPage, normalizedSize, contractMap, averageRating);
+        return ReviewListDto.from(reviewPage, normalizedPage, normalizedSize, contractMap, averageRating, blockExplorerUtil);
     }
     
     @Transactional

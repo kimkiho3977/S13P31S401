@@ -45,6 +45,7 @@ public class ReviewListResponse {
         
         // Contract 정보
         String contractTitle;
+        String contractNftUrl;
         
         @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ssXXX")
         OffsetDateTime contractStartAt;
@@ -62,6 +63,7 @@ public class ReviewListResponse {
                     .comment(dto.getComment())
                     .createdAt(dto.getCreatedAt())
                     .contractTitle(dto.getContractTitle())
+                    .contractNftUrl(dto.getContractNftUrl())
                     .contractStartAt(dto.getContractStartAt())
                     .contractEndAt(dto.getContractEndAt())
                     .build();

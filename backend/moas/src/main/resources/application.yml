@@ -101,7 +101,8 @@ blockchain:
     private-key: ${SERVER_WALLET_PRIVATE_KEY}
   contract:
     moas-address: ${MOAS_CONTRACT_ADDRESS}
-    forwarder-address: ${FORWARDER_CONTRACT_ADDRESS}
+  scan:
+    base-url: "https://11155111.testnet.routescan.io"
 
 # EIP712 설정
 eip712:

@@ -13,6 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 public class ArtistMyProfileDto {
     private String profileImageUrl;
+    private String chainExplorerUrl;
     private String nickname;
     private String biography;
 

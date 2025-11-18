@@ -17,6 +17,7 @@ public class MemberPublicProfileResponse {
     private Integer memberId;
     private String nickname;
     private String profileImageUrl;
+    private String chainExploreUrl;
     private String role; // "LEADER" 또는 "ARTIST"
     private Double averageRating; // 평균 평점 (0.0 ~ 5.0)
     private Integer reviewCount; // 리뷰 개수
