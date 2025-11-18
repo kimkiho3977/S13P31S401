@@ -58,11 +58,30 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
   const profileImgSrc = project.leaderProfileImageUrl || defaultProfile;
   const leaderName = project.leaderNickname || project.authorName || '알 수 없음';
 
+  // 닉네임이 11글자 넘으면 ...처리
+  const displayLeaderName = leaderName.length > 11 ? leaderName.slice(0, 11) + '...' : leaderName;
+
   // API에서 categoryName이 있으면 사용
   const mainCategory = project.categoryName || '미분류';
 
   // positions 배열에서 모든 positionName 추출
   const subCategories = project.positions ? project.positions.map((pos) => pos.positionName) : [];
+
+  // 지역 표시 - district(구/군)만 표시, 띄어쓰기 있으면 뒷부분만
+  const getDisplayRegion = () => {
+    const region = project.district || project.region;
+    if (!region) return '';
+
+    // 띄어쓰기가 있으면 마지막 부분만 반환
+    if (region.includes(' ')) {
+      const parts = region.split(' ');
+      return parts[parts.length - 1];
+    }
+
+    return region;
+  };
+
+  const regionDisplay = getDisplayRegion();
 
   const handleCardClick = () => {
     navigate(`/project-post/${project.id}`);
@@ -145,7 +164,7 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
             {!project.isOnline && (
               <div className="flex items-center gap-1">
                 <MapPin className="h-3 w-3" />
-                <span className="text-xs">{project.region}</span>
+                <span className="text-xs">{regionDisplay}</span>
               </div>
             )}
           </div>
@@ -156,7 +175,7 @@ export function ProjectCard({ project, onBookmark }: ProjectCardProps) {
               alt={leaderName}
               className="w-6 h-6 object-cover rounded-full"
             />
-            <span className="text-xs text-moas-gray-7 font-medium">{leaderName}</span>
+            <span className="text-xs text-moas-gray-7 font-medium">{displayLeaderName}</span>
           </div>
         </div>
       </div>
