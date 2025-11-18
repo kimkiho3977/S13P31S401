@@ -8,6 +8,8 @@ import apiClient from '@/api/axios';
 
 import StarRating from './StarRating';
 
+import DefaultProfileImage1 from '@/assets/header/default_profile/default_profile_1.png';
+
 interface ReviewCardProps {
   review: Review;
   profileInfoUserId: number;
@@ -55,17 +57,11 @@ const ReviewCard = ({ review, profileInfoUserId }: ReviewCardProps) => {
         <div className="flex items-start gap-4 mb-4">
           {/* 프로필 사진 */}
           <div className="w-16 h-16 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden shrink-0">
-            {profileInfo?.profileImageUrl ? (
-              <img
-                src={profileInfo.profileImageUrl}
-                alt={profileInfo.nickname}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="text-white text-2xl font-semibold">
-                {profileInfo?.nickname?.charAt(0) || '?'}
-              </span>
-            )}
+            <img
+              src={profileInfo?.profileImageUrl || DefaultProfileImage1}
+              alt={profileInfo.nickname}
+              className="w-full h-full object-cover"
+            />
           </div>
 
           <div className="flex-1 min-w-0">
