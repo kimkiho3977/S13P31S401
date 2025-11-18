@@ -61,6 +61,10 @@ body {
   --color-moas-gray-7: #77797E;
   --color-moas-gray-8: #595B5F;
   --color-moas-gray-9: #3C3C3F;
+
+  --color-moas-portfolio-1: #FFF8B6;
+  --color-moas-portfolio-2: #D78241;
+  --color-moas-portfolio-3: #DEAF8A;
 }
 
 /* Pretendard 폰트 - font-family를 모두 "Pretendard"로 통일 */

@@ -63,11 +63,11 @@ function MyPortfolio() {
         description="작업물을 공유하고 나만의 포트폴리오를 만들어보세요"
       />
 
-      <div className="mt-6">
+      <div className="mt-4">
         <PortfolioGuide />
       </div>
 
-      <div className="h-12"></div>
+      <div className="h-6"></div>
 
       <div className="mt-8">
         <PortfolioListHeader />
@@ -79,6 +79,8 @@ function MyPortfolio() {
           onWrite={handleWrite}
         />
       </div>
+
+      <div className="h-24"></div>
     </div>
   );
 }
