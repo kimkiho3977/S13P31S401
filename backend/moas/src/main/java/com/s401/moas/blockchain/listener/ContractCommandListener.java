@@ -24,9 +24,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.web3j.crypto.Hash;
 import org.web3j.utils.Numeric;
 
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @Component
@@ -131,6 +133,10 @@ public class ContractCommandListener {
     private CreateContractOnChainCommand buildCreateCommand(Contract contract) {
         Member leader = memberRepository.findById(contract.getLeaderMemberId()).orElseThrow(MemberException::memberNotFound);
         Member artist = memberRepository.findById(contract.getArtistMemberId()).orElseThrow(MemberException::memberNotFound);
+
+        byte[] descriptionBytes = contract.getDescription().getBytes(StandardCharsets.UTF_8);
+        byte[] descriptionHashBytes = Hash.sha3(descriptionBytes);
+
         BigInteger totalAmountAsBigInteger = BigInteger.valueOf(contract.getTotalAmount());
         byte[] leaderSigBytes = contract.getLeaderSignature() != null ? Numeric.hexStringToByteArray(contract.getLeaderSignature()) : new byte[0];
         byte[] artistSigBytes = contract.getArtistSignature() != null ? Numeric.hexStringToByteArray(contract.getArtistSignature()) : new byte[0];
@@ -138,12 +144,13 @@ public class ContractCommandListener {
         return new CreateContractOnChainCommand(
                 BigInteger.valueOf(contract.getId()),
                 contract.getTitle(),
+                descriptionHashBytes,
                 leader.getWalletAddress(),
                 artist.getWalletAddress(),
                 totalAmountAsBigInteger,
                 contract.getStartAt().toString(),
                 contract.getEndAt().toString(),
-                metadataBaseUri + "/" + contract.getId() + ".json",
+                metadataBaseUri + "/" + contract.getId(),
                 leaderSigBytes,
                 artistSigBytes
         );

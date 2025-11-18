@@ -83,7 +83,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
     @Query("SELECT new com.s401.moas.application.controller.response.ApplicantListResponse$ApplicationSummary(" +
             "    pa.id, pa.status, pa.createdAt, pa.message, c.id, c.status, " +
             "    m.id, m.nickname, m.profileImageUrl, " +
-            "    (SELECT AVG(r.rating) FROM Review r WHERE r.revieweeMemberId = m.id), " +
+            "    (SELECT ROUND(AVG(r.rating), 2) FROM Review r WHERE r.revieweeMemberId = m.id), " +
             "    (SELECT COUNT(r.id) FROM Review r WHERE r.revieweeMemberId = m.id), " +
             "    pp.id, p.positionName, pp.status" +
             ") " +
@@ -98,7 +98,7 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
     @Query("SELECT new com.s401.moas.application.service.dto.ApplicantDetailBaseDto(" +
             "    pa.id, pa.status, pa.createdAt, pa.message, pa.portfolioId, c.id, c.status, " +
             "    m.id, m.nickname, m.profileImageUrl, " +
-            "    AVG(r.rating), COUNT(r), " +
+            "    ROUND(AVG(r.rating), 2), COUNT(r), " +
             "    pp.id, p.positionName, pp.status" +
             ") " +
             "FROM ProjectApplication pa " +

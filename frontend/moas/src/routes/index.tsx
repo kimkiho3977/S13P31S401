@@ -137,7 +137,7 @@ export const router = createBrowserRouter([
         element: <Users />,
       },
       {
-        path: 'project-post',
+        path: 'project',
         element: <ProjectPost />,
       },
       {

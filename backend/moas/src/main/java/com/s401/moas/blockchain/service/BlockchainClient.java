@@ -35,7 +35,7 @@ public class BlockchainClient {
     public String sendCreateContractTransaction(CreateContractOnChainCommand command) throws Exception {
         log.info("[직접 호출/비동기] 계약 생성 트랜잭션을 전송합니다. TokenId: {}", command.tokenId());
         CompletableFuture<TransactionReceipt> future = moasContractWriter.createContract(
-                command.tokenId(), command.title(), command.leaderAddress(), command.artistAddress(),
+                command.tokenId(), command.title(), command.descriptionHash(), command.leaderAddress(), command.artistAddress(),
                 command.totalAmount(), command.startsAt(), command.endsAt(), command.tokenUri(),
                 command.sigLeader(), command.sigArtist()
         ).sendAsync();
@@ -62,7 +62,7 @@ public class BlockchainClient {
         try {
             log.info("[직접 호출/동기] 블록체인 계약 생성을 요청합니다. TokenId: {}", command.tokenId());
             TransactionReceipt receipt = moasContractWriter.createContract(
-                    command.tokenId(), command.title(), command.leaderAddress(), command.artistAddress(),
+                    command.tokenId(), command.title(), command.descriptionHash(), command.leaderAddress(), command.artistAddress(),
                     command.totalAmount(), command.startsAt(), command.endsAt(), command.tokenUri(),
                     command.sigLeader(), command.sigArtist()
             ).send();

@@ -298,7 +298,7 @@ export const uploadNFTImageBundle = async (
   });
 
   console.log('[API] NFT image bundle uploaded successfully');
-  console.log('[API] NFT image URL:', response.data.nftImageUrl);
+  console.log('[API] NFT image URL:', response.data.imageUrl);
 
-  return response.data.nftImageUrl;
+  return response.data.imageUrl;
 };

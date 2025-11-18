@@ -43,6 +43,7 @@ describe("MOASContract (v2)", function () {
   async function signContract(
     tokenId: number,
     title: string,
+    descriptionHash: string,
     leaderSigner: Signer,
     artistSigner: Signer,
     totalAmount: bigint,
@@ -61,6 +62,7 @@ describe("MOASContract (v2)", function () {
       ContractSignature: [
         { name: "tokenId", type: "uint256" },
         { name: "title", type: "string" },
+        { name: "descriptionHash", type: "bytes32" },
         { name: "leader", type: "address" },
         { name: "artist", type: "address" },
         { name: "totalAmount", type: "uint256" },
@@ -72,6 +74,7 @@ describe("MOASContract (v2)", function () {
     const value = {
       tokenId: tokenId,
       title: title,
+      descriptionHash: descriptionHash, // [MODIFIED] descriptionHash 추가
       leader: await leaderSigner.getAddress(),
       artist: await artistSigner.getAddress(),
       totalAmount: totalAmount,
@@ -90,7 +93,6 @@ describe("MOASContract (v2)", function () {
 
   beforeEach(async function () {
     // Fixture를 사용해 매번 깨끗한 상태에서 시작
-    // loadFixture의 반환값을 this 컨텍스트에 할당
     Object.assign(this, await loadFixture(deployContractsFixture));
   });
 
@@ -115,6 +117,10 @@ describe("MOASContract (v2)", function () {
     // 테스트용 데이터 정의
     const tokenId = 12345; // 백엔드 DB ID
     const title = "MOAS Project Main Contract";
+    // [MODIFIED] description 및 hash 추가
+    const description = "Test description for contract 12345";
+    const descriptionHash = ethers.keccak256(ethers.toUtf8Bytes(description));
+    
     const totalAmount = ethers.parseEther("10"); // 10 ETH
     const startsAt = "2025-01-01T00:00:00Z";
     const endsAt = "2025-12-31T23:59:59Z";
@@ -133,6 +139,7 @@ describe("MOASContract (v2)", function () {
       const signatures = await signContract(
         tokenId,
         title,
+        descriptionHash, // [MODIFIED] hash 주입
         leader,
         artist,
         totalAmount,
@@ -151,6 +158,7 @@ describe("MOASContract (v2)", function () {
           .createContract(
             tokenId,
             title,
+            descriptionHash, // [MODIFIED] hash 주입
             leaderAddress,
             artistAddress,
             totalAmount,
@@ -182,7 +190,7 @@ describe("MOASContract (v2)", function () {
       await moas
         .connect(deployer)
         .createContract(
-          tokenId, title, leaderAddress, artistAddress, totalAmount, 
+          tokenId, title, descriptionHash, leaderAddress, artistAddress, totalAmount, 
           startsAt, endsAt, tokenURI, sigLeader, sigArtist
         );
       
@@ -191,8 +199,9 @@ describe("MOASContract (v2)", function () {
         moas
           .connect(deployer)
           .createContract(
-            tokenId, // <-- 동일 ID
-            "Another Title", // 내용은 달라도 ID가 중요
+            tokenId,
+            "Another Title",
+            descriptionHash, // [MODIFIED] hash 주입
             leaderAddress, artistAddress, totalAmount, 
             startsAt, endsAt, "ipfs://...", sigLeader, sigArtist
           )
@@ -205,7 +214,7 @@ describe("MOASContract (v2)", function () {
         moas
           .connect(otherUser)
           .createContract(
-            tokenId, title, leaderAddress, artistAddress, totalAmount, 
+            tokenId, title, descriptionHash, leaderAddress, artistAddress, totalAmount, 
             startsAt, endsAt, tokenURI, sigLeader, sigArtist
           )
       ).to.be.revertedWithCustomError(
@@ -217,7 +226,9 @@ describe("MOASContract (v2)", function () {
     it("Should fail with invalid leader signature", async function () {
       // 'otherUser'가 리더인 척 서명
       const { sigLeader: invalidSig } = await signContract(
-        tokenId, title, otherUser, artist, // <-- 서명자가 다름
+        tokenId, title, descriptionHash, 
+        otherUser,
+        artist, 
         totalAmount, startsAt, endsAt
       );
 
@@ -225,22 +236,39 @@ describe("MOASContract (v2)", function () {
         moas
           .connect(deployer)
           .createContract(
-            tokenId, title, leaderAddress, artistAddress, totalAmount, 
+            tokenId, title, descriptionHash, leaderAddress, artistAddress, totalAmount, 
             startsAt, endsAt, tokenURI, 
-            invalidSig, // <-- 잘못된 서명 주입
+            invalidSig,
             sigArtist
           )
       ).to.be.revertedWith("Invalid leader signature");
     });
 
     it("Should fail if signed data does not match parameters", async function () {
-      // 서명은 'title'로 받았는데, 함수 호출은 'wrong title'로 하는 경우
+      // 서명은 'title'/'descriptionHash'로 받았는데, 함수 호출은 'WRONG TITLE'로 하는 경우
       await expect(
         moas
           .connect(deployer)
           .createContract(
             tokenId, 
-            "WRONG TITLE", // <-- 서명된 내용과 다름
+            "WRONG TITLE",
+            descriptionHash, // [MODIFIED] hash 주입
+            leaderAddress, artistAddress, totalAmount, 
+            startsAt, endsAt, tokenURI, 
+            sigLeader, 
+            sigArtist
+          )
+      ).to.be.revertedWith("Invalid leader signature"); // 또는 artist (해시 불일치로 둘 다 실패)
+
+      // 서명은 'title'/'descriptionHash'로 받았는데, 함수 호출은 'WRONG HASH'로 하는 경우
+      const wrongDescriptionHash = ethers.keccak256(ethers.toUtf8Bytes("wrong desc"));
+       await expect(
+        moas
+          .connect(deployer)
+          .createContract(
+            tokenId, 
+            title,
+            wrongDescriptionHash, // <-- 서명된 내용과 다름
             leaderAddress, artistAddress, totalAmount, 
             startsAt, endsAt, tokenURI, 
             sigLeader, 
@@ -251,18 +279,21 @@ describe("MOASContract (v2)", function () {
   });
 
   describe("Status Updates & Cancellation", function () {
-    const tokenId = 12345; // 위와 동일한 ID 사용
+    const tokenId = 12345;
+    // [MODIFIED] setup용 description hash 추가
+    const setupDescription = "Status update test contract";
+    const setupDescriptionHash = ethers.keccak256(ethers.toUtf8Bytes(setupDescription));
 
     // 상태 변경 테스트를 위해 먼저 계약을 생성
     beforeEach(async function () {
       const { sigLeader, sigArtist } = await signContract(
-        tokenId, "Test Title", leader, artist, 
+        tokenId, "Test Title", setupDescriptionHash, leader, artist, 
         ethers.parseEther("1"), "2025-01-01", "2025-01-31"
       );
       await moas
         .connect(deployer)
         .createContract(
-          tokenId, "Test Title", await leader.getAddress(), await artist.getAddress(),
+          tokenId, "Test Title", setupDescriptionHash, await leader.getAddress(), await artist.getAddress(),
           ethers.parseEther("1"), "2025-01-01", "2025-01-31",
           "ipfs://...", sigLeader, sigArtist
         );
@@ -300,17 +331,20 @@ describe("MOASContract (v2)", function () {
 
   describe("Non-Transferrable", function () {
     const tokenId = 12345;
+    // [MODIFIED] setup용 description hash 추가
+    const setupDescription = "Non-transferrable test contract";
+    const setupDescriptionHash = ethers.keccak256(ethers.toUtf8Bytes(setupDescription));
 
     beforeEach(async function () {
       // 계약 생성
       const { sigLeader, sigArtist } = await signContract(
-        tokenId, "Test Title", leader, artist, 
+        tokenId, "Test Title", setupDescriptionHash, leader, artist, 
         ethers.parseEther("1"), "2025-01-01", "2025-01-31"
       );
       await moas
         .connect(deployer)
         .createContract(
-          tokenId, "Test Title", await leader.getAddress(), await artist.getAddress(),
+          tokenId, "Test Title", setupDescriptionHash, await leader.getAddress(), await artist.getAddress(),
           ethers.parseEther("1"), "2025-01-01", "2025-01-31",
           "ipfs://...", sigLeader, sigArtist
         );

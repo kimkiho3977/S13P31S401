@@ -38,8 +38,7 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
 
     /// @dev EIP-712 서명에 사용될 타입 해시
     bytes32 public constant CONTRACT_SIGNATURE_TYPEHASH =
-        keccak256("ContractSignature(uint256 tokenId,string title,address leader,address artist,uint256 totalAmount,string startsAt,string endsAt)");
-
+        keccak256("ContractSignature(uint256 tokenId,string title,bytes32 descriptionHash,address leader,address artist,uint256 totalAmount,string startsAt,string endsAt)");
     // --- 스토리지 변수 ---
 
     /// @dev (토큰 ID => 계약 상태)
@@ -84,6 +83,7 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
      * @dev 양 당사자의 서명을 검증한 후 새 계약을 생성하고 증서를 발행합니다. (서버 전용)
      * @param _tokenId 백엔드 DB의 계약 ID (contract.id)
      * @param _title 계약 제목
+     * @param _descriptionHash 계약 설명(description)의 Keccak-256 해시값
      * @param _leader 프로젝트 리더의 지갑 주소
      * @param _artist 아티스트의 지갑 주소
      * @param _totalAmount 총 계약 금액
@@ -96,6 +96,7 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
     function createContract(
         uint256 _tokenId,
         string memory _title,
+        bytes32 _descriptionHash,
         address _leader,
         address _artist,
         uint256 _totalAmount,
@@ -111,7 +112,7 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
 
         // 1. 서명 검증
         _verifySignatures(
-            _tokenId, _title, _leader, _artist, _totalAmount, _startsAt, _endsAt,
+            _tokenId, _title, _descriptionHash, _leader, _artist, _totalAmount, _startsAt, _endsAt,
             sigLeader, sigArtist
         );
 
@@ -181,6 +182,7 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
     function _verifySignatures(
         uint256 _tokenId,
         string memory _title,
+        bytes32 _descriptionHash,
         address _leader,
         address _artist,
         uint256 _totalAmount,
@@ -195,6 +197,7 @@ contract MOASContract is ERC1155URIStorage, AccessControl, ERC2771Context, EIP71
                 CONTRACT_SIGNATURE_TYPEHASH,
                 _tokenId,
                 keccak256(bytes(_title)),
+                _descriptionHash,
                 _leader,
                 _artist,
                 _totalAmount,

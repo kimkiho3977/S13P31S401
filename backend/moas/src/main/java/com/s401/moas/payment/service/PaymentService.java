@@ -245,7 +245,7 @@ public class PaymentService {
         // a. 서비스 수수료(FEE) 기록
         Payment feeRecord = Payment.builder()
                 .orderId(order.getId())
-                .memberId(0) // TODO: 관리자 ID 또는 시스템 ID 정책 정의 필요
+                .memberId(0)
                 .amount(fee)
                 .type(PaymentType.FEE)
                 .status(PaymentStatus.COMPLETED)
@@ -396,7 +396,7 @@ public class PaymentService {
     public void createFeeRecord(Order order, long feeAmount, String reason) {
         Payment feeRecord = Payment.builder()
                 .orderId(order.getId())
-                .memberId(0) // TODO: 관리자 ID 정의 필요
+                .memberId(0)
                 .amount(feeAmount)
                 .type(PaymentType.FEE)
                 .status(PaymentStatus.COMPLETED)

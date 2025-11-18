@@ -143,8 +143,6 @@ export default function ContractViewPage() {
   // 리뷰 작성 완료 모달
   const [showReviewSuccessModal, setShowReviewSuccessModal] = useState(false);
 
-  const nftCardRef = useRef<HTMLDivElement>(null);
-
   const fetchContract = useCallback(async () => {
     if (!contractId) {
       setError('계약서 ID가 필요합니다.');
@@ -257,6 +255,28 @@ export default function ContractViewPage() {
     } catch (error) {
       console.error('PDF 생성 실패:', error);
       alert('PDF 생성에 실패했습니다. 다시 시도해주세요.');
+    }
+  };
+
+  const handleDownloadNFT = async () => {
+    if (!contract) {
+      alert('계약서 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+    try {
+      // NFT 이미지 생성
+      const { activeImage } = await generateNFTImageBundle(contract);
+
+      // Blob을 다운로드
+      const url = URL.createObjectURL(activeImage);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NFT_${contract.title}_${Date.now()}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('NFT 이미지 생성 실패:', error);
+      alert('NFT 이미지 생성에 실패했습니다. 다시 시도해주세요.');
     }
   };
 
@@ -406,11 +426,6 @@ export default function ContractViewPage() {
   const handleLeaderSignStart = () => {
     // 서명 버튼 클릭 시 2단계로 전환
     setLeaderSigningStage(2);
-
-    // UI 테스트를 위해 자동으로 서명 성공 처리 (Mock)
-    setTimeout(() => {
-      handleFinalizeSuccess(('0x' + '1234567890abcdef'.repeat(8)) as `0x${string}`);
-    }, 1500);
   };
 
   // 결제 재시도 (PAYMENT_PENDING 상태에서)
@@ -481,20 +496,15 @@ export default function ContractViewPage() {
       setCurrentSignature(signature);
       setIsSubmitting(true);
 
-      try {
-        console.log('[ContractView] Finalizing contract...');
-
-        // 1. NFT 카드 확인
-        if (!nftCardRef.current) {
-          throw new Error('NFT 카드를 찾을 수 없습니다. 페이지를 새로고침해주세요.');
-        }
+    try {
+      console.log('[ContractView] Finalizing contract...');
 
         console.log('[ContractView] NFT 이미지 생성 시작...');
 
-        // 2. NFT 이미지 생성
-        const { activeImage, completedImage, canceledImage } = await generateNFTImageBundle(
-          nftCardRef.current,
-        );
+      // 1. NFT 이미지 생성
+      const { activeImage, completedImage, canceledImage } = await generateNFTImageBundle(
+        contract,
+      );
 
         console.log('[ContractView] NFT 이미지 업로드 중...');
 
@@ -979,6 +989,13 @@ export default function ContractViewPage() {
               <Download className="h-4 w-4" />
               계약서 다운로드
             </Button>
+            <Button
+              onClick={handleDownloadNFT}
+              className="flex items-center gap-2 bg-moas-artist text-white hover:bg-moas-artist/90"
+            >
+              <Download className="h-4 w-4" />
+              NFT 이미지 다운로드
+            </Button>
           </div>
         </div>
 
@@ -986,7 +1003,7 @@ export default function ContractViewPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[400px_1fr]">
           {/* 왼쪽: NFT 카드 */}
           <div className="flex justify-center lg:justify-start">
-            <div ref={nftCardRef} className="w-full max-w-[400px]">
+            <div className="w-full max-w-[400px]">
               <NFTCard contract={contract} />
             </div>
           </div>
@@ -3050,12 +3067,24 @@ export default function ContractViewPage() {
       {/* 리뷰 작성 모달 */}
       {showReviewModal && contract && (
         <ReviewModal
+          revieweeId={
+            currentUserId === contract.leader.userId
+              ? contract.artist.userId
+              : contract.leader.userId
+          }
           revieweeName={
             currentUserId === contract.leader.userId
               ? contract.artist.nickname
               : contract.leader.nickname
           }
-          revieweeRole={currentUserId === contract.leader.userId ? '아티스트' : '리더'}
+          revieweeProfileImage={
+            currentUserId === contract.leader.userId
+              ? contract.artist.profileImageUrl
+              : contract.leader.profileImageUrl
+          }
+          revieweeRole={
+            currentUserId === contract.leader.userId ? '아티스트' : '리더'
+          }
           onSubmit={handleReviewSubmit}
           onCancel={handleReviewCancel}
         />

@@ -3,6 +3,7 @@ package com.s401.moas.member.service;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -12,6 +13,7 @@ import com.s401.moas.global.util.PageInfo;
 import com.s401.moas.member.service.dto.*;
 import com.s401.moas.payment.domain.PaymentType;
 import com.s401.moas.payment.repository.PaymentRepository;
+import com.s401.moas.review.repository.ReviewRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -45,6 +47,7 @@ public class MemberService {
     private final MemberRepository memberRepository;
     private final ContractRepository contractRepository;
     private final ProjectApplicationRepository projectApplicationRepository;
+    private final ReviewRepository reviewRepository;
     private final S3Service s3Service;
     private final PaymentRepository paymentRepository;
 
@@ -104,26 +107,21 @@ public class MemberService {
      * @throws MemberException 회원이 없거나 PENDING 상태인 경우 (404)
      */
     @Transactional(readOnly = true)
-    public Member getPublicProfile(Integer memberId) {
+    public MemberProfileDto getPublicProfile(Integer memberId) {
+        // 1. Member 엔티티 조회 및 검증 (존재 여부, 상태, 탈퇴 여부)
         Member member = memberRepository.findById(memberId)
+                .filter(m -> m.getRole() != MemberRole.PENDING && m.getDeletedAt() == null)
                 .orElseThrow(() -> {
-                    log.debug("존재하지 않는 회원 프로필 조회 시도: memberId={}", memberId);
+                    log.debug("조회할 수 없는 회원 프로필 요청: memberId={}", memberId);
                     return MemberException.memberNotFound();
                 });
 
-        // PENDING 상태인 회원은 프로필 조회 불가 (형식 은닉 처리)
-        if (member.getRole() == MemberRole.PENDING) {
-            log.debug("PENDING 상태 회원 프로필 조회 시도 (형식 은닉): memberId={}", memberId);
-            throw MemberException.memberNotFound();
-        }
+        // 2. 리뷰 통계 별도 조회
+        MemberProfileDto.ReviewStatsDto stats = reviewRepository.findReviewStatsByMemberId(memberId)
+                .orElse(new MemberProfileDto.ReviewStatsDto(0.0, 0)); // 리뷰가 없으면 기본값 DTO 사용
 
-        // 탈퇴 회원 처리 (deletedAt이 null이 아니면)
-        if (member.getDeletedAt() != null) {
-            log.debug("탈퇴한 회원 프로필 조회 시도: memberId={}", memberId);
-            throw MemberException.memberNotFound();
-        }
-
-        return member;
+        // 3. 두 정보를 조합하여 최종 DTO 반환
+        return new MemberProfileDto(member, stats);
     }
 
     /**

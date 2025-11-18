@@ -57,11 +57,11 @@ public class SecurityWhitelist {
             new WhitelistEntry(HttpMethod.POST, "/api/payments/webhook/toss"),
 
             // SSE 연결 시도 API
-            new WhitelistEntry(HttpMethod.GET, "/api/stream"),
+            //new WhitelistEntry(HttpMethod.GET, "/api/stream"),
 
             // 메타데이터 접근 API
-            new WhitelistEntry(HttpMethod.GET, Pattern.compile("/api/metadata/\\d+\\.json$")),
-            new WhitelistEntry(HttpMethod.HEAD, "/api/metadata/\\d+\\.json$"));
+            new WhitelistEntry(HttpMethod.GET, Pattern.compile("^/api/metadata/\\d+$")),
+            new WhitelistEntry(HttpMethod.HEAD, Pattern.compile("^/api/metadata/\\d+$")));
     /**
      * 화이트리스트에 포함된 경로인지 확인
      * 
