@@ -24,7 +24,7 @@ public class Notification {
     @Column(name = "related_id", nullable = false)
     private Long relatedId;
 
-    @Column(name = "alarm_type", nullable = false, length = 30)
+    @Column(name = "alarm_type", nullable = false, length = 50)
     private String alarmType;
 
     @Column(name = "is_read", nullable = false)

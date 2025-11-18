@@ -8,6 +8,7 @@ import java.math.BigInteger;
 public record CreateContractOnChainCommand(
         BigInteger tokenId,
         String title,
+        byte[] descriptionHash,
 
         String leaderAddress,
         String artistAddress,
