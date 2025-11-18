@@ -17,6 +17,7 @@ import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { Pagination } from './components/Pagination';
 import { ProjectListCard } from './components/ProjectListCard';
 import { NFTCardSimple } from '../contract-list/components/NFTCardSimple';
+import { LeaderContractStatusGuide } from './components/LeaderContractStatusGuide';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { getMyProjects, deleteProject, closeProject } from '@/api/project';
@@ -37,9 +38,9 @@ const PROJECT_FILTERS = [
 
 const CONTRACT_FILTERS = [
   { value: 'all' as ContractFilterType, label: '전체 계약' },
-  { value: 'BEFORE_START' as ContractFilterType, label: '진행 전' },
+  { value: 'BEFORE_START' as ContractFilterType, label: '계약 완료' },
   { value: 'IN_PROGRESS' as ContractFilterType, label: '진행 중' },
-  { value: 'COMPLETED' as ContractFilterType, label: '완료됨' },
+  { value: 'COMPLETED' as ContractFilterType, label: '정산 완료' },
 ];
 
 function LeaderProjectList() {
@@ -444,6 +445,11 @@ function LeaderProjectList() {
             </button>
           )}
         </div>
+
+        {/* 계약 상태 가이드 */}
+        {activeSection === 'contracts' && (
+          <LeaderContractStatusGuide currentFilter={contractFilter} />
+        )}
 
         {/* 로딩 스켈레톤 - 프로젝트 */}
         {showSkeleton && activeSection === 'projects' && (

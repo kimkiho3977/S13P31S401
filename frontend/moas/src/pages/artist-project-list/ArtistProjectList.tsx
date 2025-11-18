@@ -29,6 +29,11 @@ function ArtistProjectList() {
   const [allContracts, setAllContracts] = useState<Contract[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+  const [contractCountsData, setContractCountsData] = useState({
+    BEFORE_START: 0,
+    IN_PROGRESS: 0,
+    COMPLETED: 0,
+  });
 
   const [contractModalOpen, setContractModalOpen] = useState(false);
   const [selectedContractId, setSelectedContractId] = useState<number | null>(null);
@@ -55,30 +60,7 @@ function ArtistProjectList() {
     };
   }, [allApplications]);
 
-  const contractCounts = useMemo(() => {
-    const counts = {
-      BEFORE_START: 0,
-      IN_PROGRESS: 0,
-      COMPLETED: 0,
-    };
-
-    allContracts.forEach((contract) => {
-      if (contract.status === 'COMPLETED') {
-        counts.COMPLETED++;
-      } else if (
-        contract.status === 'PAYMENT_COMPLETED' ||
-        contract.status === 'PAYMENT_PENDING' ||
-        contract.status === 'ARTIST_SIGNED' ||
-        contract.status === 'ACCEPTED'
-      ) {
-        counts.IN_PROGRESS++;
-      } else if (contract.status === 'PENDING') {
-        counts.BEFORE_START++;
-      }
-    });
-
-    return counts;
-  }, [allContracts]);
+  const contractCounts = contractCountsData;
 
   useEffect(() => {
     if (activeSection === 'applications') {
@@ -119,8 +101,21 @@ function ArtistProjectList() {
 
   const fetchAllContracts = async () => {
     try {
-      const response = await getContracts();
-      setAllContracts(response.contracts);
+      const [allResponse, beforeResponse, inProgressResponse, completedResponse] =
+        await Promise.all([
+          getContracts(),
+          getContracts('BEFORE_START'),
+          getContracts('IN_PROGRESS'),
+          getContracts('COMPLETED'),
+        ]);
+
+      setAllContracts(allResponse.contracts || []);
+
+      setContractCountsData({
+        BEFORE_START: beforeResponse.contracts?.length || 0,
+        IN_PROGRESS: inProgressResponse.contracts?.length || 0,
+        COMPLETED: completedResponse.contracts?.length || 0,
+      });
     } catch (error) {
       console.error('전체 계약 데이터 조회 실패:', error);
     }
