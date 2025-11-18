@@ -8,12 +8,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.s401.moas.global.security.SecurityUtil;
 import com.s401.moas.member.domain.MemberRole;
 import com.s401.moas.member.exception.MemberException;
+import com.s401.moas.global.service.LlmClient;
 import com.s401.moas.project.controller.request.GenerateDescriptionRequest;
 import com.s401.moas.project.controller.response.GenerateDescriptionResponse;
-import com.s401.moas.global.service.LlmClient;
-import com.s401.moas.project.service.assistant.PromptBuilder;
-import com.s401.moas.project.service.assistant.ResponseParser;
 import com.s401.moas.project.service.assistant.ContentGuard;
+import com.s401.moas.project.service.assistant.PromptBuilder;
+
+import org.springframework.util.StringUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,9 +27,11 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ProjectAssistantService {
 
+    private static final String FALLBACK_RESPONSE =
+            "프로젝트 설명 생성에 실패했습니다. 입력하신 정보를 바탕으로 직접 작성해주세요.";
+
     private final LlmClient llmClient;
     private final PromptBuilder promptBuilder;
-    private final ResponseParser responseParser;
     private final ContentGuard contentGuard;
 
     @Value("${llm.max-retries:2}")
@@ -71,8 +74,8 @@ public class ProjectAssistantService {
             // 2. LLM 호출
             String rawResponse = llmClient.generate(systemPrompt, userPrompt);
 
-            // 3. 응답 파싱
-            String parsedResponse = responseParser.parseResponse(rawResponse);
+            // 3. 응답 정리 (Markdown 보존)
+            String parsedResponse = normalizeResponse(rawResponse);
 
             // 4. 후처리 및 가드레일 적용
             GenerateDescriptionResponse response = GenerateDescriptionResponse.builder()
@@ -89,6 +92,23 @@ public class ProjectAssistantService {
             log.error("프로젝트 설명 생성 중 오류 발생 - memberId: {}", memberId, e);
             throw new RuntimeException("프로젝트 설명 생성에 실패했습니다: " + e.getMessage(), e);
         }
+    }
+
+    private String normalizeResponse(String rawResponse) {
+        if (!StringUtils.hasText(rawResponse)) {
+            return FALLBACK_RESPONSE;
+        }
+
+        String normalized = rawResponse.replace("\r\n", "\n")
+                .replace("\r", "\n")
+                .replaceAll("\\n{3,}", "\n\n")
+                .trim();
+
+        if (!StringUtils.hasText(normalized)) {
+            return FALLBACK_RESPONSE;
+        }
+
+        return normalized;
     }
 
 }
