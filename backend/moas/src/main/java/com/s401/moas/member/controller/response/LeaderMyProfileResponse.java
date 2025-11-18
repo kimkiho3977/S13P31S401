@@ -14,6 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 public class LeaderMyProfileResponse {
     private String profileImageUrl;
+    private String chainExploreUrl;
     private String nickname;
     private String biography;
 
@@ -27,6 +28,7 @@ public class LeaderMyProfileResponse {
     public static LeaderMyProfileResponse from(LeaderMyProfileDto dto) {
         return LeaderMyProfileResponse.builder()
                 .profileImageUrl(dto.getProfileImageUrl())
+                .chainExploreUrl(dto.getChainExploreUrl())
                 .nickname(dto.getNickname())
                 .biography(dto.getBiography())
                 .appliedProjectCount(dto.getAppliedProjectCount())

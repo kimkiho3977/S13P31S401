@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import com.s401.moas.global.util.BlockExplorerUtil;
 import com.s401.moas.member.controller.response.*;
 import com.s401.moas.member.service.dto.*;
 import org.springframework.data.domain.PageRequest;
@@ -63,7 +64,7 @@ public class MemberController implements MemberControllerSpec {
     private final MemberBankService memberBankService;
     private final ReviewService reviewService;
     private final ObjectMapper objectMapper;
-
+    private final BlockExplorerUtil blockExplorerUtil;
     /**
      * 타인 공개 프로필 조회
      * 인증 없이도 접근 가능
@@ -90,6 +91,7 @@ public class MemberController implements MemberControllerSpec {
                 .memberId(member.getId())
                 .nickname(member.getNickname())
                 .profileImageUrl(member.getProfileImageUrl())
+                .chainExploreUrl(blockExplorerUtil.buildWalletNftTransfersUrl(member.getWalletAddress()))
                 .role(member.getRole().name())
                 .averageRating(stats.getAverageRating())
                 .reviewCount(stats.getReviewCount())
