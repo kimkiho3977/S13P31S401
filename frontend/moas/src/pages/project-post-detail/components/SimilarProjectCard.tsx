@@ -13,7 +13,6 @@ import thumbnail4 from '../../../assets/project-post/project-thumbnail-dummy/thu
 import defaultProfile from '../../../assets/header/default_profile/default_profile_1.png';
 import effectImg from '../../../assets/project-post/effect.png';
 
-// 더미 썸네일 배열
 const DUMMY_THUMBNAILS = [thumbnail1, thumbnail2, thumbnail3, thumbnail4];
 
 interface SimilarProjectCardProps {
@@ -26,7 +25,6 @@ export function SimilarProjectCard({ project }: SimilarProjectCardProps) {
   const thumbnailSrc = project.thumbnailUrl || DUMMY_THUMBNAILS[project.projectId % 4];
   const profileImgSrc = project.leaderProfileImageUrl || defaultProfile;
 
-  // ISO 8601 형식을 YYYY.MM.DD 형식으로 변환
   const formatDate = (isoString: string): string => {
     const date = new Date(isoString);
     const year = date.getFullYear();
@@ -38,10 +36,7 @@ export function SimilarProjectCard({ project }: SimilarProjectCardProps) {
   const startDate = formatDate(project.startAt);
   const endDate = formatDate(project.endAt);
 
-  // positions 배열에서 모든 positionName 추출
   const positionNames = project.positions.map((pos) => pos.positionName);
-
-  // 온라인/오프라인 판단
   const isOnline = project.locationText === 'online';
 
   const handleCardClick = () => {
@@ -50,9 +45,8 @@ export function SimilarProjectCard({ project }: SimilarProjectCardProps) {
 
   return (
     <Card
-      className="overflow-hidden cursor-pointer group p-0 font-pretendard transition-all duration-300 ease-out hover:-translate-y-1 flex-shrink-0"
+      className="overflow-hidden cursor-pointer group p-0 font-pretendard transition-all duration-300 ease-out hover:-translate-y-1 flex-shrink-0 w-full max-w-[280px]"
       onClick={handleCardClick}
-      style={{ width: '280px' }}
     >
       {/* 썸네일 헤더 */}
       <div className="relative rounded-t-lg overflow-hidden h-48">
@@ -61,7 +55,6 @@ export function SimilarProjectCard({ project }: SimilarProjectCardProps) {
           alt={project.title}
           className="w-full h-full object-cover rounded-t-lg"
         />
-        {/* Effect 이미지 오버레이 */}
         <img
           src={effectImg}
           alt=""

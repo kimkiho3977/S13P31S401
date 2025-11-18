@@ -152,7 +152,7 @@ function ProjectPostDetail() {
   if (isLoading) {
     return (
       <div className="min-h-screen font-pretendard">
-        <PageBanner />
+        {/* <PageBanner /> */}
 
         <div className="mx-auto py-8">
           <ProjectPostDetailTopSkeleton />
@@ -240,9 +240,9 @@ function ProjectPostDetail() {
 
   return (
     <div className="min-h-screen font-pretendard">
-      <PageBanner />
+      {/* <PageBanner /> */}
 
-      <div className="mx-auto py-8">
+      <div className="mx-auto py-4">
         <ProjectPostDetailTop
           project={projectDetail}
           onBookmark={handleBookmarkToggle}
