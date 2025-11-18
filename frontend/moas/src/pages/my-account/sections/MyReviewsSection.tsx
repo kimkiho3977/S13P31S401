@@ -7,12 +7,13 @@ import { userAPI } from '@/api/endpoints';
 import { Pagination, ReviewCard, StarRating } from '../components';
 
 const PAGE_SIZE = 10;
+const FIRST_PAGE = 1;
 
 const MyReviewsSection = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  // Read query params
+  // Read query param
   const tabParam = (searchParams.get('tab') as 'received' | 'given') || 'received';
-  const pageParam = Number(searchParams.get('page')) || 0;
+  const pageParam = Number(searchParams.get('page')) || FIRST_PAGE;
 
   const [activeTab, setActiveTab] = useState<'received' | 'given'>(tabParam);
   const [reviews, setReviews] = useState<ReviewsResponse['data'] | null>(null);
@@ -52,7 +53,7 @@ const MyReviewsSection = () => {
 
   const handleTabChange = (tab: 'received' | 'given') => {
     setActiveTab(tab);
-    setCurrentPage(0);
+    setCurrentPage(FIRST_PAGE);
     setReviews(null); // ← Add this to clear old data
   };
 
@@ -83,13 +84,13 @@ const MyReviewsSection = () => {
         </div>
 
         {/* 리뷰 탭 (받은 리뷰 / 작성한 리뷰) */}
-        <div className="flex gap-4 border-b">
+        <div className="flex gap-4 border-b border-gray-200">
           <button
             onClick={() => handleTabChange('received')}
             className={`px-4 py-2 font-medium border-b-2 transition-colors ${
               activeTab === 'received'
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-gray-600 hover:text-gray-900'
+                ? 'border-primary-yellow text-gray-900'
+                : 'border-transparent text-gray-400 hover:text-gray-900'
             }`}
           >
             받은 리뷰
@@ -98,8 +99,8 @@ const MyReviewsSection = () => {
             onClick={() => handleTabChange('given')}
             className={`px-4 py-2 font-medium border-b-2 transition-colors ${
               activeTab === 'given'
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-gray-600 hover:text-gray-900'
+                ? 'border-primary-yellow text-gray-900'
+                : 'border-transparent text-gray-400 hover:text-gray-900'
             }`}
           >
             작성한 리뷰
@@ -125,10 +126,10 @@ const MyReviewsSection = () => {
           </div>
 
           {/* Pagination */}
-          {reviews && reviews.total > 1 && (
+          {reviews && reviews.total > PAGE_SIZE && (
             <Pagination
               currentPage={reviews.page}
-              totalPages={reviews.total}
+              totalPages={Math.ceil(reviews.total / PAGE_SIZE)}
               onPageChange={handlePageChange}
             />
           )}

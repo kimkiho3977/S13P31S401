@@ -17,18 +17,8 @@ function App() {
 
   // Set up event handlers once
   useEffect(() => {
-    const handleChatMessage = (data: any) => {
-      console.log('💬 Global chat message received:', data);
-      // Additional global handling if needed
-    };
-
-    const handleMessageRead = (data: any) => {
-      console.log('👁️ Global message read:', data);
-      // Additional global handling if needed
-    };
-
     const handleNotification = (data: any) => {
-      console.log('🔔 Global notification:', data);
+      // console.log('🔔 Global notification:', data);
 
       // Show browser notification
       if ('Notification' in window && Notification.permission === 'granted') {
@@ -40,8 +30,6 @@ function App() {
     };
 
     setEventHandlers({
-      onChatMessage: handleChatMessage,
-      onMessageRead: handleMessageRead,
       onNotification: handleNotification,
     });
   }, [setEventHandlers]);
@@ -49,10 +37,10 @@ function App() {
   // Connect/disconnect SSE based on auth status
   useEffect(() => {
     if (userInfo) {
-      console.log('✅ User logged in, connecting SSE');
+      // console.log('✅ User logged in, connecting SSE');
       connect();
     } else {
-      console.log('❌ User not logged in, disconnecting SSE');
+      // console.log('❌ User not logged in, disconnecting SSE');
       disconnect();
     }
 
