@@ -4,12 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 
 interface ProjectPosition {
-  projectPositionId: number; // ⭐ API 호출에 사용
-  positionId: number; // ⭐ constants/categories.ts와 매핑
+  projectPositionId: number;
+  positionId: number;
   categoryId: number;
   categoryName: string;
   positionName: string;
   budget: number;
+  isClosed?: boolean;
 }
 
 interface ApplyCheckModalProps {
@@ -29,18 +30,18 @@ export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalPro
   if (!isOpen) return null;
 
   const handleConfirm = () => {
-    if (selectedPosition) {
+    if (selectedPosition && !selectedPosition.isClosed) {
       console.log('Selected position:', selectedPosition);
       console.log('Position ID (for category mapping):', selectedPosition.positionId);
       console.log('Project Position ID (for API):', selectedPosition.projectPositionId);
 
       navigate('/project-apply', {
         state: {
-          projectId: project.projectId, // ⭐ projectId 추가
+          projectId: project.projectId,
           projectTitle: project.title,
           position: selectedPosition.positionName,
-          positionId: selectedPosition.positionId, // ⭐ 카테고리 매핑용
-          projectPositionId: selectedPosition.projectPositionId, // ⭐ API 호출용
+          positionId: selectedPosition.positionId,
+          projectPositionId: selectedPosition.projectPositionId,
           budget: selectedPosition.budget,
         },
       });
@@ -82,15 +83,25 @@ export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalPro
               project.positions.map((position) => (
                 <button
                   key={position.projectPositionId}
-                  onClick={() => setSelectedPosition(position)}
+                  onClick={() => !position.isClosed && setSelectedPosition(position)}
+                  disabled={position.isClosed}
                   className={`w-full px-4 py-3 rounded-lg border-2 font-semibold transition-all text-left ${
-                    selectedPosition?.projectPositionId === position.projectPositionId
-                      ? 'border-moas-main bg-moas-main/10 text-moas-main'
-                      : 'border-moas-gray-3 text-moas-gray-6 hover:border-moas-gray-4'
+                    position.isClosed
+                      ? 'border-moas-gray-3 bg-moas-gray-1 cursor-not-allowed opacity-60'
+                      : selectedPosition?.projectPositionId === position.projectPositionId
+                        ? 'border-moas-main bg-moas-main/10 text-moas-main'
+                        : 'border-moas-gray-3 text-moas-gray-6 hover:border-moas-gray-4'
                   }`}
                 >
                   <div className="flex justify-between items-center">
-                    <span>{position.positionName}</span>
+                    <div className="flex items-center gap-2">
+                      <span>{position.positionName}</span>
+                      {position.isClosed && (
+                        <span className="px-2 py-1 bg-moas-gray-7 text-white text-xs font-medium rounded">
+                          모집마감
+                        </span>
+                      )}
+                    </div>
                     <span className="text-sm text-moas-gray-6">
                       {position.budget.toLocaleString()}원
                     </span>
@@ -115,7 +126,7 @@ export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalPro
           </button>
           <button
             onClick={handleConfirm}
-            disabled={!selectedPosition}
+            disabled={!selectedPosition || selectedPosition.isClosed}
             className="flex-1 px-4 py-2 bg-moas-main text-white rounded-lg hover:bg-moas-main/90 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             확인
