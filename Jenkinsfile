@@ -88,12 +88,13 @@ pipeline {
                 echo '🔨 프론트엔드 빌드 & 배포'
                 
                 withCredentials([
-                    string(credentialsId: 'VITE_TOSS_CLIENT_KEY', variable: 'VITE_TOSS_CLIENT_KEY')
+                    string(credentialsId: 'VITE_TOSS_CLIENT_KEY', variable: 'VITE_TOSS_CLIENT_KEY'),
+                    string(credentialsId: 'VITE_WEB3_AUTH_KEY', variable: 'VITE_WEB3_AUTH_KEY')
                 ]) {
                     sh """
                         # 백엔드 단계에서 생성된 .env 파일에 프론트엔드 환경변수를 추가합니다. (>>)
                         echo 'VITE_TOSS_CLIENT_KEY=${VITE_TOSS_CLIENT_KEY}' >> .env
-                        
+                        echo 'VITE_WEB3_AUTH_KEY=${VITE_WEB3_AUTH_KEY}' >> .env
                         # .env 파일을 참조하여 frontend 서비스를 빌드하고 실행합니다.
                         docker-compose up -d --build frontend
                     """

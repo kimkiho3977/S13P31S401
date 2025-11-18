@@ -2,13 +2,7 @@ package com.s401.moas.project.controller;
 
 import com.s401.moas.global.exception.ErrorResponse;
 import com.s401.moas.project.controller.request.GenerateDescriptionRequest;
-import com.s401.moas.project.controller.response.CreateProjectResponse;
-import com.s401.moas.project.controller.response.GenerateDescriptionResponse;
-import com.s401.moas.project.controller.response.PositionDeletableResponse;
-import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
-import com.s401.moas.project.controller.response.ProjectDetailResponse;
-import com.s401.moas.project.controller.response.ProjectListResponse;
-import com.s401.moas.project.controller.response.UpdateProjectResponse;
+import com.s401.moas.project.controller.response.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -760,6 +754,55 @@ public interface ProjectControllerSpec {
     })
     ResponseEntity<GenerateDescriptionResponse> generateDescription(
             @org.springframework.web.bind.annotation.RequestBody GenerateDescriptionRequest request
+    );
+
+    @Operation(
+            operationId = "10-getSimilarProjects",
+            summary = "유사 프로젝트 추천 조회",
+            description = "특정 프로젝트와 유사한 다른 프로젝트들을 추천합니다.\n" +
+                    "벡터 유사도 기반으로 비슷한 프로젝트를 찾아 반환합니다.\n" +
+                    "n 파라미터로 추천받을 프로젝트 개수를 지정할 수 있습니다 (기본값: 5, 최대값: 20)"
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "유사 프로젝트 조회 성공",
+                    content = @Content(schema = @Schema(implementation = SimilarProjectsResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "잘못된 요청 (n 값이 범위를 벗어남) - errorCode: BAD_REQUEST",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"BAD_REQUEST\",\"message\":\"요청이 올바르지 않습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "프로젝트를 찾을 수 없음 - errorCode: NOT_FOUND",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"PROJECT_C001\",\"message\":\"프로젝트를 찾을 수 없습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 내부 오류 - errorCode: INTERNAL_SERVER_ERROR",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    value = "{\"errorCode\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"timestamp\":1699999999999}"
+                            )
+                    )
+            )
+    })
+    ResponseEntity<SimilarProjectsResponse> getSimilarProjects(
+            @PathVariable Integer projectId,
+            @RequestParam(defaultValue = "5") int n
     );
 }
 

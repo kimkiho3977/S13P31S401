@@ -44,6 +44,15 @@ public class SecurityWhitelist {
             new WhitelistEntry(HttpMethod.GET, "/v3/api-docs/**"),
             new WhitelistEntry(HttpMethod.GET, "/swagger-ui.html"),
             new WhitelistEntry(HttpMethod.GET, "/webjars/**"),
+            new WhitelistEntry(HttpMethod.GET, "/api-docs"),
+
+            // Static 리소스
+            new WhitelistEntry(HttpMethod.GET, "/api-document.html"),
+            new WhitelistEntry(HttpMethod.GET, "/*.html"),  // 모든 HTML 파일
+            new WhitelistEntry(HttpMethod.GET, "/css/**"),
+            new WhitelistEntry(HttpMethod.GET, "/js/**"),
+            new WhitelistEntry(HttpMethod.GET, "/images/**"),
+            new WhitelistEntry(HttpMethod.GET, "/favicon.ico"),
 
             // 회원 공개 API
             new WhitelistEntry(HttpMethod.GET, "/api/members/nickname/exists"),

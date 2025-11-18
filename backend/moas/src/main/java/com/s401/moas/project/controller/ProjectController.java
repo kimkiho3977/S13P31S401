@@ -1,5 +1,7 @@
 package com.s401.moas.project.controller;
 
+import com.s401.moas.project.controller.response.*;
+import com.s401.moas.project.service.dto.SimilarProjectsDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,13 +24,6 @@ import com.s401.moas.auth.exception.AuthException;
 import com.s401.moas.project.controller.request.CreateProjectRequest;
 import com.s401.moas.project.controller.request.GenerateDescriptionRequest;
 import com.s401.moas.project.controller.request.UpdateProjectRequest;
-import com.s401.moas.project.controller.response.CreateProjectResponse;
-import com.s401.moas.project.controller.response.GenerateDescriptionResponse;
-import com.s401.moas.project.controller.response.PositionDeletableResponse;
-import com.s401.moas.project.controller.response.ProjectBookmarkResponse;
-import com.s401.moas.project.controller.response.ProjectDetailResponse;
-import com.s401.moas.project.controller.response.ProjectListResponse;
-import com.s401.moas.project.controller.response.UpdateProjectResponse;
 import com.s401.moas.project.service.ProjectAssistantService;
 import com.s401.moas.project.service.ProjectService;
 import com.s401.moas.project.service.dto.ProjectDto;
@@ -294,6 +289,22 @@ public class ProjectController implements ProjectControllerSpec {
         log.info("프로젝트 설명 생성 요청 - 제목: {}, 분야: {}", request.getTitle(), request.getCategory());
 
         GenerateDescriptionResponse response = projectAssistantService.generateDescription(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{projectId}/similar")
+    @Override
+    public ResponseEntity<SimilarProjectsResponse> getSimilarProjects(
+            @PathVariable Integer projectId,
+            @RequestParam(defaultValue = "5") int n) {
+        log.info("유사 프로젝트 조회 요청 - projectId: {}, n: {}", projectId, n);
+
+        // n 값 검증 및 정규화
+        int normalizedN = Math.min(Math.max(1, n), 20);
+
+        SimilarProjectsDto dto = projectService.getSimilarProjects(projectId, normalizedN);
+        SimilarProjectsResponse response = SimilarProjectsResponse.from(dto);
 
         return ResponseEntity.ok(response);
     }

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.s401.moas.project.service.dto.SimilarProjectsDto;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -1125,6 +1126,133 @@ public class ProjectService {
         projectBookmarkRepository.delete(bookmark);
 
         log.info("프로젝트 북마크 해제 완료 - projectId: {}, memberId: {}", projectId, memberId);
+    }
+
+    /**
+     * 유사 프로젝트 추천 조회
+     *
+     * @param projectId 기준 프로젝트 ID
+     * @param limit 조회할 유사 프로젝트 개수
+     * @return 유사 프로젝트 목록 DTO
+     * @throws ProjectException 프로젝트를 찾을 수 없는 경우
+     */
+    @Transactional(readOnly = true)
+    public SimilarProjectsDto getSimilarProjects(Integer projectId, int limit) {
+        // 1. 프로젝트 조회 및 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> ProjectException.projectNotFound(projectId));
+
+        // 2. 삭제된 프로젝트 확인
+        if (project.getDeletedAt() != null) {
+            throw ProjectException.projectNotFound(projectId);
+        }
+
+        // 3. 유사 프로젝트 조회
+        List<SimilarProjectsDto.SimilarProjectCardDto> similarCards = List.of();
+
+        try {
+            // 3-1. 포지션 정보 조회
+            List<ProjectPosition> projectPositions = projectPositionRepository
+                    .findByProjectIdAndDeletedAtIsNull(project.getId());
+
+            List<String> positionNames = projectPositions.stream()
+                    .map(pp -> {
+                        Position position = positionRepository.findById(pp.getPositionId())
+                                .orElse(null);
+                        return position != null ? position.getPositionName() : null;
+                    })
+                    .filter(java.util.Objects::nonNull)
+                    .toList();
+
+            // 3-2. 위치 텍스트 추출
+            String locationText = "online";
+            if (project.getDistrictId() != null) {
+                District district = districtRepository.findById(project.getDistrictId())
+                        .orElse(null);
+                if (district != null) {
+                    locationText = district.getNameKo();
+                }
+            }
+
+            // 3-3. 임베딩 텍스트 생성
+            String text = EmbeddingTextBuilder.build(
+                    project.getTitle(),
+                    project.getSummary(),
+                    positionNames,
+                    locationText
+            );
+
+            // 3-4. 벡터 생성
+            float[] queryVector = embeddingService.embed(text);
+
+            // 3-5. 유사 프로젝트 검색
+            List<Long> topIds = similarProjectService.searchIds(
+                    queryVector,
+                    limit + 10,
+                    project.getId().longValue()
+            );
+
+            List<Long> limitedIds = topIds.stream().limit(limit).toList();
+
+            if (!limitedIds.isEmpty()) {
+                List<Integer> idsInt = limitedIds.stream()
+                        .map(Long::intValue)
+                        .toList();
+
+                // 3-6. 프로젝트 카드 정보 조회
+                List<ProjectRepository.ProjectCardRow> cards = projectRepository.findCardsByIds(idsInt);
+
+                // 3-7. 순서 유지를 위한 Map 생성
+                Map<Integer, ProjectRepository.ProjectCardRow> cardMap = cards.stream()
+                        .collect(Collectors.toMap(
+                                ProjectRepository.ProjectCardRow::getProjectId,
+                                card -> card
+                        ));
+
+                // 3-8. 유사 프로젝트들의 포지션 정보 조회
+                Map<Integer, List<ProjectListDto.PositionBriefDto>> positionsMap =
+                        findPositionsByProjectIds(idsInt);
+
+                // 3-9. 순서를 유지하며 카드 DTO 생성
+                similarCards = idsInt.stream()
+                        .filter(cardMap::containsKey)
+                        .map(id -> {
+                            ProjectRepository.ProjectCardRow card = cardMap.get(id);
+                            List<SimilarProjectsDto.PositionBriefDto> positions =
+                                    positionsMap.getOrDefault(id, List.of()).stream()
+                                            .map(pos -> SimilarProjectsDto.PositionBriefDto.builder()
+                                                    .categoryName(pos.getCategoryName())
+                                                    .positionName(pos.getPositionName())
+                                                    .budget(pos.getBudget())
+                                                    .build())
+                                            .toList();
+
+                            return SimilarProjectsDto.SimilarProjectCardDto.builder()
+                                    .projectId(card.getProjectId())
+                                    .title(card.getTitle())
+                                    .thumbnailUrl(card.getThumbnailUrl())
+                                    .categoryName(card.getCategoryName())
+                                    .locationText(card.getLocationText())
+                                    .leaderNickname(card.getLeaderNickname())
+                                    .leaderProfileImageUrl(card.getLeaderProfileImageUrl())
+                                    .totalBudget(card.getTotalBudget())
+                                    .startAt(card.getStartAt() != null ?
+                                            card.getStartAt().toLocalDateTime() : null)
+                                    .endAt(card.getEndAt() != null ?
+                                            card.getEndAt().toLocalDateTime() : null)
+                                    .positions(positions)
+                                    .build();
+                        })
+                        .toList();
+            }
+        } catch (Exception e) {
+            log.warn("유사 프로젝트 조회 실패 - projectId: {}", projectId, e);
+        }
+
+        return SimilarProjectsDto.builder()
+                .baseProjectId(projectId)
+                .projects(similarCards)
+                .build();
     }
 
 }
