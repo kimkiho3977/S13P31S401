@@ -1,7 +1,8 @@
 // src/pages/project-post-detail/components/ApplyCheckModal.tsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
+import { getMyApplicationsForCheck } from '@/api/apply';
 
 interface ProjectPosition {
   projectPositionId: number;
@@ -26,11 +27,53 @@ interface ApplyCheckModalProps {
 export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalProps) {
   const navigate = useNavigate();
   const [selectedPosition, setSelectedPosition] = useState<ProjectPosition | null>(null);
+  const [appliedPositionIds, setAppliedPositionIds] = useState<Set<number>>(new Set());
+  const [isLoadingApplications, setIsLoadingApplications] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchAllApplications();
+    }
+  }, [isOpen]);
+
+  const fetchAllApplications = async () => {
+    try {
+      setIsLoadingApplications(true);
+      const appliedIds = new Set<number>();
+      let page = 0;
+      const size = 10;
+      let hasMore = true;
+
+      while (hasMore) {
+        const response = await getMyApplicationsForCheck({ page, size });
+
+        // 현재 페이지의 지원 내역에서 projectPositionId 수집
+        response.applications.forEach((app) => {
+          appliedIds.add(app.projectPositionId);
+        });
+
+        // 다음 페이지가 있는지 확인
+        const { totalPages } = response.pageInfo;
+        page += 1;
+        hasMore = page < totalPages;
+      }
+
+      setAppliedPositionIds(appliedIds);
+    } catch (error) {
+      console.error('지원 내역 조회 실패:', error);
+    } finally {
+      setIsLoadingApplications(false);
+    }
+  };
 
   if (!isOpen) return null;
 
   const handleConfirm = () => {
-    if (selectedPosition && !selectedPosition.isClosed) {
+    if (
+      selectedPosition &&
+      !selectedPosition.isClosed &&
+      !appliedPositionIds.has(selectedPosition.projectPositionId)
+    ) {
       console.log('Selected position:', selectedPosition);
       console.log('Position ID (for category mapping):', selectedPosition.positionId);
       console.log('Project Position ID (for API):', selectedPosition.projectPositionId);
@@ -46,6 +89,16 @@ export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalPro
         },
       });
     }
+  };
+
+  const isPositionDisabled = (position: ProjectPosition) => {
+    return position.isClosed || appliedPositionIds.has(position.projectPositionId);
+  };
+
+  const getPositionLabel = (position: ProjectPosition) => {
+    if (position.isClosed) return '모집마감';
+    if (appliedPositionIds.has(position.projectPositionId)) return '지원완료';
+    return null;
   };
 
   return (
@@ -78,42 +131,54 @@ export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalPro
         {/* Position Selection */}
         <div className="space-y-3">
           <label className="block text-sm font-semibold text-moas-gray-6">지원 포지션 선택</label>
-          <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
-            {project.positions.length > 0 ? (
-              project.positions.map((position) => (
-                <button
-                  key={position.projectPositionId}
-                  onClick={() => !position.isClosed && setSelectedPosition(position)}
-                  disabled={position.isClosed}
-                  className={`w-full px-4 py-3 rounded-lg border-2 font-semibold transition-all text-left ${
-                    position.isClosed
-                      ? 'border-moas-gray-3 bg-moas-gray-1 cursor-not-allowed opacity-60'
-                      : selectedPosition?.projectPositionId === position.projectPositionId
-                        ? 'border-moas-main bg-moas-main/10 text-moas-main'
-                        : 'border-moas-gray-3 text-moas-gray-6 hover:border-moas-gray-4'
-                  }`}
-                >
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                      <span>{position.positionName}</span>
-                      {position.isClosed && (
-                        <span className="px-2 py-1 bg-moas-gray-7 text-white text-xs font-medium rounded">
-                          모집마감
+
+          {isLoadingApplications ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-moas-main"></div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
+              {project.positions.length > 0 ? (
+                project.positions.map((position) => {
+                  const disabled = isPositionDisabled(position);
+                  const label = getPositionLabel(position);
+
+                  return (
+                    <button
+                      key={position.projectPositionId}
+                      onClick={() => !disabled && setSelectedPosition(position)}
+                      disabled={disabled}
+                      className={`w-full px-4 py-3 rounded-lg border-2 font-semibold transition-all text-left ${
+                        disabled
+                          ? 'border-moas-gray-3 bg-moas-gray-1 cursor-not-allowed opacity-60'
+                          : selectedPosition?.projectPositionId === position.projectPositionId
+                            ? 'border-moas-main bg-moas-main/10 text-moas-main'
+                            : 'border-moas-gray-3 text-moas-gray-6 hover:border-moas-gray-4'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-2">
+                          <span>{position.positionName}</span>
+                          {label && (
+                            <span className="px-2 py-1 bg-moas-gray-7 text-white text-xs font-medium rounded">
+                              {label}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-sm text-moas-gray-6">
+                          {position.budget.toLocaleString()}원
                         </span>
-                      )}
-                    </div>
-                    <span className="text-sm text-moas-gray-6">
-                      {position.budget.toLocaleString()}원
-                    </span>
-                  </div>
-                </button>
-              ))
-            ) : (
-              <p className="text-sm text-moas-gray-6 text-center py-4">
-                지원 가능한 포지션이 없습니다.
-              </p>
-            )}
-          </div>
+                      </div>
+                    </button>
+                  );
+                })
+              ) : (
+                <p className="text-sm text-moas-gray-6 text-center py-4">
+                  지원 가능한 포지션이 없습니다.
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Buttons */}
@@ -126,7 +191,7 @@ export function ApplyCheckModal({ isOpen, onClose, project }: ApplyCheckModalPro
           </button>
           <button
             onClick={handleConfirm}
-            disabled={!selectedPosition || selectedPosition.isClosed}
+            disabled={!selectedPosition || isPositionDisabled(selectedPosition)}
             className="flex-1 px-4 py-2 bg-moas-main text-white rounded-lg hover:bg-moas-main/90 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             확인
