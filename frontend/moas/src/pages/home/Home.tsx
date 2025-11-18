@@ -1,4 +1,4 @@
-// src/pages/Home.tsx (수정)
+// src/pages/Home.tsx
 import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -24,7 +24,6 @@ const Home = () => {
   const { getUserInfoFromStorage } = useAuth();
 
   const banners = [banner1, banner2];
-
   const totalSlides = banners.length;
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -50,6 +49,7 @@ const Home = () => {
         alert('로그인 후 이용 가능합니다.');
         return;
       }
+      navigate('/project-post', { state: { aiMode: true } });
       return;
     }
     navigate('/project-post', { state: { selectedTabIndex: tabIndex } });
