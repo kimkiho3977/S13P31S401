@@ -29,12 +29,12 @@ public class TypedDataResponse {
         private String type;
     }
 
-    // Message DTO를 스마트 컨트랙트의 ContractSignature 구조체와 일치시킴
     @Getter
     @Builder
     public static class Message {
         private String tokenId;
         private String title;
+        private String descriptionHash;
         private String leader;
         private String artist;
         private String totalAmount;
