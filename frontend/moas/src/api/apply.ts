@@ -109,6 +109,24 @@ export const getMyApplications = async (params: {
   return response.data;
 };
 
+/**
+ * 내 지원 현황 조회 v2 (지원 시 지원 이력이 있는지 확인 용도)
+ */
+export const getMyApplicationsForCheck = async (params?: {
+  status?: string;
+  page?: number;
+  size?: number;
+}): Promise<MyApplicationsResponse> => {
+  const response = await apiClient.get<MyApplicationsResponse>('/applications/me', {
+    params: {
+      page: params?.page ?? 0,
+      size: params?.size ?? 10,
+      status: params?.status,
+    },
+  });
+  return response.data;
+};
+
 export const cancelApplication = async (applicationId: number): Promise<void> => {
   await apiClient.delete(`/applications/${applicationId}`);
 };
