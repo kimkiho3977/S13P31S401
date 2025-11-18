@@ -26,6 +26,8 @@ services:
       context: ./frontend/moas
       args:
         - VITE_API_URL=http://54.180.99.55
+        - VITE_TOSS_CLIENT_KEY=${VITE_TOSS_CLIENT_KEY}
+        - VITE_WEB3_AUTH_KEY=${VITE_WEB3_AUTH_KEY}
     container_name: moas-frontend-admin
     ports:
       - "8090:80"
