@@ -112,9 +112,7 @@ export function HeaderIcon() {
 
   // Listen for SSE chat message events
   useEffect(() => {
-    const handleChatMessage = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const data = customEvent.detail;
+    const handleChatMessage = () => {
 
       // console.log('💬 Chat message event in HeaderIcon:', data);
 
