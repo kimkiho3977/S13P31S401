@@ -1,12 +1,11 @@
 // src/pages/artist-project-list/ArtistProjectList.tsx
-
 import { useState, useEffect, useMemo } from 'react';
 import { ProjectListCard } from './components/ProjectListCard';
 import { NFTCardSimple } from '../contract-list/components/NFTCardSimple';
 import { ContractStatusGuide } from './components/ContractStatusGuide';
 import { ContractDetailModal } from './components/ContractDetailModal';
 import { ApplicationViewModal } from './components/ApplicationViewModal';
-import { ArtistSidebar } from './components/ArtistSidebar';
+import { SectionTabs } from './components/SectionTabs';
 import { Pagination } from './components/Pagination';
 import { FilterButton } from './components/FilterButton';
 import type { Section, ApplicationStatus, ContractFilterType, ApplicationProject } from './types';
@@ -47,7 +46,6 @@ function ArtistProjectList() {
     setSelectedApplicationId(null);
   };
 
-  // 지원 현황 필터별 개수 계산
   const applicationCounts = useMemo(() => {
     return {
       all: allApplications.length,
@@ -57,7 +55,6 @@ function ArtistProjectList() {
     };
   }, [allApplications]);
 
-  // 계약 현황 필터별 개수 계산
   const contractCounts = useMemo(() => {
     const counts = {
       BEFORE_START: 0,
@@ -107,7 +104,6 @@ function ArtistProjectList() {
     }
   }, [contractFilter, currentPage]);
 
-  // 전체 지원 데이터 가져오기 (개수 계산용)
   const fetchAllApplications = async () => {
     try {
       const response = await getMyApplications({
@@ -121,7 +117,6 @@ function ArtistProjectList() {
     }
   };
 
-  // 전체 계약 데이터 가져오기 (개수 계산용)
   const fetchAllContracts = async () => {
     try {
       const response = await getContracts();
@@ -221,8 +216,6 @@ function ArtistProjectList() {
   const currentFilter = activeSection === 'applications' ? applicationFilter : contractFilter;
   const currentCounts = activeSection === 'applications' ? applicationCounts : contractCounts;
 
-  const totalContractCount = allContracts.length;
-
   return (
     <div className="min-h-screen bg-white">
       <header className="w-full py-0 px-0">
@@ -232,15 +225,10 @@ function ArtistProjectList() {
         />
       </header>
 
-      <div className="flex px-0">
-        <ArtistSidebar
-          activeSection={activeSection}
-          onSectionChange={handleSectionChange}
-          applicationCount={applicationCounts.all}
-          contractCount={totalContractCount}
-        />
+      <div className="px-0 pt-8">
+        <SectionTabs activeSection={activeSection} onSectionChange={handleSectionChange} />
 
-        <main className="flex-1 py-4 pl-4">
+        <main className="py-0">
           <div className="mb-4 flex gap-2">
             {currentFilters.map((filter) => (
               <FilterButton
