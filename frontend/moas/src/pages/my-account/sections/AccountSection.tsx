@@ -4,9 +4,17 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import apiClient from '@/api/axios';
 import { useAuth } from '@/hooks/useAuth';
-import type { Pagination, Summary, Transaction, TransactionsResponse } from '@/types/account';
+import type {
+  Pagination as PaginationType,
+  Summary,
+  Transaction,
+  TransactionsResponse,
+} from '@/types/account';
 import { formatFullDateAndTime } from '@/lib/dateUtils';
 import { formatAmount } from '@/lib/numberUtils';
+
+const PAGE_SIZE = 10;
+const FIRST_PAGE = 0;
 
 interface CanceledContract {
   contractId: number;
@@ -33,7 +41,7 @@ interface CanceledContract {
 
 interface CanceledContractsResponse {
   contracts: CanceledContract[];
-  pagination: Pagination;
+  pagination: PaginationType;
 }
 
 type TabType = 'transactions' | 'canceled';
@@ -59,24 +67,24 @@ const AccountSection = () => {
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [pagination, setPagination] = useState<Pagination>({
-    page: 0,
-    size: 10,
+  const [pagination, setPagination] = useState<PaginationType>({
+    page: FIRST_PAGE,
+    size: PAGE_SIZE,
     totalElements: 0,
     totalPages: 0,
   });
 
-  const [currentPage, setCurrentPage] = useState(0);
+  const [currentPage, setCurrentPage] = useState(FIRST_PAGE);
 
   // Canceled contracts state
   const [canceledContracts, setCanceledContracts] = useState<CanceledContract[]>([]);
-  const [canceledPagination, setCanceledPagination] = useState<Pagination>({
-    page: 0,
-    size: 10,
+  const [canceledPagination, setCanceledPagination] = useState<PaginationType>({
+    page: FIRST_PAGE,
+    size: PAGE_SIZE,
     totalElements: 0,
     totalPages: 0,
   });
-  const [canceledCurrentPage, setCanceledCurrentPage] = useState(0);
+  const [canceledCurrentPage, setCanceledCurrentPage] = useState(FIRST_PAGE);
   const [canceledFilter, setCanceledFilter] = useState<CanceledFilterType>('ALL');
   const [canceledLoading, setCanceledLoading] = useState(false);
 
@@ -89,7 +97,7 @@ const AccountSection = () => {
   }, [location.pathname]);
 
   // 거래 내역 조회
-  const fetchTransactions = async (page: number = 0) => {
+  const fetchTransactions = async (page: number = FIRST_PAGE) => {
     try {
       setLoading(true);
       setError(null);
@@ -97,7 +105,7 @@ const AccountSection = () => {
       const response = await apiClient.get<TransactionsResponse>('/members/me/transactions', {
         params: {
           page,
-          size: 10,
+          size: PAGE_SIZE,
         },
       });
 
@@ -116,14 +124,14 @@ const AccountSection = () => {
   };
 
   // 취소된 계약 조회
-  const fetchCanceledContracts = async (page: number = 0, status?: string) => {
+  const fetchCanceledContracts = async (page: number = FIRST_PAGE, status?: string) => {
     try {
       setCanceledLoading(true);
       setError(null);
 
       const params: any = {
         page,
-        size: 10,
+        size: PAGE_SIZE,
       };
 
       if (status && status !== 'ALL') {
@@ -133,8 +141,6 @@ const AccountSection = () => {
       const response = await apiClient.get<CanceledContractsResponse>('/contracts/canceled', {
         params,
       });
-
-      // console.log('response.data', JSON.stringify(response.data, null, 2));
 
       setCanceledContracts(response.data.contracts);
 
@@ -146,11 +152,11 @@ const AccountSection = () => {
         // Fallback if API doesn't return pagination
         setCanceledPagination({
           page,
-          size: 10,
+          size: PAGE_SIZE,
           totalElements: response.data.contracts.length,
           totalPages: 1,
         });
-        setCanceledCurrentPage(0);
+        setCanceledCurrentPage(FIRST_PAGE);
       }
     } catch (err: any) {
       console.error('Failed to fetch canceled contracts:', err);
@@ -162,9 +168,9 @@ const AccountSection = () => {
 
   useEffect(() => {
     if (activeTab === 'transactions') {
-      fetchTransactions(0);
+      fetchTransactions(FIRST_PAGE);
     } else {
-      fetchCanceledContracts(0, canceledFilter === 'ALL' ? undefined : canceledFilter);
+      fetchCanceledContracts(FIRST_PAGE, canceledFilter === 'ALL' ? undefined : canceledFilter);
     }
   }, [activeTab, canceledFilter]);
 
@@ -179,7 +185,7 @@ const AccountSection = () => {
 
   // 페이지 변경 핸들러 (거래 내역)
   const handlePageChange = (newPage: number) => {
-    if (newPage >= 0 && newPage < pagination.totalPages) {
+    if (newPage >= FIRST_PAGE && newPage < pagination.totalPages) {
       fetchTransactions(newPage);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -187,7 +193,7 @@ const AccountSection = () => {
 
   // 페이지 변경 핸들러 (취소된 계약)
   const handleCanceledPageChange = (newPage: number) => {
-    if (newPage >= 0 && newPage < canceledPagination.totalPages) {
+    if (newPage >= FIRST_PAGE && newPage < canceledPagination.totalPages) {
       fetchCanceledContracts(newPage, canceledFilter === 'ALL' ? undefined : canceledFilter);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -214,11 +220,11 @@ const AccountSection = () => {
   const getPageNumbers = () => {
     const pages = [];
     const showPages = 5;
-    let startPage = Math.max(0, currentPage - Math.floor(showPages / 2));
+    let startPage = Math.max(FIRST_PAGE, currentPage - Math.floor(showPages / 2));
     let endPage = Math.min(pagination.totalPages - 1, startPage + showPages - 1);
 
     if (endPage - startPage < showPages - 1) {
-      startPage = Math.max(0, endPage - showPages + 1);
+      startPage = Math.max(FIRST_PAGE, endPage - showPages + 1);
     }
 
     for (let i = startPage; i <= endPage; i++) {
@@ -231,11 +237,11 @@ const AccountSection = () => {
   const getCanceledPageNumbers = () => {
     const pages = [];
     const showPages = 5;
-    let startPage = Math.max(0, canceledCurrentPage - Math.floor(showPages / 2));
+    let startPage = Math.max(FIRST_PAGE, canceledCurrentPage - Math.floor(showPages / 2));
     let endPage = Math.min(canceledPagination.totalPages - 1, startPage + showPages - 1);
 
     if (endPage - startPage < showPages - 1) {
-      startPage = Math.max(0, endPage - showPages + 1);
+      startPage = Math.max(FIRST_PAGE, endPage - showPages + 1);
     }
 
     for (let i = startPage; i <= endPage; i++) {
@@ -261,7 +267,7 @@ const AccountSection = () => {
         <div className="text-center">
           <p className="text-red-600 mb-4">{error}</p>
           <button
-            onClick={() => fetchTransactions(0)}
+            onClick={() => fetchTransactions(FIRST_PAGE)}
             className="px-4 py-2 bg-primary-yellow text-white rounded-lg hover:bg-blue-600"
           >
             다시 시도
@@ -273,6 +279,7 @@ const AccountSection = () => {
 
   return (
     <div className="flex-1 flex flex-col space-y-6 font-pretendard">
+      <h1 className="text-3xl font-bold mb-6">내 계좌</h1>
       {/* Tab Navigation */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="flex border-b border-gray-200">
@@ -407,7 +414,7 @@ const AccountSection = () => {
             <div className="flex items-center justify-center gap-2 pb-8">
               <button
                 onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 0}
+                disabled={currentPage === FIRST_PAGE}
                 className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -498,7 +505,10 @@ const AccountSection = () => {
                 <p className="text-red-600 mb-4">{error}</p>
                 <button
                   onClick={() =>
-                    fetchCanceledContracts(0, canceledFilter === 'ALL' ? undefined : canceledFilter)
+                    fetchCanceledContracts(
+                      FIRST_PAGE,
+                      canceledFilter === 'ALL' ? undefined : canceledFilter,
+                    )
                   }
                   className="px-4 py-2 bg-primary-yellow text-white rounded-lg hover:bg-yellow-500"
                 >
@@ -565,7 +575,7 @@ const AccountSection = () => {
             <div className="flex items-center justify-center gap-2 pb-8">
               <button
                 onClick={() => handleCanceledPageChange(canceledCurrentPage - 1)}
-                disabled={canceledCurrentPage === 0}
+                disabled={canceledCurrentPage === FIRST_PAGE}
                 className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />

@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 // 기존 페이지 임포트
 import ApplicantListPage from '@/pages/applicant-list/ApplicantListPage';
+import ArtistProjectList from '@/pages/artist-project-list/ArtistProjectList';
 import { ChatLayout } from '@/components/layout';
 import { ChatPage } from '@/pages/chat';
 import ContractDraftPage from '@/pages/contract-draft/ContractDraftPage';
@@ -10,6 +11,8 @@ import ContractList from '@/pages/contract-list/ContractList';
 import ContractViewPage from '@/pages/contract-view/ContractViewPage';
 import HelpPage from '@/pages/help/HelpPage';
 import Home from '@/pages/home/Home';
+import InquiryDetail from '@/pages/help/InquiryDetail';
+import InquiryEdit from '@/pages/help/InquiryEdit';
 import LeaderProjectEdit from '@/pages/leader-project-edit/LeaderProjectEdit';
 import LeaderProjectList from '@/pages/leader-project-list/LeaderProjectList';
 import LeaderProjectPost from '@/pages/leader-project-post/LeaderProjectPost';
@@ -19,17 +22,15 @@ import { AccountSection, MainAccountSection, MyReviewsSection } from '@/pages/my
 import MyBookmark from '@/pages/project-post/MyBookmark';
 import MyPortfolio from '@/pages/portfolio/my-portfolio/MyPortfolio';
 import NotFound from '@/pages/NotFound.tsx';
+import PaymentSuccessPage from '@/pages/payment/PaymentSuccessPage';
+import PaymentFailPage from '@/pages/payment/PaymentFailPage';
 import PortfolioEditor from '@/pages/portfolio/portfolio-editor/PortfolioEditor';
+import { ProfilePage } from '@/pages/profile';
 import ProjectPostDetail from '@/pages/project-post-detail/ProjectPostDetail';
 import ProjectPostMain from '@/pages/project-post/ProjectPostMain';
 import { ProjectApplyPage } from '@/pages/project-apply/ProjectApplyPage';
-import ArtistProjectList from '@/pages/artist-project-list/ArtistProjectList';
 import SelectRole from '@/pages/sign-up/SelectRole';
 import SetupMyProfile from '@/pages/sign-up/SetupMyProfile';
-import PaymentSuccessPage from '@/pages/payment/PaymentSuccessPage';
-import PaymentFailPage from '@/pages/payment/PaymentFailPage';
-import InquiryEdit from '@/pages/help/InquiryEdit';
-import InquiryDetail from '@/pages/help/InquiryDetail';
 
 // 관리자 페이지 임포트
 import AdminLayout from '@/components/layout/AdminLayout';
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
       { path: 'my-bookmark', element: <MyBookmark /> },
       { path: 'leader-project-edit/:id', element: <LeaderProjectEdit /> },
       { path: 'leader-project-post', element: <LeaderProjectPost /> },
+      { path: 'profile/:id', element: <ProfilePage /> },
       {
         path: 'my-account',
         element: <MyAccountPage />,
