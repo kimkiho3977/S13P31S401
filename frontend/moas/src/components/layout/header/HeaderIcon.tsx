@@ -1,11 +1,8 @@
 // src/components/layout/HeaderIcon.tsx
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import NotiOn from '@/assets/header/noti_on.png';
-import NotiOff from '@/assets/header/noti_off.png';
-import ChatOff from '@/assets/header/chat_off.png';
-import Bookmark from '@/assets/header/bookmark.png';
 import { useAuth } from '@/hooks/useAuth';
+import { useChatUnreadStore } from '@/store/chatUnreadStore';
 import { NotificationModal } from '../../layout/notification/NotificationModal';
 import {
   getNotifications,
@@ -14,6 +11,12 @@ import {
   processNotification,
   type ProcessedNotification,
 } from '@/api/notification';
+
+import NotiOn from '@/assets/header/noti_on.png';
+import NotiOff from '@/assets/header/noti_off.png';
+import ChatOn from '@/assets/header/chat_on.png';
+import ChatOff from '@/assets/header/chat_off.png';
+import Bookmark from '@/assets/header/bookmark.png';
 
 const NOTIFICATION_FETCH_KEY = 'lastNotificationFetch';
 const NOTIFICATION_CACHE_KEY = 'cachedNotifications';
@@ -24,7 +27,10 @@ export function HeaderIcon() {
   const location = useLocation();
   const { getUserInfoFromStorage } = useAuth();
   const userInfo = getUserInfoFromStorage();
-  //const role = userInfo?.role; // 리더 조건은 이제 북마크에 사용되지 않음
+
+  // Chat unread state from store
+  const hasUnreadChat = useChatUnreadStore((state) => state.hasUnread);
+  const checkUnreadMessages = useChatUnreadStore((state) => state.checkUnreadMessages);
 
   // 알림 모달 상태
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -48,7 +54,6 @@ export function HeaderIcon() {
         const validNotifications = (parsedNotifications as (ProcessedNotification | null)[]).filter(
           (notif): notif is ProcessedNotification => notif !== null,
         );
-
         setNotifications(validNotifications);
       }
     } catch (error) {
@@ -84,7 +89,6 @@ export function HeaderIcon() {
       const processedNotifications = processedNotificationsWithNull.filter(
         (notif): notif is ProcessedNotification => notif !== null,
       );
-
       setNotifications(processedNotifications);
 
       // 로컬스토리지에 저장
@@ -99,6 +103,35 @@ export function HeaderIcon() {
     }
   };
 
+  // Check for unread chat messages on mount
+  useEffect(() => {
+    if (userInfo?.memberId) {
+      checkUnreadMessages();
+    }
+  }, [userInfo?.memberId, checkUnreadMessages]);
+
+  // Listen for SSE chat message events
+  useEffect(() => {
+    const handleChatMessage = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const data = customEvent.detail;
+
+      console.log('💬 Chat message event in HeaderIcon:', data);
+
+      // Only show indicator if not currently on chat page
+      if (!location.pathname.includes('/chat')) {
+        // Check unread messages to update the indicator
+        checkUnreadMessages();
+      }
+    };
+
+    window.addEventListener('sse-chat-message', handleChatMessage);
+
+    return () => {
+      window.removeEventListener('sse-chat-message', handleChatMessage);
+    };
+  }, [location.pathname, checkUnreadMessages]);
+
   // 초기 로딩 (로그인 시 & 새로고침 시)
   useEffect(() => {
     // 먼저 캐시된 알림 로드
@@ -107,7 +140,6 @@ export function HeaderIcon() {
     const shouldFetch = () => {
       const lastFetch = localStorage.getItem(NOTIFICATION_FETCH_KEY);
       if (!lastFetch) return true; // 처음 로드
-
       const lastFetchTime = parseInt(lastFetch, 10);
       const now = Date.now();
       return now - lastFetchTime >= FETCH_INTERVAL; // 1분 이상 차이
@@ -117,17 +149,14 @@ export function HeaderIcon() {
       fetchNotifications();
     }
 
-    // 페이지 리로드 시 애니메이션 실행 (루트 경로인 경우에만)
+    // 페이지 리로드 시 알림 아이콘 애니메이션
     if (location.pathname === '/') {
       // 약간의 딜레이 후 애니메이션 시작
       const timer = setTimeout(() => {
         setShouldAnimate(true);
         // 애니메이션 완료 후 상태 리셋 (2초 = 한 번 바운스)
-        setTimeout(() => {
-          setShouldAnimate(false);
-        }, 2000);
+        setTimeout(() => setShouldAnimate(false), 2000);
       }, 300);
-
       return () => clearTimeout(timer);
     }
   }, [userInfo?.memberId]); // 로그인 사용자가 바뀔 때마다 실행
@@ -223,21 +252,21 @@ export function HeaderIcon() {
           />
         </div>
 
-        {/* 채팅 알림 아이콘 (기존 더미 데이터 사용) */}
+        {/* 채팅 알림 아이콘 - SSE 연동 */}
         <div className="relative">
           <button
             onClick={handleChatClick}
             className="flex items-center focus:outline-none relative"
           >
             <img
-              src={ChatOff}
+              src={hasUnreadChat ? ChatOn : ChatOff}
               alt="chat icon"
               className="h-6 w-auto transition-opacity duration-200"
             />
           </button>
         </div>
 
-        {/* 북마크 아이콘 - 모든 사용자에게 표시되도록 조건 제거 */}
+        {/* 북마크 아이콘 */}
         <button onClick={handleBookmarkClick} className="flex items-center focus:outline-none">
           <img
             src={Bookmark}

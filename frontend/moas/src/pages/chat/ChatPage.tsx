@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import defaultProfileIcon from '@/assets/header/default_profile/default_profile_1.png';
 import {
   ArrowLeft,
   Download,
@@ -27,6 +26,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { formatTime } from '@/lib/timeUtils';
 import { formatDate, parseJavaLocalDateTime } from '@/lib/dateUtils';
 import { formatFileSize } from '@/lib/fileUtils';
+import { useChatUnreadStore } from '@/store/chatUnreadStore';
+
+import defaultProfileIcon from '@/assets/header/default_profile/default_profile_1.png';
 
 // TODO: 메시지 무한 스크롤
 // TODO: isMobileView 일 때, 선택된 방이 없으면 방 목록 표시하기
@@ -34,7 +36,6 @@ import { formatFileSize } from '@/lib/fileUtils';
 // TODO: change selectedRoom to selectedRoomId?
 // TODO: 채팅방이 열려있을 때, 새로운 메시지가 오면 왼쪽 빨간색 알림수 생기면 안됨
 
-// New type for pending chat info
 interface PendingChatInfo {
   projectId: number;
   otherMemberId: number;
@@ -44,10 +45,11 @@ interface PendingChatInfo {
 }
 
 const ChatPage: React.FC = () => {
-  // const isSSEConnected = useSSEStore((state) => state.isConnected);
   const navigate = useNavigate();
   const { projectId, otherMemberId, projectTitle, otherMemberName, otherMemberProfileUrl } =
     useLocation().state || {};
+
+  const markAsViewed = useChatUnreadStore((state) => state.markAsViewed);
 
   const { getUserInfoFromStorage } = useAuth();
   const userInfo = getUserInfoFromStorage();
@@ -80,24 +82,37 @@ const ChatPage: React.FC = () => {
 
   const menuRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
+  // Clear unread indicator when chat page is opened
+  useEffect(() => {
+    markAsViewed();
+  }, [markAsViewed]);
+
+  // Also update the SSE chat message handler to not increment unread count
+  // if the message is for the currently selected room
+
   // Listen for SSE events via custom events
   useEffect(() => {
-    const handleChatMessage = (event: CustomEvent) => {
-      const data = event.detail;
+    const handleChatMessage = async (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const data = customEvent.detail;
 
-      // Silently update chat rooms list
-      loadChatRooms(true);
+      await loadChatRooms(true);
 
-      // If viewing this room, silently reload messages
       if (selectedRoomRef.current && selectedRoomRef.current.chatroomId === data.roomId) {
         loadMessages(data.roomId, true);
+
+        setChatRooms((prev) =>
+          prev.map((room) =>
+            room.chatroomId === data.roomId ? { ...room, unreadCount: 0 } : room,
+          ),
+        );
       }
     };
 
-    const handleMessageRead = (event: CustomEvent) => {
-      const data = event.detail;
+    const handleMessageRead = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const data = customEvent.detail;
 
-      // Update messages to mark them as read
       if (selectedRoomRef.current && selectedRoomRef.current.chatroomId === data.roomId) {
         setMessages((prevMessages) =>
           prevMessages.map((msg) =>
@@ -107,12 +122,12 @@ const ChatPage: React.FC = () => {
       }
     };
 
-    window.addEventListener('sse-chat-message', handleChatMessage as EventListener);
-    window.addEventListener('sse-message-read', handleMessageRead as EventListener);
+    window.addEventListener('sse-chat-message', handleChatMessage);
+    window.addEventListener('sse-message-read', handleMessageRead);
 
     return () => {
-      window.removeEventListener('sse-chat-message', handleChatMessage as EventListener);
-      window.removeEventListener('sse-message-read', handleMessageRead as EventListener);
+      window.removeEventListener('sse-chat-message', handleChatMessage);
+      window.removeEventListener('sse-message-read', handleMessageRead);
     };
   }, []);
 
@@ -152,6 +167,8 @@ const ChatPage: React.FC = () => {
         ...room,
         lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
       }));
+
+      // console.log('loadChatRooms roomsWithDates', JSON.stringify(roomsWithDates, null, 2));
 
       setChatRooms(roomsWithDates);
     } catch (err: any) {
@@ -206,6 +223,9 @@ const ChatPage: React.FC = () => {
           ...room,
           lastMessageAt: room.lastMessageAt ? parseJavaLocalDateTime(room.lastMessageAt) : null,
         }));
+
+        // console.log('initializeChat roomsWithDates', JSON.stringify(roomsWithDates, null, 2));
+
         setChatRooms(roomsWithDates);
 
         // If navigating with state to start a new chat
@@ -309,6 +329,14 @@ const ChatPage: React.FC = () => {
   const handleRoomSelect = (room: ChatRoom) => {
     setSelectedRoom(room);
     setPendingChat(null);
+
+    // Optimistically clear unread count for this room
+    if (room.unreadCount > 0) {
+      setChatRooms((prev) =>
+        prev.map((r) => (r.chatroomId === room.chatroomId ? { ...r, unreadCount: 0 } : r)),
+      );
+    }
+
     if (isMobileView) {
       setShowRoomList(false);
     }
@@ -345,10 +373,10 @@ const ChatPage: React.FC = () => {
   };
 
   // 프로필 보기 핸들러
-  const handleViewProfile = (otherMemberId: number) => {
+  const handleViewProfile = (memberId: number) => {
     setShowMenu(false);
     setShownMenuRoomId(null);
-    navigate(`/profile/${otherMemberId}`);
+    navigate(`/profile/${memberId}`);
   };
 
   // 새 채팅방 생성 후 메시지 전송
@@ -569,7 +597,7 @@ const ChatPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-gray-50 font-pretendard">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary-yellow" />
       </div>
     );
   }
@@ -627,17 +655,11 @@ const ChatPage: React.FC = () => {
                   <div className="flex items-start gap-3">
                     <div className="relative shrink-0">
                       <div className="w-12 h-12 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden shrink-0">
-                        {room.otherMemberProfileUrl ? (
-                          <img
-                            src={room.otherMemberProfileUrl}
-                            alt={room.otherMemberName}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-white text-xl font-semibold">
-                            {room.otherMemberName?.charAt(0) || '?'}
-                          </span>
-                        )}
+                        <img
+                          src={room?.otherMemberProfileUrl || defaultProfileIcon}
+                          alt={room?.otherMemberName}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                       {room.unreadCount > 0 && (
                         <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center">
@@ -747,27 +769,19 @@ const ChatPage: React.FC = () => {
             {isMobileView && (
               <div className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
                 <div className="flex items-center gap-3">
-                  {isMobileView && (
-                    <button onClick={handleBackToList} className="p-2 hover:bg-gray-100 rounded-lg">
-                      <ArrowLeft className="w-5 h-5" />
-                    </button>
-                  )}
+                  <button onClick={handleBackToList} className="p-2 hover:bg-gray-100 rounded-lg">
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
                   <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden">
-                    {pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl ? (
-                      <img
-                        src={
-                          pendingChat?.otherMemberProfileUrl || selectedRoom?.otherMemberProfileUrl
-                        }
-                        alt={pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-white text-lg font-semibold">
-                        {(pendingChat?.otherMemberName || selectedRoom?.otherMemberName)?.charAt(
-                          0,
-                        ) || '?'}
-                      </span>
-                    )}
+                    <img
+                      src={
+                        pendingChat?.otherMemberProfileUrl ||
+                        selectedRoom?.otherMemberProfileUrl ||
+                        defaultProfileIcon
+                      }
+                      alt={pendingChat?.otherMemberName || selectedRoom?.otherMemberName}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                   <div>
                     <h2 className="font-semibold text-gray-900">
@@ -776,14 +790,6 @@ const ChatPage: React.FC = () => {
                     <p className="text-sm text-gray-600">
                       {pendingChat?.projectTitle || selectedRoom?.projectTitle}
                     </p>
-                    {/* <div className="flex items-center gap-2 ml-auto mr-4">
-                      <div
-                        className={`w-2 h-2 rounded-full ${isSSEConnected ? 'bg-green-500' : 'bg-red-500'}`}
-                      />
-                      <span className="text-xs text-gray-500">
-                        {isSSEConnected ? '실시간 연결됨' : '연결 안됨'}
-                      </span>
-                    </div> */}
                   </div>
                 </div>
 
@@ -851,18 +857,12 @@ const ChatPage: React.FC = () => {
                         className={`flex items-end gap-2 ${isMyMessage ? 'flex-row-reverse' : ''}`}
                       >
                         {!isMyMessage && (
-                          <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden flex-shrink-0">
-                            {msg.senderProfileUrl ? (
-                              <img
-                                src={msg.senderProfileUrl}
-                                alt={msg.senderName}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-white text-sm font-semibold">
-                                {msg.senderName?.charAt(0) || '?'}
-                              </span>
-                            )}
+                          <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden shrink-0">
+                            <img
+                              src={msg.senderProfileUrl || defaultProfileIcon}
+                              alt={msg.senderName}
+                              className="w-full h-full object-cover"
+                            />
                           </div>
                         )}
 
@@ -1005,7 +1005,7 @@ const ChatPage: React.FC = () => {
                     }}
                     disabled={selectedRoom ? !canSendMessage : false}
                     placeholder="메시지를 입력하세요..."
-                    className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary-yellow focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                     rows={1}
                     style={{ maxHeight: '120px' }}
                   />
@@ -1021,7 +1021,7 @@ const ChatPage: React.FC = () => {
                     (selectedRoom && !canSendMessage) ||
                     sending
                   }
-                  className="flex items-center justify-center w-12 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors shrink-0"
+                  className="flex items-center justify-center w-12 bg-primary-yellow text-white rounded-lg hover:bg-amber-400 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors shrink-0"
                 >
                   {sending ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
