@@ -115,7 +115,7 @@ export function Header() {
             clearBookmarksFromStorage();
             const bookmarks = await getMyBookmarks();
             saveBookmarksToStorage(bookmarks);
-            console.log('북마크 목록 로드 완료:', bookmarks);
+            // console.log('북마크 목록 로드 완료:', bookmarks);
           } catch (error) {
             console.error('북마크 목록 로드 실패:', error);
           }
@@ -170,7 +170,7 @@ export function Header() {
                 clearBookmarksFromStorage();
                 const bookmarks = await getMyBookmarks();
                 saveBookmarksToStorage(bookmarks);
-                console.log('북마크 목록 로드 완료:', bookmarks);
+                //console.log('북마크 목록 로드 완료:', bookmarks);
               } catch (error) {
                 console.error('북마크 목록 로드 실패:', error);
               }

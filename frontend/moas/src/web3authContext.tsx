@@ -3,8 +3,7 @@ import { WEB3AUTH_NETWORK, CHAIN_NAMESPACES } from '@web3auth/modal';
 // IMP END - Quick Start
 
 // IMP START - Dashboard Registration
-const clientId =
-  'BNjjVIAZ7y0BMQ4R78yUFEgylYK8zDDasRRSXOlzVvIz7HUZ6fLR2Tv4hMqSSVu51OCxJaxSLxhN1i0MRH-DXbU';
+const clientId = import.meta.env.VITE_WEB3_AUTH_KEY;
 // IMP END - Dashboard Registration
 
 // IMP START - Config

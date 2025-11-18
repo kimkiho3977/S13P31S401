@@ -5,6 +5,7 @@ import { MarkdownViewer } from '@/components/ui/MarkdownViewer';
 interface RecruitArtist {
   role: string;
   budget: number;
+  isClosed?: boolean;
 }
 
 interface ProjectPostInfoProps {
@@ -33,7 +34,14 @@ export function ProjectPostInfo({ description, recruitArtists }: ProjectPostInfo
               key={idx}
               className="flex items-center justify-between p-4 bg-moas-gray-1 rounded-lg"
             >
-              <span className="font-semibold text-moas-text">{artist.role}</span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-moas-text">{artist.role}</span>
+                {artist.isClosed && (
+                  <span className="px-2 py-1 bg-moas-gray-7 text-white text-xs font-medium rounded">
+                    모집마감
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-1 text-moas-text font-bold">
                 <span>{artist.budget.toLocaleString()}원</span>
               </div>

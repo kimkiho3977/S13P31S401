@@ -34,8 +34,7 @@ public class TransactionHistoryDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class LeaderSummaryDto {
-        private long totalPaymentAmount;
-        private long totalRefundAmount;
+        private long totalDepositAmount;
         private long totalAmount;
     }
 

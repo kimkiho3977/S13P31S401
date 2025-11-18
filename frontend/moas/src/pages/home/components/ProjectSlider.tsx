@@ -1,6 +1,5 @@
 // src/pages/Home/components/ProjectSlider.tsx
 import { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getProjects } from '@/api/project';
 import { ProjectCardSkeleton } from '@/pages/project-post/components/ProjectCardSkeleton';
 import type { SimilarProjectItem } from '@/types/project';
@@ -9,17 +8,16 @@ import { HomeProjectCard } from './HomeProjectCard';
 export function ProjectSlider() {
   const [projects, setProjects] = useState<SimilarProjectItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
+  const [startScroll, setStartScroll] = useState(false);
+  const [duplicatedProjects, setDuplicatedProjects] = useState<SimilarProjectItem[]>([]);
   const sectionRef = useRef<HTMLDivElement>(null);
-  const itemsPerPage = 4;
 
   useEffect(() => {
     const loadProjects = async () => {
       try {
         setIsLoading(true);
 
-        // 최소 1초 로딩 보장
         const [response] = await Promise.all([
           getProjects({
             page: 1,
@@ -29,7 +27,6 @@ export function ProjectSlider() {
           new Promise((resolve) => setTimeout(resolve, 1000)),
         ]);
 
-        // API 응답을 SimilarProjectItem 형식으로 변환
         const transformedProjects: SimilarProjectItem[] = response.items.map((item) => ({
           projectId: item.id,
           title: item.title,
@@ -39,8 +36,8 @@ export function ProjectSlider() {
           leaderNickname: item.leaderNickname,
           leaderProfileImageUrl: item.leaderProfileImageUrl,
           totalBudget: item.totalBudget,
-          startAt: new Date(item.startAt * 1000).toISOString(), // Unix timestamp to ISO
-          endAt: new Date(item.endAt * 1000).toISOString(), // Unix timestamp to ISO
+          startAt: new Date(item.startAt * 1000).toISOString(),
+          endAt: new Date(item.endAt * 1000).toISOString(),
           positions: item.positions.map((pos) => ({
             categoryName: pos.categoryName,
             positionName: pos.positionName,
@@ -49,6 +46,7 @@ export function ProjectSlider() {
         }));
 
         setProjects(transformedProjects);
+        setDuplicatedProjects([...transformedProjects, ...transformedProjects]);
       } catch (error) {
         console.error('프로젝트 목록 조회 실패:', error);
       } finally {
@@ -59,18 +57,20 @@ export function ProjectSlider() {
     loadProjects();
   }, []);
 
-  // IntersectionObserver로 뷰포트 진입 감지
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setIsVisible(true);
+            setTimeout(() => {
+              setStartScroll(true);
+            }, 1000);
           }
         });
       },
       {
-        threshold: 0.2,
+        threshold: 0.1,
       },
     );
 
@@ -85,19 +85,10 @@ export function ProjectSlider() {
     };
   }, []);
 
-  const totalPages = Math.ceil(projects.length / itemsPerPage);
-  const currentProjects = projects.slice(
-    currentPage * itemsPerPage,
-    (currentPage + 1) * itemsPerPage,
-  );
-
-  const handlePrev = () => {
-    setCurrentPage((prev) => (prev > 0 ? prev - 1 : totalPages - 1));
-  };
-
-  const handleNext = () => {
-    setCurrentPage((prev) => (prev < totalPages - 1 ? prev + 1 : 0));
-  };
+  const cardWidth = 280;
+  const gap = 24;
+  const totalWidth = (cardWidth + gap) * projects.length;
+  const animationDuration = totalWidth / 25;
 
   return (
     <div
@@ -106,32 +97,12 @@ export function ProjectSlider() {
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-32'
       }`}
     >
-      {/* 헤더 */}
       <div className="flex items-center justify-between mb-0">
         <h2 className="text-2xl font-medium text-moas-text font-pretendard">
           방금 올라온 프로젝트
         </h2>
-        <div className="flex items-center gap-1 mt-3">
-          <button
-            onClick={handlePrev}
-            disabled={isLoading}
-            className="w-10 h-6 rounded-md bg-moas-gray-2 flex items-center justify-center hover:bg-moas-gray-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            aria-label="이전"
-          >
-            <ChevronLeft className="w-5 h-5 text-moas-gray-7" />
-          </button>
-          <button
-            onClick={handleNext}
-            disabled={isLoading}
-            className="w-10 h-6 rounded-md bg-moas-gray-2 flex items-center justify-center hover:bg-moas-gray-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            aria-label="다음"
-          >
-            <ChevronRight className="w-5 h-5 text-moas-gray-7" />
-          </button>
-        </div>
       </div>
 
-      {/* 프로젝트 리스트 - 상단 여백 추가 */}
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-4">
           {[...Array(4)].map((_, idx) => (
@@ -139,35 +110,41 @@ export function ProjectSlider() {
           ))}
         </div>
       ) : (
-        <div className="relative overflow-visible pt-4">
+        <div className="relative overflow-hidden w-full pt-4">
+          <style>
+            {`
+              @keyframes scroll-left {
+                0% {
+                  transform: translateX(0);
+                }
+                100% {
+                  transform: translateX(-${totalWidth}px);
+                }
+              }
+              
+              .animate-scroll {
+                animation: scroll-left ${animationDuration}s linear infinite;
+              }
+              
+              .animate-scroll:hover {
+                animation-play-state: paused;
+              }
+            `}
+          </style>
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 transition-all duration-500 ease-in-out"
-            key={currentPage}
+            className={`flex gap-6 ${startScroll ? 'animate-scroll' : ''}`}
             style={{
-              animation: 'fadeIn 0.5s ease-in-out',
+              width: 'fit-content',
             }}
           >
-            {currentProjects.map((project) => (
-              <div key={project.projectId} className="w-full">
+            {duplicatedProjects.map((project, index) => (
+              <div key={`${project.projectId}-${index}`} style={{ width: '280px', flexShrink: 0 }}>
                 <HomeProjectCard project={project} />
               </div>
             ))}
           </div>
         </div>
       )}
-
-      <style>{`
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
     </div>
   );
 }

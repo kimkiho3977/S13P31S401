@@ -11,10 +11,17 @@ interface ApplicationViewModalProps {
   applicationId: number | null;
 }
 
-export function ApplicationViewModal({ isOpen, onClose, applicationId }: ApplicationViewModalProps) {
+export function ApplicationViewModal({
+  isOpen,
+  onClose,
+  applicationId,
+}: ApplicationViewModalProps) {
   const [application, setApplication] = useState<ApplicationDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // isDescriptionExpanded 상태는 사용되지 않으므로 제거합니다.
+  // const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
   useEffect(() => {
     if (isOpen && applicationId) {
@@ -33,8 +40,6 @@ export function ApplicationViewModal({ isOpen, onClose, applicationId }: Applica
     } catch (err: any) {
       console.error('Failed to fetch application details:', err);
       setError(err.response?.data?.message || '지원서 정보를 불러올 수 없습니다.');
-      // Optionally close the modal on error after a delay
-      // setTimeout(onClose, 2000);
     } finally {
       setLoading(false);
     }
@@ -43,18 +48,29 @@ export function ApplicationViewModal({ isOpen, onClose, applicationId }: Applica
   const handleClose = () => {
     setApplication(null);
     setError(null);
+    // setIsDescriptionExpanded(false); // 사용되지 않으므로 제거합니다.
     onClose();
   };
+
+  // truncateText 함수는 사용되지 않으므로 제거합니다.
+  // const truncateText = (text: string, maxLength: number) => {
+  //   if (text.length <= maxLength) return text;
+  //   return text.slice(0, maxLength) + '...';
+  // };
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 font-pretendard">
-      <div className="bg-white rounded-2xl w-[90vw] max-w-4xl h-[90vh] flex flex-col shadow-xl">
+      {/* 모달 크기 설정: h-[90vh]를 h-auto max-h-[90vh]로 변경하여 콘텐츠에 맞게 조절 */}
+      <div className="bg-white rounded-2xl w-[90vw] max-w-4xl h-auto max-h-[90vh] flex flex-col shadow-xl">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-moas-gray-3 shrink-0">
-          <h1 className="text-2xl font-bold text-gray-900">지원서 상세</h1>
-          <button onClick={handleClose} className="text-moas-gray-6 hover:text-moas-text transition-colors">
+        <div className="flex items-center justify-between p-4  border-b border-moas-gray-3 shrink-0">
+          <h1 className="text-2xl ms-2 font-bold text-gray-900">지원서 상세</h1>
+          <button
+            onClick={handleClose}
+            className="text-moas-gray-6 hover:text-moas-text transition-colors"
+          >
             <X className="w-6 h-6" />
           </button>
         </div>
@@ -77,7 +93,7 @@ export function ApplicationViewModal({ isOpen, onClose, applicationId }: Applica
             <main className="space-y-8">
               {/* 지원자 정보 */}
               <section>
-                <h2 className="text-xl font-semibold mb-4 border-b pb-3">지원자 정보</h2>
+                <h2 className="text-xl font-semibold mb-4 border-b pb-3">내 정보</h2>
                 <div className="flex items-center gap-4">
                   <img
                     src={application.applicant.profileImageUrl}
@@ -105,52 +121,71 @@ export function ApplicationViewModal({ isOpen, onClose, applicationId }: Applica
 
               {/* 제출한 포트폴리오 */}
               <section>
-                <h2 className="text-xl font-semibold mb-4 border-b pb-3">제출한 포트폴리오</h2>
-                <div className="mt-4">
-                  <h3 className="text-lg font-bold text-gray-900">{application.portfolio.title}</h3>
-                  <p className="text-sm text-gray-500 mt-1 mb-4">
-                    {application.portfolio.categoryName} &gt; {application.portfolio.positionName}
-                  </p>
-                  <p className="text-gray-700 mb-6 whitespace-pre-wrap leading-relaxed">
-                    {application.portfolio.description}
-                  </p>
-
+                <h2 className="text-xl font-semibold mb-4 border-b pb-3">제출 포트폴리오</h2>
+                <div className="mt-4 flex gap-6">
+                  {/* 왼쪽: 이미지 */}
                   {application.portfolio.images?.length > 0 && (
-                    <div className="mb-6">
-                      <h4 className="text-md font-semibold mb-3">이미지</h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="flex-shrink-0">
+                      <div className="grid grid-cols-1 gap-4">
                         {application.portfolio.images.map((img) => (
                           <img
                             key={img.imageId}
                             src={img.imageUrl}
                             alt={`portfolio-image-${img.imageId}`}
-                            className="rounded-lg object-cover w-full h-auto border"
+                            className="rounded-lg object-cover w-64 h-auto border"
                           />
                         ))}
                       </div>
                     </div>
                   )}
 
-                  {application.portfolio.files?.length > 0 && (
-                    <div>
-                      <h4 className="text-md font-semibold mb-3">첨부 파일</h4>
-                      <ul className="space-y-2">
-                        {application.portfolio.files.map((file) => (
-                          <li key={file.fileId} className="flex items-center">
-                            <a
-                              href={file.storedFileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline hover:text-blue-800 transition-colors"
-                            >
-                              {file.originalFileName}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
+                  {/* 오른쪽: 텍스트 정보 */}
+                  <div className="flex-1">
+                    <p className="text-sm text-gray-500 mb-2">
+                      {application.portfolio.categoryName} &gt; {application.portfolio.positionName}
+                    </p>
+
+                    {/* 포트폴리오명 라벨과 제목을 한 줄에 표시 */}
+                    <div className="mb-4 flex items-baseline gap-2">
+                      <span className="text-sm bg-gray-200 text-gray-800 px-3 py-1 rounded inline-block shrink-0">
+                        제목
+                      </span>
+                      <h3 className="text-lg font-bold text-gray-900 leading-snug">
+                        {application.portfolio.title}
+                      </h3>
                     </div>
-                  )}
+
+                    <div className="mb-4">
+                      <span className="text-sm bg-gray-100 text-gray-800 px-2 py-1 rounded inline-block">
+                        내용
+                      </span>
+                      <p className="text-gray-700 ms-2 whitespace-pre-wrap leading-relaxed mt-2">
+                        {application.portfolio.description}
+                      </p>
+                    </div>
+                  </div>
                 </div>
+
+                {/* 첨부 파일 */}
+                {application.portfolio.files?.length > 0 && (
+                  <div className="mt-6">
+                    <h4 className="text-md font-semibold mb-3">첨부 파일</h4>
+                    <ul className="space-y-2">
+                      {application.portfolio.files.map((file) => (
+                        <li key={file.fileId} className="flex items-center">
+                          <a
+                            href={file.storedFileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline hover:text-blue-800 transition-colors"
+                          >
+                            {file.originalFileName}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </section>
             </main>
           )}

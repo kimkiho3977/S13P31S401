@@ -18,6 +18,7 @@ import {
   removeBookmarkFromStorage,
 } from '@/pages/project-post/bookmarkUtils';
 import type { Project, ProjectItem } from '@/types/project';
+import { isAllDistrictCode, ALL_DISTRICTS_BY_PROVINCE } from '@/constants/regionUtils';
 
 export type SortOption = 'latest' | 'popular' | 'deadline' | 'postDate' | 'startDate' | 'reward';
 
@@ -76,7 +77,6 @@ function ProjectPostMain() {
       const query = location.state.searchQuery;
       setSearchQuery(query);
       handleSearch(1, query);
-      // state 초기화
       window.history.replaceState({}, document.title);
     }
   }, [location.state]);
@@ -85,7 +85,6 @@ function ProjectPostMain() {
   useEffect(() => {
     if (location.state?.selectedTabIndex !== undefined) {
       setSelectedTabIndex(location.state.selectedTabIndex);
-      // state 초기화
       window.history.replaceState({}, document.title);
     }
   }, [location.state?.selectedTabIndex]);
@@ -106,7 +105,6 @@ function ProjectPostMain() {
     setCurrentPage(page);
 
     try {
-      // 정렬 옵션을 API 파라미터로 변환
       const getSortParam = () => {
         switch (sortBy) {
           case 'popular':
@@ -122,6 +120,19 @@ function ProjectPostMain() {
         }
       };
 
+      // 선택된 지역을 실제 구/군 코드들로 변환
+      const expandedDistrictCodes: string[] = [];
+      selectedRegions.forEach((region) => {
+        if (isAllDistrictCode(region.districtCode)) {
+          // "전체" 옵션인 경우 해당 시/도의 모든 구/군 코드 추가
+          const allCodes = ALL_DISTRICTS_BY_PROVINCE[region.provinceCode] || [];
+          expandedDistrictCodes.push(...allCodes);
+        } else {
+          // 개별 구/군인 경우 해당 코드만 추가
+          expandedDistrictCodes.push(region.districtCode);
+        }
+      });
+
       const [response] = await Promise.all([
         getProjects({
           q: searchText.trim() || undefined,
@@ -131,8 +142,8 @@ function ProjectPostMain() {
               ? selectedRegions[0].provinceCode
               : undefined,
           districtCodes:
-            !isOnlineSelected && selectedRegions.length > 0
-              ? selectedRegions.map((r) => r.districtCode).join(',')
+            !isOnlineSelected && expandedDistrictCodes.length > 0
+              ? expandedDistrictCodes.join(',')
               : undefined,
           page: page,
           size: 16,
@@ -150,8 +161,6 @@ function ProjectPostMain() {
       }
 
       setProjects(filteredItems.map(convertToProject));
-
-      // API의 total 값 사용 (전체 결과 개수)
       setTotalCount(response.total);
       setTotalPages(Math.ceil(response.total / 16));
     } catch (error) {
@@ -166,13 +175,11 @@ function ProjectPostMain() {
     setSelectedPositions([]);
     setSelectedRegions([]);
     setIsOnlineSelected(false);
-    // 검색 결과 초기화
     setHasSearched(false);
     setProjects([]);
     setTotalCount(0);
     setCurrentPage(1);
     setTotalPages(1);
-    // 리셋 트리거 업데이트 (스켈레톤 표시를 위해)
     setResetTrigger((prev) => prev + 1);
   };
 
@@ -223,10 +230,8 @@ function ProjectPostMain() {
     setSelectedProjectId(null);
   };
 
-  // 탭 변경 핸들러 - 검색 결과 초기화
   const handleTabChange = (newTabIndex: number) => {
     setSelectedTabIndex(newTabIndex);
-    // 검색 결과 초기화
     setHasSearched(false);
     setProjects([]);
     setTotalCount(0);
@@ -244,7 +249,6 @@ function ProjectPostMain() {
     return () => window.removeEventListener('keypress', handleKeyPress);
   }, [searchQuery, selectedPositions, selectedRegions, isOnlineSelected, sortBy]);
 
-  // 정렬 변경 시 자동 재검색
   useEffect(() => {
     if (hasSearched) {
       handleSearch(1);
@@ -274,7 +278,6 @@ function ProjectPostMain() {
         <FilterButtons onSearch={() => handleSearch(1)} onReset={handleReset} />
       </div>
 
-      {/* 검색 결과 섹션 - 검색했을 때만 표시 */}
       {hasSearched && (
         <div className="mt-4 mb-12">
           <ResultHeader totalCount={totalCount} sortBy={sortBy} onSortChange={handleSortChange} />
@@ -295,7 +298,6 @@ function ProjectPostMain() {
         </div>
       )}
 
-      {/* 지원 가능한 프로젝트 섹션 - 항상 표시 */}
       <div className={hasSearched ? 'mt-24' : 'mt-4'}>
         <AvailableProjectsSection
           onBookmark={handleBookmark}
@@ -304,7 +306,6 @@ function ProjectPostMain() {
         />
       </div>
 
-      {/* 북마크 확인 모달 */}
       <BookmarkConfirmationModal
         isOpen={showBookmarkModal}
         onConfirm={handleConfirmBookmark}
