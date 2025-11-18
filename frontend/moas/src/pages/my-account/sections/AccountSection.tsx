@@ -4,12 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import apiClient from '@/api/axios';
 import { useAuth } from '@/hooks/useAuth';
-import type {
-  Pagination as PaginationType,
-  Summary,
-  Transaction,
-  TransactionsResponse,
-} from '@/types/account';
+import type { Pagination, Summary, Transaction, TransactionsResponse } from '@/types/account';
 import { formatFullDateAndTime } from '@/lib/dateUtils';
 import { formatAmount } from '@/lib/numberUtils';
 
@@ -41,7 +36,7 @@ interface CanceledContract {
 
 interface CanceledContractsResponse {
   contracts: CanceledContract[];
-  pagination: PaginationType;
+  pagination: Pagination;
 }
 
 type TabType = 'transactions' | 'canceled';
@@ -67,7 +62,7 @@ const AccountSection = () => {
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [pagination, setPagination] = useState<PaginationType>({
+  const [pagination, setPagination] = useState<Pagination>({
     page: FIRST_PAGE,
     size: PAGE_SIZE,
     totalElements: 0,
@@ -78,7 +73,7 @@ const AccountSection = () => {
 
   // Canceled contracts state
   const [canceledContracts, setCanceledContracts] = useState<CanceledContract[]>([]);
-  const [canceledPagination, setCanceledPagination] = useState<PaginationType>({
+  const [canceledPagination, setCanceledPagination] = useState<Pagination>({
     page: FIRST_PAGE,
     size: PAGE_SIZE,
     totalElements: 0,
@@ -202,8 +197,8 @@ const AccountSection = () => {
   // 거래 타입에 따른 배지 스타일
   const getTypeBadge = (type: string) => {
     const badges: Record<string, { text: string; color: string }> = {
-      payment: { text: '결제', color: 'bg-blue-100 text-blue-700' },
-      refund: { text: '환불', color: 'bg-red-100 text-red-700' },
+      payment: { text: '입금', color: 'bg-blue-100 text-blue-700' },
+      fee: { text: '수수료', color: 'bg-orange-100 text-orange-700' },
       settlement: { text: '정산', color: 'bg-green-100 text-green-700' },
     };
     return badges[type] || { text: '기타', color: 'bg-gray-100 text-gray-700' };
@@ -268,7 +263,7 @@ const AccountSection = () => {
           <p className="text-red-600 mb-4">{error}</p>
           <button
             onClick={() => fetchTransactions(FIRST_PAGE)}
-            className="px-4 py-2 bg-primary-yellow text-white rounded-lg hover:bg-blue-600"
+            className="px-4 py-2 bg-primary-yellow text-white rounded-lg hover:bg-amber-400"
           >
             다시 시도
           </button>
@@ -279,7 +274,6 @@ const AccountSection = () => {
 
   return (
     <div className="flex-1 flex flex-col space-y-6 font-pretendard">
-      <h1 className="text-3xl font-bold mb-6">내 계좌</h1>
       {/* Tab Navigation */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="flex border-b border-gray-200">
@@ -314,21 +308,15 @@ const AccountSection = () => {
             <h2 className="text-xl font-bold mb-4">거래 요약</h2>
 
             {role === 'LEADER' && summary?.leaderSummary && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 bg-blue-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-1">총 결제 금액</p>
+                  <p className="text-sm text-gray-600 mb-1">총 정산 예정 금액</p>
                   <p className="text-2xl font-bold text-blue-600">
-                    {formatAmount(summary.leaderSummary.totalPaymentAmount)}원
-                  </p>
-                </div>
-                <div className="p-4 bg-red-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-1">총 환불 금액</p>
-                  <p className="text-2xl font-bold text-red-600">
-                    {formatAmount(summary.leaderSummary.totalRefundAmount)}원
+                    {formatAmount(summary.leaderSummary.totalDepositAmount)}원
                   </p>
                 </div>
                 <div className="p-4 bg-green-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-1">실 결제 금액</p>
+                  <p className="text-sm text-gray-600 mb-1">총 정산 완료 금액</p>
                   <p className="text-2xl font-bold text-green-600">
                     {formatAmount(summary.leaderSummary.totalAmount)}원
                   </p>
@@ -390,14 +378,16 @@ const AccountSection = () => {
                         <div className="text-right ml-4">
                           <p
                             className={`text-xl font-bold ${
-                              transaction.type === 'refund'
-                                ? 'text-red-600'
-                                : transaction.type === 'settlement'
-                                  ? 'text-green-600'
-                                  : 'text-blue-600'
+                              (role === 'LEADER' && transaction.type === 'payment') ||
+                              (role === 'ARTIST' && transaction.type === 'settlement')
+                                ? 'text-green-600'
+                                : 'text-red-600'
                             }`}
                           >
-                            {transaction.type === 'refund' ? '-' : '+'}
+                            {(role === 'LEADER' && transaction.type === 'payment') ||
+                            (role === 'ARTIST' && transaction.type === 'settlement')
+                              ? '+'
+                              : '-'}
                             {formatAmount(transaction.amount)}원
                           </p>
                         </div>

@@ -1,6 +1,5 @@
 export interface LeaderSummary {
-  totalPaymentAmount: number;
-  totalRefundAmount: number;
+  totalDepositAmount: number;
   totalAmount: number;
 }
 
@@ -15,7 +14,7 @@ export interface Summary {
 
 export interface Transaction {
   transactionId: number;
-  type: 'payment' | 'refund' | 'settlement';
+  type: 'payment' | 'fee' | 'settlement';
   amount: number;
   description: string;
   createdAt: string;
