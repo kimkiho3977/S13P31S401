@@ -72,7 +72,6 @@ export default function PaymentSuccessPage() {
         setTimeout(() => {
           navigate(`/contract/${contractId}`);
         }, 3000); // 3초 후 이동 (애니메이션 시간 고려)
-
       } catch (err: any) {
         console.error('[PaymentSuccess] Payment approval failed:', err);
         setError(err.response?.data?.message || '결제 최종 승인에 실패했습니다.');
@@ -83,11 +82,11 @@ export default function PaymentSuccessPage() {
   }, [searchParams, navigate]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-moas-white font-pretendard">
+    <div className="flex items-center justify-center font-pretendard">
       <div className="mx-4 w-full max-w-md">
         {error ? (
           // 실패 시 UI
-          <div className="flex flex-col items-center space-y-6 rounded-3xl bg-white p-12 shadow-lg">
+          <div className="flex flex-col items-center space-y-6 rounded-3xl bg-white p-12 shadow-lg mt-8 mb-4">
             <div className="flex h-32 w-32 items-center justify-center rounded-full bg-moas-error-bg">
               <span className="text-6xl">❌</span>
             </div>
@@ -102,9 +101,9 @@ export default function PaymentSuccessPage() {
           </div>
         ) : paymentConfirmed ? (
           // 결제 성공 시 UI
-          <div className="flex flex-col items-center space-y-6 rounded-3xl bg-white p-12 shadow-lg">
+          <div className="flex flex-col items-center space-y-6 rounded-3xl bg-white p-12 shadow-lg mt-8 mb-4">
             <div className="overflow-hidden mb-0" style={{ width: 200, height: 200 }}>
-              <div style={{ transform: "translateY(-34px) translateX(-30px)"}}>
+              <div style={{ transform: 'translateY(-34px) translateX(-30px)' }}>
                 <Lottie
                   loop={false}
                   animationData={successAnimation}

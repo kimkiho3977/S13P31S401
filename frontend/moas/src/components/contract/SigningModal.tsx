@@ -55,11 +55,14 @@ const formatAmount = (amount: number | undefined): string => {
 const formatDate = (dateString: string | undefined): string => {
   if (!dateString) return '';
   const date = new Date(dateString);
-  return date.toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).replace(/\. /g, '.').replace(/\.$/, '');
+  return date
+    .toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+    .replace(/\. /g, '.')
+    .replace(/\.$/, '');
 };
 
 interface SigningModalProps {
@@ -129,9 +132,10 @@ export function SigningModal({
   };
 
   // 역할에 따른 완료 메시지
-  const defaultCompletionMessage = userRole === 'ARTIST'
-    ? '리더의 최종 승인 후 계약이 체결되며, NFT 인증서 발행이 진행됩니다.'
-    : '결제 페이지로 이동하여 계약을 체결하세요.';
+  const defaultCompletionMessage =
+    userRole === 'ARTIST'
+      ? '리더의 최종 승인 후 계약이 체결되며, NFT 인증서 발행이 진행됩니다.'
+      : '결제 페이지로 이동하여 계약을 체결하세요.';
 
   // 3-1 자동 전환 (지갑 연결 중 → 지갑 연결 완료)
   useEffect(() => {
@@ -191,14 +195,22 @@ export function SigningModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div ref={modalRef} className="relative flex w-full max-w-5xl h-[95vh] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto">
+      <div
+        ref={modalRef}
+        className="relative flex w-full max-w-5xl max-h-[95vh] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto"
+      >
         {/* 닫기 버튼 */}
         <button
           onClick={onClose}
           className="absolute right-4 top-4 text-moas-gray-6 hover:text-moas-text transition-colors"
         >
           <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         </button>
 
@@ -209,29 +221,35 @@ export function SigningModal({
               { num: 1, label: '서명 안내' },
               { num: 2, label: '계약 내용 확인' },
               { num: 3, label: '지갑 서명' },
-              { num: 4, label: '서명 완료' }
+              { num: 4, label: '서명 완료' },
             ].map((stage, index) => (
               <div key={stage.num} className="flex items-center">
                 <div className="flex flex-col items-center">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold transition-all ${
-                    stage.num < signingStage
-                      ? 'bg-moas-main text-white'
-                      : stage.num === signingStage
-                      ? 'bg-moas-main text-white'
-                      : 'bg-moas-gray-3 text-moas-gray-6'
-                  }`}>
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold transition-all ${
+                      stage.num < signingStage
+                        ? 'bg-moas-main text-white'
+                        : stage.num === signingStage
+                          ? 'bg-moas-main text-white'
+                          : 'bg-moas-gray-3 text-moas-gray-6'
+                    }`}
+                  >
                     {stage.num < signingStage ? '✓' : stage.num}
                   </div>
-                  <p className={`mt-2 text-xs font-medium transition-all ${
-                    stage.num <= signingStage ? 'text-moas-text' : 'text-moas-gray-6'
-                  }`}>
+                  <p
+                    className={`mt-2 text-xs font-medium transition-all ${
+                      stage.num <= signingStage ? 'text-moas-text' : 'text-moas-gray-6'
+                    }`}
+                  >
                     {stage.label}
                   </p>
                 </div>
                 {index < 3 && (
-                  <div className={`h-0.5 w-16 mx-1 transition-all ${
-                    stage.num < signingStage ? 'bg-moas-main' : 'bg-moas-gray-3'
-                  }`} />
+                  <div
+                    className={`h-0.5 w-16 mx-1 mb-5.5 rounded-full transition-all ${
+                      stage.num < signingStage ? 'bg-moas-main' : 'bg-moas-gray-3'
+                    }`}
+                  />
                 )}
               </div>
             ))}
@@ -242,9 +260,9 @@ export function SigningModal({
         {signingStage === 1 && (
           <div className="flex flex-col items-center justify-center py-4">
             <h2 className="text-3xl font-bold text-moas-text mb-2">계약서 서명 안내</h2>
-            <div className="mb-6">
+            <div className="mb-0">
               <div className="overflow-hidden" style={{ width: 400, height: 280 }}>
-                <div style={{ transform: "translateY(-80px) translateX(-150px)"}}>
+                <div style={{ transform: 'translateY(-80px) translateX(-150px)' }}>
                   <Lottie
                     loop
                     animationData={animations.stage1}
@@ -255,7 +273,7 @@ export function SigningModal({
               </div>
             </div>
 
-            <p className="text-lg font-semibold text-moas-error text-center mb-8">
+            <p className="text-lg font-semibold text-moas-error text-center mb-2">
               본 서명은 블록체인에 EIP-712 표준으로 서명으로 영구 기록되며, <br />
               서명 후에는 수정이나 철회가 절대 불가능합니다.
             </p>
@@ -265,7 +283,7 @@ export function SigningModal({
                 setSigningStage(2);
                 modalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
+              className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90 mt-8"
             >
               계약 내용 확인하기
             </button>
@@ -280,13 +298,17 @@ export function SigningModal({
               <div className="space-y-8">
                 {/* 계약 내용 섹션 */}
                 <div>
-                  <h2 className="text-xl font-bold text-moas-text mb-4 pb-2 border-b-2 border-moas-main">계약 내용</h2>
+                  <h2 className="text-xl font-bold text-moas-text mb-4 pb-2 border-b-2 border-moas-main">
+                    계약 내용
+                  </h2>
 
                   <div className="space-y-5 mt-4">
                     {/* 프로젝트 정보 */}
                     <div className="pb-4 border-b border-moas-gray-3">
                       <p className="text-base font-medium text-moas-gray-9 mb-1">프로젝트명</p>
-                      <p className="text-base font-semibold text-moas-text mb-1">{contract.project.title}</p>
+                      <p className="text-base font-semibold text-moas-text mb-1">
+                        {contract.project.title}
+                      </p>
                       <p className="text-sm text-moas-gray-7">
                         {contract.project.categoryName} · {contract.project.positionName}
                       </p>
@@ -295,7 +317,9 @@ export function SigningModal({
                     {/* 금액 */}
                     <div className="pb-4 border-b border-moas-gray-3">
                       <p className="text-s font-medium text-moas-gray-9 mb-1">계약 금액</p>
-                      <p className="text-xl font-bold text-moas-main">{formatAmount(contract.totalAmount)}원</p>
+                      <p className="text-xl font-bold text-moas-main">
+                        {formatAmount(contract.totalAmount)}원
+                      </p>
                     </div>
 
                     {/* 계약 기간 */}
@@ -311,10 +335,12 @@ export function SigningModal({
                       <p className="text-s font-medium text-moas-gray-9 mb-1">계약당사자</p>
                       <div className="space-y-1">
                         <p className="text-sm text-moas-text">
-                          <span className="font-medium text-moas-gray-7">리더:</span> {contract.leader.nickname}
+                          <span className="font-medium text-moas-gray-7">리더:</span>{' '}
+                          {contract.leader.nickname}
                         </p>
                         <p className="text-sm text-moas-text">
-                          <span className="font-medium text-moas-gray-7">아티스트:</span> {contract.artist.nickname}
+                          <span className="font-medium text-moas-gray-7">아티스트:</span>{' '}
+                          {contract.artist.nickname}
                         </p>
                       </div>
                     </div>
@@ -432,7 +458,7 @@ export function SigningModal({
               <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
                 <h3 className="text-3xl font-bold text-moas-text mb-6">지갑 연결 중</h3>
                 <div className="overflow-hidden mb-0" style={{ width: 250, height: 250 }}>
-                  <div style={{ transform: "translateY(-45px) translateX(-30px)"}}>
+                  <div style={{ transform: 'translateY(-45px) translateX(-30px)' }}>
                     <Lottie
                       loop
                       animationData={animations.wallet}
@@ -449,9 +475,7 @@ export function SigningModal({
                     </div>
                     <div>
                       <p className="font-semibold text-blue-900 mb-1">지갑 주소 확인 중...</p>
-                      <p className="text-sm text-blue-800">
-                        지갑 정보를 불러오고 있습니다...
-                      </p>
+                      <p className="text-sm text-blue-800">지갑 정보를 불러오고 있습니다...</p>
                     </div>
                   </div>
                 </div>
@@ -471,9 +495,9 @@ export function SigningModal({
             {/* Sub-step 2: 지갑 주소 확인 완료 */}
             {signingSubStep === 2 && (
               <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
-                <h3 className="text-3xl font-bold text-moas-text mb-8">지갑 연결 완료</h3>
+                <h3 className="text-3xl font-bold text-moas-text mb-4">지갑 연결 완료</h3>
                 <div className="overflow-hidden" style={{ width: 250, height: 250 }}>
-                  <div style={{ transform: "translateY(-45px) translateX(-30px)"}}>
+                  <div style={{ transform: 'translateY(-45px) translateX(-30px)' }}>
                     <Lottie
                       loop
                       animationData={animations.wallet}
@@ -493,9 +517,7 @@ export function SigningModal({
                       <p className="text-xs text-green-700 font-mono break-all mb-1">
                         주소: {address || '연결된 지갑 없음'}
                       </p>
-                      <p className="text-xs text-green-700">
-                        네트워크: Ethereum Sepolia
-                      </p>
+                      <p className="text-xs text-green-700">네트워크: Ethereum Sepolia</p>
                     </div>
                   </div>
                 </div>
@@ -510,7 +532,9 @@ export function SigningModal({
                       setSigningSubStep(3);
                     }}
                     onDataPrepared={() => {
-                      console.log('[SigningModal] Data prepared, waiting for animation to complete');
+                      console.log(
+                        '[SigningModal] Data prepared, waiting for animation to complete',
+                      );
                       setDataPreparationComplete(true);
                       // 애니메이션이 완료될 때까지 대기 (애니메이션 onComplete에서 전환)
                     }}
@@ -518,7 +542,9 @@ export function SigningModal({
                       console.log('[SigningModal] Signing started');
                     }}
                     onSignSuccess={async (signature) => {
-                      console.log('[SigningModal] Signature received, waiting for animation to complete');
+                      console.log(
+                        '[SigningModal] Signature received, waiting for animation to complete',
+                      );
                       setCurrentSignature(signature);
                       setSigningComplete(true);
                       // 애니메이션이 완료될 때까지 대기 (애니메이션 onComplete에서 전환)
@@ -544,7 +570,9 @@ export function SigningModal({
                     play
                     style={{ width: 250, height: 250 }}
                     onComplete={() => {
-                      console.log('[SigningModal] Security animation complete (1 loop), checking if data is prepared');
+                      console.log(
+                        '[SigningModal] Security animation complete (1 loop), checking if data is prepared',
+                      );
                       // 이미 완료 플래그가 설정되었으면 중복 실행 방지
                       if (!animationStep3Complete) {
                         setAnimationStep3Complete(true);
@@ -558,10 +586,9 @@ export function SigningModal({
                     }}
                   />
                   <h2 className="text-base text-moas-gray-8 text-center mt-6">
-                  EIP-712 표준에 따라 계약 내용을 <br />  암호화된 서명 데이터로 변환 중입니다...
+                    EIP-712 표준에 따라 계약 내용을 <br /> 암호화된 서명 데이터로 변환 중입니다...
                   </h2>
                 </div>
-
               </>
             )}
 
@@ -571,22 +598,25 @@ export function SigningModal({
                 <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
                   <h3 className="text-3xl font-bold text-moas-text mb-8">서명 진행 중</h3>
                   <div className="overflow-hidden" style={{ width: 250, height: 250 }}>
-
-                    <div style={{ transform: "translateY(-40px) translateX(-25px)"}}>
+                    <div style={{ transform: 'translateY(-40px) translateX(-25px)' }}>
                       <Lottie
                         loop={false}
                         animationData={animations.doc}
                         play
                         style={{ width: 300, height: 300 }}
                         onComplete={() => {
-                          console.log('[SigningModal] Doc animation complete (1 loop), checking if signing is complete');
+                          console.log(
+                            '[SigningModal] Doc animation complete (1 loop), checking if signing is complete',
+                          );
                           // 이미 완료 플래그가 설정되었으면 중복 실행 방지
                           if (!animationStep4Complete) {
                             setAnimationStep4Complete(true);
                           }
                           // 서명도 끝났으면 Sub-step 5로 전환
                           if (signingComplete) {
-                            console.log('[SigningModal] Signing already complete, moving to substep 5');
+                            console.log(
+                              '[SigningModal] Signing already complete, moving to substep 5',
+                            );
                             setSigningSubStep(5);
                           }
                           // 아직 서명 안 끝났으면 애니메이션 계속 루프
@@ -595,12 +625,10 @@ export function SigningModal({
                     </div>
                   </div>
 
-
                   <h2 className="text-base text-moas-gray-8 text-center mt-6">
-                  전자서명 요청을 처리하고 있습니다...
+                    전자서명 요청을 처리하고 있습니다...
                   </h2>
                 </div>
-
               </>
             )}
 
@@ -610,7 +638,7 @@ export function SigningModal({
                 <h3 className="text-3xl font-bold text-moas-text mb-6">서명 검증 중</h3>
 
                 <div className="overflow-hidden mb-0" style={{ width: 200, height: 200 }}>
-                  <div style={{ transform: "translateY(-40px) translateX(-30px)"}}>
+                  <div style={{ transform: 'translateY(-40px) translateX(-30px)' }}>
                     <Lottie
                       loop={false}
                       animationData={animations.verify}
@@ -629,9 +657,13 @@ export function SigningModal({
                 {/* 검증 상태 표시 */}
                 <div className="w-full max-w-md space-y-3 mt-4">
                   {/* 서명 데이터 확인 */}
-                  <div className={`rounded-lg border-2 p-4 transition-colors ${
-                    verificationStep1 ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'
-                  }`}>
+                  <div
+                    className={`rounded-lg border-2 p-4 transition-colors ${
+                      verificationStep1
+                        ? 'bg-green-50 border-green-200'
+                        : 'bg-blue-50 border-blue-200'
+                    }`}
+                  >
                     <div className="flex items-start gap-3">
                       <div className="flex h-8 w-8 items-center justify-center shrink-0">
                         {verificationStep1 ? (
@@ -643,10 +675,14 @@ export function SigningModal({
                         )}
                       </div>
                       <div>
-                        <p className={`font-semibold mb-1 ${verificationStep1 ? 'text-green-900' : 'text-blue-900'}`}>
+                        <p
+                          className={`font-semibold mb-1 ${verificationStep1 ? 'text-green-900' : 'text-blue-900'}`}
+                        >
                           {verificationStep1 ? '서명 데이터 확인 완료' : '서명 데이터 확인 중...'}
                         </p>
-                        <p className={`text-sm ${verificationStep1 ? 'text-green-800' : 'text-blue-800'}`}>
+                        <p
+                          className={`text-sm ${verificationStep1 ? 'text-green-800' : 'text-blue-800'}`}
+                        >
                           제출된 서명 데이터를 검증하고 있습니다.
                         </p>
                       </div>
@@ -654,9 +690,13 @@ export function SigningModal({
                   </div>
 
                   {/* 서명자 주소 검증 */}
-                  <div className={`rounded-lg border-2 p-4 transition-colors ${
-                    verificationStep2 ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'
-                  }`}>
+                  <div
+                    className={`rounded-lg border-2 p-4 transition-colors ${
+                      verificationStep2
+                        ? 'bg-green-50 border-green-200'
+                        : 'bg-blue-50 border-blue-200'
+                    }`}
+                  >
                     <div className="flex items-start gap-3">
                       <div className="flex h-8 w-8 items-center justify-center shrink-0">
                         {verificationStep2 ? (
@@ -668,10 +708,14 @@ export function SigningModal({
                         )}
                       </div>
                       <div>
-                        <p className={`font-semibold mb-1 ${verificationStep2 ? 'text-green-900' : 'text-blue-900'}`}>
+                        <p
+                          className={`font-semibold mb-1 ${verificationStep2 ? 'text-green-900' : 'text-blue-900'}`}
+                        >
                           {verificationStep2 ? '서명자 주소 검증 완료' : '서명자 주소 검증 중...'}
                         </p>
-                        <p className={`text-sm ${verificationStep2 ? 'text-green-800' : 'text-blue-800'}`}>
+                        <p
+                          className={`text-sm ${verificationStep2 ? 'text-green-800' : 'text-blue-800'}`}
+                        >
                           서명한 지갑 주소가 올바른지 확인하고 있습니다.
                         </p>
                       </div>
@@ -688,7 +732,7 @@ export function SigningModal({
           <div className="flex flex-col items-center justify-center py-12 gap-8">
             <h3 className="text-3xl font-bold text-moas-text mb-2">전자서명이 완료되었습니다!</h3>
             <div className="overflow-hidden mb-2" style={{ width: 200, height: 200 }}>
-              <div style={{ transform: "translateY(-34px) translateX(-30px)"}}>
+              <div style={{ transform: 'translateY(-34px) translateX(-30px)' }}>
                 <Lottie
                   loop={false}
                   animationData={animations.success}
@@ -702,7 +746,7 @@ export function SigningModal({
             </h2>
 
             <button
-              onClick={userRole === 'LEADER' ? (onPaymentProceed || onClose) : onClose}
+              onClick={userRole === 'LEADER' ? onPaymentProceed || onClose : onClose}
               className="w-full max-w-md rounded-lg bg-moas-text px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
             >
               {userRole === 'LEADER' ? '계약금 결제하기' : '확인'}
