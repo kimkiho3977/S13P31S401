@@ -133,10 +133,15 @@ export function SigningModal({
 
   // 역할에 따른 완료 메시지
   const defaultCompletionMessage =
-    userRole === 'ARTIST'
-      ? '리더의 최종 승인 후 계약이 체결되며, NFT 인증서 발행이 진행됩니다.'
-      : '결제 페이지로 이동하여 계약을 체결하세요.';
-
+    userRole === 'ARTIST' ? (
+      <>
+        리더의 최종 승인 후 계약이 체결되며,
+        <br />
+        NFT 인증서 발행이 진행됩니다.
+      </>
+    ) : (
+      '결제 페이지로 이동하여 계약을 체결하세요.'
+    );
   // 3-1 자동 전환 (지갑 연결 중 → 지갑 연결 완료)
   useEffect(() => {
     if (signingStage === 3 && signingSubStep === 1) {
@@ -197,7 +202,7 @@ export function SigningModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div
         ref={modalRef}
-        className="relative flex w-full max-w-5xl max-h-[95vh] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto"
+        className="relative flex w-full max-w-5xl h-[670px] flex-col gap-6 rounded-2xl bg-white p-8 shadow-xl overflow-y-auto"
       >
         {/* 닫기 버튼 */}
         <button
@@ -741,7 +746,7 @@ export function SigningModal({
                 />
               </div>
             </div>
-            <h2 className="text-base text-moas-gray-8 text-center -mt-4">
+            <h2 className="text-base text-moas-gray-8 text-center -mt-6">
               {completionMessage || defaultCompletionMessage}
             </h2>
 

@@ -93,6 +93,13 @@ export function Header() {
     }
   };
 
+  const handleHelpClick = (e: React.MouseEvent) => {
+    if (!userLoggedIn) {
+      e.preventDefault();
+      alert('로그인 후 이용 가능합니다.');
+    }
+  };
+
   const isActive = (path: string) => location.pathname === path;
   const userLoggedIn = isLoggedIn || isConnected || isAuthenticated;
 
@@ -268,6 +275,7 @@ export function Header() {
                 )}
                 <Link
                   to="/help"
+                  onClick={handleHelpClick}
                   className={`hover:text-moas-main transition-colors ${
                     isActive('/help') ? 'text-moas-main' : ''
                   }`}
