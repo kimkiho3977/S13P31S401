@@ -16,7 +16,7 @@ import { ProjectPostDetailBottom } from './components/ProjectPostDetailBottom';
 import { ProjectPostDetailTopSkeleton } from './components/ProjectPostDetailTopSkeleton';
 import { ProjectPostDetailBottomSkeleton } from './components/ProjectPostDetailBottomSkeleton';
 import { SimilarProjectList } from './components/SimilarProjectList';
-import { PageBanner } from '../../components/layout/PageBanner';
+//import { PageBanner } from '../../components/layout/PageBanner';
 import BookmarkConfirmationModal from '../project-post/components/BookmarkConfirmationModal';
 
 function ProjectPostDetail() {
