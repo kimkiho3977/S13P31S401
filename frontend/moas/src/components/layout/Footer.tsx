@@ -16,16 +16,16 @@ export function Footer() {
                 </p>
               </div>
             </div>
-            <p className="text-sm text-moas-gray-4 leading-relaxed max-w-md">
-              블록체인 기반 음악 프로젝트 협업 플랫폼입니다. 아티스트와 리더가 만나 투명하고 안전한
-              계약으로 창의적인 프로젝트를 완성해보세요.
+            <p className="text-base text-moas-gray-4 leading-relaxed">
+              블록체인 기반 음악 프로젝트 협업 플랫폼입니다. <br></br>
+              아티스트와 리더가 만나 투명하고 안전한 계약으로 창의적인 프로젝트를 완성해보세요.
             </p>
           </div>
 
           {/* 링크 및 문의 */}
           <div className="space-y-6">
             <div>
-              <h4 className="text-sm font-semibold text-moas-gray-2 mb-3">서비스</h4>
+              <h4 className="text-sm font-semibold text-moas-gray-2 mb-3">MOAS 모아스</h4>
               <ul className="space-y-2 text-sm text-moas-gray-2">
                 <li>.</li>
                 <li>.</li>
@@ -34,20 +34,20 @@ export function Footer() {
             </div>
 
             <div>
-              <h4 className="text-sm font-semibold text-moas-gray-2 mb-3">고객지원</h4>
+              <h4 className="text-sm font-semibold text-moas-gray-2 mb-3">.</h4>
               <div className="px-4 py-2  text-moas-gray-2 rounded-md text-sm inline-block">.</div>
             </div>
           </div>
         </div>
 
         {/* 하단 정보 */}
-        <div className="mt-8 pt-6 ">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-moas-gray-2">
+        <div className="mt-0 pt-6 ">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-base text-moas-gray-2">
             <p>© 2025 MOAS. All rights reserved.</p>
             <div className="flex gap-6">
-              <span>이용약관</span>
-              <span>개인정보처리방침</span>
-              <span>FAQ</span>
+              <span>.</span>
+              <span>.</span>
+              <span>.</span>
             </div>
           </div>
         </div>

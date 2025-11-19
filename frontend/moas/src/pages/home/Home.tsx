@@ -2,8 +2,6 @@
 import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import banner1 from '@/assets/banner1.png';
-import banner2 from '@/assets/banner1.png';
 import Lottie from 'react-lottie-player';
 import blockchainAnimation from '@/assets/blockchain.json';
 import { motion, useAnimation } from 'framer-motion';
@@ -14,6 +12,8 @@ import menu_camera from '@/assets/home/home_icon_camera.png';
 import menu_design from '@/assets/home/home_icon_design.png';
 import menu_etc from '@/assets/home/home_icon_etc.png';
 import menu_ai2 from '@/assets/home/home_icon_ai2.png';
+import homeBanner2 from '@/assets/home/home_banner_2.png';
+import homeBanner3 from '@/assets/home/home_banner_3.png';
 import { ProjectSlider } from './components/ProjectSlider';
 import { PopularProjectSlider } from './components/PopularProjectSlider';
 import { AIRecommendSlider } from './components/AIRecommendSlider';
@@ -23,8 +23,7 @@ const Home = () => {
   const navigate = useNavigate();
   const { getUserInfoFromStorage } = useAuth();
 
-  const banners = [banner1, banner2];
-  const totalSlides = banners.length;
+  const totalSlides = 2; // 배너 2개
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const userInfo = getUserInfoFromStorage();
@@ -64,13 +63,13 @@ const Home = () => {
   };
 
   useEffect(() => {
-    const delay = currentSlide === 0 ? 15000 : 4000;
+    const delay = currentSlide === 0 ? 7000 : 7000;
     const interval = setInterval(nextSlide, delay);
     return () => clearInterval(interval);
   }, [currentSlide]);
 
   const controls = useAnimation();
-  const inView = useInView({
+  const [_ref, inView] = useInView({
     threshold: 0.2,
     triggerOnce: true,
   });
@@ -95,61 +94,99 @@ const Home = () => {
               transform: `translateX(-${currentSlide * 100}%)`,
             }}
           >
-            {banners.map((banner, i) => (
-              <div
-                key={i}
-                className="min-w-full p-12 min-h-[360px] flex items-center justify-center bg-cover bg-center bg-no-repeat"
-                style={{
-                  backgroundImage: i === 0 ? 'none' : `url(${banner})`,
-                  backgroundColor: i === 0 ? 'var(--color-moas-main)' : 'transparent',
-                  fontFamily: 'PretendardStd-Medium, sans-serif',
-                }}
-              >
-                {i === 0 ? (
-                  <div className="w-full h-full flex items-center justify-center gap-12 text-white max-w-7xl mx-auto">
-                    <div className="flex-1 flex items-center justify-center">
-                      <Lottie
-                        loop
-                        animationData={blockchainAnimation}
-                        play
-                        style={{
-                          width: 280,
-                          height: 280,
-                          opacity: 0.7,
-                        }}
-                      />
-                    </div>
-                    <div className="flex-1 space-y-10">
-                      <motion.h1
-                        initial={{ scale: 0 }}
-                        animate={{ scale: [0, 1.2, 1] }}
-                        transition={{
-                          duration: 0.8,
-                          times: [0, 0.6, 1],
-                          ease: 'easeOut',
-                        }}
-                        className="text-8xl font-bold"
-                      >
-                        MOAS
-                      </motion.h1>
-                      <motion.p
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.5, duration: 0.6 }}
-                        className="text-3xl font-medium text-[#704016]"
-                      >
-                        블록체인 기반 협업 매칭 플랫폼
-                      </motion.p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-center space-y-4 text-gray-800">
-                    <h1 className="text-5xl font-bold">MOAS</h1>
-                    <p className="text-xl">블록체인 기반 협업 매칭 플랫폼</p>
-                  </div>
-                )}
+            {/* 첫 번째 배너 */}
+            <div
+              className="min-w-full p-12 min-h-[360px] flex items-center justify-center"
+              style={{
+                backgroundColor: 'var(--color-moas-main)',
+                fontFamily: 'PretendardStd-Medium, sans-serif',
+              }}
+            >
+              <div className="w-full h-full flex items-center justify-center gap-12 text-white max-w-7xl mx-auto">
+                <div className="flex-1 flex items-center justify-center">
+                  <Lottie
+                    loop
+                    animationData={blockchainAnimation}
+                    play
+                    style={{
+                      width: 280,
+                      height: 280,
+                      opacity: 0.7,
+                    }}
+                  />
+                </div>
+                <div className="flex-1 space-y-10">
+                  <motion.h1
+                    initial={{ scale: 0 }}
+                    animate={{ scale: [0, 1.2, 1] }}
+                    transition={{
+                      duration: 0.8,
+                      times: [0, 0.6, 1],
+                      ease: 'easeOut',
+                    }}
+                    className="text-8xl font-bold"
+                  >
+                    MOAS
+                  </motion.h1>
+                  <motion.p
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.5, duration: 0.6 }}
+                    className="text-3xl font-medium text-[#704016]"
+                  >
+                    블록체인 기반 협업 매칭 플랫폼
+                  </motion.p>
+                </div>
               </div>
-            ))}
+            </div>
+
+            {/* 두 번째 배너 */}
+            <div
+              className="min-w-full p-12 min-h-[360px] flex items-center justify-center relative overflow-hidden"
+              style={{
+                backgroundColor: 'var(--color-moas-banner2-1)',
+                fontFamily: 'PretendardStd-Medium, sans-serif',
+              }}
+            >
+              <div className="w-full h-full flex items-center justify-between max-w-7xl mx-auto relative">
+                {/* 왼쪽 이미지 */}
+                <div className="flex-1 flex items-center justify-center">
+                  <img
+                    src={homeBanner2}
+                    alt="Blockchain illustration"
+                    className="w-[280px] h-[280px] object-contain -ml-24"
+                  />
+                </div>
+
+                {/* 텍스트 영역 */}
+                <div className="flex-[1.5] space-y-6 relative z-10 -ml-24">
+                  <motion.h1
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6 }}
+                    className="text-6xl font-bold text-white mb-8"
+                  >
+                    1초만에 시작하는 블록체인
+                  </motion.h1>
+                  <motion.p
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.3, duration: 0.6 }}
+                    className="text-2xl font-semibold"
+                    style={{ color: 'var(--color-moas-banner2-2)' }}
+                  >
+                    복잡한 가입절차없이 소셜로그인으로 지갑까지 한번에!
+                  </motion.p>
+                </div>
+
+                {/* 오른쪽 상단 작은 이미지 */}
+                <img
+                  src={homeBanner3}
+                  alt="Decoration"
+                  className="absolute bottom-48 right-0 w-[180px] h-[180px] object-contain opacity-80"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="absolute bottom-3 right-3 font-pretendard">
