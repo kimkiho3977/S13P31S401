@@ -120,7 +120,7 @@ export interface UpdateProjectRequest {
   title?: string;
   summary?: string;
   description?: string;
-  districtId?: number;
+  districtCode?: string;
   thumbnailUrl?: string;
   applyDeadline?: string; // ISO 8601
   startAt?: string; // ISO 8601

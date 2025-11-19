@@ -170,7 +170,7 @@ export const updateProject = async (
   if (data.title !== undefined) projectData.title = data.title;
   if (data.summary !== undefined) projectData.summary = data.summary;
   if (data.description !== undefined) projectData.description = data.description;
-  if (data.districtId !== undefined) projectData.districtId = data.districtId;
+  if (data.districtCode !== undefined) projectData.districtCode = data.districtCode;
   if (data.thumbnailUrl !== undefined) projectData.thumbnailUrl = data.thumbnailUrl;
   if (data.applyDeadline !== undefined) projectData.applyDeadline = data.applyDeadline;
   if (data.startAt !== undefined) projectData.startAt = data.startAt;
