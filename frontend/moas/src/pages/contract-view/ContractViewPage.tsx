@@ -1055,11 +1055,11 @@ export default function ContractViewPage() {
 
                 {/* 스마트 컨트랙트 주소 */}
                 {contract.nftInfo && (
-                  <div>
-                    <div className="mb-1 text-sm text-moas-gray-6">
+                  <div className="bg-moas-gray-1 rounded-lg border border-gray-300 p-4 mt-4">
+                    <div className="mb-2 text-base text-moas-gray-9">
                       NFT 토큰 ID: #{contract.nftInfo.tokenId}
                     </div>
-                    <div className="mb-1 text-sm text-moas-gray-6">
+                    <div className="mb-3 text-sm text-moas-gray-9">
                       Transaction Hash: {contract.nftInfo.mintTxHash}
                     </div>
 

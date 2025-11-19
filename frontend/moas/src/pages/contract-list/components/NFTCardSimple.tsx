@@ -56,18 +56,18 @@ export function NFTCardSimple({ contract }: NFTCardSimpleProps) {
   return (
     <div
       className={`cursor-pointer transition-all duration-300 ease-out ${
-        isHovered ? 'scale-125 z-50' : 'scale-100 z-0'
+        isHovered ? 'scale-110 z-50' : 'scale-100 z-0'
       }`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onClick={handleCardClick}
     >
       <div
-        className={`relative h-[600px] w-full overflow-hidden rounded-2xl transition-shadow duration-300 ${
+        className={`relative h-[450px] w-full overflow-hidden rounded-2xl transition-shadow duration-300 ${
           isHovered ? 'shadow-2xl' : 'shadow-md'
         }`}
         style={{
-          background: `linear-gradient(135deg, ${categoryConfig.color}22 0%, #34314C 100%)`,
+          background: `linear-gradient(135deg, ${categoryConfig.color}88 0%, ${categoryConfig.color}44 50%, #2a2f4a 100%)`,
         }}
       >
         {/* 홀로그램 효과 - 호버 시에만 표시 */}
@@ -85,32 +85,34 @@ export function NFTCardSimple({ contract }: NFTCardSimpleProps) {
         {/* 반짝이 파티클 - 호버 시에만 표시 */}
         {isHovered && (
           <>
-            <div className="pointer-events-none absolute left-[15%] top-[10%] h-3 w-3 animate-[sparkle_2s_ease-in-out_infinite] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
-            <div className="pointer-events-none absolute right-[20%] top-[30%] h-2.5 w-2.5 animate-[sparkle_2s_ease-in-out_infinite_0.3s] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
-            <div className="pointer-events-none absolute left-[25%] top-[60%] h-3.5 w-3.5 animate-[sparkle_2s_ease-in-out_infinite_0.6s] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
-            <div className="pointer-events-none absolute right-[15%] top-[75%] h-2 w-2 animate-[sparkle_2s_ease-in-out_infinite_0.9s] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
+            <div className="pointer-events-none absolute left-[15%] top-[10%] h-2 w-2 animate-[sparkle_2s_ease-in-out_infinite] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
+            <div className="pointer-events-none absolute right-[20%] top-[30%] h-1.5 w-1.5 animate-[sparkle_2s_ease-in-out_infinite_0.3s] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
+            <div className="pointer-events-none absolute left-[25%] top-[60%] h-2.5 w-2.5 animate-[sparkle_2s_ease-in-out_infinite_0.6s] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
+            <div className="pointer-events-none absolute right-[15%] top-[75%] h-1.5 w-1.5 animate-[sparkle_2s_ease-in-out_infinite_0.9s] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
           </>
         )}
 
         {/* 카드 내용 */}
-        <div className="relative z-10 flex h-full flex-col p-8 text-moas-black">
+        <div className="relative z-10 flex h-full flex-col p-5 text-moas-black">
           {/* 카테고리 배지 */}
           <div
-            className="mb-2 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+            className="mb-2 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
             style={{ background: categoryConfig.color }}
           >
             {categoryConfig.name}
           </div>
 
           {/* 프로젝트명 */}
-          <h3 className="mb-4 text-xl font-extrabold leading-tight">{contract.project.title}</h3>
+          <h3 className="mb-3 text-base font-extrabold leading-tight line-clamp-2">
+            {contract.project.title}
+          </h3>
 
           {/* 프로젝트 이미지 */}
-          <div className="mb-8">
+          <div className="mb-4">
             <img
               src={projectThumbnail}
               alt="프로젝트 썸네일"
-              className="h-48 w-full rounded-xl object-cover shadow-lg"
+              className="h-32 w-full rounded-xl object-cover shadow-lg"
               onError={(e) => {
                 // 이미지 로드 실패 시 placeholder 사용
                 e.currentTarget.src = projectThumbnailPlaceholder;
@@ -119,47 +121,32 @@ export function NFTCardSimple({ contract }: NFTCardSimpleProps) {
           </div>
 
           {/* 참여자 정보 */}
-          <div className="mb-8 space-y-3 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="opacity-70">프로젝트 리더:</span>
-              <span className="font-semibold">{contract.leader.nickname}</span>
+          <div className="mb-2 space-y-1.5 text-xs">
+            <div className="flex items-center gap-1.5">
+              <span className="opacity-70">리더:</span>
+              <span className="font-semibold truncate">{contract.leader.nickname}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span className="opacity-70">아티스트:</span>
-              <span className="font-semibold">{contract.artist.nickname}</span>
+              <span className="font-semibold truncate">{contract.artist.nickname}</span>
             </div>
           </div>
 
           {/* 금액 및 기간 */}
-          <div className="mb-8 space-y-4">
+          <div className="mb-2 space-y-3">
             <div>
-              <div className="mb-1 text-xs opacity-70">금액</div>
-              <div className="text-2xl font-bold">{formatAmount(contract.totalAmount)}원</div>
+              <div className="mb-0.5 text-xs opacity-70">금액</div>
+              <div className="text-lg font-bold">{formatAmount(contract.totalAmount)}원</div>
               <div className="text-xs opacity-70">(수수료 5% 포함)</div>
             </div>
 
             <div>
-              <div className="mb-1 text-xs opacity-70">기간</div>
-              <div className="text-base font-semibold">
+              <div className="mb-0.5 text-xs opacity-70">기간</div>
+              <div className="text-sm font-semibold">
                 {formatDate(contract.startAt)} ~ {formatDate(contract.endAt)}
               </div>
             </div>
           </div>
-
-          {/* NFT 블록체인 정보 */}
-          {contract.nftInfo && (
-            <div className="mt-auto rounded-2xl bg-white/10 p-5 backdrop-blur-sm">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                <span>🔗</span>
-                <span>블록체인 인증</span>
-              </div>
-              <div className="space-y-2 text-xs">
-                <div className="break-all rounded-lg bg-white/10 px-3 py-2 font-mono leading-relaxed opacity-90">
-                  NFT 토큰 ID: #{contract.nftInfo.tokenId}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 

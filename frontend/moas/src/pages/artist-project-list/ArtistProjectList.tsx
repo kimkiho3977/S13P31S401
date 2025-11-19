@@ -316,7 +316,7 @@ function ArtistProjectList() {
                   <p className="text-moas-gray-6"> </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {contracts.map((contract) => (
                     <NFTCardSimple key={contract.contractId} contract={contract} />
                   ))}

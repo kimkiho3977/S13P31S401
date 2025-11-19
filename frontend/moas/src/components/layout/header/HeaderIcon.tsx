@@ -20,8 +20,8 @@ import Bookmark from '@/assets/header/bookmark.png';
 
 const NOTIFICATION_FETCH_KEY = 'lastNotificationFetch';
 const NOTIFICATION_CACHE_KEY = 'cachedNotifications';
-const FETCH_INTERVAL = 60000; // 1분 (밀리초)
-
+//const FETCH_INTERVAL = 60000; // 1분 (밀리초)
+const FETCH_INTERVAL = 3000; // 3초 (밀리초)
 export function HeaderIcon() {
   const navigate = useNavigate();
   const location = useLocation();

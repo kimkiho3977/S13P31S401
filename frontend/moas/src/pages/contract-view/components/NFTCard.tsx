@@ -89,7 +89,14 @@ export function NFTCard({ contract, thumbnailOverride, titleOverride }: NFTCardP
           className="absolute inset-0 overflow-hidden rounded-2xl shadow-2xl hover-hologram"
           style={{
             backfaceVisibility: 'hidden',
-            background: `linear-gradient(135deg, ${categoryConfig.color}22 0%, #34314C 100%)`,
+            background: `linear-gradient(135deg, 
+              ${categoryConfig.color}ff 0%, 
+              ${categoryConfig.color}ee 15%, 
+              ${categoryConfig.color}dd 30%, 
+              ${categoryConfig.color}cc 45%, 
+              ${categoryConfig.color}bb 60%, 
+              ${categoryConfig.color}aa 75%, 
+              ${categoryConfig.color}88 100%)`,
           }}
         >
           {/* 강력한 홀로그램 효과 */}
@@ -169,7 +176,7 @@ export function NFTCard({ contract, thumbnailOverride, titleOverride }: NFTCardP
           </div>
 
           {/* 플립 힌트 */}
-          <div className="absolute bottom-5 right-5 animate-pulse text-xs text-white/50">
+          <div className="absolute bottom-5 right-5 animate-pulse text-xs text-moas-gray-9">
             클릭하여 뒷면 보기 →
           </div>
         </div>

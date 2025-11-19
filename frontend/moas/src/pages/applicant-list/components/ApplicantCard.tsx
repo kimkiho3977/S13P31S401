@@ -9,7 +9,7 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { PortfolioDetailModal } from '@/pages/portfolio/portfolio-detail/PortfolioDetailModal';
 import { ReviewModal } from './ReviewModal';
 import { rejectApplication, getApplicationDetail } from '@/api/apply';
-
+import { getProjectById } from '@/api/project';
 import chatIcon from '@/assets/icons/chat.svg';
 import documentIcon from '@/assets/icons/document.svg';
 
@@ -60,7 +60,12 @@ const STATUS_STYLES = {
   },
 };
 
-export function ApplicantCard({ applicant, position, projectId, projectTitle }: ApplicantCardProps) {
+export function ApplicantCard({
+  applicant,
+  position,
+  projectId,
+  projectTitle,
+}: ApplicantCardProps) {
   const navigate = useNavigate();
   const statusStyle = STATUS_STYLES[applicant.status];
   const [showRejectModal, setShowRejectModal] = useState(false);
@@ -99,11 +104,26 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
     setShowRejectModal(false);
   };
 
-  const handleViewContract = () => {
+  const handleViewContract = async () => {
     if (applicant.contractId) {
-      navigate(`/contract/${applicant.contractId}`, {
-        state: { position },
-      });
+      try {
+        // 프로젝트 상세 정보 조회
+        const projectDetail = await getProjectById(projectId);
+
+        navigate(`/contract/${applicant.contractId}`, {
+          state: {
+            position,
+            projectThumbnailUrl: projectDetail.thumbnailUrl,
+            projectTitle: projectDetail.title,
+          },
+        });
+      } catch (error) {
+        console.error('프로젝트 정보 조회 실패:', error);
+        // 실패해도 기본 정보로 이동
+        navigate(`/contract/${applicant.contractId}`, {
+          state: { position },
+        });
+      }
       return;
     }
     alert('계약서 정보를 찾을 수 없습니다.');
