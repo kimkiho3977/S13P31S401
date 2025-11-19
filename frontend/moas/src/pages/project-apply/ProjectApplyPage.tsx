@@ -6,6 +6,7 @@ import { ProjectInfo } from './components/ProjectInfo';
 import { PortfolioSelection } from './components/PortfolioSelection';
 import { MessageInput } from './components/MessageInput';
 import { ApplyConfirmModal } from './components/ApplyConfirmModal';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { getMyPortfolios, getMyPortfolioByPosition } from '@/api/portfolio';
 import type { MyPortfolioItem } from '@/types/portfolio';
 import { applyToProject } from '@/api/apply';
@@ -28,6 +29,7 @@ export function ProjectApplyPage() {
   const [allPortfolios, setAllPortfolios] = useState<MyPortfolioItem[]>([]);
   const [message, setMessage] = useState('');
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [hasPositionPortfolio, setHasPositionPortfolio] = useState(true);
 
@@ -105,12 +107,16 @@ export function ProjectApplyPage() {
       });
 
       setIsConfirmModalOpen(false);
-      alert('프로젝트 지원이 완료되었습니다.');
-      navigate('/artist-project-list');
+      setIsSuccessModalOpen(true);
     } catch (error) {
       console.error('프로젝트 지원 실패:', error);
       alert('프로젝트 지원에 실패했습니다.');
     }
+  };
+
+  const handleSuccessConfirm = () => {
+    setIsSuccessModalOpen(false);
+    navigate('/artist-project-list');
   };
 
   const handleCancel = () => {
@@ -178,6 +184,15 @@ export function ProjectApplyPage() {
         onClose={() => setIsConfirmModalOpen(false)}
         onConfirm={handleApplyConfirm}
       />
+
+      {isSuccessModalOpen && (
+        <ConfirmModal
+          message="프로젝트 지원이 완료되었습니다."
+          confirmText="확인"
+          onConfirm={handleSuccessConfirm}
+          type="info"
+        />
+      )}
     </>
   );
 }

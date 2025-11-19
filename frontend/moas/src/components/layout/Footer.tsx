@@ -17,7 +17,7 @@ export function Footer() {
               </div>
             </div>
             <p className="text-base text-moas-gray-4 leading-relaxed">
-              블록체인 기반 음악 프로젝트 협업 플랫폼입니다. <br></br>
+              Web3Auth&블록체인 기반 프로젝트 협업 플랫폼입니다. <br></br>
               아티스트와 리더가 만나 투명하고 안전한 계약으로 창의적인 프로젝트를 완성해보세요.
             </p>
           </div>
