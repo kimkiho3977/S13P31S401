@@ -58,9 +58,9 @@ export interface FilterConfig {
 
 // 지원 현황 필터 (4개)
 export const APPLICATION_FILTERS: FilterConfig[] = [
-  { label: '전체', value: 'all' },
+  { label: '전체 지원', value: 'all' },
   { label: '대기중', value: 'PENDING' },
-  { label: '계약제안', value: 'OFFERED' },
+  { label: '계약 제안', value: 'OFFERED' },
   { label: '거절됨', value: 'REJECTED' },
 ];
 

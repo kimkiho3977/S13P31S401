@@ -95,11 +95,11 @@ export function PortfolioCard({
   return (
     <Card
       onClick={handleCardClick}
-      className="overflow-hidden group p-0 font-pretendard transition-all duration-300 ease-out hover:-translate-y-1 cursor-pointer border-2 border-[#D9E7FF] hover:border-[#A2C3FD] hover:border-4 bg-[#FAFCFF] rounded-3xl"
+      className="overflow-hidden group p-0 font-pretendard transition-all duration-300 ease-out hover:-translate-y-1 cursor-pointer border-2 border-[#D9E7FF] hover:border-[#7AA7FF] bg-[#FAFCFF] rounded-3xl"
     >
       {/* 카테고리 정보 - 이미지 위에 배치 */}
-      <div className="px-4 py-3">
-        <span className="inline-block text-base font-semibold text-[#428EFF] bg-[#EAF2FF] px-3 py-1 rounded">
+      <div className="px-4 pt-4">
+        <span className="inline-block text-base font-semibold text-[#428EFF] bg-[#EAF2FF] px-3 py-0 rounded">
           {categoryName} &gt; {positionName}
         </span>
       </div>

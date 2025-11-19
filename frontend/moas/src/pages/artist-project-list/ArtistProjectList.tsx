@@ -15,6 +15,7 @@ import { getMyApplications, cancelApplication } from '@/api/apply';
 import { getContracts } from '@/api/contract';
 import type { Contract, ContractListStatus } from '@/types/contract';
 import { getProjectById } from '@/api/project';
+import { ApplicationStatusGuide } from './components/ApplicationStatusGuide';
 
 const ITEMS_PER_PAGE = 10;
 interface ContractWithThumbnail extends Contract {
@@ -328,6 +329,10 @@ function ArtistProjectList() {
               />
             ))}
           </div>
+          {/* ⭐ 지원 현황 가이드 추가 */}
+          {activeSection === 'applications' && (
+            <ApplicationStatusGuide currentFilter={applicationFilter} />
+          )}
 
           {activeSection === 'contracts' && <ContractStatusGuide currentFilter={contractFilter} />}
 

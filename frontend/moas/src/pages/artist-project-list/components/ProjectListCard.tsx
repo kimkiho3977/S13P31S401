@@ -43,8 +43,8 @@ const CATEGORY_STYLES: Record<string, string> = {
 };
 
 const STATUS_CONFIG: Record<string, { text: string; style: string }> = {
-  PENDING: { text: '대기', style: 'text-moas-gray-7' },
-  OFFERED: { text: '계약제안', style: 'text-moas-main font-bold' },
+  PENDING: { text: '대기중', style: 'text-moas-gray-7' },
+  OFFERED: { text: '계약제안', style: 'text-moas-navy font-bold' },
   REJECTED: { text: '거절됨', style: 'text-moas-error' },
 };
 
@@ -142,7 +142,7 @@ export function ProjectListCard({
         </div>
 
         {/* 프로젝트 정보 */}
-        <div className="flex flex-1 flex-col justify-between">
+        <div className="flex flex-1 flex-col justify-between pt-2">
           <div className="flex flex-1 justify-between">
             {/* 좌측: 프로젝트 정보 */}
             <div className="flex flex-col justify-between flex-1">
@@ -151,7 +151,7 @@ export function ProjectListCard({
                 {/* 포지션 뱃지 */}
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   <Badge
-                    className={`h-[22px] rounded-[20px] px-2.5 font-pretendard text-xs font-medium ${categoryStyle}`}
+                    className={`h-[24px] rounded-[20px] px-2.5 font-pretendard text-base font-medium ${categoryStyle}`}
                   >
                     {application.positionName}
                   </Badge>
@@ -165,8 +165,8 @@ export function ProjectListCard({
                 {/* 지원일시 */}
                 <div className="mb-3 space-y-1.5">
                   <div className="flex items-center gap-1.5">
-                    <img src={calendarIcon} alt="지원일시" className="size-4" />
-                    <span className="font-pretendard text-xs font-normal text-moas-text">
+                    <img src={calendarIcon} alt="지원일시" className="size-5" />
+                    <span className="font-pretendard text-base font-normal text-moas-text">
                       지원일시: {appliedDate}
                     </span>
                   </div>
@@ -174,20 +174,20 @@ export function ProjectListCard({
               </div>
 
               {/* 리더 정보 + 채팅 버튼 */}
-              <div className="flex items-center gap-2 mb-3">
+              <div className="flex items-center gap-2 mb-3 mt-2">
                 <img
                   src={profileImageSrc}
                   alt={application.project.leaderNickname}
                   className="w-8 h-8 rounded-full object-cover"
                 />
-                <span className="font-pretendard text-sm font-medium text-moas-text">
+                <span className="font-pretendard text-lg font-medium text-moas-text">
                   {application.project.leaderNickname}
                 </span>
 
                 {/* 채팅 문의하기 버튼 - 작게 */}
                 <Button
                   onClick={handleChat}
-                  className="h-7 px-2.5 rounded-lg bg-moas-gray-3 font-pretendard text-xs font-medium text-moas-black hover:bg-moas-gray-4 flex items-center gap-1"
+                  className="h-7 px-2.5 rounded-lg bg-moas-gray-3 font-pretendard text-xm font-medium text-moas-black hover:bg-moas-gray-4 flex items-center gap-1"
                 >
                   <MessageCircle className="w-3 h-3" />
                   채팅 문의
@@ -210,7 +210,7 @@ export function ProjectListCard({
                 onClick={handleViewApplication}
                 className="h-9 flex-1 rounded-lg bg-moas-main font-pretendard text-sm font-bold text-moas-black hover:bg-moas-main/90"
               >
-                지원서 확인
+                내 지원서 확인
               </Button>
 
               {/* PENDING 상태: 지원 취소 버튼 */}
@@ -227,7 +227,7 @@ export function ProjectListCard({
               {application.status === 'OFFERED' && (
                 <Button
                   onClick={handleViewContract}
-                  className="h-9 flex-1 rounded-lg bg-moas-leader font-pretendard text-sm font-bold text-white hover:bg-moas-leader/90"
+                  className="h-9 flex-1 rounded-lg bg-moas-navy font-pretendard text-sm font-bold text-white hover:bg-moas-navy/90"
                 >
                   수신 계약서 확인
                 </Button>
