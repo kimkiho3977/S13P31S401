@@ -143,7 +143,7 @@ function LeaderProjectEdit() {
         applyDeadline: data.deadline, // ProjectForm에서 이미 ISO 형식으로 전달됨
         startAt: data.startDate,
         endAt: data.endDate,
-        positions: data.positions.map(pos => ({
+        positions: data.positions.map((pos) => ({
           positionId: pos.positionId || getPositionId(pos.position) || 0, // 기존 포지션 ID 또는 새로 선택한 포지션 이름으로 ID 조회
           budget: parseInt(pos.budget.replace(/,/g, ''), 10),
           headcount: parseInt(pos.headcount || '1', 10),
@@ -258,7 +258,13 @@ function LeaderProjectEdit() {
 
   return (
     <>
-      <ProjectForm mode="edit" projectId={Number(id)} initialData={initialData} onSubmit={handleSubmit} onCancel={handleCancel} />
+      <ProjectForm
+        mode="edit"
+        projectId={Number(id)}
+        initialData={initialData}
+        onSubmit={handleSubmit}
+        onCancel={handleCancel}
+      />
 
       {/* 성공 모달 */}
       {showSuccessModal && (
