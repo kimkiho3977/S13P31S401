@@ -136,7 +136,7 @@ function ContractList() {
         ) : paginatedContracts.length > 0 ? (
           /* 계약 NFT 카드 그리드 */
           <>
-            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
+            <div className="grid grid-cols-4 gap-4">
               {paginatedContracts.map((contract) => (
                 <NFTCardSimple key={contract.contractId} contract={contract} />
               ))}

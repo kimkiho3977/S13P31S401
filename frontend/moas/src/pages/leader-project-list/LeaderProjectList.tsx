@@ -478,7 +478,7 @@ function LeaderProjectList() {
           {activeSection === 'projects' && (
             <button
               onClick={() => navigate('/leader-project-post')}
-              className="flex items-center gap-2 rounded-xl bg-moas-main px-6 py-3 text-[16px] font-bold text-moas-text transition-all hover:bg-moas-main/90 hover:scale-105 font-pretendard"
+              className="flex items-center gap-2 rounded-xl bg-moas-main px-3 py-2 text-[14px] font-bold text-moas-text transition-all hover:bg-moas-main/90 hover:scale-105 font-pretendard"
             >
               <span>+</span>
               <span>프로젝트 등록</span>
@@ -563,7 +563,7 @@ function LeaderProjectList() {
 
         {/* 로딩 스켈레톤 - 계약 */}
         {showSkeleton && activeSection === 'contracts' && (
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
+          <div className="grid grid-cols-4 gap-4">
             {[...Array(6)].map((_, index) => (
               <div key={index} className="animate-pulse">
                 <div className="relative h-[600px] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-gray-300 to-gray-400">
@@ -654,7 +654,7 @@ function LeaderProjectList() {
                 <p className="text-lg text-moas-gray-6">계약 내역이 없습니다.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-3">
+              <div className="grid grid-cols-4 gap-4">
                 {contracts.map((contract) => (
                   <NFTCardSimple key={contract.contractId} contract={contract} />
                 ))}
