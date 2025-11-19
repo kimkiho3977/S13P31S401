@@ -116,12 +116,19 @@ export const getProjects = async (
 };
 
 /**
- * 지원 가능한 프로젝트 목록 조회 (필터 없이)
+ * 지원 가능한 프로젝트 목록 조회 (페이지네이션 추가)
  */
-export const getAvailableProjects = async (): Promise<ProjectListResponse> => {
+export const getAvailableProjects = async (
+  params?: {
+    page?: number;
+    size?: number;
+    positionIds?: string; // 추가
+  }
+): Promise<ProjectListResponse> => {
   return getProjects({
-    page: 1,
-    size: 54,
+    page: params?.page || 1,
+    size: params?.size || 16,
+    positionIds: params?.positionIds || '', // 추가
     sort: 'created',
   });
 };

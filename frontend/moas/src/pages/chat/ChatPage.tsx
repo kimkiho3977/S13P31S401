@@ -255,6 +255,7 @@ const ChatPage: React.FC = () => {
               otherMemberName: otherMemberName || '사용자',
               otherMemberProfileUrl: otherMemberProfileUrl,
             });
+
             loadProjectInfo(pId);
           }
 
@@ -337,6 +338,9 @@ const ChatPage: React.FC = () => {
     setSelectedRoom(room);
     setPendingChat(null);
 
+    // ⭐ 프로젝트 정보 초기화 추가 ⭐
+    setProjectInfo(null);
+
     // 프로젝트 정보 로드 추가
     loadProjectInfo(room.projectId);
 
@@ -370,6 +374,8 @@ const ChatPage: React.FC = () => {
     setShowRoomList(true);
     setSelectedRoom(null);
     setPendingChat(null);
+
+    setProjectInfo(null);
   };
 
   // 파일 선택 핸들러
