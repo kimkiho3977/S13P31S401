@@ -75,7 +75,7 @@ export function NFTCard({ contract, thumbnailOverride, titleOverride }: NFTCardP
   return (
     <div className="perspective-[1500px] w-full">
       <div
-        className="relative h-[600px] w-full cursor-pointer transition-transform duration-700 ease-out"
+        className="relative h-[650px] w-full cursor-pointer transition-transform duration-700 ease-out"
         style={{
           transformStyle: 'preserve-3d',
           transform: isFlipped ? 'rotateY(180deg)' : rotateStyle,
