@@ -143,7 +143,7 @@ function LeaderProjectEdit() {
         applyDeadline: data.deadline, // ProjectForm에서 이미 ISO 형식으로 전달됨
         startAt: data.startDate,
         endAt: data.endDate,
-        positions: data.positions.map(pos => ({
+        positions: data.positions.map((pos) => ({
           positionId: pos.positionId || getPositionId(pos.position) || 0, // 기존 포지션 ID 또는 새로 선택한 포지션 이름으로 ID 조회
           budget: parseInt(pos.budget.replace(/,/g, ''), 10),
           headcount: parseInt(pos.headcount || '1', 10),
@@ -156,11 +156,11 @@ function LeaderProjectEdit() {
       }
 
       // districtId 처리 (온라인/오프라인)
-      if (data.locationType === 'offline' && data.districtId) {
-        updateData.districtId = data.districtId;
+      if (data.locationType === 'offline' && data.districtCode) {
+        updateData.districtCode = data.districtCode;
       } else if (data.locationType === 'online') {
         // 온라인으로 변경하는 경우 districtId를 null로 설정
-        updateData.districtId = undefined;
+        updateData.districtCode = undefined;
       }
 
       console.log('📤 프로젝트 수정 요청:', updateData);
@@ -258,7 +258,13 @@ function LeaderProjectEdit() {
 
   return (
     <>
-      <ProjectForm mode="edit" projectId={Number(id)} initialData={initialData} onSubmit={handleSubmit} onCancel={handleCancel} />
+      <ProjectForm
+        mode="edit"
+        projectId={Number(id)}
+        initialData={initialData}
+        onSubmit={handleSubmit}
+        onCancel={handleCancel}
+      />
 
       {/* 성공 모달 */}
       {showSuccessModal && (
