@@ -14,7 +14,7 @@ export type ContractStatus =
   | 'CANCELLATION_REQUESTED'; // 취소요청
 
 // 계약 필터 타입 (3개 탭으로 변경)
-export type ContractFilterType = 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
+export type ContractFilterType = 'all' | 'BEFORE_START' | 'IN_PROGRESS' | 'COMPLETED';
 
 export type Section = 'applications' | 'contracts';
 
@@ -65,10 +65,11 @@ export const APPLICATION_FILTERS: FilterConfig[] = [
 ];
 
 // 계약 현황 필터 (3개 탭으로 변경)
-export const CONTRACT_FILTERS: FilterConfig[] = [
-  { label: '계약 체결', value: 'BEFORE_START' },
-  { label: '수행 중', value: 'IN_PROGRESS' },
-  { label: '정산 완료', value: 'COMPLETED' },
+export const CONTRACT_FILTERS = [
+  { value: 'all' as ContractFilterType, label: '전체 계약' },
+  { value: 'BEFORE_START' as ContractFilterType, label: '계약 체결' },
+  { value: 'IN_PROGRESS' as ContractFilterType, label: '수행 중' },
+  { value: 'COMPLETED' as ContractFilterType, label: '정산 완료' },
 ];
 
 // 계약 상태별 분류 (기존 로직 유지 - 가이드에서 사용)

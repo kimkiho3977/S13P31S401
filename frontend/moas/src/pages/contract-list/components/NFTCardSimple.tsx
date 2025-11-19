@@ -67,7 +67,14 @@ export function NFTCardSimple({ contract }: NFTCardSimpleProps) {
           isHovered ? 'shadow-2xl' : 'shadow-md'
         }`}
         style={{
-          background: `linear-gradient(135deg, ${categoryConfig.color}88 0%, ${categoryConfig.color}44 50%, #2a2f4a 100%)`,
+          background: `linear-gradient(135deg, 
+            ${categoryConfig.color}99 0%, 
+            ${categoryConfig.color}88 15%, 
+            ${categoryConfig.color}77 30%, 
+            ${categoryConfig.color}66 45%, 
+            ${categoryConfig.color}55 60%, 
+            ${categoryConfig.color}44 75%, 
+            ${categoryConfig.color}33 100%)`,
         }}
       >
         {/* 홀로그램 효과 - 호버 시에만 표시 */}
