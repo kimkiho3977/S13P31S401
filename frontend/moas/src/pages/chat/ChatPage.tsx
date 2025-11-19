@@ -27,7 +27,7 @@ import { formatTime } from '@/lib/timeUtils';
 import { formatDate, parseJavaLocalDateTime } from '@/lib/dateUtils';
 import { formatFileSize } from '@/lib/fileUtils';
 import { useChatUnreadStore } from '@/store/chatUnreadStore';
-
+import { getProjectById } from '@/api/project';
 import defaultProfileIcon from '@/assets/header/default_profile/default_profile_1.png';
 
 // TODO: 메시지 무한 스크롤
@@ -81,6 +81,12 @@ const ChatPage: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const menuRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
+
+  const [projectInfo, setProjectInfo] = useState<{
+    projectId: number;
+    title: string;
+    thumbnailUrl: string | null;
+  } | null>(null);
 
   // Clear unread indicator when chat page is opened
   useEffect(() => {
@@ -330,7 +336,10 @@ const ChatPage: React.FC = () => {
     setSelectedRoom(room);
     setPendingChat(null);
 
-    // Optimistically clear unread count for this room
+    // 프로젝트 정보 로드 추가
+    loadProjectInfo(room.projectId);
+
+    // 기존 코드 유지
     if (room.unreadCount > 0) {
       setChatRooms((prev) =>
         prev.map((r) => (r.chatroomId === room.chatroomId ? { ...r, unreadCount: 0 } : r)),
@@ -339,6 +348,19 @@ const ChatPage: React.FC = () => {
 
     if (isMobileView) {
       setShowRoomList(false);
+    }
+  };
+
+  const loadProjectInfo = async (projectId: number) => {
+    try {
+      const projectDetail = await getProjectById(projectId);
+      setProjectInfo({
+        projectId: projectDetail.projectId,
+        title: projectDetail.title,
+        thumbnailUrl: projectDetail.thumbnailUrl,
+      });
+    } catch (error) {
+      console.error('Failed to load project info:', error);
     }
   };
 
@@ -421,6 +443,8 @@ const ChatPage: React.FC = () => {
         setSelectedRoom(newRoom);
         setPendingChat(null);
         // Messages will be loaded via SSE, no need to manually reload
+        // 프로젝트 정보 로드 추가
+        loadProjectInfo(newRoom.projectId);
       }
 
       setInputMessage('');
@@ -827,6 +851,28 @@ const ChatPage: React.FC = () => {
                     )}
                   </button>
                 )}
+              </div>
+            )}
+
+            {/* 프로젝트 정보 섹션 - Chat Header 바로 다음에 추가 */}
+            {projectInfo && (
+              <div
+                onClick={() => navigate(`/project-post/${projectInfo.projectId}`)}
+                className="p-3 bg-white border-b border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <img
+                    src={projectInfo.thumbnailUrl || '/placeholder-project.png'}
+                    alt={projectInfo.title}
+                    className="w-12 h-12 rounded-lg object-cover"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 truncate">
+                      {projectInfo.title}
+                    </p>
+                    <p className="text-xs text-gray-500">프로젝트 상세보기 →</p>
+                  </div>
+                </div>
               </div>
             )}
 
