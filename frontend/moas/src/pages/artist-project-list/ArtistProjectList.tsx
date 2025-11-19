@@ -30,9 +30,9 @@ function ArtistProjectList() {
   const [applications, setApplications] = useState<ApplicationProject[]>([]);
   const [allApplications, setAllApplications] = useState<ApplicationProject[]>([]);
   const [contracts, setContracts] = useState<ContractWithThumbnail[]>([]);
-  const [allContracts, setAllContracts] = useState<ContractWithThumbnail[]>([]);
+  const [_allContracts, setAllContracts] = useState<ContractWithThumbnail[]>([]);
   const [totalPages, setTotalPages] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
+  const [_isLoading, setIsLoading] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
   const [skeletonShowTime, setSkeletonShowTime] = useState<number | null>(null);
   const [contractCountsData, setContractCountsData] = useState({
