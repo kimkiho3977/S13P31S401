@@ -143,7 +143,8 @@ const Dashboard = () => {
     {
       icon: Wallet,
       label: '오늘 매출',
-      value: isLoadingRevenue ? '...' : `${totalRevenue.toLocaleString()}원`,
+      value: isLoadingRevenue ? '...' : totalRevenue.toLocaleString(),
+      unit: '원',
       change: '',
       changeType: 'increase',
       onClick: () => navigate('/admin/settlement'),
@@ -175,7 +176,10 @@ const Dashboard = () => {
                   {/* 2. 텍스트/숫자 섹션 (아이콘의 오른쪽) */}
                   <div>
                     <p className="text-base text-gray-600 mb-1">{stat.label}</p>
-                    <p className="text-3xl font-bold text-gray-800">{stat.value}</p>
+                    <p className={`font-bold text-gray-800 ${stat.unit ? 'text-2xl' : 'text-3xl'}`}>
+                      {stat.value}
+                      {stat.unit && <span className="text-base ml-1">{stat.unit}</span>}
+                    </p>
                   </div>
                 </div>
 
@@ -200,8 +204,7 @@ const Dashboard = () => {
               onClick={() => navigate('/admin/contract')}
               className="flex items-center gap-1 text-blue-600 hover:text-blue-700 transition-colors"
             >
-              <span className="text-sm font-medium">더보기</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-5 h-5 text-gray-400 hover:text-gray-600 transition-colors" />
             </button>
           </div>
           <div className="space-y-4">
@@ -212,17 +215,23 @@ const Dashboard = () => {
                 <div
                   key={contract.contractId}
                   onClick={() => navigate('/admin/contract')}
-                  className="flex items-center justify-between py-3 border-b last:border-b-0 cursor-pointer hover:bg-gray-50 transition-colors rounded px-2"
+                  className="flex items-center justify-between py-3 border-b border-gray-300 last:border-b-0 cursor-pointer hover:bg-gray-50 transition-colors -mx-2 px-2"
                 >
                   <div className="flex-1">
-                    <p className="font-medium text-gray-800">
-                      {contract.leader.nickname} ↔ {contract.artist.nickname}
-                    </p>
-                    <p className="text-sm text-gray-600 mt-1">
-                      {formatDateTime(contract.createdAt)}
-                    </p>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="font-medium text-gray-800">{contract.leader.nickname}</span>
+                      <span className="bg-moas-leader text-white text-xs px-2 py-0.5 rounded-full font-medium">
+                        리더
+                      </span>
+                      <span className="text-gray-400">↔</span>
+                      <span className="font-medium text-gray-800">{contract.artist.nickname}</span>
+                      <span className="bg-moas-artist text-white text-xs px-2 py-0.5 rounded-full font-medium">
+                        아티스트
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-600">{formatDateTime(contract.createdAt)}</p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right ml-4">
                     <p className="font-semibold text-gray-800">
                       {contract.amount.toLocaleString()}원
                     </p>

@@ -22,9 +22,7 @@ export const ProjectList = ({ projects, onProjectClick }: ProjectListProps) => {
         <thead className="bg-gray-50 border-b-2 border-gray-200">
           <tr>
             <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800 w-16"></th>
-            <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800 w-20">
-              프로젝트 ID
-            </th>
+            <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800 w-20">ID</th>
             <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800">제목</th>
             <th className="px-4 py-4 text-left text-sm font-semibold text-gray-800">리더 닉네임</th>
             <th className="px-4 py-4 text-center text-sm font-semibold text-gray-800 w-48">

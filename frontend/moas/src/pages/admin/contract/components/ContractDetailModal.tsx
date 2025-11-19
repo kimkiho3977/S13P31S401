@@ -6,6 +6,7 @@ import type { ContractDetail, ContractLog } from '@/api/admin/contract';
 import { CONTRACT_STATUS_MAP, CONTRACT_STATUS_COLORS } from '../contract';
 import { ContractLogList } from './ContractLogList';
 import { CancellationActionModal } from './CancellationActionModal';
+import { MarkdownViewer } from '@/components/ui/MarkdownViewer';
 
 interface ContractDetailModalProps {
   contractId: number;
@@ -132,7 +133,9 @@ export const ContractDetailModal = ({
                     <h3 className="text-2xl font-bold text-gray-800">{contract.title}</h3>
                   </div>
                   <p className="text-gray-600 mb-2">계약 ID: {contract.contractId}</p>
-                  <p className="text-gray-700 mt-2">{contract.description}</p>
+                  <div className="text-gray-700 mt-2">
+                    <MarkdownViewer content={contract.description} />
+                  </div>
                 </div>
                 <span
                   className={`px-4 py-2 text-sm font-semibold rounded-full border ${CONTRACT_STATUS_COLORS[contract.status]}`}

@@ -85,7 +85,9 @@ export const DashboardAlerts = () => {
             </div>
           </div>
           {/* 오른쪽 화살표 */}
-          <div className="ml-4 text-red-600 group-hover:translate-x-1 transition-transform">→</div>
+          <div className="ml-2 text-red-600 group-hover:translate-x-1 transition-transform pb-10">
+            →
+          </div>
         </button>
       )}
 
@@ -120,7 +122,9 @@ export const DashboardAlerts = () => {
             </div>
           </div>
           {/* 오른쪽 화살표 */}
-          <div className="ml-4 text-blue-600 group-hover:translate-x-1 transition-transform">→</div>
+          <div className="ml-2 text-blue-600 group-hover:translate-x-1 transition-transform pb-10">
+            →
+          </div>
         </button>
       )}
     </div>
