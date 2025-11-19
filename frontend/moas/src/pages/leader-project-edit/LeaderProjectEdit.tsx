@@ -156,11 +156,11 @@ function LeaderProjectEdit() {
       }
 
       // districtId 처리 (온라인/오프라인)
-      if (data.locationType === 'offline' && data.districtId) {
-        updateData.districtId = data.districtId;
+      if (data.locationType === 'offline' && data.districtCode) {
+        updateData.districtCode = data.districtCode;
       } else if (data.locationType === 'online') {
         // 온라인으로 변경하는 경우 districtId를 null로 설정
-        updateData.districtId = undefined;
+        updateData.districtCode = undefined;
       }
 
       console.log('📤 프로젝트 수정 요청:', updateData);
