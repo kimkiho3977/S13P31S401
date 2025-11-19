@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { X, Trash2, Loader2 } from 'lucide-react';
 import { getProjectDetail, deleteProject, type ProjectDetail } from '@/api/admin/project';
+import { MarkdownViewer } from '@/components/ui/MarkdownViewer';
 
 interface ProjectDetailModalProps {
   projectId: number;
@@ -131,7 +132,7 @@ export const ProjectDetailModal = ({ projectId, onClose, onUpdate }: ProjectDeta
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">상세 설명</label>
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <p className="text-gray-900 whitespace-pre-wrap">{project.description}</p>
+                  <MarkdownViewer content={project.description} />
                 </div>
               </div>
             )}
