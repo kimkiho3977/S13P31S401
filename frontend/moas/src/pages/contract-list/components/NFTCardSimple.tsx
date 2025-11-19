@@ -11,18 +11,22 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Contract } from '@/types/contract';
 import { CATEGORY_CONFIG } from '@/types/contract';
-import projectThumbnail from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
+import projectThumbnailPlaceholder from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
 
 interface NFTCardSimpleProps {
-  contract: Contract;
+  contract: Contract & { projectThumbnailUrl?: string | null };
 }
 
 export function NFTCardSimple({ contract }: NFTCardSimpleProps) {
   const navigate = useNavigate();
   const [isHovered, setIsHovered] = useState(false);
+
   // contract.project.categoryName 우선 사용, 없으면 '???' 표시
   const categoryName = contract.project.categoryName || '???';
   const categoryConfig = CATEGORY_CONFIG[categoryName] || CATEGORY_CONFIG['디자인'];
+
+  // 프로젝트 썸네일 (API에서 가져온 URL 우선, 없으면 placeholder)
+  const projectThumbnail = contract.projectThumbnailUrl || projectThumbnailPlaceholder;
 
   // 날짜 포맷팅
   const formatDate = (dateString: string) => {
@@ -38,8 +42,15 @@ export function NFTCardSimple({ contract }: NFTCardSimpleProps) {
     return amount.toLocaleString('ko-KR');
   };
 
+  // 수정
   const handleCardClick = () => {
-    navigate(`/contract/${contract.contractId}`);
+    // 상세 페이지로 이동하면서 썸네일 URL을 state로 전달
+    navigate(`/contract/${contract.contractId}`, {
+      state: {
+        projectThumbnailUrl: contract.projectThumbnailUrl,
+        projectTitle: contract.project.title,
+      },
+    });
   };
 
   return (
@@ -92,9 +103,7 @@ export function NFTCardSimple({ contract }: NFTCardSimpleProps) {
           </div>
 
           {/* 프로젝트명 */}
-          <h3 className="mb-4 text-xl font-extrabold leading-tight">
-            {contract.project.title}
-          </h3>
+          <h3 className="mb-4 text-xl font-extrabold leading-tight">{contract.project.title}</h3>
 
           {/* 프로젝트 이미지 */}
           <div className="mb-8">
@@ -102,6 +111,10 @@ export function NFTCardSimple({ contract }: NFTCardSimpleProps) {
               src={projectThumbnail}
               alt="프로젝트 썸네일"
               className="h-48 w-full rounded-xl object-cover shadow-lg"
+              onError={(e) => {
+                // 이미지 로드 실패 시 placeholder 사용
+                e.currentTarget.src = projectThumbnailPlaceholder;
+              }}
             />
           </div>
 

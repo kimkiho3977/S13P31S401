@@ -3,6 +3,7 @@ import { ProjectLeaderInfo } from './ProjectLeaderInfo';
 import thumbnail1 from '../../../assets/project-post/project-thumbnail-dummy/thumbnail4.png';
 
 interface Leader {
+  id: number;
   profileImg: string;
   name: string;
   projectCount: number;

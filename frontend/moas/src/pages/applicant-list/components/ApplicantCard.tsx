@@ -68,6 +68,10 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<number | null>(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
 
+  const handleProfileClick = () => {
+    navigate(`/profile/${applicant.userId}`);
+  };
+
   const handleRejectClick = () => {
     setShowRejectModal(true);
   };
@@ -251,7 +255,7 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
   return (
     <div className="rounded-xl bg-white px-6 py-5 shadow-sm">
       <div className="mb-4 flex items-start justify-between">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4" onClick={handleProfileClick}>
           <img
             src={applicant.profileImage}
             alt={applicant.name}
@@ -311,11 +315,13 @@ export function ApplicantCard({ applicant, position, projectId, projectTitle }: 
               <span className="text-moas-gray-4">|</span>
               <span>{applicant.appliedDate} 지원</span>
               <span className="text-moas-gray-4">|</span>
-              <Badge className={`shrink-0 ${
-                applicant.contractStatus === 'WITHDRAWN'
-                  ? 'bg-[#FF4D4F] text-white border-[#FF4D4F] font-semibold'
-                  : statusStyle.badgeClass
-              } text-[11px] px-2 py-0.5`}>
+              <Badge
+                className={`shrink-0 ${
+                  applicant.contractStatus === 'WITHDRAWN'
+                    ? 'bg-[#FF4D4F] text-white border-[#FF4D4F] font-semibold'
+                    : statusStyle.badgeClass
+                } text-[11px] px-2 py-0.5`}
+              >
                 {applicant.contractStatus === 'WITHDRAWN' ? '거절됨' : applicant.statusLabel}
               </Badge>
             </div>

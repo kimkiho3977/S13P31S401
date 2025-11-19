@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.s401.moas.global.util.BlockExplorerUtil;
 import com.s401.moas.global.util.PageInfo;
 import com.s401.moas.member.service.dto.*;
 import com.s401.moas.payment.domain.PaymentType;
@@ -50,6 +51,7 @@ public class MemberService {
     private final ReviewRepository reviewRepository;
     private final S3Service s3Service;
     private final PaymentRepository paymentRepository;
+    private final BlockExplorerUtil blockExplorerUtil;
 
     // 진행중인 계약 상태 목록 (탈퇴 제한 조건)
     // PENDING, DECLINED, WITHDRAWN, COMPLETED, CANCELED를 제외한 상태에서 탈퇴 불가
@@ -273,6 +275,7 @@ public class MemberService {
 
         return ArtistMyProfileDto.builder()
                 .profileImageUrl(member.getProfileImageUrl())
+                .chainExplorerUrl(blockExplorerUtil.buildWalletNftTransfersUrl(member.getWalletAddress()))
                 .nickname(member.getNickname())
                 .biography(member.getBiography())
                 .appliedProjectCount(appliedProjectCount)
@@ -299,6 +302,7 @@ public class MemberService {
 
         return LeaderMyProfileDto.builder()
                 .profileImageUrl(member.getProfileImageUrl())
+                .chainExploreUrl(blockExplorerUtil.buildWalletNftTransfersUrl(member.getWalletAddress()))
                 .nickname(member.getNickname())
                 .biography(member.getBiography())
                 .appliedProjectCount(0)

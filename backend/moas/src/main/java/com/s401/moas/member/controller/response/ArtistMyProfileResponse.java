@@ -18,6 +18,7 @@ import java.util.List;
 public class ArtistMyProfileResponse {
     // Member 엔티티 기반 정보
     private String profileImageUrl; // 썸네일(프로필 이미지)
+    private String chainExploreUrl;
     private String nickname;
     private String biography;
 
@@ -33,6 +34,7 @@ public class ArtistMyProfileResponse {
     public static ArtistMyProfileResponse from(ArtistMyProfileDto dto) {
         return ArtistMyProfileResponse.builder()
                 .profileImageUrl(dto.getProfileImageUrl())
+                .chainExploreUrl(dto.getChainExplorerUrl())
                 .nickname(dto.getNickname())
                 .biography(dto.getBiography())
                 .appliedProjectCount(dto.getAppliedProjectCount())

@@ -36,6 +36,10 @@ const MainAccountSection = () => {
   const handleSeeAllOngoing = () => navigate(`/${isArtist ? 'artist' : 'leader'}-project-list`);
   const handleSeeAllBookmarked = () => navigate('/my-bookmark');
 
+  const handleChainExploration = () => {
+    open(memberInfo?.chainExploreUrl);
+  };
+
   const renderProjectThumbnails = useCallback(
     (thumbnails: string[], emptyMessage: string, onClick: () => void) => {
       if (thumbnails.length === 0) {
@@ -71,7 +75,17 @@ const MainAccountSection = () => {
 
   return (
     <div className="flex-1 flex flex-col space-y-8">
-      <h1 className="text-3xl font-bold mb-6">마이 페이지</h1>
+      <div className="flex">
+        <h1 className="flex-1 text-3xl font-bold mb-6">마이 페이지</h1>
+        <Button
+          variant="default"
+          size="sm"
+          className="bg-primary-yellow mt-1"
+          onClick={handleChainExploration}
+        >
+          모아스 활동내역
+        </Button>
+      </div>
       {/* 프로젝트 요약 */}
       <div>
         <h3 className="text-lg font-semibold mb-4">프로젝트</h3>

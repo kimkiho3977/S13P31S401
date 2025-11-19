@@ -7,6 +7,7 @@ import { FilterButtons } from './components/FilterButtons';
 import { ResultHeader } from './components/ResultHeader';
 import { ProjectList } from './components';
 import { AvailableProjectsSection } from './components/AvailableProjectsSection';
+import { AIRecommendedSection } from './components/AIRecommendedSection';
 import { ProjectListSkeleton } from './components/ProjectCardSkeleton';
 import { Pagination } from '../leader-project-list/components/Pagination';
 import BookmarkConfirmationModal from './components/BookmarkConfirmationModal';
@@ -65,13 +66,12 @@ function ProjectPostMain() {
   const [totalPages, setTotalPages] = useState(1);
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
   const [resetTrigger, setResetTrigger] = useState(0);
+  const [isAIMode, setIsAIMode] = useState(false);
 
-  // 북마크 모달 상태
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
   const [bookmarkAction, setBookmarkAction] = useState<'add' | 'remove'>('add');
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
-  // 헤더에서 전달된 검색어 처리
   useEffect(() => {
     if (location.state?.searchQuery) {
       const query = location.state.searchQuery;
@@ -81,13 +81,19 @@ function ProjectPostMain() {
     }
   }, [location.state]);
 
-  // Home에서 전달된 selectedTabIndex 처리
   useEffect(() => {
     if (location.state?.selectedTabIndex !== undefined) {
       setSelectedTabIndex(location.state.selectedTabIndex);
       window.history.replaceState({}, document.title);
     }
   }, [location.state?.selectedTabIndex]);
+
+  useEffect(() => {
+    if (location.state?.aiMode === true) {
+      setIsAIMode(true);
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state?.aiMode]);
 
   const handleSearch = async (page: number = 1, query?: string) => {
     const searchText = query !== undefined ? query : searchQuery;
@@ -120,15 +126,12 @@ function ProjectPostMain() {
         }
       };
 
-      // 선택된 지역을 실제 구/군 코드들로 변환
       const expandedDistrictCodes: string[] = [];
       selectedRegions.forEach((region) => {
         if (isAllDistrictCode(region.districtCode)) {
-          // "전체" 옵션인 경우 해당 시/도의 모든 구/군 코드 추가
           const allCodes = ALL_DISTRICTS_BY_PROVINCE[region.provinceCode] || [];
           expandedDistrictCodes.push(...allCodes);
         } else {
-          // 개별 구/군인 경우 해당 코드만 추가
           expandedDistrictCodes.push(region.districtCode);
         }
       });
@@ -152,7 +155,6 @@ function ProjectPostMain() {
         new Promise((resolve) => setTimeout(resolve, 1000)),
       ]);
 
-      // isOnline 필터링 (클라이언트 측)
       let filteredItems = response.items;
       if (isOnlineSelected) {
         filteredItems = filteredItems.filter((item) => item.isOnline === true);
@@ -206,15 +208,12 @@ function ProjectPostMain() {
       if (bookmarkAction === 'add') {
         await addBookmark(selectedProjectId);
         addBookmarkToStorage(selectedProjectId);
-        console.log('북마크 등록 완료:', selectedProjectId);
       } else {
         await removeBookmark(selectedProjectId);
         removeBookmarkFromStorage(selectedProjectId);
-        console.log('북마크 해제 완료:', selectedProjectId);
       }
 
       window.dispatchEvent(new Event('bookmarkUpdate'));
-
       setShowBookmarkModal(false);
       setSelectedProjectId(null);
     } catch (error) {
@@ -237,6 +236,15 @@ function ProjectPostMain() {
     setTotalCount(0);
     setCurrentPage(1);
     setTotalPages(1);
+  };
+
+  const handleAIModeChange = (isAI: boolean) => {
+    setIsAIMode(isAI);
+    if (isAI) {
+      setHasSearched(false);
+      setProjects([]);
+      setTotalCount(0);
+    }
   };
 
   useEffect(() => {
@@ -273,38 +281,55 @@ function ProjectPostMain() {
         onIsOnlineChange={setIsOnlineSelected}
         selectedTabIndex={selectedTabIndex}
         onTabChange={handleTabChange}
+        isAIMode={isAIMode}
+        onAIModeChange={handleAIModeChange}
       />
-      <div className="mt-4">
-        <FilterButtons onSearch={() => handleSearch(1)} onReset={handleReset} />
-      </div>
 
-      {hasSearched && (
-        <div className="mt-4 mb-12">
-          <ResultHeader totalCount={totalCount} sortBy={sortBy} onSortChange={handleSortChange} />
-          {isLoading ? (
-            <ProjectListSkeleton />
-          ) : (
-            <>
-              <ProjectList projects={projects} onBookmark={handleBookmark} />
-              {totalPages > 1 && (
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                />
+      {!isAIMode && (
+        <>
+          <div className="mt-4">
+            <FilterButtons onSearch={() => handleSearch(1)} onReset={handleReset} />
+          </div>
+
+          {hasSearched && (
+            <div className="mt-4 mb-12">
+              <ResultHeader
+                totalCount={totalCount}
+                sortBy={sortBy}
+                onSortChange={handleSortChange}
+              />
+              {isLoading ? (
+                <ProjectListSkeleton />
+              ) : (
+                <>
+                  <ProjectList projects={projects} onBookmark={handleBookmark} />
+                  {totalPages > 1 && (
+                    <Pagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={handlePageChange}
+                    />
+                  )}
+                </>
               )}
-            </>
+            </div>
           )}
-        </div>
+
+          <div className={hasSearched ? 'mt-24' : 'mt-4'}>
+            <AvailableProjectsSection
+              onBookmark={handleBookmark}
+              selectedTabIndex={selectedTabIndex}
+              resetTrigger={resetTrigger}
+            />
+          </div>
+        </>
       )}
 
-      <div className={hasSearched ? 'mt-24' : 'mt-4'}>
-        <AvailableProjectsSection
-          onBookmark={handleBookmark}
-          selectedTabIndex={selectedTabIndex}
-          resetTrigger={resetTrigger}
-        />
-      </div>
+      {isAIMode && (
+        <div className="mt-8">
+          <AIRecommendedSection />
+        </div>
+      )}
 
       <BookmarkConfirmationModal
         isOpen={showBookmarkModal}

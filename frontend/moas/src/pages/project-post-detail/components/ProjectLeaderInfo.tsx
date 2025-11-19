@@ -1,8 +1,10 @@
 // src/pages/project-post-detail/components/ProjectLeaderInfo.tsx
 import { Star, MessageCircle } from 'lucide-react';
-import defaultProfile from '../../../assets/header/default_profile/default_profile_1.png';
+import { useNavigate } from 'react-router-dom';
+import defaultProfile from '@/assets/header/default_profile/default_profile_1.png';
 
 interface Leader {
+  id: number;
   profileImg: string;
   name: string;
   projectCount?: number; // optional로 변경
@@ -16,13 +18,19 @@ interface ProjectLeaderInfoProps {
 }
 
 export function ProjectLeaderInfo({ leader, onChat }: ProjectLeaderInfoProps) {
+  const navigate = useNavigate();
+
   const profileImgSrc = leader.profileImg || defaultProfile;
+
+  const handleLeaderProfileClick = () => {
+    navigate(`/profile/${leader.id}`);
+  };
 
   return (
     <div className="bg-white rounded-lg border-1 border-moas-gray-2 p-6">
       <h2 className="text-xl font-bold text-moas-text mb-4">프로젝트 리더</h2>
 
-      <div className="flex items-center gap-4 mb-4">
+      <div className="flex items-center gap-4 mb-4" onClick={handleLeaderProfileClick}>
         <img
           src={profileImgSrc}
           alt={leader.name}

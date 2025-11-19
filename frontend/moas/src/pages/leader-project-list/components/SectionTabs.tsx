@@ -20,7 +20,7 @@ interface SectionTabsProps {
 
 export function SectionTabs({ activeSection, onSectionChange }: SectionTabsProps) {
   const tabs = [
-    { value: 'projects' as Section, label: '전체 공고' },
+    { value: 'projects' as Section, label: '나의 공고' },
     { value: 'contracts' as Section, label: '전체 계약' },
   ];
 

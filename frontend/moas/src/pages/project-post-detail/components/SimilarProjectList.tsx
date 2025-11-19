@@ -24,14 +24,12 @@ export function SimilarProjectList({
 
   useEffect(() => {
     if (projects.length > 4 && !isViewAllMode) {
-      // 4개 초과 시 무한 스크롤을 위해 프로젝트 2배 복제 (CSS animation 사용)
       setDuplicatedProjects([...projects, ...projects]);
     } else {
       setDuplicatedProjects(projects);
     }
   }, [projects, isViewAllMode]);
 
-  // IntersectionObserver로 뷰포트 진입 감지
   useEffect(() => {
     if (isViewAllMode) {
       setIsVisible(true);
@@ -43,7 +41,6 @@ export function SimilarProjectList({
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setIsVisible(true);
-            // 슬라이드 업 애니메이션 후 스크롤 시작 (1초 후)
             setTimeout(() => {
               setStartScroll(true);
             }, 1000);
@@ -51,7 +48,7 @@ export function SimilarProjectList({
         });
       },
       {
-        threshold: 0.1, // 10%만 보여도 트리거
+        threshold: 0.1,
       },
     );
 
@@ -68,7 +65,7 @@ export function SimilarProjectList({
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {[...Array(8)].map((_, idx) => (
           <ProjectCardSkeleton key={idx} />
         ))}
@@ -87,9 +84,11 @@ export function SimilarProjectList({
   // 전체보기 모드일 때는 그리드로 표시
   if (isViewAllMode) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {projects.map((project) => (
-          <SimilarProjectCard key={project.projectId} project={project} />
+          <div key={project.projectId} className="flex justify-center">
+            <SimilarProjectCard project={project} />
+          </div>
         ))}
       </div>
     );
@@ -100,22 +99,24 @@ export function SimilarProjectList({
     return (
       <div
         ref={sectionRef}
-        className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 transition-all duration-1000 ease-out ${
+        className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 transition-all duration-1000 ease-out ${
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-20'
         }`}
       >
         {projects.map((project) => (
-          <SimilarProjectCard key={project.projectId} project={project} />
+          <div key={project.projectId} className="flex justify-center">
+            <SimilarProjectCard project={project} />
+          </div>
         ))}
       </div>
     );
   }
 
-  // 애니메이션 지속 시간 계산 (카드 개수에 따라 동적으로)
+  // 애니메이션 지속 시간 계산
   const cardWidth = 280;
   const gap = 24;
   const totalWidth = (cardWidth + gap) * projects.length;
-  const animationDuration = totalWidth / 25; // 속도 조절 (낮을수록 빠름)
+  const animationDuration = totalWidth / 25;
 
   // 4개 초과일 때는 무한 슬라이드
   return (

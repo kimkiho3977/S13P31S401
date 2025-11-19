@@ -1,12 +1,11 @@
 // src/pages/artist-project-list/ArtistProjectList.tsx
-
 import { useState, useEffect, useMemo } from 'react';
 import { ProjectListCard } from './components/ProjectListCard';
 import { NFTCardSimple } from '../contract-list/components/NFTCardSimple';
 import { ContractStatusGuide } from './components/ContractStatusGuide';
 import { ContractDetailModal } from './components/ContractDetailModal';
 import { ApplicationViewModal } from './components/ApplicationViewModal';
-import { ArtistSidebar } from './components/ArtistSidebar';
+import { SectionTabs } from './components/SectionTabs';
 import { Pagination } from './components/Pagination';
 import { FilterButton } from './components/FilterButton';
 import type { Section, ApplicationStatus, ContractFilterType, ApplicationProject } from './types';
@@ -15,8 +14,12 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { getMyApplications, cancelApplication } from '@/api/apply';
 import { getContracts } from '@/api/contract';
 import type { Contract, ContractListStatus } from '@/types/contract';
+import { getProjectById } from '@/api/project';
 
 const ITEMS_PER_PAGE = 10;
+interface ContractWithThumbnail extends Contract {
+  projectThumbnailUrl?: string | null;
+}
 
 function ArtistProjectList() {
   const [activeSection, setActiveSection] = useState<Section>('applications');
@@ -26,10 +29,16 @@ function ArtistProjectList() {
 
   const [applications, setApplications] = useState<ApplicationProject[]>([]);
   const [allApplications, setAllApplications] = useState<ApplicationProject[]>([]);
-  const [contracts, setContracts] = useState<Contract[]>([]);
-  const [allContracts, setAllContracts] = useState<Contract[]>([]);
+  const [contracts, setContracts] = useState<ContractWithThumbnail[]>([]);
+  const [allContracts, setAllContracts] = useState<ContractWithThumbnail[]>([]);
+  console.log('allContracts', allContracts);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+  const [contractCountsData, setContractCountsData] = useState({
+    BEFORE_START: 0,
+    IN_PROGRESS: 0,
+    COMPLETED: 0,
+  });
 
   const [contractModalOpen, setContractModalOpen] = useState(false);
   const [selectedContractId, setSelectedContractId] = useState<number | null>(null);
@@ -47,7 +56,6 @@ function ArtistProjectList() {
     setSelectedApplicationId(null);
   };
 
-  // 지원 현황 필터별 개수 계산
   const applicationCounts = useMemo(() => {
     return {
       all: allApplications.length,
@@ -57,31 +65,7 @@ function ArtistProjectList() {
     };
   }, [allApplications]);
 
-  // 계약 현황 필터별 개수 계산
-  const contractCounts = useMemo(() => {
-    const counts = {
-      BEFORE_START: 0,
-      IN_PROGRESS: 0,
-      COMPLETED: 0,
-    };
-
-    allContracts.forEach((contract) => {
-      if (contract.status === 'COMPLETED') {
-        counts.COMPLETED++;
-      } else if (
-        contract.status === 'PAYMENT_COMPLETED' ||
-        contract.status === 'PAYMENT_PENDING' ||
-        contract.status === 'ARTIST_SIGNED' ||
-        contract.status === 'ACCEPTED'
-      ) {
-        counts.IN_PROGRESS++;
-      } else if (contract.status === 'PENDING') {
-        counts.BEFORE_START++;
-      }
-    });
-
-    return counts;
-  }, [allContracts]);
+  const contractCounts = contractCountsData;
 
   useEffect(() => {
     if (activeSection === 'applications') {
@@ -107,7 +91,6 @@ function ArtistProjectList() {
     }
   }, [contractFilter, currentPage]);
 
-  // 전체 지원 데이터 가져오기 (개수 계산용)
   const fetchAllApplications = async () => {
     try {
       const response = await getMyApplications({
@@ -121,11 +104,41 @@ function ArtistProjectList() {
     }
   };
 
-  // 전체 계약 데이터 가져오기 (개수 계산용)
   const fetchAllContracts = async () => {
     try {
-      const response = await getContracts();
-      setAllContracts(response.contracts);
+      const [allResponse, beforeResponse, inProgressResponse, completedResponse] =
+        await Promise.all([
+          getContracts(),
+          getContracts('BEFORE_START'),
+          getContracts('IN_PROGRESS'),
+          getContracts('COMPLETED'),
+        ]);
+
+      const allContractsWithThumbnails: ContractWithThumbnail[] = await Promise.all(
+        (allResponse.contracts || []).map(async (contract): Promise<ContractWithThumbnail> => {
+          try {
+            const projectDetail = await getProjectById(contract.project.projectId);
+            return {
+              ...contract,
+              projectThumbnailUrl: projectDetail.thumbnailUrl || null,
+            };
+          } catch (error) {
+            console.error(`프로젝트 ${contract.project.projectId} 썸네일 조회 실패:`, error);
+            return {
+              ...contract,
+              projectThumbnailUrl: null,
+            };
+          }
+        }),
+      );
+
+      setAllContracts(allContractsWithThumbnails);
+
+      setContractCountsData({
+        BEFORE_START: beforeResponse.contracts?.length || 0,
+        IN_PROGRESS: inProgressResponse.contracts?.length || 0,
+        COMPLETED: completedResponse.contracts?.length || 0,
+      });
     } catch (error) {
       console.error('전체 계약 데이터 조회 실패:', error);
     }
@@ -161,11 +174,31 @@ function ArtistProjectList() {
           ? contractFilter
           : undefined;
 
+      // 수정
       const response = await getContracts(status);
+
+      // 각 계약의 프로젝트 썸네일 조회
+      const contractsWithThumbnails: ContractWithThumbnail[] = await Promise.all(
+        response.contracts.map(async (contract): Promise<ContractWithThumbnail> => {
+          try {
+            const projectDetail = await getProjectById(contract.project.projectId);
+            return {
+              ...contract,
+              projectThumbnailUrl: projectDetail.thumbnailUrl || null,
+            };
+          } catch (error) {
+            console.error(`프로젝트 ${contract.project.projectId} 썸네일 조회 실패:`, error);
+            return {
+              ...contract,
+              projectThumbnailUrl: null,
+            };
+          }
+        }),
+      );
 
       const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
       const endIndex = startIndex + ITEMS_PER_PAGE;
-      const paginatedContracts = response.contracts.slice(startIndex, endIndex);
+      const paginatedContracts = contractsWithThumbnails.slice(startIndex, endIndex);
 
       setContracts(paginatedContracts);
       setTotalPages(Math.ceil(response.contracts.length / ITEMS_PER_PAGE));
@@ -221,8 +254,6 @@ function ArtistProjectList() {
   const currentFilter = activeSection === 'applications' ? applicationFilter : contractFilter;
   const currentCounts = activeSection === 'applications' ? applicationCounts : contractCounts;
 
-  const totalContractCount = allContracts.length;
-
   return (
     <div className="min-h-screen bg-white">
       <header className="w-full py-0 px-0">
@@ -232,15 +263,10 @@ function ArtistProjectList() {
         />
       </header>
 
-      <div className="flex px-0">
-        <ArtistSidebar
-          activeSection={activeSection}
-          onSectionChange={handleSectionChange}
-          applicationCount={applicationCounts.all}
-          contractCount={totalContractCount}
-        />
+      <div className="px-0 pt-8">
+        <SectionTabs activeSection={activeSection} onSectionChange={handleSectionChange} />
 
-        <main className="flex-1 py-4 pl-4">
+        <main className="py-0">
           <div className="mb-4 flex gap-2">
             {currentFilters.map((filter) => (
               <FilterButton

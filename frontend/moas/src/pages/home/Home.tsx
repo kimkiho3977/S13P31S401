@@ -16,14 +16,21 @@ import menu_etc from '@/assets/home/home_icon_etc.png';
 import menu_ai2 from '@/assets/home/home_icon_ai2.png';
 import { ProjectSlider } from './components/ProjectSlider';
 import { PopularProjectSlider } from './components/PopularProjectSlider';
+import { AIRecommendSlider } from './components/AIRecommendSlider';
+import { useAuth } from '@/hooks/useAuth';
 
 const Home = () => {
   const navigate = useNavigate();
+  const { getUserInfoFromStorage } = useAuth();
 
   const banners = [banner1, banner2];
-
   const totalSlides = banners.length;
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const userInfo = getUserInfoFromStorage();
+  const userRole = userInfo?.role;
+  const isLoggedIn = !!userInfo;
+  const isArtist = userRole === 'ARTIST';
 
   const categories = [
     { name: '전체', tabIndex: 0, icon: menu_all, iconSize: 40 },
@@ -31,13 +38,18 @@ const Home = () => {
     { name: '사진/영상/미디어', tabIndex: 2, icon: menu_camera, iconSize: 44 },
     { name: '디자인', tabIndex: 3, icon: menu_design, iconSize: 48 },
     { name: '기타', tabIndex: 4, icon: menu_etc, iconSize: 42 },
-    { name: 'AI 추천', tabIndex: -1, icon: menu_ai2, iconSize: 48 },
+    ...(userRole !== 'LEADER'
+      ? [{ name: 'AI 추천', tabIndex: -1, icon: menu_ai2, iconSize: 48 }]
+      : []),
   ];
 
   const handleCategoryClick = (tabIndex: number) => {
     if (tabIndex === -1) {
-      // AI 추천 페이지로 이동 (주석 처리)
-      // navigate('/ai-recommendation');
+      if (!isLoggedIn) {
+        alert('로그인 후 이용 가능합니다.');
+        return;
+      }
+      navigate('/project-post', { state: { aiMode: true } });
       return;
     }
     navigate('/project-post', { state: { selectedTabIndex: tabIndex } });
@@ -75,10 +87,8 @@ const Home = () => {
 
   return (
     <div className="Home">
-      {/* 히어로 카드 - 전체 너비 */}
       <div className="relative -mx-[calc((100vw-80vw)/2)] -mt-4 mb-8">
         <div className="relative overflow-hidden rounded-none">
-          {/* 슬라이드 트랙 */}
           <div
             className="flex transition-transform duration-700 ease-in-out"
             style={{
@@ -97,7 +107,6 @@ const Home = () => {
               >
                 {i === 0 ? (
                   <div className="w-full h-full flex items-center justify-center gap-12 text-white max-w-7xl mx-auto">
-                    {/* Lottie 애니메이션 - 왼쪽 절반 */}
                     <div className="flex-1 flex items-center justify-center">
                       <Lottie
                         loop
@@ -110,8 +119,6 @@ const Home = () => {
                         }}
                       />
                     </div>
-
-                    {/* 텍스트 - 오른쪽 절반 */}
                     <div className="flex-1 space-y-10">
                       <motion.h1
                         initial={{ scale: 0 }}
@@ -145,7 +152,6 @@ const Home = () => {
             ))}
           </div>
 
-          {/* 슬라이드 컨트롤 */}
           <div className="absolute bottom-3 right-3 font-pretendard">
             <div className="flex items-center gap-0 px-1.5 py-0.5 rounded-lg bg-gray-800/20">
               <button
@@ -155,13 +161,11 @@ const Home = () => {
               >
                 <ChevronLeft className="w-3 h-3 text-gray-500" />
               </button>
-
               <div className="px-2">
                 <span className="inline-block text-xs font-medium text-gray-700 text-center min-w-[15px]">
                   {currentSlide + 1} / {totalSlides}
                 </span>
               </div>
-
               <button
                 onClick={nextSlide}
                 className="w-4 h-4 rounded-full flex items-center justify-center transition-all hover:bg-gray-700/30"
@@ -174,9 +178,7 @@ const Home = () => {
         </div>
       </div>
 
-      {/* 나머지 콘텐츠는 기존 너비 유지 */}
       <div className="space-y-8">
-        {/* 카테고리 카드 섹션 */}
         <div className="flex justify-center gap-8 mt-12">
           {categories.map((category, i) => (
             <button
@@ -204,6 +206,12 @@ const Home = () => {
             </button>
           ))}
         </div>
+
+        {isArtist && (
+          <div className="mt-32 mb-24">
+            <AIRecommendSlider />
+          </div>
+        )}
 
         <div className="mt-32 mb-24">
           <PopularProjectSlider />

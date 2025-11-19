@@ -10,13 +10,15 @@
 import { useState } from 'react';
 import type { Contract } from '@/types/contract';
 import { CATEGORY_CONFIG } from '@/types/contract';
-import projectThumbnail from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
+import projectThumbnailPlaceholder from '@/assets/project-post/project-thumbnail-dummy/thumbnail2.png';
 
 interface NFTCardProps {
-  contract: Contract;
+  contract: Contract & { projectThumbnailUrl?: string | null };
+  thumbnailOverride?: string | null; // 추가
+  titleOverride?: string; // 추가
 }
 
-export function NFTCard({ contract }: NFTCardProps) {
+export function NFTCard({ contract, thumbnailOverride, titleOverride }: NFTCardProps) {
   const [rotateStyle, setRotateStyle] = useState('');
   const [isFlipped, setIsFlipped] = useState(false);
 
@@ -24,6 +26,9 @@ export function NFTCard({ contract }: NFTCardProps) {
   const categoryName = contract.project.categoryName || '???';
   const categoryConfig = CATEGORY_CONFIG[categoryName] || CATEGORY_CONFIG['디자인'];
 
+  // 프로젝트 썸네일 (API에서 가져온 URL 우선, 없으면 placeholder)
+  const projectThumbnail =
+    thumbnailOverride || contract.projectThumbnailUrl || projectThumbnailPlaceholder;
   // 날짜 포맷팅
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -53,9 +58,7 @@ export function NFTCard({ contract }: NFTCardProps) {
     const rotateX = ((y - centerY) / centerY) * -15;
     const rotateY = ((x - centerX) / centerX) * 15;
 
-    setRotateStyle(
-      `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`,
-    );
+    setRotateStyle(`rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`);
   };
 
   const handleMouseLeave = () => {
@@ -89,14 +92,6 @@ export function NFTCard({ contract }: NFTCardProps) {
             background: `linear-gradient(135deg, ${categoryConfig.color}22 0%, #34314C 100%)`,
           }}
         >
-          {/* 패턴 오버레이 */}
-          {/* <div
-            className="pointer-events-none absolute inset-0 opacity-5"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-            }}
-          /> */}
-
           {/* 강력한 홀로그램 효과 */}
           <div
             className="hologram-effect pointer-events-none absolute inset-0 rounded-2xl"
@@ -115,7 +110,6 @@ export function NFTCard({ contract }: NFTCardProps) {
 
           {/* 카드 내용 */}
           <div className="relative z-10 flex h-full flex-col p-8 text-moas-black">
-            {/* 헤더 */}
             {/* 카테고리 배지 */}
             <div
               className="mb-3 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-base font-semibold"
@@ -126,9 +120,10 @@ export function NFTCard({ contract }: NFTCardProps) {
 
             {/* 프로젝트명 / 계약 제목 */}
             <h3 className="mb-5 text-3xl font-extrabold leading-tight">
-              {contract.status === 'PAYMENT_COMPLETED' || contract.status === 'COMPLETED'
-                ? contract.title
-                : contract.project.title}
+              {titleOverride ||
+                (contract.status === 'PAYMENT_COMPLETED' || contract.status === 'COMPLETED'
+                  ? contract.title
+                  : contract.project.title)}
             </h3>
 
             {/* 프로젝트 이미지 */}
@@ -137,6 +132,10 @@ export function NFTCard({ contract }: NFTCardProps) {
                 src={projectThumbnail}
                 alt="프로젝트 썸네일"
                 className="h-48 w-full rounded-xl object-cover shadow-lg"
+                onError={(e) => {
+                  // 이미지 로드 실패 시 placeholder 사용
+                  e.currentTarget.src = projectThumbnailPlaceholder;
+                }}
               />
             </div>
 
@@ -199,17 +198,6 @@ export function NFTCard({ contract }: NFTCardProps) {
               <h3 className="mb-1 text-2xl font-bold">계약 상세 정보</h3>
               <p className="text-xs opacity-70">Contract Details</p>
             </div>
-             
-            {/* 계약 설명 */}
-            {/* <div className="mb-6">
-              <div className="mb-3 flex items-center gap-2 text-base font-semibold">
-                <span>📝</span>
-                <span>계약 내용</span>
-              </div>
-              <div className="rounded-2xl bg-white/5 p-4">
-                <p className="text-sm leading-relaxed opacity-90">{contract.description}</p>
-              </div>
-            </div> */}
 
             {/* 블록체인 인증 정보 또는 대기 메시지 */}
             {contract.nftInfo && contract.nftInfo.onchainStatus === 'SUCCEEDED' ? (
@@ -248,12 +236,13 @@ export function NFTCard({ contract }: NFTCardProps) {
                 <div className="rounded-2xl bg-white/5 px-8 py-12 text-center">
                   <div className="mb-4 text-4xl">📜</div>
                   <p className="text-base leading-relaxed opacity-90">
-                    NFT가 발행되면<br />NFT 정보가 표시됩니다
+                    NFT가 발행되면
+                    <br />
+                    NFT 정보가 표시됩니다
                   </p>
                 </div>
               </div>
             )}
-
           </div>
 
           {/* 플립 힌트 */}

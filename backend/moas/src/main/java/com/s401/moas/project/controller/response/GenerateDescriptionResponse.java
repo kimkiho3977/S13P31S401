@@ -17,7 +17,7 @@ import lombok.Setter;
 public class GenerateDescriptionResponse {
 
     /**
-     * 전체 설명 본문 (순수 텍스트, 마크다운 문법 없음)
+     * 전체 설명 본문 (마크다운 형식 허용)
      */
     private String description;
 }
