@@ -24,17 +24,19 @@ interface ContractWithThumbnail extends Contract {
 function ArtistProjectList() {
   const [activeSection, setActiveSection] = useState<Section>('applications');
   const [applicationFilter, setApplicationFilter] = useState<ApplicationStatus>('all');
-  const [contractFilter, setContractFilter] = useState<ContractFilterType>('BEFORE_START');
+  const [contractFilter, setContractFilter] = useState<ContractFilterType>('all');
   const [currentPage, setCurrentPage] = useState(1);
 
   const [applications, setApplications] = useState<ApplicationProject[]>([]);
   const [allApplications, setAllApplications] = useState<ApplicationProject[]>([]);
   const [contracts, setContracts] = useState<ContractWithThumbnail[]>([]);
   const [allContracts, setAllContracts] = useState<ContractWithThumbnail[]>([]);
-  console.log('allContracts', allContracts);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  const [skeletonShowTime, setSkeletonShowTime] = useState<number | null>(null);
   const [contractCountsData, setContractCountsData] = useState({
+    all: 0,
     BEFORE_START: 0,
     IN_PROGRESS: 0,
     COMPLETED: 0,
@@ -67,36 +69,37 @@ function ArtistProjectList() {
 
   const contractCounts = contractCountsData;
 
+  // 초기 로드 - 전체 데이터
   useEffect(() => {
-    if (activeSection === 'applications') {
-      fetchAllApplications();
-    }
-  }, [activeSection]);
+    fetchAllApplications();
+    fetchAllContracts();
+  }, []);
 
+  // 섹션 변경 시 페이지 리셋
   useEffect(() => {
-    if (activeSection === 'contracts') {
-      fetchAllContracts();
-    }
-  }, [activeSection]);
+    setCurrentPage(1);
+  }, [activeSection, applicationFilter, contractFilter]);
 
+  // 지원 데이터 로드
   useEffect(() => {
     if (activeSection === 'applications') {
       fetchApplications();
     }
-  }, [applicationFilter, currentPage, allApplications]);
+  }, [activeSection, applicationFilter, currentPage]);
 
+  // 계약 데이터 로드
   useEffect(() => {
     if (activeSection === 'contracts') {
       fetchContracts();
     }
-  }, [contractFilter, currentPage]);
+  }, [activeSection, contractFilter, currentPage]);
 
   const fetchAllApplications = async () => {
     try {
       const response = await getMyApplications({
         status: 'all',
         page: 0,
-        size: 10,
+        size: 1000,
       });
       setAllApplications(response.applications);
     } catch (error) {
@@ -135,6 +138,7 @@ function ArtistProjectList() {
       setAllContracts(allContractsWithThumbnails);
 
       setContractCountsData({
+        all: allResponse.contracts?.length || 0,
         BEFORE_START: beforeResponse.contracts?.length || 0,
         IN_PROGRESS: inProgressResponse.contracts?.length || 0,
         COMPLETED: completedResponse.contracts?.length || 0,
@@ -147,6 +151,13 @@ function ArtistProjectList() {
   const fetchApplications = async () => {
     try {
       setIsLoading(true);
+
+      // 200ms 후에 스켈레톤 표시
+      const skeletonTimer = setTimeout(() => {
+        setShowSkeleton(true);
+        setSkeletonShowTime(Date.now());
+      }, 200);
+
       const response = await getMyApplications({
         status: applicationFilter,
         page: currentPage - 1,
@@ -155,11 +166,30 @@ function ArtistProjectList() {
 
       setApplications(response.applications);
       setTotalPages(response.pageInfo.totalPages);
+
+      clearTimeout(skeletonTimer);
+
+      // 스켈레톤이 표시되었다면 최소 500ms 유지
+      if (showSkeleton && skeletonShowTime) {
+        const elapsed = Date.now() - skeletonShowTime;
+        const remaining = Math.max(0, 500 - elapsed);
+
+        setTimeout(() => {
+          setIsLoading(false);
+          setShowSkeleton(false);
+          setSkeletonShowTime(null);
+        }, remaining);
+      } else {
+        setIsLoading(false);
+        setShowSkeleton(false);
+        setSkeletonShowTime(null);
+      }
     } catch (error) {
       console.error('지원 현황 조회 실패:', error);
       alert('지원 현황을 불러오는데 실패했습니다.');
-    } finally {
       setIsLoading(false);
+      setShowSkeleton(false);
+      setSkeletonShowTime(null);
     }
   };
 
@@ -167,14 +197,15 @@ function ArtistProjectList() {
     try {
       setIsLoading(true);
 
-      const status: ContractListStatus | undefined =
-        contractFilter === 'BEFORE_START' ||
-        contractFilter === 'IN_PROGRESS' ||
-        contractFilter === 'COMPLETED'
-          ? contractFilter
-          : undefined;
+      // 200ms 후에 스켈레톤 표시
+      const skeletonTimer = setTimeout(() => {
+        setShowSkeleton(true);
+        setSkeletonShowTime(Date.now());
+      }, 200);
 
-      // 수정
+      const status: ContractListStatus | undefined =
+        contractFilter === 'all' ? undefined : contractFilter;
+
       const response = await getContracts(status);
 
       // 각 계약의 프로젝트 썸네일 조회
@@ -201,12 +232,31 @@ function ArtistProjectList() {
       const paginatedContracts = contractsWithThumbnails.slice(startIndex, endIndex);
 
       setContracts(paginatedContracts);
-      setTotalPages(Math.ceil(response.contracts.length / ITEMS_PER_PAGE));
+      setTotalPages(Math.ceil(contractsWithThumbnails.length / ITEMS_PER_PAGE));
+
+      clearTimeout(skeletonTimer);
+
+      // 스켈레톤이 표시되었다면 최소 500ms 유지
+      if (showSkeleton && skeletonShowTime) {
+        const elapsed = Date.now() - skeletonShowTime;
+        const remaining = Math.max(0, 500 - elapsed);
+
+        setTimeout(() => {
+          setIsLoading(false);
+          setShowSkeleton(false);
+          setSkeletonShowTime(null);
+        }, remaining);
+      } else {
+        setIsLoading(false);
+        setShowSkeleton(false);
+        setSkeletonShowTime(null);
+      }
     } catch (error) {
       console.error('계약 현황 조회 실패:', error);
       alert('계약 현황을 불러오는데 실패했습니다.');
-    } finally {
       setIsLoading(false);
+      setShowSkeleton(false);
+      setSkeletonShowTime(null);
     }
   };
 
@@ -221,7 +271,7 @@ function ArtistProjectList() {
     if (section === 'applications') {
       setApplicationFilter('all');
     } else {
-      setContractFilter('BEFORE_START');
+      setContractFilter('all');
     }
   };
 
@@ -281,13 +331,50 @@ function ArtistProjectList() {
 
           {activeSection === 'contracts' && <ContractStatusGuide currentFilter={contractFilter} />}
 
-          {isLoading && (
-            <div className="flex justify-center items-center py-20">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-moas-main"></div>
+          {/* 로딩 스켈레톤 - 지원 현황 */}
+          {showSkeleton && activeSection === 'applications' && (
+            <div className="space-y-4">
+              {[...Array(3)].map((_, index) => (
+                <div
+                  key={index}
+                  className="overflow-hidden bg-moas-gray-1 p-6 rounded-xl animate-pulse"
+                >
+                  <div className="space-y-4">
+                    <div className="h-6 w-3/4 rounded bg-gray-300" />
+                    <div className="h-4 w-1/2 rounded bg-gray-300" />
+                    <div className="flex gap-2">
+                      <div className="h-8 w-20 rounded bg-gray-300" />
+                      <div className="h-8 w-20 rounded bg-gray-300" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
-          {!isLoading && activeSection === 'applications' && (
+          {/* 로딩 스켈레톤 - 계약 현황 */}
+          {showSkeleton && activeSection === 'contracts' && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[...Array(8)].map((_, index) => (
+                <div key={index} className="animate-pulse">
+                  <div className="relative h-[450px] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-gray-300 to-gray-400">
+                    <div className="relative z-10 flex h-full flex-col p-5">
+                      <div className="mb-2 h-6 w-20 rounded-full bg-gray-200" />
+                      <div className="mb-3 h-5 w-3/4 rounded bg-gray-200" />
+                      <div className="mb-4 h-32 w-full rounded-xl bg-gray-200" />
+                      <div className="space-y-2">
+                        <div className="h-4 w-full rounded bg-gray-200" />
+                        <div className="h-4 w-full rounded bg-gray-200" />
+                        <div className="h-4 w-2/3 rounded bg-gray-200" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!showSkeleton && activeSection === 'applications' && (
             <>
               {applications.length === 0 ? (
                 <div className="text-center py-20">
@@ -309,11 +396,11 @@ function ArtistProjectList() {
             </>
           )}
 
-          {!isLoading && activeSection === 'contracts' && (
+          {!showSkeleton && activeSection === 'contracts' && (
             <>
               {contracts.length === 0 ? (
                 <div className="text-center py-20 font-pretendard">
-                  <p className="text-moas-gray-6"> </p>
+                  <p className="text-moas-gray-6">계약 내역이 없습니다.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -325,7 +412,7 @@ function ArtistProjectList() {
             </>
           )}
 
-          {!isLoading && totalPages > 1 && (
+          {!showSkeleton && totalPages > 1 && (
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}

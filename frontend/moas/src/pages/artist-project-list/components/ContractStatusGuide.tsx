@@ -21,6 +21,11 @@ interface ContractStatusGuideProps {
 
 export function ContractStatusGuide({ currentFilter }: ContractStatusGuideProps) {
   const guideConfig: Record<ContractFilterType, ContractGuideConfig> = {
+    all: {
+      title: '전체 계약',
+      description: '모든 상태의 계약을 확인할 수 있습니다.',
+      steps: [{ label: '', color: 'bg-moas-gray-5' }],
+    },
     BEFORE_START: {
       title: '계약 체결',
       description: '리더의 결제와 NFT발행이 완료되었습니다.',
@@ -39,6 +44,10 @@ export function ContractStatusGuide({ currentFilter }: ContractStatusGuideProps)
   };
 
   const config = guideConfig[currentFilter];
+
+  if (!config) {
+    return null;
+  }
 
   return (
     <div className="mb-6 rounded-lg bg-white p-0 pt-4 pb-4 pl-2">

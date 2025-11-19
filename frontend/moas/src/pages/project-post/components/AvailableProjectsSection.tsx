@@ -6,7 +6,6 @@ import { ProjectListSkeleton } from './ProjectCardSkeleton';
 import { ProjectCard } from './ProjectCard';
 import type { Project } from '@/types/project';
 import { Pagination } from '@/pages/leader-project-list/components/Pagination';
-import { getPositionId } from '@/constants/categories';
 
 const CATEGORY_TABS = [
   { name: '전체', positionIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
@@ -63,7 +62,6 @@ function convertToProject(item: ProjectItem): Project {
     bookmarked: item.bookmarked,
     thumbnailUrl: item.thumbnailUrl,
     isClosed: item.isClosed,
-    // 리더 정보 추가
     leaderNickname: item.leaderNickname,
     leaderProfileImageUrl: item.leaderProfileImageUrl,
   };
@@ -84,38 +82,45 @@ export function AvailableProjectsSection({
 }: AvailableProjectsSectionProps) {
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isTabChanging, setIsTabChanging] = useState(false);
 
+  const fetchProjects = async (page: number, tabIndex: number) => {
+    setIsLoading(true);
+    try {
+      const selectedPositionIds = CATEGORY_TABS[tabIndex].positionIds;
+
+      const [response] = await Promise.all([
+        getAvailableProjects({
+          page,
+          size: ITEMS_PER_PAGE,
+          positionIds: selectedPositionIds.join(','),
+        }),
+        new Promise((resolve) => setTimeout(resolve, 500)),
+      ]);
+
+      const convertedProjects = response.items.map((item) => convertToProject(item));
+      console.log('Fetched projects:', convertedProjects);
+      console.log('Sample project positions:', convertedProjects[0]?.positions);
+      setAllProjects(convertedProjects);
+      setTotalCount(response.total);
+    } catch (error) {
+      console.error('프로젝트 목록 조회 실패:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchProjects = async () => {
-      setIsLoading(true);
-      try {
-        const [response] = await Promise.all([
-          getAvailableProjects(),
-          new Promise((resolve) => setTimeout(resolve, 500)),
-        ]);
-
-        const convertedProjects = response.items.map((item) => convertToProject(item));
-        console.log('Fetched projects:', convertedProjects);
-        console.log('Sample project positions:', convertedProjects[0]?.positions);
-        setAllProjects(convertedProjects);
-      } catch (error) {
-        console.error('프로젝트 목록 조회 실패:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchProjects();
-  }, []);
+    fetchProjects(currentPage, selectedTabIndex);
+  }, [currentPage, selectedTabIndex]);
 
   // 탭 변경 시 페이지 초기화 및 스켈레톤 표시
   useEffect(() => {
     setCurrentPage(1);
     setIsTabChanging(true);
 
-    // 1초 후 스켈레톤 해제
     const timer = setTimeout(() => {
       setIsTabChanging(false);
     }, 1000);
@@ -126,9 +131,9 @@ export function AvailableProjectsSection({
   // 초기화 버튼 클릭 시 스켈레톤 표시
   useEffect(() => {
     if (resetTrigger > 0) {
+      setCurrentPage(1);
       setIsTabChanging(true);
 
-      // 1초 후 스켈레톤 해제
       const timer = setTimeout(() => {
         setIsTabChanging(false);
       }, 1000);
@@ -137,38 +142,10 @@ export function AvailableProjectsSection({
     }
   }, [resetTrigger]);
 
-  // 선택된 탭에 해당하는 positionIds
-  const selectedPositionIds = CATEGORY_TABS[selectedTabIndex].positionIds;
+  // 백엔드에서 이미 필터링되어 오므로 그대로 사용
+  const filteredProjects = allProjects;
 
-  // 탭에 따라 프로젝트 필터링
-  const filteredProjects = allProjects.filter((project) => {
-    // positions가 없거나 배열이 아닌 경우 안전하게 처리
-    if (!project.positions || !Array.isArray(project.positions) || project.positions.length === 0) {
-      return false;
-    }
-
-    // 프로젝트의 모든 포지션 중 하나라도 선택된 카테고리에 포함되면 표시
-    const hasMatchingPosition = project.positions.some((position) => {
-      if (!position || !position.positionName) {
-        return false;
-      }
-
-      // positionName을 positionId로 변환
-      const positionId = getPositionId(position.positionName);
-      if (positionId === undefined) {
-        return false;
-      }
-
-      return selectedPositionIds.includes(positionId);
-    });
-
-    return hasMatchingPosition;
-  });
-
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentProjects = filteredProjects.slice(startIndex, endIndex);
-  const totalPages = Math.ceil(filteredProjects.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -193,7 +170,7 @@ export function AvailableProjectsSection({
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-0">
-                {currentProjects.map((project) => (
+                {filteredProjects.map((project) => (
                   <ProjectCard key={project.id} project={project} onBookmark={onBookmark} />
                 ))}
               </div>

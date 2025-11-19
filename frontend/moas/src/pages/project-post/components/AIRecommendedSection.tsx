@@ -107,7 +107,7 @@ export function AIRecommendedSection() {
   }
 
   return (
-    <div className="mb-12">
+    <div className="mb-24 mt-16">
       <h2 className="text-2xl font-semibold text-moas-text mb-6 font-pretendard">
         AI 추천 프로젝트
       </h2>
