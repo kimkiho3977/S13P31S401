@@ -1,6 +1,6 @@
-# MOAS: 블록체인 기반 아티스트-리더 매칭 플랫폼
+# MOAS: 스마트컨트랙트 기반 아티스트-리더 협업 매칭 플랫폼
 
-아티스트와 프로젝트 리더를 안전하게 연결하는, 스마트 계약 기반 프리랜스 협업 플랫폼 MOAS입니다.
+아티스트와 프로젝트 리더를 안전하게 연결하는, 스마트 컨트랙트 기반 협업 플랫폼 MOAS입니다.
 
 ## ✨ 주요 기능
 
@@ -19,6 +19,18 @@
 </table>
 <br>
 
+### AI 기반 프로젝트 추천
+벡터 DB(Qdrant)를 활용하여 아티스트의 지원 이력과 현재 보고 있는 프로젝트를 분석해 유사한 프로젝트를 추천합니다. 아티스트의 관심사와 경력에 맞는 최적의 프로젝트를 찾을 수 있습니다.
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="./readme/project_recommend.gif" alt="프로젝트 추천" width="40%">
+    </td>
+  </tr>
+</table>
+<br>
+
 ### 지원자 관리
 프로젝트 리더는 지원자의 포트폴리오와 지원서를 검토하여 합격/불합격을 처리할 수 있습니다.
 
@@ -31,8 +43,8 @@
 </table>
 <br>
 
-### 스마트 계약 시스템
-Solidity 스마트 계약을 통해 투명하고 안전한 계약 체결 및 관리가 가능합니다. AI가 프로젝트 내용을 분석하여 자동으로 계약서 초안을 생성합니다.
+### 스마트 계약 시스템 & NFT 발행
+AI가 프로젝트 내용을 분석하여 자동으로 계약서 초안을 생성합니다. 계약 체결 시 계약 데이터는 서버에 안전하게 보관되며, 계약이 성사되면 블록체인에 NFT로 발행되어 계약의 불변성과 소유권을 보장합니다.
 
 <table>
   <tr>
@@ -43,11 +55,16 @@ Solidity 스마트 계약을 통해 투명하고 안전한 계약 체결 및 관
       <img src="./readme/contract_sign.gif" alt="계약서 서명" width="40%">
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <img src="./readme/contract_nft.gif" alt="계약 NFT 발행" width="40%">
+    </td>
+  </tr>
 </table>
 <br>
 
 ### 포트폴리오 관리
-아티스트는 자신의 작품과 경력을 포트폴리오로 관리하고, 프로젝트 지원 시 활용할 수 있습니다. 벡터 DB(Qdrant)를 통한 지능형 검색을 지원합니다.
+아티스트는 자신의 작품과 경력을 포트폴리오로 관리하고, 프로젝트 지원 시 활용할 수 있습니다.
 
 <table>
   <tr>
@@ -122,7 +139,7 @@ Toss Payments 통합으로 안전한 결제 처리와 프로젝트별 정산 관
 | **결제** | Toss Payments API |
 | **Database** | MySQL, Redis |
 | **Storage** | AWS S3 |
-| **DevOps** | Docker, Docker Compose, Jenkins, Nginx |
+| **Infra** | Docker, Docker Compose, Jenkins, Nginx |
 
 ## 📂 프로젝트 구조
 
@@ -195,18 +212,18 @@ docker-compose up --build -d
 | `bank` | 은행 연동 |
 | `blockchain` | 블록체인 통합 및 스마트 계약 관리 |
 | `chat` | SSE 기반 실시간 채팅 |
-| `contract` | 계약서 생성, 서명, 관리 |
+| `contract` | 계약서 생성, 서명, 관리 및 NFT 발행 |
 | `member` | 사용자 관리 |
 | `notification` | SSE 기반 알림 |
 | `payment` | Toss Payments 결제 처리 |
 | `portfolio` | 포트폴리오 관리 |
-| `project` | 프로젝트 CRUD 및 검색 |
+| `project` | 프로젝트 CRUD 및 검색, AI 기반 추천 |
 | `region` | 지역 정보 관리 |
 | `review` | 리뷰 및 평점 시스템 |
 
 ### Blockchain 스마트 계약
 
-- **MOASContract.sol**: 프로젝트 계약 생성, 서명, 상태 관리
+- **MOASContract.sol**: 프로젝트 계약 NFT 발행 및 관리
 - **MoAsForwarder.sol**: 가스비 대납을 위한 메타 트랜잭션 중계
 
 ## 🔑 핵심 기술 특징
@@ -218,13 +235,20 @@ docker-compose up --build -d
 ### 2. AI 기반 계약서 생성
 - Spring AI를 활용하여 프로젝트 정보를 분석하고 계약서 초안을 자동 생성
 
-### 3. 벡터 검색
+### 3. 벡터 검색 및 추천
 - Qdrant Vector DB를 활용한 포트폴리오 및 프로젝트 의미 기반 검색
+- 아티스트의 지원 이력 분석을 통한 맞춤형 프로젝트 추천
+- 현재 보고 있는 프로젝트와 유사한 프로젝트 자동 추천
 
-### 4. 실시간 통신
+### 4. 계약 NFT 시스템
+- 계약 체결 데이터는 서버 데이터베이스에 안전하게 저장
+- 계약 성사 시 블록체인에 NFT로 발행하여 계약의 불변성 보장
+- 스마트 계약을 통한 계약 소유권 및 이력 관리
+
+### 5. 실시간 통신
 - SSE(Server-Sent Events)를 통한 실시간 채팅 및 알림 스트리밍
 
-### 5. 안전한 결제
+### 6. 안전한 결제
 - Toss Payments API를 통한 결제 처리 및 정산 자동화
 
 ## 📚 추가 문서
