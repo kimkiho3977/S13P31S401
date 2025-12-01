@@ -7,17 +7,7 @@
 ### 프로젝트 관리
 리더는 프로젝트를 등록하고, 아티스트는 관심 분야와 지역별로 프로젝트를 검색하여 지원할 수 있습니다.
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="./readme/project_register.gif" alt="프로젝트 등록" width="40%">
-    </td>
-    <td align="center">
-      <img src="./readme/project_search.gif" alt="프로젝트 검색" width="40%">
-    </td>
-  </tr>
-</table>
-<br>
+![소개](./images/readme/readme_1.png)
 
 ### AI 기반 프로젝트 추천
 벡터 DB(Qdrant)를 활용하여 아티스트의 지원 이력과 현재 보고 있는 프로젝트를 분석해 유사한 프로젝트를 추천합니다. 아티스트의 관심사와 경력에 맞는 최적의 프로젝트를 찾을 수 있습니다.
