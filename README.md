@@ -33,8 +33,45 @@
 </table>
 <br>
 
-### 스마트 계약 시스템 & NFT 발행
-AI가 프로젝트 내용을 분석하여 자동으로 계약서 초안을 생성합니다. 계약 체결 시 계약 데이터는 서버에 안전하게 보관되며, 계약이 성사되면 블록체인에 NFT로 발행되어 계약의 불변성과 소유권을 보장합니다.
+### 계약서 작성
+AI가 프로젝트 내용을 분석하여 자동으로 계약서 초안을 생성합니다. 아티스트는 초안을 토대로 직접 필요한 내용을 보충할 수 있으며, 계약서 데이터는 서버에 안전하게 보관됩니다.
+<table>
+  <tr>
+    <td align="center">
+      <img src="./readme/contract_create.gif" alt="계약서 생성" width="40%">
+    </td>
+    <td align="center">
+      <img src="./readme/contract_sign.gif" alt="계약서 서명" width="40%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="./readme/contract_nft.gif" alt="계약 NFT 발행" width="40%">
+    </td>
+  </tr>
+</table>
+
+### 스마트 계약 시스템(계약서 서명)
+아티스트와 리더가 모두 계약서의 내용에 동의할 경우 계약서 서명을 진행합니다. 아티스트의 서명을 받은 후, 리더는 아티스트에게 지급할 금액을 결제해야 최종 서명이 완료됩니다.
+<table>
+  <tr>
+    <td align="center">
+      <img src="./readme/contract_create.gif" alt="계약서 생성" width="40%">
+    </td>
+    <td align="center">
+      <img src="./readme/contract_sign.gif" alt="계약서 서명" width="40%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="./readme/contract_nft.gif" alt="계약 NFT 발행" width="40%">
+    </td>
+  </tr>
+</table>
+<br>
+
+### 생성된 NFT 조회
+계약이 정식으로 체결되면 블록체인에 NFT로 발행되어 계약의 불변성과 소유권을 보장합니다. 생성된 NFT는 상태에 따라 이미지가 동적으로 변하며 블록체인 탐색기에서 확인할 수 있습니다.
 
 <table>
   <tr>
